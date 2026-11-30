@@ -197,7 +197,7 @@ object DynamicIslandOverlayManager {
 
                 if (isCallPlacedOrAnswered) {
                     val appContext = context.applicationContext
-                    val prefs = appContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+                    val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
                     val isEnabled = prefs.getBoolean("is_dynamic_island_enabled", true)
                     val speakerOnly = prefs.getBoolean("is_dynamic_island_speaker_only", false)
 
@@ -314,7 +314,7 @@ object DynamicIslandOverlayManager {
 
                 setContent {
                     val prefs = remember(context) {
-                        context.applicationContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+                        DirectBootPrefs.getPrefs(context.applicationContext, "dialer_prefs")
                     }
                     var themePrefs by remember(prefs) { mutableStateOf(readOverlayThemePrefs(prefs)) }
                     DisposableEffect(prefs) {

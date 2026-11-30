@@ -8,7 +8,6 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.Chat
@@ -150,7 +149,7 @@ fun WhatsAppAccountChooserDialog(
                         },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(
+                    SquircleCheckbox(
                         checked = rememberChoice,
                         onCheckedChange = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -172,7 +171,8 @@ fun WhatsAppAccountChooserDialog(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onDismiss()
-                }
+                },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_cancel))
             }

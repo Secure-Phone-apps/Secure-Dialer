@@ -66,7 +66,7 @@ class MyInCallService : InCallService() {
                 val elapsedSinceRing = android.os.SystemClock.elapsedRealtime() - ringingStartedAtMs
                 val hasRingingCall = CallManager.calls.value.any { it.state == Call.STATE_RINGING } ||
                     CallManager.waitingCall.value?.state == Call.STATE_RINGING
-                val prefs = getSharedPreferences(LockScreenCallPolicy.PREFS_NAME, Context.MODE_PRIVATE)
+                val prefs = com.example.util.DirectBootPrefs.getPrefs(this@MyInCallService, LockScreenCallPolicy.PREFS_NAME)
                 val pocketProtection = prefs.getBoolean("is_pocket_protection_enabled", false)
                 if (hasRingingCall && elapsedSinceRing >= 1500L && !(pocketProtection && !CallManager.isInCallUiVisible.value)) {
                     silence()
@@ -423,7 +423,7 @@ class MyInCallService : InCallService() {
                             val resolvedName = resolveCallerDisplayName(c, callerNum)
                             serviceScope.launch {
                                 delay(450L)
-                                val prefs = applicationContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+                                val prefs = com.example.util.DirectBootPrefs.getPrefs(applicationContext, "dialer_prefs")
                                 val lastTelecomBroadcastMs = prefs.getLong(
                                     com.example.util.MissedCallNotificationReceiver.PREF_LAST_TELECOM_MISSED_BROADCAST_MS,
                                     0L

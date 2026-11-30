@@ -257,12 +257,12 @@ fun ActiveCallScreen(
             if (conferenceCall != null && conferenceCall.children.isNotEmpty()) {
                 conferenceCall.children.map { child ->
                     val num = child.details?.handle?.schemeSpecificPart ?: ""
-                    val name = contacts.find { it.number == num }?.name ?: num
+                    val name = contacts.find { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name ?: num
                     Pair(name, num)
                 }
             } else {
                 val num = currentCall?.details?.handle?.schemeSpecificPart ?: contactNumber
-                val name = contacts.find { it.number == num }?.name ?: contactName.ifEmpty { num }
+                val name = contacts.find { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name ?: contactName.ifEmpty { num }
                 listOf(Pair(name, num))
             }
         }
@@ -727,7 +727,7 @@ fun ActiveCallScreen(
         }
 
         if (onMinimize != null && !isDeviceLocked) {
-            IconButton(
+            SquircleIconButton(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                     onMinimize()

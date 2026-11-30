@@ -106,14 +106,14 @@ object LocaleHelper {
             } catch (_: Throwable) {}
         }
         return normalizeToSupportedTag(
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            DirectBootPrefs.getPrefs(context, PREFS_NAME)
                 .getString(KEY_LANG, "") ?: ""
         )
     }
 
     fun setPersistedLanguageTag(context: Context, languageTag: String) {
         val normalized = normalizeToSupportedTag(languageTag)
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .edit()
             .putString(KEY_LANG, normalized)
             .apply()

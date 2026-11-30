@@ -47,7 +47,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private val repository = DialerRepository.getInstance(application)
-    private val prefs = repository.context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+    private val prefs = com.example.util.DirectBootPrefs.getPrefs(repository.context, "dialer_prefs")
 
     val customSimLabels = mutableStateMapOf<Int, String>()
 
@@ -292,7 +292,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         repository.getAllContactsFlow(format == ContactNameFormat.LAST_NAME_FIRST)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val privateContactsCountFlow: StateFlow<Int> = repository.dao.getPrivateContactsCountFlow()
+    val privateContactsCountFlow: StateFlow<Int> = repository.getPrivateContactsCountFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val allCallHistoryFlow: StateFlow<List<CallRecord>> = repository.getAllCallHistoryFlow()
@@ -339,7 +339,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         com.example.util.LockScreenCallPolicy.getIncomingDisplayModeScreenOff(getApplication()).key
     )
     var isRecordingsBiometricLockEnabled = mutableStateOf(prefs.getBoolean("is_recordings_biometric_lock_enabled", false))
-    var isAutoExportRecordingsEnabled = mutableStateOf(prefs.getBoolean("is_auto_export_recordings_enabled", true))
+    var isAutoExportRecordingsEnabled = mutableStateOf(prefs.getBoolean("is_auto_export_recordings_enabled", false))
     var recordingCompressionProfile = mutableStateOf(
         RecordingCompressionProfile.fromKey(
             prefs.getString("recording_compression_profile", RecordingCompressionProfile.BALANCED.key)

@@ -84,7 +84,7 @@ internal object OutgoingCallPlacementCoordinator {
 
         currentCall?.takeIf { it.state == Call.STATE_ACTIVE }?.hold()
 
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val hideId = prefs.getBoolean("is_hide_caller_id_enabled", false)
         val clirPrefix = prefs.getString("clir_prefix", "#31#") ?: "#31#"
         val dialedNumber = formatOutgoingNumberWithClir(number, hideId, clirPrefix, context)

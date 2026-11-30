@@ -125,7 +125,7 @@ object WhatsAppHelper {
 
     fun getPreferredPackageKey(context: Context): String {
         return try {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            DirectBootPrefs.getPrefs(context, PREFS_NAME)
                 .getString(PREF_KEY_WHATSAPP_PKG, "ASK") ?: "ASK"
         } catch (_: Exception) {
             "ASK"
@@ -134,7 +134,7 @@ object WhatsAppHelper {
 
     fun setPreferredPackageKey(context: Context, key: String) {
         try {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            DirectBootPrefs.getPrefs(context, PREFS_NAME)
                 .edit()
                 .putString(PREF_KEY_WHATSAPP_PKG, key)
                 .apply()

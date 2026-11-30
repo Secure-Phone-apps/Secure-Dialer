@@ -79,7 +79,8 @@ fun UssdResponseDialog(
         confirmButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag("ussd_dismiss_button")
+                modifier = Modifier.testTag("ussd_dismiss_button"),
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.close), fontWeight = FontWeight.Bold)
             }
@@ -94,7 +95,8 @@ fun UssdResponseDialog(
                         clipboard?.setPrimaryClip(clip)
                         Toast.makeText(context, context.getString(R.string.toast_number_copied), Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.testTag("ussd_copy_button")
+                    modifier = Modifier.testTag("ussd_copy_button"),
+                    shape = AppShapes.Button
                 ) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,

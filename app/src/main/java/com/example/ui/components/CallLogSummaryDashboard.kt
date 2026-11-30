@@ -24,9 +24,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -263,7 +263,7 @@ fun CallLogSummaryDashboard(
                         SummaryBox(
                             value = missedCallsCount.toString(),
                             label = stringResource(R.string.filter_missed),
-                            icon = Icons.Default.CallMissed,
+                            icon = Icons.AutoMirrored.Filled.CallMissed,
                             iconColor = getMissedCallColor(),
                             modifier = Modifier.weight(1f)
                         )

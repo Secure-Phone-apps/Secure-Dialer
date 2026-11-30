@@ -40,7 +40,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         if (context == null || intent == null) return
         val appContext = context.applicationContext
 
-        val prefs = appContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(appContext)
         if (!prefs.getBoolean("is_callback_reminders_enabled", true)) return
 
         val reminderId = intent.getIntExtra("reminder_id", -1)
@@ -61,8 +61,12 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                     val channelId = "call_reminders_channel"
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         nm.createNotificationChannel(
-                            NotificationChannel(channelId, "Call Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-                                description = "Notifications for scheduled callback reminders"
+                            NotificationChannel(
+                                channelId,
+                                appContext.getString(R.string.callback_reminders_title),
+                                NotificationManager.IMPORTANCE_HIGH
+                            ).apply {
+                                description = appContext.getString(R.string.notif_channel_reminders_desc)
                                 enableVibration(true)
                             }
                         )

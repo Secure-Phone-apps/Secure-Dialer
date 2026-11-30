@@ -43,6 +43,7 @@ import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BiometricReLockGuard
 import com.example.util.CallScreenPermissionHelper
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun CallingAccountsSettings(
@@ -307,7 +308,8 @@ private fun VoicemailCallingAccountsRow(
                                     BiometricReLockGuard.clear()
                                     Toast.makeText(context, context.getString(R.string.error_open_dialer), Toast.LENGTH_SHORT).show()
                                 }
-                            }
+                            },
+                            shape = AppShapes.Button
                         ) {
                             Icon(Icons.Default.Call, null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -320,7 +322,8 @@ private fun VoicemailCallingAccountsRow(
                             viewModel.updateVoicemailNumber(voicemailInput.trim())
                             Toast.makeText(context, context.getString(R.string.save_voicemail_number), Toast.LENGTH_SHORT).show()
                             showVoicemailDialog = false
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Text(stringResource(R.string.btn_save))
                     }
@@ -330,10 +333,12 @@ private fun VoicemailCallingAccountsRow(
                 TextButton(onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     showVoicemailDialog = false
-                }) {
+                },
+                shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 }
@@ -470,7 +475,7 @@ private fun CallerIdClirCard(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
+                                SquircleRadioButton(
                                     selected = isSelected,
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -504,7 +509,7 @@ private fun CallerIdClirCard(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
+                            SquircleRadioButton(
                                 selected = isCustom,
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -526,10 +531,12 @@ private fun CallerIdClirCard(
                 TextButton(onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     showPrefixDialog = false
-                }) {
+                },
+                shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 
@@ -562,7 +569,8 @@ private fun CallerIdClirCard(
                             viewModel.updateClirPrefix(sanitized)
                         }
                         showCustomInputDialog = false
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_save))
                 }
@@ -571,10 +579,12 @@ private fun CallerIdClirCard(
                 TextButton(onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     showCustomInputDialog = false
-                }) {
+                },
+                shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 }

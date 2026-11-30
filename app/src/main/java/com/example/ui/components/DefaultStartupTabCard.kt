@@ -134,7 +134,7 @@ fun DefaultStartupTabCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isCallLogDashboardEnabled,
                     onCheckedChange = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -176,7 +176,7 @@ fun DefaultStartupTabCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isCallLogFiltersEnabled,
                     onCheckedChange = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -281,7 +281,7 @@ fun DefaultStartupTabCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isRowSwipeEnabled,
                     onCheckedChange = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)

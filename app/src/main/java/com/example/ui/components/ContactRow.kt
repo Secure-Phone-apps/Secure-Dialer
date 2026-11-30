@@ -31,7 +31,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -280,7 +279,7 @@ fun ContactRow(
                 },
                 trailingContent = {
                     if (isSelectionMode) {
-                        Checkbox(
+                        SquircleCheckbox(
                             checked = isSelected,
                             onCheckedChange = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -289,7 +288,7 @@ fun ContactRow(
                             modifier = Modifier.testTag("contact_checkbox_${contact.id}")
                         )
                     } else {
-                        IconButton(onClick = {
+                        SquircleIconButton(onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onToggleFavorite(contact)
                         }) {
@@ -358,7 +357,7 @@ fun ContactRow(
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                         WhatsAppHelper.openWhatsAppChat(context, labeledNum.number)
@@ -367,13 +366,13 @@ fun ContactRow(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Chat,
-                                        contentDescription = "WhatsApp",
-                                        tint = Color(0xFF1EBE5D),
+                                        contentDescription = stringResource(R.string.label_whatsapp),
+                                        tint = com.example.ui.theme.getWhatsAppAccentColor(),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
 
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         try {
                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -422,7 +421,7 @@ fun ContactRow(
                                 )
                             }
 
-                            IconButton(
+                            SquircleIconButton(
                                 onClick = {
                                     try {
                                         val intent = Intent(Intent.ACTION_SENDTO).apply {
@@ -471,7 +470,7 @@ fun ContactRow(
                                 )
                             }
 
-                            IconButton(
+                            SquircleIconButton(
                                 onClick = {
                                     try {
                                         val uri = Uri.parse("geo:0,0?q=${Uri.encode(addrItem.address)}")
@@ -529,7 +528,7 @@ fun ContactRow(
                                     )
                                 }
                             }
-                            IconButton(
+                            SquircleIconButton(
                                 onClick = {
                                     try {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -576,9 +575,9 @@ fun ContactRow(
 
                             DetailActionItem(
                                 icon = Icons.Default.Chat,
-                                label = "WhatsApp",
+                                label = stringResource(R.string.label_whatsapp),
                                 containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
-                                contentColor = Color(0xFF1EBE5D),
+                                contentColor = com.example.ui.theme.getWhatsAppAccentColor(),
                                 modifier = itemMod,
                                 onClick = {
                                     if (allNumbers.size > 1) {
@@ -833,7 +832,7 @@ fun ContactRow(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { numberPickerAction = null }) {
+                TextButton(onClick = { numberPickerAction = null }, shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             }

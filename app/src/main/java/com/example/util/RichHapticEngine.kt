@@ -73,7 +73,7 @@ object RichHapticEngine {
 
     fun isHapticsEnabled(context: Context): Boolean {
         isVibrationGloballyEnabled?.let { return it }
-        val prefs = context.applicationContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(context.applicationContext, "dialer_prefs")
         val enabled = prefs.getBoolean("vibrate_on_click_enabled", true)
         isVibrationGloballyEnabled = enabled
         return enabled

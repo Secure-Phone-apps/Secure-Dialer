@@ -32,7 +32,7 @@ object FakeCallManager {
     private const val NOTIFICATION_BASE_ID = 9999
 
     fun getScheduledCalls(context: Context): List<ScheduledFakeCall> {
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val jsonStr = prefs.getString(PREFS_KEY, "[]") ?: "[]"
         val list = mutableListOf<ScheduledFakeCall>()
         try {
@@ -51,10 +51,17 @@ object FakeCallManager {
     }
 
     fun saveScheduledCalls(context: Context, calls: List<ScheduledFakeCall>) {
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val arr = JSONArray()
         calls.forEach { arr.put(it.toJson()) }
         prefs.edit().putString(PREFS_KEY, arr.toString()).apply()
+    }
+
+    fun rescheduleAllPendingCalls(context: Context) {
+        val now = System.currentTimeMillis()
+        getScheduledCalls(context)
+            .filter { it.triggerTimeMillis > now }
+            .forEach { scheduleCall(context, it) }
     }
 
     fun scheduleCall(context: Context, call: ScheduledFakeCall) {

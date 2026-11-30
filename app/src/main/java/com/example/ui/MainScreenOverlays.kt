@@ -75,6 +75,7 @@ import com.example.util.CallAudioRecorder
 import com.example.util.FakeCallVoicePlayer
 import com.example.util.UssdManager
 import com.example.util.WhatsAppHelper
+import com.example.ui.theme.AppShapes
 
 @Composable
 internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
@@ -357,18 +358,21 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
                             noteInput.trim()
                         )
                         Toast.makeText(context, context.getString(R.string.note_saved), Toast.LENGTH_SHORT).show()
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_save_note))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { viewModel.dismissPostCallRecordingNote() }
+                    onClick = { viewModel.dismissPostCallRecordingNote() },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 

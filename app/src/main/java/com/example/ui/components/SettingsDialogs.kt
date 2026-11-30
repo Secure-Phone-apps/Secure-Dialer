@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
@@ -57,10 +58,11 @@ fun AboutDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
                 Text(stringResource(R.string.close))
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }
 
@@ -86,10 +88,11 @@ fun PrivacyDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
                 Text(stringResource(R.string.close))
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }
 
@@ -221,7 +224,8 @@ fun SimRenameDialog(
                             viewModel.updateSimCustomLabel(activeEditingSim.subscriptionId, "")
                             Toast.makeText(context, context.getString(R.string.toast_sim_label_reset), Toast.LENGTH_SHORT).show()
                             editingSim = null
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Text(stringResource(R.string.btn_reset))
                     }
@@ -231,7 +235,8 @@ fun SimRenameDialog(
                             viewModel.updateSimCustomLabel(activeEditingSim.subscriptionId, customLabelInput.trim())
                             Toast.makeText(context, simRenamedMsg, Toast.LENGTH_SHORT).show()
                             editingSim = null
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Text(stringResource(R.string.btn_save))
                     }
@@ -241,7 +246,8 @@ fun SimRenameDialog(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onDismiss()
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.close))
                 }
@@ -253,12 +259,14 @@ fun SimRenameDialog(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         editingSim = null
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }
 

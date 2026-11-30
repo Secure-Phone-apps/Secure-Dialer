@@ -77,9 +77,9 @@ internal fun RecentCallRowExpandedActions(
                 if (hasValidNumber) {
                     DetailActionItem(
                         icon = Icons.Default.Chat,
-                        label = "WhatsApp",
+                        label = stringResource(R.string.label_whatsapp),
                         containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
-                        contentColor = Color(0xFF1EBE5D),
+                        contentColor = com.example.ui.theme.getWhatsAppAccentColor(),
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                             WhatsAppHelper.openWhatsAppChat(context, record.number)

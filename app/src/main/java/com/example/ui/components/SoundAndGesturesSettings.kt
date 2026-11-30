@@ -64,6 +64,7 @@ import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallScreenPermissionHelper
 import com.example.util.IncomingCallDisplayMode
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -221,7 +222,8 @@ fun SoundAndGesturesSettings(
                                 },
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .testTag("lockscreen_fullscreen_perm_btn")
+                                    .testTag("lockscreen_fullscreen_perm_btn"),
+                                    shape = AppShapes.Button
                             ) {
                                 Text(if (canFullScreen) stringResource(R.string.btn_configure) else stringResource(R.string.btn_grant))
                             }
@@ -252,7 +254,8 @@ fun SoundAndGesturesSettings(
                                 },
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .testTag("lockscreen_fullscreen_perm_btn")
+                                    .testTag("lockscreen_fullscreen_perm_btn"),
+                                    shape = AppShapes.Button
                             ) {
                                 Text(if (canFullScreen) stringResource(R.string.btn_configure) else stringResource(R.string.btn_grant))
                             }

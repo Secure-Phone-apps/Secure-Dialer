@@ -62,6 +62,7 @@ import com.example.ui.theme.computeAdaptiveLayoutMetrics
 import com.example.ui.viewmodel.DialerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.ui.theme.AppShapes
 
 internal fun buildOnboardingPermissionsList(sdkInt: Int = Build.VERSION.SDK_INT): Array<String> {
     val perms = mutableListOf(
@@ -314,11 +315,14 @@ fun MainScreen(
             tabSlots.indexOf(viewModel.defaultStartupTabKey.value).coerceAtLeast(0)
         }
 
-        BackHandler(enabled = isDialpadVisible || isSettingsVisible || searchQuery.isNotEmpty() || selectedTab != defaultTabIndex || showProminentDisclosure) {
+        val hasActiveChildBackHandler = isSettingsVisible || (currentSlotKey == "RECENTS" && isCallHistoryDetailsOpen)
+        BackHandler(
+            enabled = !hasActiveChildBackHandler &&
+                (isDialpadVisible || searchQuery.isNotEmpty() || selectedTab != defaultTabIndex || showProminentDisclosure)
+        ) {
             when {
                 showProminentDisclosure -> showProminentDisclosure = false
                 isDialpadVisible -> isDialpadVisible = false
-                isSettingsVisible -> isSettingsVisible = false
                 searchQuery.isNotEmpty() -> viewModel.searchQuery.value = ""
                 selectedTab != defaultTabIndex -> selectedTab = defaultTabIndex
             }
@@ -358,16 +362,18 @@ fun MainScreen(
                                 showProminentDisclosure = false
                                 com.example.util.BiometricReLockGuard.beginExternalFlow()
                                 permissionLauncher.launch(buildOnboardingPermissionsList())
-                            }
+                            },
+                            shape = AppShapes.Button
                         ) {
                             Text(stringResource(R.string.btn_continue))
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showProminentDisclosure = false }) {
+                        TextButton(onClick = { showProminentDisclosure = false }, shape = AppShapes.Button) {
                             Text(stringResource(R.string.btn_not_now))
                         }
-                    }
+                    },
+                    shape = AppShapes.Dialog
                 )
             }
 

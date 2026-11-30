@@ -212,11 +212,13 @@ class MainActivity : ComponentActivity() {
                                             AppDatabase.retryOpenOnTransientRecovery(applicationContext, force = true)
                                         }
                                     },
-                                    modifier = Modifier.testTag("db_keystore_retry_button")
+                                    modifier = Modifier.testTag("db_keystore_retry_button"),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(stringResource(R.string.btn_retry))
                                 }
-                            }
+                            },
+                            shape = AppShapes.Dialog
                         )
                     }
                     is DatabaseIntegrityStatus.NativeCryptoLoadError -> {
@@ -231,11 +233,13 @@ class MainActivity : ComponentActivity() {
                                             AppDatabase.retryOpenOnTransientRecovery(applicationContext, force = true)
                                         }
                                     },
-                                    modifier = Modifier.testTag("db_native_crypto_retry_button")
+                                    modifier = Modifier.testTag("db_native_crypto_retry_button"),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(stringResource(R.string.btn_retry))
                                 }
-                            }
+                            },
+                            shape = AppShapes.Dialog
                         )
                     }
                     is DatabaseIntegrityStatus.CorruptedQuarantined -> {
@@ -253,11 +257,13 @@ class MainActivity : ComponentActivity() {
                             confirmButton = {
                                 TextButton(
                                     onClick = { AppDatabase.dismissIntegrityWarning() },
-                                    modifier = Modifier.testTag("db_quarantine_close_button")
+                                    modifier = Modifier.testTag("db_quarantine_close_button"),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(stringResource(R.string.close))
                                 }
-                            }
+                            },
+                            shape = AppShapes.Dialog
                         )
                     }
                     DatabaseIntegrityStatus.Healthy,
@@ -323,7 +329,8 @@ class MainActivity : ComponentActivity() {
                                         isAuthenticating = false
                                         triggerDeviceAuthentication()
                                     },
-                                    modifier = Modifier.fillMaxWidth(0.7f)
+                                    modifier = Modifier.fillMaxWidth(0.7f),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(text = stringResource(R.string.btn_unlock_dialer), style = MaterialTheme.typography.titleMedium)
                                 }
@@ -560,11 +567,12 @@ class MainActivity : ComponentActivity() {
             title = { Text(stringResource(R.string.restricted_settings_title)) },
             text = { Text(stringResource(R.string.restricted_settings_desc)) },
             confirmButton = {
-                TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.btn_open_settings)) }
+                TextButton(onClick = onOpenSettings, shape = AppShapes.Button) { Text(stringResource(R.string.btn_open_settings)) }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
-            }
+                TextButton(onClick = onDismiss, shape = AppShapes.Button) { Text(stringResource(R.string.btn_cancel)) }
+            },
+            shape = AppShapes.Dialog
         )
     }
 

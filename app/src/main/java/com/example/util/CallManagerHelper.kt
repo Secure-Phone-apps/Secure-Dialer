@@ -119,7 +119,7 @@ internal object CallManagerHelper {
     }
 
     fun isCallWaitingEnabled(context: Context?): Boolean {
-        return context?.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        return context?.let { DirectBootPrefs.getPrefs(it, "dialer_prefs") }
             ?.getBoolean("call_waiting_enabled", true) ?: true
     }
 
@@ -189,7 +189,7 @@ internal object CallManagerHelper {
         callerNumber: String
     ) {
         if (CallAudioRecorder.isRecording.value) return
-        val prefs = ctx.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(ctx, "dialer_prefs")
         if (prefs.getBoolean("is_auto_record_calls_enabled", false)) {
             val service = inCallService as? MyInCallService
             service?.elevateForegroundForMicrophone()
@@ -210,7 +210,7 @@ internal object CallManagerHelper {
         callerName: String,
         completedRecordings: MutableSharedFlow<CallRecording>
     ): Job? {
-        val result = CallAudioRecorder.stopRecording()
+        val result = CallAudioRecorder.stopRecording(ctx)
         CallAudioHelper.restoreAudioState(ctx, inCallService)
 
         val file = result.file ?: return null
@@ -218,7 +218,7 @@ internal object CallManagerHelper {
 
         val durationSec = result.durationSeconds.coerceAtLeast(1L)
         val number = callerNumber.ifEmpty {
-            file.nameWithoutExtension.removePrefix("REC_").split("_").firstOrNull()
+            file.name.removeSuffix(".enc").substringBeforeLast('.').removePrefix("REC_").split("_").firstOrNull()
                 ?.filter { it.isDigit() }?.ifEmpty { "Unknown" } ?: "Unknown"
         }
         val name = callerName.ifEmpty { number }
@@ -237,7 +237,7 @@ internal object CallManagerHelper {
                 val db = AppDatabase.getDatabase(ctx)
                 val existing = db.dialerDao().getCallRecordingByPath(file.absolutePath)
                 val savedId = existing?.id ?: db.dialerDao().insertCallRecording(recording).toInt()
-                val autoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: true
+                val autoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: false
                 if (autoExport) CallAudioRecorder.exportRecordingToPublicDownloads(ctx, file)
                 completedRecordings.tryEmit(recording.copy(id = savedId))
             } catch (_: Exception) {}

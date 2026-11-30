@@ -31,8 +31,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
@@ -192,14 +190,14 @@ fun DynamicIslandPill(
                 else -> Color(0xFF00E676)
             }
             Surface(
-                shape = CircleShape,
+                shape = AppShapes.FullSquircle,
                 color = Color(0xFF0F0F12),
                 contentColor = Color.White,
                 border = BorderStroke(1.5.dp, dotTint),
                 shadowElevation = 8.dp,
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(CircleShape)
+                    .clip(AppShapes.FullSquircle)
                     .clickable {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                         isMinimized = false
@@ -293,9 +291,9 @@ fun DynamicIslandPill(
             ) { expanded ->
                 if (!expanded) {
                     val isRinging = callState == Call.STATE_RINGING
-                    // Compact Dynamic Island Pill - centered in status bar & clear of Wi-Fi / Cellular indicators
+                    // Compact Dynamic Island Squircle Capsule
                     Surface(
-                        shape = CircleShape,
+                        shape = AppShapes.Pill,
                         color = Color(0xFF0F0F12),
                         contentColor = Color.White,
                         border = BorderStroke(1.dp, if (isRinging) Color(0x6600E676) else Color(0x33FFFFFF)),
@@ -304,7 +302,7 @@ fun DynamicIslandPill(
                             .wrapContentWidth()
                             .widthIn(min = if (isRinging) 180.dp else 150.dp, max = if (isRinging) 270.dp else 210.dp)
                             .height(44.dp)
-                            .clip(CircleShape)
+                            .clip(AppShapes.Pill)
                             .clickable {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                 isExpanded = true
@@ -325,7 +323,7 @@ fun DynamicIslandPill(
                                 if (photoUri.isNotBlank()) {
                                     Surface(
                                         modifier = Modifier.size(28.dp),
-                                        shape = CircleShape,
+                                        shape = AppShapes.Avatar,
                                         color = Color(0xFF26262D)
                                     ) {
                                         AsyncImage(
@@ -349,7 +347,7 @@ fun DynamicIslandPill(
                                                     isMuted -> Color(0xFFFF5252).copy(alpha = 0.25f)
                                                     else -> Color(0xFF00E676).copy(alpha = 0.25f)
                                                 },
-                                                CircleShape
+                                                AppShapes.FullSquircle
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -393,11 +391,11 @@ fun DynamicIslandPill(
                                 ) {
                                     // Quick Decline button
                                     Surface(
-                                        shape = CircleShape,
+                                        shape = AppShapes.FullSquircle,
                                         color = Color(0xFFFF1744),
                                         modifier = Modifier
                                             .size(30.dp)
-                                            .clip(CircleShape)
+                                            .clip(AppShapes.FullSquircle)
                                             .clickable {
                                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                                 onHangUp()
@@ -415,11 +413,11 @@ fun DynamicIslandPill(
 
                                     // Quick Answer button
                                     Surface(
-                                        shape = CircleShape,
+                                        shape = AppShapes.FullSquircle,
                                         color = Color(0xFF00E676),
                                         modifier = Modifier
                                             .size(30.dp)
-                                            .clip(CircleShape)
+                                            .clip(AppShapes.FullSquircle)
                                             .clickable {
                                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                                 (onAnswer ?: { CallManager.answer() }).invoke()
@@ -460,7 +458,7 @@ fun DynamicIslandPill(
                                         color = if (isSpeakerOn) Color(0xFF00E5FF) else Color(0xFF00E676)
                                     )
 
-                                    IconButton(
+                                    SquircleIconButton(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                             isMinimized = true

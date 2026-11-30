@@ -23,6 +23,12 @@ class DialerScreenshotTest {
 
     @get:Rule val composeTestRule = createComposeRule()
 
+    @org.junit.After
+    fun teardown() {
+        composeTestRule.mainClock.autoAdvance = true
+        DialerRepository.resetForTesting()
+    }
+
     @Test
     fun main_screen_light_mode() {
         composeTestRule.setContent {

@@ -26,10 +26,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.PhoneCallback
+import androidx.compose.material.icons.automirrored.filled.PhoneForwarded
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -49,6 +50,7 @@ import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 import java.util.Locale
+import com.example.ui.theme.SquircleShape
 
 data class SettingsSearchItem(
     val highlightKey: String,
@@ -64,7 +66,7 @@ fun SettingsSearchBar(
     searchQuery: String,
     onQueryChange: (String) -> Unit
 ) {
-    val searchShape = RoundedCornerShape(16.dp)
+    val searchShape = SquircleShape(16.dp)
     val isExpressive = LocalM3Expressive.current
     val containerColor = if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
@@ -111,7 +113,7 @@ fun SettingsSearchBar(
                 )
             }
             if (searchQuery.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
+                SquircleIconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.search_clear),
@@ -167,8 +169,8 @@ fun GeneralSettings(
             // 3. SIM & CALLING
             SettingsSearchItem("SIM & Calling Accounts", context.getString(R.string.search_item_sim_calling), context.getString(R.string.search_desc_sim_calling), catSimCalling, 3, Icons.Default.SimCard),
             SettingsSearchItem("Preferred SIM Card", context.getString(R.string.search_item_preferred_sim), context.getString(R.string.search_desc_preferred_sim), catSimCalling, 3, Icons.Default.SimCard),
-            SettingsSearchItem("Call Waiting", context.getString(R.string.search_item_call_waiting), context.getString(R.string.search_desc_call_waiting), catSimCalling, 3, Icons.Default.PhoneCallback),
-            SettingsSearchItem("Call Forwarding", context.getString(R.string.search_item_call_forwarding), context.getString(R.string.search_desc_call_forwarding), catSimCalling, 3, Icons.Default.PhoneForwarded),
+            SettingsSearchItem("Call Waiting", context.getString(R.string.search_item_call_waiting), context.getString(R.string.search_desc_call_waiting), catSimCalling, 3, Icons.AutoMirrored.Filled.PhoneCallback),
+            SettingsSearchItem("Call Forwarding", context.getString(R.string.search_item_call_forwarding), context.getString(R.string.search_desc_call_forwarding), catSimCalling, 3, Icons.AutoMirrored.Filled.PhoneForwarded),
             SettingsSearchItem("Carrier Voicemail Setup", context.getString(R.string.search_item_voicemail_setup), context.getString(R.string.search_desc_voicemail_setup), catSimCalling, 3, Icons.Default.Voicemail),
             SettingsSearchItem("Hide Caller ID (CLIR)", context.getString(R.string.search_item_hide_caller_id), context.getString(R.string.search_desc_hide_caller_id), catSimCalling, 3, Icons.Default.VisibilityOff),
             SettingsSearchItem("Caller ID Prefix & Codes", context.getString(R.string.search_item_clir_prefix), context.getString(R.string.search_desc_clir_prefix), catSimCalling, 3, Icons.Default.Pin),

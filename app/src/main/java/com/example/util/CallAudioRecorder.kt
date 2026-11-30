@@ -97,6 +97,7 @@ object CallAudioRecorder {
 
     private var mediaRecorder: MediaRecorder? = null
     private var currentOutputFile: File? = null
+    private var activeRecordingContext: Context? = null
     private var timerJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val isStoppingOrStopped = AtomicBoolean(false)
@@ -122,8 +123,8 @@ object CallAudioRecorder {
 
             val cleanNum = phoneNumber.filter { it.isDigit() }.ifEmpty { "Unknown" }
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            // FIXED: Always generate a unique file so historical recordings for the same contact are never overwritten
-            val outputFile = File(recordDir, "REC_${cleanNum}_$timestamp.m4a").apply {
+            // Write into hidden temp file during recording, then encrypt atomically into .m4a.enc on stop
+            val outputFile = File(recordDir, ".tmp_REC_${cleanNum}_$timestamp.m4a").apply {
                 if (!exists()) {
                     try { createNewFile() } catch (_: Exception) {}
                 }
@@ -175,6 +176,7 @@ object CallAudioRecorder {
 
             mediaRecorder = recorder
             currentOutputFile = outputFile
+            activeRecordingContext = context.applicationContext ?: context
             _isRecording.value = true
             _recordingDuration.value = 0
 
@@ -187,12 +189,13 @@ object CallAudioRecorder {
 
             return true
         } catch (_: Exception) {
-            stopRecording()
+            stopRecording(context)
             return false
         }
     }
 
-    fun stopRecording(): RecordingResult = synchronized(this) {
+    @JvmOverloads
+    fun stopRecording(context: Context? = null): RecordingResult = synchronized(this) {
         if (!_isRecording.value || !isStoppingOrStopped.compareAndSet(false, true)) {
             return cachedLastResult ?: RecordingResult(null, 0L)
         }
@@ -202,6 +205,7 @@ object CallAudioRecorder {
 
         val finalDuration = _recordingDuration.value.toLong()
         val file = currentOutputFile
+        val appCtx = (context ?: activeRecordingContext)?.applicationContext
 
         try {
             mediaRecorder?.let { recorder ->
@@ -214,6 +218,7 @@ object CallAudioRecorder {
             _isRecording.value = false
             _recordingDuration.value = 0
             currentOutputFile = null
+            activeRecordingContext = null
         }
 
         val result = if (file != null && file.exists()) {
@@ -221,7 +226,15 @@ object CallAudioRecorder {
                 try { file.delete() } catch (_: Exception) {}
                 RecordingResult(null, 0L)
             } else {
-                RecordingResult(file, finalDuration.coerceAtLeast(1L))
+                val baseName = file.name.removePrefix(".tmp_")
+                val encryptedTarget = File(file.parentFile, "$baseName.enc")
+                val sealedFile = if (appCtx != null) {
+                    RecordingVaultCrypto.encryptFileAndDeleteSource(appCtx, file, encryptedTarget) ?: file
+                } else {
+                    val plainTarget = File(file.parentFile, baseName)
+                    if (file.renameTo(plainTarget)) plainTarget else file
+                }
+                RecordingResult(sealedFile, finalDuration.coerceAtLeast(1L))
             }
         } else {
             RecordingResult(null, 0L)
@@ -238,18 +251,17 @@ object CallAudioRecorder {
     }
 
     fun getSelectedCompressionProfile(context: Context): RecordingCompressionProfile {
-        // FIXED: Check dialer_prefs first to eliminate settings drift, with secure_dialer_prefs fallback
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val key = prefs.getString("recording_compression_profile", null)
-            ?: context.getSharedPreferences("secure_dialer_prefs", Context.MODE_PRIVATE)
+            ?: DirectBootPrefs.getPrefs(context, "secure_dialer_prefs")
                 .getString("recording_compression_profile", RecordingCompressionProfile.BALANCED.key)
         return RecordingCompressionProfile.fromKey(key)
     }
 
     fun setCompressionProfile(context: Context, profile: RecordingCompressionProfile) {
-        context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(context, "dialer_prefs")
             .edit().putString("recording_compression_profile", profile.key).apply()
-        context.getSharedPreferences("secure_dialer_prefs", Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(context, "secure_dialer_prefs")
             .edit().putString("recording_compression_profile", profile.key).apply()
     }
 
@@ -271,8 +283,17 @@ object CallAudioRecorder {
             File(context.cacheDir, "CallRecordings")
         )
         return dirs.filter { it.exists() }
-            .flatMap { it.listFiles()?.filter { f -> f.extension.equals("m4a", true) || f.extension.equals("mp4", true) }?.toList() ?: emptyList() }
-            .distinctBy { it.name }
+            .flatMap {
+                it.listFiles()?.filter { f ->
+                    !f.name.startsWith(".tmp_") && (
+                        f.name.endsWith(".m4a", true) ||
+                            f.name.endsWith(".mp4", true) ||
+                            f.name.endsWith(".m4a.enc", true) ||
+                            f.name.endsWith(".mp4.enc", true)
+                        )
+                }?.toList() ?: emptyList()
+            }
+            .distinctBy { it.name.removeSuffix(".enc") }
             .sortedByDescending { it.lastModified() }
     }
 
@@ -350,7 +371,7 @@ object CallAudioRecorder {
         for (file in files) {
             if (!file.exists() || file.length() <= 128L) continue
 
-            val name = file.nameWithoutExtension
+            val name = file.name.removeSuffix(".enc").substringBeforeLast('.')
             var extractedNumber = "Unknown"
             var timestampStr = formatShortDateTime(context, file.lastModified())
 
@@ -379,14 +400,21 @@ object CallAudioRecorder {
 
             var durationSeconds = 1L
             val retriever = MediaMetadataRetriever()
+            var mediaSource: android.media.MediaDataSource? = null
             try {
-                retriever.setDataSource(file.absolutePath)
+                mediaSource = RecordingVaultCrypto.createMediaDataSource(context, file)
+                if (mediaSource != null) {
+                    retriever.setDataSource(mediaSource)
+                } else {
+                    retriever.setDataSource(file.absolutePath)
+                }
                 val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 if (!durationStr.isNullOrEmpty()) {
                     durationSeconds = ((durationStr.toLongOrNull() ?: 1000L) / 1000L).coerceAtLeast(1L)
                 }
             } catch (_: Exception) {
             } finally {
+                try { mediaSource?.close() } catch (_: Exception) {}
                 // FIXED: Explicitly releases native C++ media decoder client to prevent file descriptor leaks
                 try { retriever.release() } catch (_: Exception) {}
             }
@@ -410,7 +438,7 @@ object CallAudioRecorder {
             return false
         }
         try {
-            val fileName = sourceFile.name
+            val fileName = sourceFile.name.removeSuffix(".enc")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
                 try {
@@ -438,13 +466,13 @@ object CallAudioRecorder {
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues) ?: return false
-                resolver.openOutputStream(uri)?.use { out ->
-                    FileInputStream(sourceFile).use { input -> input.copyTo(out) }
-                }
+                val copied = resolver.openOutputStream(uri)?.use { out ->
+                    RecordingVaultCrypto.decryptToStream(context, sourceFile, out)
+                } ?: false
                 contentValues.clear()
                 contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
                 resolver.update(uri, contentValues, null, null)
-                return true
+                return copied
             } else {
                 @Suppress("DEPRECATION")
                 val downloadsRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -452,14 +480,16 @@ object CallAudioRecorder {
                     if (!exists()) mkdirs()
                 }
                 val destFile = File(publicDir, fileName)
-                if (destFile.exists() && destFile.length() == sourceFile.length() && destFile.length() > 0L) {
+                if (destFile.exists() && destFile.length() > 0L) {
                     return true
                 }
-                FileInputStream(sourceFile).use { input ->
-                    FileOutputStream(destFile).use { output -> input.copyTo(output) }
+                val copied = FileOutputStream(destFile).use { output ->
+                    RecordingVaultCrypto.decryptToStream(context, sourceFile, output)
                 }
-                MediaScannerConnection.scanFile(context, arrayOf(destFile.absolutePath), arrayOf("audio/mp4"), null)
-                return true
+                if (copied) {
+                    MediaScannerConnection.scanFile(context, arrayOf(destFile.absolutePath), arrayOf("audio/mp4"), null)
+                }
+                return copied
             }
         } catch (_: Exception) {
             return false

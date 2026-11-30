@@ -22,8 +22,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
@@ -144,7 +142,7 @@ fun MinimizedCallBanner(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
+                SquircleIconButton(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onExpand()
@@ -160,7 +158,7 @@ fun MinimizedCallBanner(
 
                 Spacer(modifier = Modifier.width(4.dp))
 
-                IconButton(
+                SquircleIconButton(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                         onHangUp()
@@ -170,7 +168,7 @@ fun MinimizedCallBanner(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
+                            .clip(AppShapes.FullSquircle)
                             .background(MaterialTheme.colorScheme.error),
                         contentAlignment = Alignment.Center
                     ) {

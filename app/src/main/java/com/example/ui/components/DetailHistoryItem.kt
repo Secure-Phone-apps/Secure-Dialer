@@ -23,9 +23,9 @@ import androidx.compose.foundation.layout.*
 import android.provider.CallLog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CallMissed
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhoneDisabled
@@ -56,7 +56,7 @@ import com.example.util.RichHapticEngine
 fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
     val context = LocalContext.current
     val (icon, color) = when (record.type) {
-        CallType.MISSED -> Icons.Default.CallMissed to getMissedCallColor()
+        CallType.MISSED -> Icons.AutoMirrored.Filled.CallMissed to getMissedCallColor()
         CallType.OUTGOING -> Icons.AutoMirrored.Filled.CallMade to getDialedCallColor()
         CallType.INCOMING -> Icons.AutoMirrored.Filled.CallReceived to getReceivedCallColor()
         CallType.REJECTED -> Icons.Default.PhoneDisabled to getBlockedCallColor()
@@ -232,7 +232,7 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                 }
             }
 
-            IconButton(
+            SquircleIconButton(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                     onDeleteClick()

@@ -57,7 +57,7 @@ object SimCallTracker {
         }
 
         try {
-            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
             val editor = prefs.edit()
 
             if (clean.isNotEmpty()) {
@@ -99,7 +99,7 @@ object SimCallTracker {
 
         // 2. Check SharedPreferences
         try {
-            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
             if (clean.isNotEmpty()) {
                 val hashed = hashNumber(clean)
                 for (bucket in candidateBuckets) {

@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">वेबसाइट: </string>
     <string name="nickname_colon_prefix">उपनाम: </string>
     <string name="fake_call_custom_audio_copy_failed">चयनित ऑडियो फ़ाइल कॉपी नहीं की जा सकी।</string>
+    <string name="notif_channel_reminders_desc">निर्धारित कॉलबैक रिमाइंडर के लिए सूचनाएँ</string>
+    <string name="desc_more_options">अधिक विकल्प</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

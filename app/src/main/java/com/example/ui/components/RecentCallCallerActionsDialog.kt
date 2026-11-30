@@ -149,7 +149,7 @@ internal fun RecentCallCallerActionsDialog(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         onDismiss()
                                         openSmsComposer(context, labeledNum.number)
@@ -163,7 +163,7 @@ internal fun RecentCallCallerActionsDialog(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         onDismiss()
                                         copyNumberToClipboard(context, labeledNum.number)
@@ -192,14 +192,15 @@ internal fun RecentCallCallerActionsDialog(
                                 fallbackName = record.name,
                                 matchedContactHint = matchedContact
                             )
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Text(stringResource(R.string.btn_edit))
                     }
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             }
@@ -366,7 +367,7 @@ internal fun RecentCallCallerActionsDialog(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             }

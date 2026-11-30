@@ -130,11 +130,13 @@ class CallRecordingComprehensiveTest {
             val result = CallAudioRecorder.stopRecording()
             assertFalse(CallAudioRecorder.isRecording.value)
 
-            if (latestFile != null) {
-                assertTrue("File > 128 bytes should be retained on disk", latestFile.exists())
-                assertEquals(512L, latestFile.length())
-                latestFile.delete()
+            val retainedFile = requireNotNull(result.file) {
+                "File > 128 bytes should be retained on disk"
             }
+            assertTrue("Encrypted recording must exist on disk", retainedFile.exists())
+            assertTrue("Recording must be vaulted with .enc suffix", retainedFile.name.endsWith(".enc"))
+            assertTrue(retainedFile.length() > 128L)
+            retainedFile.delete()
         }
     }
 

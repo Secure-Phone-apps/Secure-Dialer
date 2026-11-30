@@ -29,8 +29,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -57,11 +55,13 @@ import com.example.ui.theme.AppShapes
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallAudioRecorder
 import com.example.util.RecordingCompressionProfile
+import com.example.util.RecordingVaultCrypto
 import com.example.util.RichHapticEngine
 import com.example.util.VaultBiometricAuthHelper
 import com.example.util.launchWithReLockBypass
 import kotlinx.coroutines.delay
 import java.io.File
+import com.example.ui.theme.SquircleShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -83,6 +83,7 @@ fun CallRecordingsSettings(
     var durationMs by remember { mutableIntStateOf(1) }
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var mediaDataSource by remember { mutableStateOf<android.media.MediaDataSource?>(null) }
     var noteEditingRecording by remember { mutableStateOf<CallRecording?>(null) }
     var shareSheetRecording by remember { mutableStateOf<CallRecording?>(null) }
     var pendingSingleExportPath by remember { mutableStateOf<String?>(null) }
@@ -146,6 +147,8 @@ fun CallRecordingsSettings(
                 try { mediaPlayer?.stop() } catch (_: Exception) {}
                 mediaPlayer?.release()
                 mediaPlayer = null
+                try { mediaDataSource?.close() } catch (_: Exception) {}
+                mediaDataSource = null
                 playingId = -1
             }
         }
@@ -154,6 +157,8 @@ fun CallRecordingsSettings(
             lifecycleOwner.lifecycle.removeObserver(observer)
             mediaPlayer?.release()
             mediaPlayer = null
+            try { mediaDataSource?.close() } catch (_: Exception) {}
+            mediaDataSource = null
             if (isVaultLockEnabled) {
                 isVaultUnlocked = false
             }
@@ -205,7 +210,7 @@ fun CallRecordingsSettings(
     ) {
         // Notice Card
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = SquircleShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier
@@ -249,7 +254,7 @@ fun CallRecordingsSettings(
         // Auto-tune Speaker Volume Option
         val autoTuneVolume by viewModel.autoTuneRecordingVolume
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = SquircleShape(12.dp),
             color = cardBgColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
             modifier = Modifier
@@ -277,7 +282,7 @@ fun CallRecordingsSettings(
                         lineHeight = 16.sp
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = autoTuneVolume,
                     onCheckedChange = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -289,7 +294,7 @@ fun CallRecordingsSettings(
 
         // Always ON / Auto Call Recording Switch Card
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = SquircleShape(12.dp),
             color = cardBgColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
             modifier = Modifier
@@ -317,7 +322,7 @@ fun CallRecordingsSettings(
                         lineHeight = 16.sp
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isAlwaysRecordEnabled,
                     onCheckedChange = { enabled ->
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -330,7 +335,7 @@ fun CallRecordingsSettings(
         // Recording Audio Chime Option
         val recordingChime by viewModel.recordingChimeEnabled
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = SquircleShape(12.dp),
             color = cardBgColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
             modifier = Modifier
@@ -358,7 +363,7 @@ fun CallRecordingsSettings(
                         lineHeight = 16.sp
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = recordingChime,
                     onCheckedChange = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -370,7 +375,7 @@ fun CallRecordingsSettings(
 
         // Lock Recordings with Biometrics Switch Card
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = SquircleShape(12.dp),
             color = cardBgColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
             modifier = Modifier
@@ -398,7 +403,7 @@ fun CallRecordingsSettings(
                         lineHeight = 16.sp
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isVaultLockEnabled,
                     modifier = Modifier.testTag("recordings_vault_biometric_switch"),
                     onCheckedChange = { enabled ->
@@ -440,7 +445,7 @@ fun CallRecordingsSettings(
 
         // Auto-Export to Downloads Switch Card
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = SquircleShape(12.dp),
             color = cardBgColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
             modifier = Modifier
@@ -468,7 +473,7 @@ fun CallRecordingsSettings(
                         lineHeight = 16.sp
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isAutoExportEnabled,
                     onCheckedChange = { enabled ->
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -490,7 +495,7 @@ fun CallRecordingsSettings(
         if (isVaultLockEnabled && !isVaultUnlocked) {
             // Locked Vault Guard View
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = SquircleShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                 modifier = Modifier
@@ -629,18 +634,28 @@ fun CallRecordingsSettings(
                                 try { mediaPlayer?.stop() } catch (_: Exception) {}
                                 mediaPlayer?.release()
                                 mediaPlayer = null
+                                try { mediaDataSource?.close() } catch (_: Exception) {}
+                                mediaDataSource = null
                                 playingId = -1
                             } else {
                                 mediaPlayer?.release()
+                                try { mediaDataSource?.close() } catch (_: Exception) {}
+                                mediaDataSource = null
                                 val file = File(rec.filePath)
                                 if (!file.exists() || file.length() == 0L) {
                                     Toast.makeText(context, context.getString(R.string.toast_recording_playback_error), Toast.LENGTH_SHORT).show()
                                     return@CompactRecordingRow
                                 }
                                 var mp: MediaPlayer? = null
+                                var dataSource: android.media.MediaDataSource? = null
                                 try {
+                                    dataSource = RecordingVaultCrypto.createMediaDataSource(context, file)
                                     mp = MediaPlayer().apply {
-                                        setDataSource(rec.filePath)
+                                        if (dataSource != null) {
+                                            setDataSource(dataSource)
+                                        } else {
+                                            setDataSource(rec.filePath)
+                                        }
                                         prepare()
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && playbackSpeed != 1.0f) {
                                             try {
@@ -653,12 +668,14 @@ fun CallRecordingsSettings(
                                             currentPosMs = 0
                                         }
                                     }
+                                    mediaDataSource = dataSource
                                     mediaPlayer = mp
                                     durationMs = mp.duration.coerceAtLeast(1)
                                     playingId = rec.id
                                 } catch (_: Exception) {
                                     // FIXED: Immediate release prevents native C++ audio track leak on corrupt files
                                     mp?.release()
+                                    try { dataSource?.close() } catch (_: Exception) {}
                                     Toast.makeText(context, context.getString(R.string.toast_recording_playback_error), Toast.LENGTH_SHORT).show()
                                 }
                             }
@@ -690,6 +707,8 @@ fun CallRecordingsSettings(
                                 try { mediaPlayer?.stop() } catch (_: Exception) {}
                                 mediaPlayer?.release()
                                 mediaPlayer = null
+                                try { mediaDataSource?.close() } catch (_: Exception) {}
+                                mediaDataSource = null
                                 playingId = -1
                             }
                             viewModel.deleteCallRecording(rec.id)

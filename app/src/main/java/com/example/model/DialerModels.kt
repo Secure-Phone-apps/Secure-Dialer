@@ -17,20 +17,16 @@
 
 package com.example.model
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.room.*
+import com.example.ui.theme.AppShapes
 import java.util.Locale
 
-// UNIFIED SQUIRCLE ARCHITECTURE: Strictly enforce Squircle (percent = 32)
-fun getAvatarShape(shapeType: String = "squircle"): Shape {
-    return when (shapeType.lowercase(Locale.ROOT)) {
-        "square" -> RoundedCornerShape(percent = 12)
-        "rounded" -> RoundedCornerShape(percent = 24)
-        else -> RoundedCornerShape(percent = 32) // Strict Squircle percent = 32
-    }
+// UNIFIED SQUIRCLE ARCHITECTURE: Strictly enforce continuous superellipse Squircle everywhere
+fun getAvatarShape(@Suppress("UNUSED_PARAMETER") shapeType: String = "squircle"): Shape {
+    return AppShapes.Avatar
 }
 
 private val initialsCache = object : android.util.LruCache<String, String>(2048) {}

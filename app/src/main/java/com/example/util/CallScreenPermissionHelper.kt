@@ -583,6 +583,7 @@ object CallScreenPermissionHelper {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             if (context.packageManager.resolveActivity(miuiIntentAlt, 0) != null) {
+                BiometricReLockGuard.beginExternalFlow()
                 context.startActivity(miuiIntentAlt)
                 return true
             }

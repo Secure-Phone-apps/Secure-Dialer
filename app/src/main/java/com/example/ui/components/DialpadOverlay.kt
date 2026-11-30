@@ -23,7 +23,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -62,6 +61,7 @@ import com.example.R
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -221,7 +221,7 @@ fun DialpadOverlay(
                                 },
                                 shape = AppShapes.Chip,
                                 color = Color(0xFF25D366).copy(alpha = 0.18f),
-                                contentColor = Color(0xFF1EBE5D),
+                                contentColor = getWhatsAppAccentColor(),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("overlay_whatsapp_chip")
@@ -231,9 +231,10 @@ fun DialpadOverlay(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "WhatsApp", modifier = Modifier.size(16.dp), tint = Color(0xFF1EBE5D))
+                                    val whatsappLabel = stringResource(R.string.label_whatsapp)
+                                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = whatsappLabel, modifier = Modifier.size(16.dp), tint = getWhatsAppAccentColor())
                                     Text(
-                                        text = "WhatsApp",
+                                        text = whatsappLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -328,7 +329,7 @@ fun DialpadOverlay(
                                 },
                                 shape = AppShapes.Chip,
                                 color = Color(0xFF25D366).copy(alpha = 0.18f),
-                                contentColor = Color(0xFF1EBE5D),
+                                contentColor = getWhatsAppAccentColor(),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("overlay_whatsapp_chip")
@@ -338,9 +339,10 @@ fun DialpadOverlay(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "WhatsApp", modifier = Modifier.size(16.dp), tint = Color(0xFF1EBE5D))
+                                    val whatsappLabel = stringResource(R.string.label_whatsapp)
+                                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = whatsappLabel, modifier = Modifier.size(16.dp), tint = getWhatsAppAccentColor())
                                     Text(
-                                        text = "WhatsApp",
+                                        text = whatsappLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -715,7 +717,7 @@ fun DialButton(
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
 
-    // FIXED: Keypad buttons are permanently locked to AppShapes.Keypad (RoundedCornerShape 16dp)
+    // Keypad buttons are permanently locked to AppShapes.Keypad (SquircleShape)
     val buttonShape = AppShapes.Keypad
 
     val buttonColor = if (isAmoled) {

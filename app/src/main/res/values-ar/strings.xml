@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">الموقع الإلكتروني: </string>
     <string name="nickname_colon_prefix">اللقب: </string>
     <string name="fake_call_custom_audio_copy_failed">تعذر نسخ ملف الصوت المحدد.</string>
+    <string name="notif_channel_reminders_desc">إشعارات لتذكيرات معاودة الاتصال المجدولة</string>
+    <string name="desc_more_options">المزيد من الخيارات</string>
+    <string name="label_whatsapp">واتساب</string>
 </resources>

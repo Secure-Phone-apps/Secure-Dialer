@@ -27,8 +27,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -55,9 +53,11 @@ import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import androidx.compose.ui.res.stringResource
 
+import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.SquircleShape
 import com.example.util.RichHapticEngine
 
 @Composable
@@ -67,7 +67,7 @@ fun HeaderSearchBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val searchShape = RoundedCornerShape(16.dp)
+    val searchShape = SquircleShape(18.dp)
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
     val containerColor = if (isAmoled) {
@@ -126,7 +126,7 @@ fun HeaderSearchBar(
                 )
             }
             if (searchQuery.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
+                SquircleIconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.search_clear),
@@ -134,7 +134,7 @@ fun HeaderSearchBar(
                     )
                 }
             }
-            IconButton(onClick = onSettingsClick) {
+            SquircleIconButton(onClick = onSettingsClick) {
                 Icon(
                     imageVector = Icons.Default.Settings,
                     contentDescription = stringResource(R.string.settings_title),
@@ -179,7 +179,7 @@ fun BottomNavBar(
                 label = "nav_icon_scale"
             )
 
-            NavigationBarItem(
+            SquircleNavigationBarItem(
                 selected = isSelected,
                 onClick = {
                     if (!isSelected) {
@@ -208,13 +208,11 @@ fun BottomNavBar(
                     )
                 },
                 modifier = Modifier.testTag("bottom_nav_item_$slotKey"),
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -252,7 +250,7 @@ fun AppNavigationRail(
                 label = "rail_icon_scale"
             )
 
-            NavigationRailItem(
+            SquircleNavigationRailItem(
                 selected = isSelected,
                 onClick = {
                     if (!isSelected) {
@@ -281,20 +279,18 @@ fun AppNavigationRail(
                     )
                 },
                 modifier = Modifier.testTag("nav_rail_item_$slotKey"),
-                colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
         if (onSettingsClick != null) {
-            IconButton(
+            SquircleIconButton(
                 onClick = onSettingsClick,
                 modifier = Modifier
                     .padding(bottom = 12.dp)
@@ -420,7 +416,7 @@ fun ExpandableSettingsCard(
                 animationSpec = MotionTokens.contentSizeSpring()
             ),
         colors = CardDefaults.cardColors(containerColor = cardBgColor),
-        shape = RoundedCornerShape(20.dp)
+        shape = AppShapes.Card
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -435,7 +431,7 @@ fun ExpandableSettingsCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AppShapes.Chip,
                     color = if (hasSwitch && !isSwitchChecked) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f) else iconBgColor,
                     modifier = Modifier.size(38.dp)
                 ) {
@@ -469,7 +465,7 @@ fun ExpandableSettingsCard(
                 }
                 if (badgeText != null && (!hasSwitch || isSwitchChecked)) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = AppShapes.Small,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
                     ) {
                         Text(
@@ -483,7 +479,7 @@ fun ExpandableSettingsCard(
                     }
                 }
                 if (hasSwitch && onSwitchChange != null) {
-                    Switch(
+                    SquircleSwitch(
                         checked = isSwitchChecked,
                         onCheckedChange = { checked ->
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
@@ -494,7 +490,7 @@ fun ExpandableSettingsCard(
                         }
                     )
                 }
-                IconButton(
+                SquircleIconButton(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         expanded = !expanded
@@ -541,7 +537,8 @@ fun ExpandableSettingsCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         FilledTonalButton(
-                            onClick = { onSwitchChange?.invoke(true) }
+                            onClick = { onSwitchChange?.invoke(true) },
+                            shape = AppShapes.Button
                         ) {
                             Text(
                                 text = stringResource(R.string.btn_enable_feature),

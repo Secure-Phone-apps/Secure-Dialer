@@ -151,12 +151,28 @@ object PhoneFormatHelper {
         val digits2 = clean2.filter { it.isDigit() }
         if (digits1.isNotEmpty() && digits1 == digits2) return true
 
-        // 3. Significant digit suffix comparison (handles international vs local dialing, e.g., +1 555-234-5678 vs 5552345678)
+        // 3. Country-aware subscriber matching:
+        // - For full numbers (>= 10 digits), compare the 10-digit national significant subscriber core
+        //   AND reject differing explicit international country prefixes when both numbers include `+`.
+        // - Only fall back to 7-digit local subscriber comparison for short domestic numbers (<= 9 digits total).
         val minLen = minOf(digits1.length, digits2.length)
-        if (minLen >= 7) {
-            val compareLen = minOf(minLen, 10)
-            val suffix1 = digits1.takeLast(compareLen)
-            val suffix2 = digits2.takeLast(compareLen)
+        val maxLen = maxOf(digits1.length, digits2.length)
+        if (minLen >= 10) {
+            val suffix1 = digits1.takeLast(10)
+            val suffix2 = digits2.takeLast(10)
+            if (suffix1 == suffix2) {
+                if (clean1.startsWith("+") && clean2.startsWith("+")) {
+                    val cc1 = digits1.dropLast(10).trimStart('0')
+                    val cc2 = digits2.dropLast(10).trimStart('0')
+                    if (cc1.isNotEmpty() && cc2.isNotEmpty() && cc1 != cc2) {
+                        return false
+                    }
+                }
+                return true
+            }
+        } else if (minLen >= 7 && maxLen <= 9) {
+            val suffix1 = digits1.takeLast(7)
+            val suffix2 = digits2.takeLast(7)
             if (suffix1 == suffix2) return true
         }
 

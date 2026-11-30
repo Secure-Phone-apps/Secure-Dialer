@@ -7,7 +7,6 @@ package com.example.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,11 +17,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 val UnifiedSquircleMaterialShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
+    extraSmall = AppShapes.Small,
     small = AppShapes.Chip,
     medium = AppShapes.Card,
     large = AppShapes.Dialog,
-    extraLarge = RoundedCornerShape(28.dp)
+    extraLarge = AppShapes.Dialog
 )
 
 val ExpressiveShapes = UnifiedSquircleMaterialShapes
@@ -37,7 +36,7 @@ fun getMissedCallColor(): Color {
 @Composable
 fun getCallGreenColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+    return if (isDark) Color(0xFF34D399) else Color(0xFF047857)
 }
 
 @Composable
@@ -47,9 +46,15 @@ fun getOnCallGreenColor(): Color {
 }
 
 @Composable
+fun getWhatsAppAccentColor(): Color {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (isDark) Color(0xFF34D399) else Color(0xFF067A37)
+}
+
+@Composable
 fun getDeclineRedColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFF43F5E) else Color(0xFFE11D48)
+    return if (isDark) Color(0xFFF43F5E) else Color(0xFFBE123C)
 }
 
 @Composable
@@ -61,7 +66,7 @@ fun getOnDeclineRedColor(): Color {
 @Composable
 fun getDialedCallColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFB0BEC5) else Color(0xFF546E7A)
+    return if (isDark) Color(0xFFB0BEC5) else Color(0xFF455A64)
 }
 
 @Composable
@@ -73,7 +78,7 @@ fun getReceivedCallColor(): Color {
 @Composable
 fun getBlockedCallColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFFFB74D) else Color(0xFFE65100)
+    return if (isDark) Color(0xFFFFB74D) else Color(0xFFC2410C)
 }
 
 fun parseHexColor(hex: String, fallback: Color = Color(0xFF68A500)): Color {
@@ -92,14 +97,14 @@ fun parseHexColor(hex: String, fallback: Color = Color(0xFF68A500)): Color {
 
 fun getCustomSeedColorScheme(hex: String, darkTheme: Boolean): ColorScheme {
     val seed = parseHexColor(hex)
-    val onSeed = if (seed.luminance() > 0.35f) Color(0xFF0F172A) else Color.White
+    val onSeed = if (seed.luminance() > 0.179f) Color(0xFF090D16) else Color.White
     return if (darkTheme) {
         darkColorScheme(
             primary = seed,
             onPrimary = onSeed,
             primaryContainer = seed.copy(alpha = 0.35f),
             onPrimaryContainer = Color.White,
-            secondary = seed.copy(alpha = 0.80f),
+            secondary = seed.copy(alpha = 0.85f),
             onSecondary = onSeed,
             secondaryContainer = seed.copy(alpha = 0.25f),
             onSecondaryContainer = Color.White,
@@ -119,11 +124,11 @@ fun getCustomSeedColorScheme(hex: String, darkTheme: Boolean): ColorScheme {
             onPrimary = onSeed,
             primaryContainer = seed.copy(alpha = 0.20f),
             onPrimaryContainer = Color.Black,
-            secondary = seed.copy(alpha = 0.85f),
+            secondary = seed,
             onSecondary = onSeed,
             secondaryContainer = seed.copy(alpha = 0.15f),
             onSecondaryContainer = Color.Black,
-            tertiary = seed.copy(alpha = 0.75f),
+            tertiary = seed,
             onTertiary = onSeed,
             tertiaryContainer = seed.copy(alpha = 0.18f),
             onTertiaryContainer = Color.Black,
@@ -216,11 +221,11 @@ fun getColorSchemeForTheme(
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFEFF6FF),
                     onPrimaryContainer = Color(0xFF172554),
-                    secondary = Color(0xFF3B82F6),
+                    secondary = Color(0xFF1D4ED8),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFDBEAFE),
                     onSecondaryContainer = Color(0xFF1E3A8A),
-                    tertiary = Color(0xFF1D4ED8),
+                    tertiary = Color(0xFF1E40AF),
                     onTertiary = Color(0xFFFFFFFF),
                     tertiaryContainer = Color(0xFFDBEAFE),
                     onTertiaryContainer = Color(0xFF172554),
@@ -259,7 +264,7 @@ fun getColorSchemeForTheme(
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFFFF7ED),
                     onPrimaryContainer = Color(0xFF431407),
-                    secondary = Color(0xFFEA580C),
+                    secondary = Color(0xFFB33B00),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFFFEDD5),
                     onSecondaryContainer = Color(0xFF431407),
@@ -341,15 +346,15 @@ fun getColorSchemeForTheme(
                 )
             } else {
                 lightColorScheme(
-                    primary = Color(0xFF10B981),
+                    primary = Color(0xFF047857),
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFD1FAE5),
                     onPrimaryContainer = Color(0xFF003822),
-                    secondary = Color(0xFF059669),
+                    secondary = Color(0xFF065F46),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFECFDF5),
                     onSecondaryContainer = Color(0xFF065F46),
-                    tertiary = Color(0xFF047857),
+                    tertiary = Color(0xFF064E3B),
                     onTertiary = Color(0xFFFFFFFF),
                     tertiaryContainer = Color(0xFFD1FAE5),
                     onTertiaryContainer = Color(0xFF003822),
@@ -384,15 +389,15 @@ fun getColorSchemeForTheme(
                 )
             } else {
                 lightColorScheme(
-                    primary = Color(0xFF0284C7),
+                    primary = Color(0xFF0369A1),
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFE0F2FE),
                     onPrimaryContainer = Color(0xFF00365A),
-                    secondary = Color(0xFF0369A1),
+                    secondary = Color(0xFF075985),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFF0F9FF),
                     onSecondaryContainer = Color(0xFF075985),
-                    tertiary = Color(0xFF075985),
+                    tertiary = Color(0xFF0C4A6E),
                     onTertiary = Color(0xFFFFFFFF),
                     tertiaryContainer = Color(0xFFE0F2FE),
                     onTertiaryContainer = Color(0xFF00365A),
@@ -470,15 +475,15 @@ fun getColorSchemeForTheme(
                 )
             } else {
                 lightColorScheme(
-                    primary = Color(0xFF009688),
+                    primary = Color(0xFF00695C),
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFCCFBF1),
                     onPrimaryContainer = Color(0xFF003731),
-                    secondary = Color(0xFF14B8A6),
+                    secondary = Color(0xFF0F766E),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFE6FFFA),
                     onSecondaryContainer = Color(0xFF004D40),
-                    tertiary = Color(0xFF0F766E),
+                    tertiary = Color(0xFF115E59),
                     onTertiary = Color(0xFFFFFFFF),
                     tertiaryContainer = Color(0xFFCCFBF1),
                     onTertiaryContainer = Color(0xFF003731),
@@ -517,7 +522,7 @@ fun getColorSchemeForTheme(
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFE0E7FF),
                     onPrimaryContainer = Color(0xFF1A237E),
-                    secondary = Color(0xFF6366F1),
+                    secondary = Color(0xFF4F46E5),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFEEF2FF),
                     onSecondaryContainer = Color(0xFF312E81),
@@ -556,15 +561,15 @@ fun getColorSchemeForTheme(
                 )
             } else {
                 lightColorScheme(
-                    primary = Color(0xFFE65100),
+                    primary = Color(0xFFB33B00),
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFFFEDD5),
                     onPrimaryContainer = Color(0xFF431407),
-                    secondary = Color(0xFFF59E0B),
+                    secondary = Color(0xFF92400E),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFFEF3C7),
                     onSecondaryContainer = Color(0xFF7C2D12),
-                    tertiary = Color(0xFF9A3412),
+                    tertiary = Color(0xFF7C2D12),
                     onTertiary = Color(0xFFFFFFFF),
                     tertiaryContainer = Color(0xFFFFEDD5),
                     onTertiaryContainer = Color(0xFF431407),
@@ -685,15 +690,15 @@ fun getColorSchemeForTheme(
                 )
             } else {
                 lightColorScheme(
-                    primary = Color(0xFF68A500),
+                    primary = Color(0xFF3F6B00),
                     onPrimary = Color(0xFFFFFFFF),
                     primaryContainer = Color(0xFFECFCCB),
                     onPrimaryContainer = Color(0xFF1A3300),
-                    secondary = Color(0xFF84CC16),
+                    secondary = Color(0xFF4D7C0F),
                     onSecondary = Color(0xFFFFFFFF),
                     secondaryContainer = Color(0xFFF7FEE7),
                     onSecondaryContainer = Color(0xFF365314),
-                    tertiary = Color(0xFF4D7C0F),
+                    tertiary = Color(0xFF365314),
                     onTertiary = Color(0xFFFFFFFF),
                     tertiaryContainer = Color(0xFFECFCCB),
                     onTertiaryContainer = Color(0xFF1A3300),

@@ -1019,4 +1019,7 @@
     <string name="website_colon_prefix">Website: </string>
     <string name="nickname_colon_prefix">Nickname: </string>
     <string name="fake_call_custom_audio_copy_failed">Could not copy the selected audio file.</string>
+    <string name="notif_channel_reminders_desc">Notifications for scheduled callback reminders</string>
+    <string name="desc_more_options">More options</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

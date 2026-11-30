@@ -49,6 +49,7 @@ import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 private data class KeypadItem(val digit: String, val letters: String)
 
@@ -124,7 +125,7 @@ fun InCallKeypad(
                 )
 
                 if (inCallDialpadInput.isNotEmpty()) {
-                    IconButton(
+                    SquircleIconButton(
                         onClick = { inCallDialpadInput = "" },
                         modifier = Modifier
                             .size(48.dp)
@@ -176,7 +177,8 @@ fun InCallKeypad(
                 onClick = onClose,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("in_call_keypad_close_button")
+                    .testTag("in_call_keypad_close_button"),
+                    shape = AppShapes.Button
             ) {
                 Text(
                     text = stringResource(R.string.close),

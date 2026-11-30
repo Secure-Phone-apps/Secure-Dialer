@@ -355,6 +355,7 @@ object BackupRestoreManager {
                     dao.insertPrivateContacts(toInsert)
                 }
             }
+            com.example.util.ReminderScheduler.rescheduleAllPending(context)
             true
         } catch (_: Exception) {
             false

@@ -274,7 +274,10 @@ fun PrivacySecurityAboutSettings(
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com")).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
-                        try { context.startActivity(intent) } catch (_: Exception) {}
+                        try {
+                            com.example.util.BiometricReLockGuard.beginExternalFlow()
+                            context.startActivity(intent)
+                        } catch (_: Exception) {}
                     },
                     icon = Icons.Default.Code,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),

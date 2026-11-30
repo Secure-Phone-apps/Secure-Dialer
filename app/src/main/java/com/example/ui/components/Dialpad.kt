@@ -63,6 +63,7 @@ import com.example.ui.theme.*
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 import com.example.util.T9HighlightHelper
+import com.example.ui.theme.AppShapes
 
 val DIALPAD_KEYS = listOf(
     Triple("1", "", 1),
@@ -245,7 +246,7 @@ fun DialpadTabContent(
                                         }
                                     },
                                     trailingContent = {
-                                        IconButton(
+                                        SquircleIconButton(
                                             onClick = {
                                                 if (viewModel?.vibrateOnClickEnabled?.value != false) {
                                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
@@ -382,7 +383,7 @@ fun DialpadTabContent(
                                 },
                                 shape = chipShape,
                                 color = Color(0xFF25D366).copy(alpha = 0.18f),
-                                contentColor = Color(0xFF1EBE5D),
+                                contentColor = getWhatsAppAccentColor(),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("dialpad_whatsapp_chip")
@@ -392,14 +393,16 @@ fun DialpadTabContent(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    val whatsappLabel = stringResource(R.string.label_whatsapp)
+                                    val whatsappColor = getWhatsAppAccentColor()
                                     Icon(
                                         imageVector = Icons.Default.Chat,
-                                        contentDescription = "WhatsApp",
+                                        contentDescription = whatsappLabel,
                                         modifier = Modifier.size(16.dp),
-                                        tint = Color(0xFF1EBE5D)
+                                        tint = whatsappColor
                                     )
                                     Text(
-                                        text = "WhatsApp",
+                                        text = whatsappLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -500,7 +503,7 @@ fun DialpadTabContent(
                                 },
                                 shape = chipShape,
                                 color = Color(0xFF25D366).copy(alpha = 0.18f),
-                                contentColor = Color(0xFF1EBE5D),
+                                contentColor = getWhatsAppAccentColor(),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("dialpad_whatsapp_chip")
@@ -510,14 +513,16 @@ fun DialpadTabContent(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    val whatsappLabel = stringResource(R.string.label_whatsapp)
+                                    val whatsappColor = getWhatsAppAccentColor()
                                     Icon(
                                         imageVector = Icons.Default.Chat,
-                                        contentDescription = "WhatsApp",
+                                        contentDescription = whatsappLabel,
                                         modifier = Modifier.size(16.dp),
-                                        tint = Color(0xFF1EBE5D)
+                                        tint = whatsappColor
                                     )
                                     Text(
-                                        text = "WhatsApp",
+                                        text = whatsappLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,

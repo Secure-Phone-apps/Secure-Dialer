@@ -29,8 +29,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
@@ -249,7 +247,7 @@ fun DynamicIslandExpandedCard(
                             )
                             if (simSlot > 0) {
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
+                                    shape = AppShapes.Small,
                                     color = Color.White.copy(alpha = 0.15f)
                                 ) {
                                     Text(
@@ -264,7 +262,7 @@ fun DynamicIslandExpandedCard(
                             }
                             if (isSpeakerOn) {
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
+                                    shape = AppShapes.Small,
                                     color = Color(0xFF00E5FF).copy(alpha = 0.2f)
                                 ) {
                                     Text(
@@ -278,7 +276,7 @@ fun DynamicIslandExpandedCard(
                             }
                             if (isRecording) {
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
+                                    shape = AppShapes.Small,
                                     color = Color(0xFFFF5252).copy(alpha = 0.25f)
                                 ) {
                                     Text(
@@ -293,7 +291,7 @@ fun DynamicIslandExpandedCard(
                             }
                             if (isMuted) {
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
+                                    shape = AppShapes.Small,
                                     color = Color(0xFFFF5252).copy(alpha = 0.25f)
                                 ) {
                                     Text(
@@ -311,7 +309,7 @@ fun DynamicIslandExpandedCard(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                    IconButton(
+                    SquircleIconButton(
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onExpandToFullScreen()
@@ -325,7 +323,7 @@ fun DynamicIslandExpandedCard(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    IconButton(
+                    SquircleIconButton(
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onCollapse()
@@ -339,7 +337,7 @@ fun DynamicIslandExpandedCard(
                             modifier = Modifier.size(22.dp)
                         )
                     }
-                    IconButton(
+                    SquircleIconButton(
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onMinimize()
@@ -368,12 +366,12 @@ fun DynamicIslandExpandedCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Surface(
-                            shape = CircleShape,
+                            shape = AppShapes.FullSquircle,
                             color = Color(0xFFFF1744),
                             contentColor = Color.White,
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(CircleShape)
+                                .clip(AppShapes.FullSquircle)
                                 .clickable {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                     onHangUp()
@@ -401,12 +399,12 @@ fun DynamicIslandExpandedCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Surface(
-                            shape = CircleShape,
+                            shape = AppShapes.FullSquircle,
                             color = Color.White.copy(alpha = 0.15f),
                             contentColor = Color.White,
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(CircleShape)
+                                .clip(AppShapes.FullSquircle)
                                 .clickable {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                     onExpandToFullScreen()
@@ -434,12 +432,12 @@ fun DynamicIslandExpandedCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Surface(
-                            shape = CircleShape,
+                            shape = AppShapes.FullSquircle,
                             color = Color(0xFF00E676),
                             contentColor = Color.White,
                             modifier = Modifier
                                 .size(56.dp)
-                                .clip(CircleShape)
+                                .clip(AppShapes.FullSquircle)
                                 .clickable {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                     (onAnswer ?: { CallManager.answer() }).invoke()
@@ -498,13 +496,13 @@ fun DynamicIslandExpandedCard(
                         isActive = isRecording,
                         activeColor = Color(0xFFFF5252),
                         onClick = {
-                            val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+                            val prefs = com.example.util.DirectBootPrefs.getPrefs(context, "dialer_prefs")
                             val chimeEnabled = prefs.getBoolean("recording_chime_enabled", false)
                             val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
 
                             if (isRecording) {
                                 RecordingFeedbackHelper.triggerRecordingStopFeedback(context, chimeEnabled)
-                                val result = CallAudioRecorder.stopRecording()
+                                val result = CallAudioRecorder.stopRecording(context)
                                 if (autoTune) {
                                     CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
                                 }
@@ -525,7 +523,7 @@ fun DynamicIslandExpandedCard(
                                             if (db.dialerDao().getCallRecordingByPath(rec.filePath) == null) {
                                                 db.dialerDao().insertCallRecording(rec)
                                             }
-                                            val isAutoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: true
+                                            val isAutoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: false
                                             if (isAutoExport) {
                                                 CallAudioRecorder.exportRecordingToPublicDownloads(context, file)
                                             }

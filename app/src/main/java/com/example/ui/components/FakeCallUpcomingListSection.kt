@@ -19,7 +19,6 @@ package com.example.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -35,6 +34,8 @@ import com.example.R
 import com.example.model.ScheduledFakeCall
 import com.example.util.CallAudioRecorder
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun FakeCallUpcomingListSection(
@@ -46,7 +47,7 @@ fun FakeCallUpcomingListSection(
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = SquircleShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -70,7 +71,8 @@ fun FakeCallUpcomingListSection(
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                             onCancelAll()
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Text(stringResource(R.string.fake_call_cancel_all), color = MaterialTheme.colorScheme.error)
                     }
@@ -101,7 +103,7 @@ fun FakeCallUpcomingListSection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(SquircleShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -124,7 +126,7 @@ fun FakeCallUpcomingListSection(
                                 )
                             }
 
-                            IconButton(
+                            SquircleIconButton(
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                     onCancelCall(call.id)

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.CallManager
 import com.example.R
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun InCallQuickDeclineSheet(
@@ -92,7 +93,8 @@ fun InCallQuickDeclineSheet(
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onClose()
                 },
-                modifier = Modifier.align(Alignment.End)
+                modifier = Modifier.align(Alignment.End),
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_cancel))
             }

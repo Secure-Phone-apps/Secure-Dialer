@@ -28,7 +28,7 @@ object FlashLightManager {
 
     fun startFlashing(context: Context) {
         val appContext = context.applicationContext
-        val prefs = appContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
         if (!prefs.getBoolean("flash_alerts_enabled", false)) return
 
         // FIXED: Check isActive instead of != null to prevent permanent lockout

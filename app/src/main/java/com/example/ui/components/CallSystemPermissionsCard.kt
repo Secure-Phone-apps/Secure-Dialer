@@ -221,7 +221,7 @@ fun CallSystemPermissionsCard(
                 )
 
                 if (isShowingBatteryBanner) {
-                    IconButton(
+                    SquircleIconButton(
                         onClick = dismissBatteryBanner,
                         modifier = Modifier
                             .size(48.dp)
@@ -275,7 +275,8 @@ fun CallSystemPermissionsCard(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("battery_warning_dismiss_button"),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        shape = AppShapes.Button
                     ) {
                         Text(
                             text = stringResource(R.string.btn_dismiss),
@@ -290,7 +291,8 @@ fun CallSystemPermissionsCard(
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("battery_warning_learn_more_button"),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        shape = AppShapes.Button
                     ) {
                         Text(
                             text = stringResource(R.string.btn_learn_more),

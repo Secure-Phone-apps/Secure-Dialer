@@ -21,7 +21,6 @@ import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -43,6 +42,8 @@ import com.example.util.CallScreenPermissionHelper
 import com.example.util.RichHapticEngine
 import java.text.DateFormat
 import java.util.Date
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -127,7 +128,7 @@ fun BatterySurvivabilitySettings(
                     ) {
                         Surface(
                             modifier = Modifier.size(40.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = SquircleShape(12.dp),
                             color = if (isBatteryUnrestricted) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
@@ -188,7 +189,7 @@ fun BatterySurvivabilitySettings(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = SquircleShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                     ) {
                         Row(
@@ -283,7 +284,8 @@ fun BatterySurvivabilitySettings(
                             },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("battery_mode_enabled_chip")
+                                .testTag("battery_mode_enabled_chip"),
+                                shape = AppShapes.Chip
                         )
 
                         FilterChip(
@@ -303,7 +305,8 @@ fun BatterySurvivabilitySettings(
                             },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("battery_snooze_1d_chip")
+                                .testTag("battery_snooze_1d_chip"),
+                                shape = AppShapes.Chip
                         )
 
                         FilterChip(
@@ -323,7 +326,8 @@ fun BatterySurvivabilitySettings(
                             },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("battery_snooze_7d_chip")
+                                .testTag("battery_snooze_7d_chip"),
+                                shape = AppShapes.Chip
                         )
 
                         FilterChip(
@@ -342,7 +346,8 @@ fun BatterySurvivabilitySettings(
                             },
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .testTag("battery_disable_forever_chip")
+                                .testTag("battery_disable_forever_chip"),
+                                shape = AppShapes.Chip
                         )
                     }
                 }
@@ -415,7 +420,7 @@ fun BatterySurvivabilitySettings(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("open_oem_battery_settings_btn"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SquircleShape(14.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -439,7 +444,7 @@ fun BatterySurvivabilitySettings(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag("open_app_info_battery_btn"),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = SquircleShape(14.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.OpenInNew,

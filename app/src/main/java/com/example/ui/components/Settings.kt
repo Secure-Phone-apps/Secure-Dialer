@@ -24,7 +24,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -51,6 +50,7 @@ import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.SquircleShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,7 +118,7 @@ fun SettingsPanel(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    SquircleIconButton(onClick = {
                         if (activeTab != 0) activeTab = 0 else onClose()
                     }) {
                         Icon(
@@ -341,21 +341,17 @@ fun SettingsRowToggle(
             }
         } else null,
         trailingContent = {
-            Switch(
+            SquircleSwitch(
                 checked = checked,
                 onCheckedChange = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onCheckedChange(it)
                 },
                 enabled = enabled,
-                colors = if (isExpressive) {
-                    SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                } else SwitchDefaults.colors()
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                uncheckedTrackColor = if (isExpressive) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerHighest
             )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -451,7 +447,7 @@ fun SettingsEmptyState(
     ) {
         Surface(
             modifier = Modifier.size(52.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = SquircleShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
         ) {
             Box(contentAlignment = Alignment.Center) {

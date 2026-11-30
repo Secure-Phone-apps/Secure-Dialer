@@ -46,6 +46,7 @@ import com.example.util.WhatsAppHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun AdvancedFeaturesSettings(
@@ -280,7 +281,8 @@ fun AdvancedFeaturesSettings(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         )
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    shape = AppShapes.Chip
                                 )
                             }
                         }
@@ -350,7 +352,7 @@ fun AdvancedFeaturesSettings(
                     ) {
                         val options = listOf(
                             "ASK" to stringResource(R.string.whatsapp_pref_ask),
-                            "STANDARD" to "WhatsApp",
+                            "STANDARD" to stringResource(R.string.label_whatsapp),
                             "BUSINESS" to stringResource(R.string.whatsapp_business_label)
                         )
                         options.forEach { (key, label) ->
@@ -367,7 +369,8 @@ fun AdvancedFeaturesSettings(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     )
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                shape = AppShapes.Chip
                             )
                         }
                     }

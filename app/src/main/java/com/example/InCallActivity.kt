@@ -70,7 +70,6 @@ internal data class InCallPreferences(
  */
 class InCallActivity : ComponentActivity() {
 
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val isDeviceLockedState = mutableStateOf(false)
     private val uiPreferencesState = mutableStateOf(InCallPreferences())
     private var sharedPrefs: SharedPreferences? = null
@@ -114,7 +113,7 @@ class InCallActivity : ComponentActivity() {
         refreshLockState()
         handleLaunchIntent(intent)
 
-        val prefs = getSharedPreferences(LockScreenCallPolicy.PREFS_NAME, Context.MODE_PRIVATE)
+        val prefs = com.example.util.DirectBootPrefs.getPrefs(applicationContext, LockScreenCallPolicy.PREFS_NAME)
         sharedPrefs = prefs
         refreshPreferences()
         if (!prefsListenerRegistered) {
@@ -122,10 +121,13 @@ class InCallActivity : ComponentActivity() {
             prefsListenerRegistered = true
         }
 
-        val dao = AppDatabase.getDatabase(applicationContext).dialerDao()
         val repository = DialerRepository.getInstance(applicationContext)
 
         setContent {
+            val dbGeneration by AppDatabase.databaseGeneration.collectAsStateWithLifecycle()
+            val dao = remember(dbGeneration) {
+                AppDatabase.getDatabase(applicationContext).dialerDao()
+            }
             val uiPrefs by uiPreferencesState
             val isDarkTheme = uiPrefs.isDarkTheme
             val isAmoledMode = uiPrefs.isAmoledMode
@@ -150,12 +152,12 @@ class InCallActivity : ComponentActivity() {
             val callerCnapName by CallManager.callerCnapName.collectAsStateWithLifecycle()
             val isDeviceLocked by isDeviceLockedState
 
-            val quickResponseEntities by dao.getQuickResponsesFlow()
+            val quickResponseEntities by remember(dao) { dao.getQuickResponsesFlow() }
                 .collectAsStateWithLifecycle(initialValue = emptyList<QuickResponse>())
             val quickResponses = remember(quickResponseEntities) { quickResponseEntities.map { it.message } }
 
             // Only expose full contact list for Add Call picker once the keyguard is unlocked
-            val contactsFlow = remember(uiPrefs.isLastNameFirst) {
+            val contactsFlow = remember(dao, uiPrefs.isLastNameFirst) {
                 dao.getAllContactsFlow(uiPrefs.isLastNameFirst)
             }
             val allContacts by contactsFlow.collectAsStateWithLifecycle(initialValue = emptyList<Contact>())
@@ -251,30 +253,34 @@ class InCallActivity : ComponentActivity() {
                     onSaveRecording = { duration, filePath ->
                         val number = CallManager.callerNumber.value.ifEmpty { callerNumber.ifEmpty { "Unknown" } }
                         val name = resolvedName.ifBlank { CallManager.callerName.value.ifBlank { number } }
-                        activityScope.launch {
-                            try {
-                                val recording = CallRecording(
-                                    name = name,
-                                    number = number,
-                                    timestamp = CallAudioRecorder.formatRecordingTimestamp(applicationContext),
-                                    duration = duration,
-                                    filePath = filePath
-                                )
-                                repository.saveCallRecording(recording)
-                                val autoExport = prefs.getBoolean("is_auto_export_recordings_enabled", true)
-                                if (autoExport) {
-                                    CallAudioRecorder.exportRecordingToPublicDownloads(applicationContext, java.io.File(filePath))
-                                }
-                            } catch (_: Exception) {}
+                        DialerApplication.applicationScope.launch {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                try {
+                                    val recording = CallRecording(
+                                        name = name,
+                                        number = number,
+                                        timestamp = CallAudioRecorder.formatRecordingTimestamp(applicationContext),
+                                        duration = duration,
+                                        filePath = filePath
+                                    )
+                                    repository.saveCallRecording(recording)
+                                    val autoExport = prefs.getBoolean("is_auto_export_recordings_enabled", false)
+                                    if (autoExport) {
+                                        CallAudioRecorder.exportRecordingToPublicDownloads(applicationContext, java.io.File(filePath))
+                                    }
+                                } catch (_: Exception) {}
+                            }
                         }
                     },
                     onSaveNote = { content ->
                         val number = CallManager.callerNumber.value.ifEmpty { callerNumber }
                         if (number.isNotBlank() && content.isNotBlank()) {
-                            activityScope.launch {
-                                try {
-                                    repository.saveCallNote(number, content)
-                                } catch (_: Exception) {}
+                            DialerApplication.applicationScope.launch {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                    try {
+                                        repository.saveCallNote(number, content)
+                                    } catch (_: Exception) {}
+                                }
                             }
                         }
                     },
@@ -334,7 +340,6 @@ class InCallActivity : ComponentActivity() {
             sharedPrefs?.unregisterOnSharedPreferenceChangeListener(prefsChangeListener)
             prefsListenerRegistered = false
         }
-        activityScope.cancel()
         super.onDestroy()
     }
 
@@ -403,7 +408,10 @@ class InCallActivity : ComponentActivity() {
     internal fun currentPreferencesForTest(): InCallPreferences = uiPreferencesState.value
 
     private fun refreshPreferences() {
-        val sp = sharedPrefs ?: getSharedPreferences(LockScreenCallPolicy.PREFS_NAME, Context.MODE_PRIVATE).also {
+        val sp = sharedPrefs ?: com.example.util.DirectBootPrefs.getPrefs(
+            applicationContext,
+            LockScreenCallPolicy.PREFS_NAME
+        ).also {
             sharedPrefs = it
         }
         uiPreferencesState.value = readPreferences(sp)

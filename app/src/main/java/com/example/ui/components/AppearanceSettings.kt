@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun AppearanceSettings(
@@ -313,7 +314,8 @@ fun AppearanceSettings(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                             com.example.util.CallScreenPermissionHelper.requestOverlayPermission(context)
-                                        }
+                                        },
+                                        shape = AppShapes.Button
                                     ) {
                                         Text(stringResource(R.string.btn_grant))
                                     }
@@ -383,7 +385,7 @@ fun AppearanceSettings(
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
+                                SquircleRadioButton(
                                     selected = isSelected,
                                     onClick = null
                                 )
@@ -405,17 +407,19 @@ fun AppearanceSettings(
                         onClick = {
                             showLanguageDialog = false
                             openSystemAppLanguageSettings(context)
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Text(stringResource(R.string.btn_open_system_language_settings))
                     }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLanguageDialog = false }) {
+                TextButton(onClick = { showLanguageDialog = false }, shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 }

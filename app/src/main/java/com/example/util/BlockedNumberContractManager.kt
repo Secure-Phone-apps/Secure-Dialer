@@ -147,10 +147,10 @@ object BlockedNumberContractManager {
         if (isPrivateOrUnknownNumber(trimmed, presentation)) {
             val blockUnknownEnabled = try {
                 dao?.getSetting(PREF_BLOCK_UNKNOWN_PRIVATE)?.toBooleanStrictOrNull()
-                    ?: context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+                    ?: DirectBootPrefs.getPrefs(context, "dialer_prefs")
                         .getBoolean(PREF_BLOCK_UNKNOWN_PRIVATE, false)
             } catch (_: Exception) {
-                context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+                DirectBootPrefs.getPrefs(context, "dialer_prefs")
                     .getBoolean(PREF_BLOCK_UNKNOWN_PRIVATE, false)
             }
             if (blockUnknownEnabled) return true

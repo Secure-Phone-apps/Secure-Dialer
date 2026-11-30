@@ -29,12 +29,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CallMissed
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
@@ -129,6 +128,7 @@ fun RecentsTabContent(
                     logs = filteredLogs,
                     viewModel = viewModel,
                     onCallClick = onCallClick,
+                    enableBackHandler = false,
                     onBack = {
                         selectedHistoryNumber = null
                         viewModel.isCallHistoryDetailsOpen.value = false
@@ -208,7 +208,8 @@ fun RecentsTabContent(
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = onRequestPermission,
-                                modifier = Modifier.height(40.dp)
+                                modifier = Modifier.height(40.dp),
+                                shape = AppShapes.Button
                             ) {
                                 Text(stringResource(R.string.enable_call_log_perm))
                             }
@@ -246,16 +247,18 @@ fun RecentsTabContent(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.error
-                                        )
+                                        ),
+                                        shape = AppShapes.Button
                                     ) {
                                         Text(stringResource(R.string.btn_clear_all))
                                     }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showClearConfirmDialog = false }) {
+                                    TextButton(onClick = { showClearConfirmDialog = false }, shape = AppShapes.Button) {
                                         Text(stringResource(R.string.btn_cancel))
                                     }
-                                }
+                                },
+                                shape = AppShapes.Dialog
                             )
                         }
 
@@ -280,7 +283,7 @@ fun RecentsTabContent(
                                 ) {
                                     val filterOptions = listOf(
                                         RecentsFilterItem(stringResource(R.string.filter_all), RecentsFilter.ALL, Icons.Default.History, MaterialTheme.colorScheme.primary),
-                                        RecentsFilterItem(stringResource(R.string.filter_missed), RecentsFilter.MISSED, Icons.Default.CallMissed, getMissedCallColor()),
+                                        RecentsFilterItem(stringResource(R.string.filter_missed), RecentsFilter.MISSED, Icons.AutoMirrored.Filled.CallMissed, getMissedCallColor()),
                                         RecentsFilterItem(stringResource(R.string.filter_dialed), RecentsFilter.DIALED, Icons.AutoMirrored.Filled.CallMade, getDialedCallColor()),
                                         RecentsFilterItem(stringResource(R.string.filter_received), RecentsFilter.RECEIVED, Icons.AutoMirrored.Filled.CallReceived, getReceivedCallColor()),
                                         RecentsFilterItem(stringResource(R.string.filter_blocked), RecentsFilter.BLOCKED, Icons.Default.Block, getBlockedCallColor())
@@ -337,7 +340,7 @@ fun RecentsTabContent(
                                     }
                                 }
 
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         showClearConfirmDialog = true
@@ -345,10 +348,8 @@ fun RecentsTabContent(
                                     modifier = Modifier
                                         .size(48.dp)
                                         .testTag("clear_call_log_button"),
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    )
+                                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f),
+                                    contentColor = MaterialTheme.colorScheme.error
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,

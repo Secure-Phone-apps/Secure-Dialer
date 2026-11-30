@@ -12,7 +12,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -36,6 +35,7 @@ import com.example.model.Contact
 import com.example.ui.theme.AppShapes
 import com.example.util.LocaleHelper
 import kotlinx.coroutines.delay
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun CallDurationText(
@@ -137,7 +137,7 @@ fun InCallHeader(
 
         if (isConference || participants.size > 1) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = SquircleShape(16.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 shadowElevation = 2.dp,
                 modifier = Modifier.padding(bottom = 6.dp)
@@ -233,7 +233,7 @@ fun InCallHeader(
             if (verificationStatus == Connection.VERIFICATION_STATUS_FAILED) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = SquircleShape(8.dp),
                     color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f)
                 ) {
                     Row(
@@ -351,7 +351,8 @@ fun InCallHeader(
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.secondary,
                                     contentColor = MaterialTheme.colorScheme.onSecondary
-                                )
+                                ),
+                                shape = AppShapes.Button
                             ) {
                                 Text(
                                     text = stringResource(R.string.btn_swap),
@@ -367,7 +368,8 @@ fun InCallHeader(
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary
-                                    )
+                                    ),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(
                                         text = stringResource(R.string.btn_add_merge),

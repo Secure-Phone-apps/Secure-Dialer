@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">网站: </string>
     <string name="nickname_colon_prefix">昵称: </string>
     <string name="fake_call_custom_audio_copy_failed">无法复制所选音频文件。</string>
+    <string name="notif_channel_reminders_desc">已安排回电提醒的通知</string>
+    <string name="desc_more_options">更多选项</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

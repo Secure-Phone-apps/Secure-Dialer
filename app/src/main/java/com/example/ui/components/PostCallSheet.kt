@@ -156,7 +156,7 @@ fun PostCallSheet(
                     )
                 }
 
-                IconButton(
+                SquircleIconButton(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onDismiss()

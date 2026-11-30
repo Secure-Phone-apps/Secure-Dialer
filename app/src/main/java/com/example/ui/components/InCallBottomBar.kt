@@ -41,6 +41,7 @@ import com.example.R
 import com.example.model.getAvatarShape
 import com.example.ui.theme.*
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun InCallBottomBar(
@@ -70,7 +71,8 @@ fun InCallBottomBar(
             ) {
                 TextButton(
                     onClick = onToggleQuickDeclineMenu,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = AppShapes.Button
                 ) {
                     Text(
                         text = stringResource(R.string.send_quick_response),

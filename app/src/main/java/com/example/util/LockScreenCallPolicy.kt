@@ -47,26 +47,26 @@ object LockScreenCallPolicy {
     const val PREF_INCOMING_DISPLAY_SCREEN_OFF = "incoming_call_display_screen_off"
 
     fun getIncomingDisplayModeScreenOn(context: Context): IncomingCallDisplayMode {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .getString(PREF_INCOMING_DISPLAY_SCREEN_ON, IncomingCallDisplayMode.NOTIFICATION.key)
         return IncomingCallDisplayMode.fromScreenOnKey(raw)
     }
 
     fun setIncomingDisplayModeScreenOn(context: Context, mode: IncomingCallDisplayMode) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .edit()
             .putString(PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
             .apply()
     }
 
     fun getIncomingDisplayModeScreenOff(context: Context): IncomingCallDisplayMode {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .getString(PREF_INCOMING_DISPLAY_SCREEN_OFF, IncomingCallDisplayMode.FULL_SCREEN.key)
         return IncomingCallDisplayMode.fromScreenOffKey(raw)
     }
 
     fun setIncomingDisplayModeScreenOff(context: Context, mode: IncomingCallDisplayMode) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .edit()
             .putString(PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
             .apply()
@@ -105,12 +105,12 @@ object LockScreenCallPolicy {
     }
 
     fun isRequireUnlockToAnswerEnabled(context: Context): Boolean {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .getBoolean(PREF_REQUIRE_UNLOCK_TO_ANSWER, false)
     }
 
     fun setRequireUnlockToAnswerEnabled(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(context, PREFS_NAME)
             .edit()
             .putBoolean(PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
             .apply()

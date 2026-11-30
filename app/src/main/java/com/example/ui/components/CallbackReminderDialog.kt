@@ -20,7 +20,6 @@ package com.example.ui.components
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -37,6 +36,8 @@ import com.example.R
 import com.example.model.CallRecord
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 private enum class ReminderUnit(val key: String, val multiplier: Long) {
     SEC("sec", 1L),
@@ -65,7 +66,7 @@ fun CallbackReminderDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = SquircleShape(24.dp),
         icon = {
             Icon(
                 imageVector = Icons.Default.NotificationsActive,
@@ -105,7 +106,7 @@ fun CallbackReminderDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = SquircleShape(12.dp)
                 )
 
                 Row(
@@ -128,7 +129,8 @@ fun CallbackReminderDialog(
                                     textAlign = TextAlign.Center
                                 )
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = AppShapes.Chip
                         )
                     }
                 }
@@ -137,7 +139,7 @@ fun CallbackReminderDialog(
                     value = reminderNoteText,
                     onValueChange = { reminderNoteText = it },
                     label = { Text(stringResource(R.string.optional_note_label)) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SquircleShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3
                 )
@@ -159,7 +161,7 @@ fun CallbackReminderDialog(
                     Toast.makeText(context, context.getString(R.string.schedule_callback_reminder_title), Toast.LENGTH_SHORT).show()
                     onDismiss()
                 },
-                shape = RoundedCornerShape(100.dp)
+                shape = SquircleShape(100.dp)
             ) {
                 Text(stringResource(R.string.btn_save))
             }
@@ -169,7 +171,8 @@ fun CallbackReminderDialog(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onDismiss()
-                }
+                },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_cancel))
             }

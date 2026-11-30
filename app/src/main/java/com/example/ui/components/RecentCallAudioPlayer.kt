@@ -135,6 +135,7 @@ fun DirectRecordingPlayerDialog(
     var currentPositionMs by remember { mutableIntStateOf(0) }
     var totalDurationMs by remember { mutableIntStateOf((currentRecording.duration * 1000).toInt()) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var mediaDataSource by remember { mutableStateOf<android.media.MediaDataSource?>(null) }
     var isEditingNote by remember { mutableStateOf(false) }
     var noteInput by remember(currentRecording.id) { mutableStateOf(currentRecording.note) }
 
@@ -144,6 +145,8 @@ fun DirectRecordingPlayerDialog(
             mediaPlayer?.release()
         } catch (_: Exception) {}
         mediaPlayer = null
+        try { mediaDataSource?.close() } catch (_: Exception) {}
+        mediaDataSource = null
         isPlaying = false
         currentPositionMs = 0
     }
@@ -155,9 +158,15 @@ fun DirectRecordingPlayerDialog(
             Toast.makeText(context, context.getString(R.string.toast_recording_playback_error), Toast.LENGTH_SHORT).show()
             return
         }
+        var dataSource: android.media.MediaDataSource? = null
         try {
+            dataSource = com.example.util.RecordingVaultCrypto.createMediaDataSource(context, file)
             val mp = MediaPlayer().apply {
-                setDataSource(file.absolutePath)
+                if (dataSource != null) {
+                    setDataSource(dataSource)
+                } else {
+                    setDataSource(file.absolutePath)
+                }
                 prepare()
                 totalDurationMs = duration.coerceAtLeast(1000)
                 setOnCompletionListener {
@@ -166,9 +175,11 @@ fun DirectRecordingPlayerDialog(
                 }
                 start()
             }
+            mediaDataSource = dataSource
             mediaPlayer = mp
             isPlaying = true
         } catch (_: Exception) {
+            try { dataSource?.close() } catch (_: Exception) {}
             stopPlayer()
             Toast.makeText(context, context.getString(R.string.toast_recording_playback_error), Toast.LENGTH_SHORT).show()
         }
@@ -239,7 +250,8 @@ fun DirectRecordingPlayerDialog(
                                     stopPlayer()
                                     selectedIndex = idx
                                 },
-                                label = { Text("#${idx + 1} (${stringResource(R.string.duration_s, rec.duration)})") }
+                                label = { Text("#${idx + 1} (${stringResource(R.string.duration_s, rec.duration)})") },
+                                shape = AppShapes.Chip
                             )
                         }
                     }
@@ -270,7 +282,7 @@ fun DirectRecordingPlayerDialog(
                         horizontalArrangement = Arrangement.End,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        TextButton(onClick = { isEditingNote = false }) {
+                        TextButton(onClick = { isEditingNote = false }, shape = AppShapes.Button) {
                             Text(stringResource(R.string.btn_cancel))
                         }
                         Button(
@@ -281,7 +293,8 @@ fun DirectRecordingPlayerDialog(
                                 }
                                 isEditingNote = false
                                 Toast.makeText(context, context.getString(R.string.note_saved), Toast.LENGTH_SHORT).show()
-                            }
+                            },
+                            shape = AppShapes.Button
                         ) {
                             Text(stringResource(R.string.btn_save_note))
                         }
@@ -306,7 +319,7 @@ fun DirectRecordingPlayerDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        IconButton(onClick = {
+                        SquircleIconButton(onClick = {
                             noteInput = currentRecording.note
                             isEditingNote = true
                         }) {
@@ -329,10 +342,15 @@ fun DirectRecordingPlayerDialog(
                         onClick = {
                             val file = File(currentRecording.filePath)
                             if (file.exists()) {
+                                val shareFile = com.example.util.RecordingVaultCrypto.createTemporaryDecryptedShareFile(
+                                    context = context,
+                                    sourceFile = file,
+                                    shareDisplayName = file.name
+                                ) ?: file
                                 val uri = FileProvider.getUriForFile(
                                     context,
                                     "${context.packageName}.provider",
-                                    file
+                                    shareFile
                                 )
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "audio/*"
@@ -344,7 +362,8 @@ fun DirectRecordingPlayerDialog(
                             } else {
                                 Toast.makeText(context, context.getString(R.string.toast_recording_share_error), Toast.LENGTH_SHORT).show()
                             }
-                        }
+                        },
+                        shape = AppShapes.Button
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -362,7 +381,8 @@ fun DirectRecordingPlayerDialog(
                             Toast.makeText(context, context.getString(R.string.toast_deleted_recording), Toast.LENGTH_SHORT).show()
                             onDismiss()
                         },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        shape = AppShapes.Button
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -376,10 +396,12 @@ fun DirectRecordingPlayerDialog(
                 onClick = {
                     stopPlayer()
                     onDismiss()
-                }
+                },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.close))
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }

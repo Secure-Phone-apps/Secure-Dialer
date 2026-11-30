@@ -35,9 +35,12 @@ import com.example.data.AppDatabase
 import com.example.model.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -85,16 +88,23 @@ class DialerRepository private constructor(rawContext: Context) {
         }
     }
 
-    init {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeContactsForCache() {
         repositoryScope.launch {
-            // Room Flow immediately emits initial dataset; eliminates redundant dual-query startup lag
+            // Room Flow immediately emits initial dataset and auto-rebinds if AppDatabase recovers post-Direct Boot
             try {
-                dao.getAllContactsFlow().collect { contacts ->
-                    val settings = dao.getAllSettingsList()
-                    ContactCache.init(contacts, settings)
-                }
+                AppDatabase.databaseGeneration
+                    .flatMapLatest { dao.getAllContactsFlow() }
+                    .collectLatest { contacts ->
+                        val settings = dao.getAllSettingsList()
+                        ContactCache.init(contacts, settings)
+                    }
             } catch (_: Exception) {}
         }
+    }
+
+    init {
+        observeContactsForCache()
     }
 
     fun shutdown() {
@@ -115,9 +125,17 @@ class DialerRepository private constructor(rawContext: Context) {
         ).flow
     }
 
-    fun getFavoriteContacts(isLastNameFirst: Boolean = false): Flow<List<Contact>> = dao.getFavoriteContacts(isLastNameFirst)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun getFavoriteContacts(isLastNameFirst: Boolean = false): Flow<List<Contact>> =
+        AppDatabase.databaseGeneration.flatMapLatest { dao.getFavoriteContacts(isLastNameFirst) }
 
-    fun getAllContactsFlow(isLastNameFirst: Boolean = false): Flow<List<Contact>> = dao.getAllContactsFlow(isLastNameFirst)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun getAllContactsFlow(isLastNameFirst: Boolean = false): Flow<List<Contact>> =
+        AppDatabase.databaseGeneration.flatMapLatest { dao.getAllContactsFlow(isLastNameFirst) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun getPrivateContactsCountFlow(): Flow<Int> =
+        AppDatabase.databaseGeneration.flatMapLatest { dao.getPrivateContactsCountFlow() }
 
     fun getCallHistoryPaged(): Flow<PagingData<CallRecord>> {
         return Pager(
@@ -126,7 +144,9 @@ class DialerRepository private constructor(rawContext: Context) {
         ).flow
     }
 
-    fun getAllCallHistoryFlow(): Flow<List<CallRecord>> = dao.getAllCallHistoryFlow()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun getAllCallHistoryFlow(): Flow<List<CallRecord>> =
+        AppDatabase.databaseGeneration.flatMapLatest { dao.getAllCallHistoryFlow() }
 
     // --- Sync Logic ---
 

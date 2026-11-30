@@ -24,6 +24,7 @@ import com.example.ui.theme.AvatarGreenText
 import com.example.ui.theme.AvatarOrange
 import com.example.ui.theme.AvatarOrangeText
 import com.example.util.CallAudioRecorder
+import com.example.util.DirectBootPrefs
 import com.example.util.SimCallTracker
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,7 +44,7 @@ internal object DialerSyncCoordinator {
         filterRecentlyDeleted: (List<Contact>) -> List<Contact>
     ) = contactsMutex.withLock {
         try {
-            val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+            val prefs = DirectBootPrefs.getPrefs(context)
             var systemContactsCount = 0
             var maxTimestamp = 0L
             var hasValidCursor = false
@@ -106,7 +107,7 @@ internal object DialerSyncCoordinator {
         force: Boolean
     ) = callLogMutex.withLock {
         try {
-            val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+            val prefs = DirectBootPrefs.getPrefs(context)
             var systemCount = 0
             var systemMaxId = 0
             val sigBuilder = StringBuilder()

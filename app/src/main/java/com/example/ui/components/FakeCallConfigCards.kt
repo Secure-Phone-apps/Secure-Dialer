@@ -21,9 +21,9 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PhoneCallback
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -40,6 +40,8 @@ import com.example.CallManager
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun FakeCallVoiceOptionsCard(
@@ -54,7 +56,7 @@ fun FakeCallVoiceOptionsCard(
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = SquircleShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -95,7 +97,8 @@ fun FakeCallVoiceOptionsCard(
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onVoiceTypeSelected(key)
                         },
-                        label = { Text(stringResource(resId), maxLines = 1) }
+                        label = { Text(stringResource(resId), maxLines = 1) },
+                        shape = AppShapes.Chip
                     )
                 }
             }
@@ -111,7 +114,7 @@ fun FakeCallVoiceOptionsCard(
                             onChooseCustomFile()
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = SquircleShape(12.dp)
                     ) {
                         Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -129,7 +132,7 @@ fun FakeCallVoiceOptionsCard(
                 OutlinedButton(
                     onClick = onTogglePreview,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = SquircleShape(12.dp)
                 ) {
                     val icon = if (isVoicePreviewPlaying) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp
                     Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -159,7 +162,7 @@ fun FakeCallSequentialRepeatCard(
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = SquircleShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -203,7 +206,8 @@ fun FakeCallSequentialRepeatCard(
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 onRepeatCountChange(num)
                             },
-                            label = { Text(num.toString(), maxLines = 1) }
+                            label = { Text(num.toString(), maxLines = 1) },
+                            shape = AppShapes.Chip
                         )
                     }
                 }
@@ -237,7 +241,8 @@ fun FakeCallSequentialRepeatCard(
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 onIntervalUnitChange(unit)
                             },
-                            label = { Text(stringResource(unit.labelRes), maxLines = 1) }
+                            label = { Text(stringResource(unit.labelRes), maxLines = 1) },
+                            shape = AppShapes.Chip
                         )
                     }
                 }
@@ -256,7 +261,7 @@ fun FakeCallWaitingTestingCard(
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+        shape = SquircleShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -265,7 +270,7 @@ fun FakeCallWaitingTestingCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.PhoneCallback,
+                    imageVector = Icons.AutoMirrored.Filled.PhoneCallback,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
@@ -317,7 +322,7 @@ fun FakeCallWaitingTestingCard(
                         ).show()
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = SquircleShape(12.dp)
                 ) {
                     Text(stringResource(R.string.fake_call_waiting_diff_caller), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -354,7 +359,7 @@ fun FakeCallWaitingTestingCard(
                         )
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = SquircleShape(12.dp)
                 ) {
                     Text(stringResource(R.string.fake_call_waiting_same_caller), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

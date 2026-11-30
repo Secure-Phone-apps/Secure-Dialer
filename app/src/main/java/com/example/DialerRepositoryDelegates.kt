@@ -17,14 +17,19 @@
 
 package com.example
 
+import com.example.data.AppDatabase
 import com.example.data.BackupRestoreManager
 import com.example.model.*
 import com.example.util.BlockedNumberContractManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import java.util.Locale
 
 // Blocked Numbers
-fun DialerRepository.getBlockedNumbers(): Flow<List<BlockedNumber>> = dao.getBlockedNumbersFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getBlockedNumbers(): Flow<List<BlockedNumber>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getBlockedNumbersFlow() }
 suspend fun DialerRepository.addBlockedNumber(number: String) {
     BlockedNumberContractManager.blockNumber(context, number, dao)
 }
@@ -49,13 +54,17 @@ suspend fun DialerRepository.importBackup(rawData: String, passwordChars: CharAr
     BackupRestoreManager.importBackup(context, rawData, passwordChars)
 
 // Speed Dial
-fun DialerRepository.getSpeedDial(): Flow<List<SpeedDial>> = dao.getSpeedDialFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getSpeedDial(): Flow<List<SpeedDial>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getSpeedDialFlow() }
 suspend fun DialerRepository.saveSpeedDial(key: Int, number: String, name: String) =
     dao.insertSpeedDial(SpeedDial(key, number, name))
 suspend fun DialerRepository.deleteSpeedDial(key: Int) = dao.deleteSpeedDial(key)
 
 // Quick Responses
-fun DialerRepository.getQuickResponses(): Flow<List<QuickResponse>> = dao.getQuickResponsesFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getQuickResponses(): Flow<List<QuickResponse>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getQuickResponsesFlow() }
 suspend fun DialerRepository.addQuickResponse(message: String) =
     dao.insertQuickResponse(QuickResponse(message = message))
 suspend fun DialerRepository.deleteQuickResponse(response: QuickResponse) =
@@ -72,8 +81,12 @@ suspend fun DialerRepository.savePreferredSim(sim: String) =
 
 // Call Notes
 suspend fun DialerRepository.getCallNote(number: String): CallNote? = dao.getLatestCallNote(number)
-fun DialerRepository.getCallNotesForNumberFlow(number: String): Flow<List<CallNote>> = dao.getCallNotesForNumberFlow(number)
-fun DialerRepository.getAllCallNotes(): Flow<List<CallNote>> = dao.getAllCallNotesFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getCallNotesForNumberFlow(number: String): Flow<List<CallNote>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getCallNotesForNumberFlow(number) }
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getAllCallNotes(): Flow<List<CallNote>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllCallNotesFlow() }
 suspend fun DialerRepository.saveCallNote(callNote: CallNote) = dao.insertCallNote(callNote)
 suspend fun DialerRepository.saveCallNote(number: String, note: String) =
     dao.insertCallNote(CallNote(number = number, note = note, lastUpdated = System.currentTimeMillis()))
@@ -82,7 +95,9 @@ suspend fun DialerRepository.deleteCallNoteById(id: Long) = dao.deleteCallNoteBy
 suspend fun DialerRepository.deleteCallNotesForNumber(number: String) = dao.deleteCallNotesForNumber(number)
 
 // Call Recordings
-fun DialerRepository.getAllCallRecordings(): Flow<List<CallRecording>> = dao.getAllCallRecordingsFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getAllCallRecordings(): Flow<List<CallRecording>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllCallRecordingsFlow() }
 suspend fun DialerRepository.saveCallRecording(recording: CallRecording): Long {
     val existing = dao.getCallRecordingByPath(recording.filePath)
     if (existing != null) return existing.id.toLong()
@@ -92,7 +107,9 @@ suspend fun DialerRepository.updateCallRecordingNote(id: Int, note: String) = da
 suspend fun DialerRepository.deleteCallRecording(id: Int) = dao.deleteCallRecording(id)
 
 // Spam Management
-fun DialerRepository.getAllSpamNumbers(): Flow<List<SpamNumber>> = dao.getAllSpamNumbersFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getAllSpamNumbers(): Flow<List<SpamNumber>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllSpamNumbersFlow() }
 suspend fun DialerRepository.addSpamNumber(number: String, label: String = "Spam") =
     dao.insertSpamNumber(SpamNumber(number.trim(), label.trim().ifBlank { "Spam" }))
 suspend fun DialerRepository.deleteSpamNumber(spam: SpamNumber) = dao.deleteSpamNumber(spam)
@@ -138,7 +155,9 @@ suspend fun DialerRepository.exportSpamNumbersToCsv(): String {
 }
 
 // Call Reminders
-fun DialerRepository.getAllReminders(): Flow<List<CallReminder>> = dao.getAllRemindersFlow()
+@OptIn(ExperimentalCoroutinesApi::class)
+fun DialerRepository.getAllReminders(): Flow<List<CallReminder>> =
+    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllRemindersFlow() }
 suspend fun DialerRepository.saveReminder(reminder: CallReminder): Long = dao.insertReminder(reminder)
 suspend fun DialerRepository.updateReminder(reminder: CallReminder) = dao.updateReminder(reminder)
 suspend fun DialerRepository.deleteReminder(reminder: CallReminder) = dao.deleteReminder(reminder)

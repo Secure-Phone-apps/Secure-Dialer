@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">Sitio web: </string>
     <string name="nickname_colon_prefix">Apodo: </string>
     <string name="fake_call_custom_audio_copy_failed">No se pudo copiar el archivo de audio seleccionado.</string>
+    <string name="notif_channel_reminders_desc">Notificaciones de recordatorios de devolución de llamada</string>
+    <string name="desc_more_options">Más opciones</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

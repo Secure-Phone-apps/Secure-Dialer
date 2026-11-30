@@ -20,7 +20,6 @@ package com.example.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -49,6 +48,8 @@ import com.example.model.PRIVATE_VAULT_ACCOUNT_NAME
 import com.example.model.PRIVATE_VAULT_ACCOUNT_TYPE
 import com.example.util.RichHapticEngine
 import java.util.UUID
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 data class PhoneInputState(
     val id: String = UUID.randomUUID().toString(),
@@ -84,8 +85,8 @@ fun AddContactDialog(
     onConfirmWithFullDetails: ((name: String, numbers: List<LabeledNumber>, emails: List<LabeledEmail>, addresses: List<LabeledAddress>, accountName: String, accountType: String, note: String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val fieldShape = RoundedCornerShape(18.dp)
-    val buttonShape = RoundedCornerShape(20.dp)
+    val fieldShape = SquircleShape(18.dp)
+    val buttonShape = SquircleShape(20.dp)
 
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -210,7 +211,7 @@ fun AddContactDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
+        shape = SquircleShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
             Text(
@@ -376,7 +377,8 @@ fun AddContactDialog(
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         labelMenuExpanded = true
                                     },
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(localizeContactLabel(phoneItem.label), style = MaterialTheme.typography.labelSmall)
                                     Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -398,7 +400,7 @@ fun AddContactDialog(
                             }
                         },
                         trailingIcon = {
-                            IconButton(
+                            SquircleIconButton(
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                     if (phoneInputs.size > 1) {
@@ -459,7 +461,8 @@ fun AddContactDialog(
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                             labelMenuExpanded = true
                                         },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                        shape = AppShapes.Button
                                     ) {
                                         Text(localizeContactLabel(emailItem.label), style = MaterialTheme.typography.labelSmall)
                                         Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -481,7 +484,7 @@ fun AddContactDialog(
                                 }
                             },
                             trailingIcon = {
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         if (emailInputs.size > 1) {
@@ -517,7 +520,7 @@ fun AddContactDialog(
                             shape = fieldShape,
                             colors = expressiveFieldColors,
                             trailingIcon = {
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         addressInput = ""
@@ -557,7 +560,7 @@ fun AddContactDialog(
                                 )
                             },
                             trailingIcon = {
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         noteInput = ""

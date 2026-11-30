@@ -21,7 +21,6 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Clear
@@ -45,6 +44,7 @@ import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallAudioRecorder
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun CallNotesSettings(
@@ -94,13 +94,13 @@ fun CallNotesSettings(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
+                        SquircleIconButton(onClick = { searchQuery = "" }) {
                             Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.dialpad_clear))
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = SquircleShape(16.dp),
                 singleLine = true
             )
         }
@@ -134,7 +134,7 @@ fun CallNotesSettings(
 
                     Card(
                         colors = CardDefaults.cardColors(containerColor = cardBgColor),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = SquircleShape(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -146,7 +146,7 @@ fun CallNotesSettings(
                             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                                 val stackNoteActions = maxWidth < 340.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.25f
                                 val renderNoteButtons: @Composable () -> Unit = {
-                                    IconButton(
+                                    SquircleIconButton(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                             try {
@@ -171,7 +171,7 @@ fun CallNotesSettings(
                                         )
                                     }
 
-                                    IconButton(
+                                    SquircleIconButton(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                             selectedNoteToEdit = Pair(note.number, note.note)
@@ -186,7 +186,7 @@ fun CallNotesSettings(
                                         )
                                     }
 
-                                    IconButton(
+                                    SquircleIconButton(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                             viewModel.deleteCallNoteById(note.id)

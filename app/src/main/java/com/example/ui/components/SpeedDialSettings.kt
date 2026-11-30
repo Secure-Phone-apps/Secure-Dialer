@@ -18,7 +18,6 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -40,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun SpeedDialSettings(
@@ -83,7 +84,7 @@ fun SpeedDialSettings(
                     ) {
                         Surface(
                             modifier = Modifier.size(32.dp),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SquircleShape(16.dp),
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -126,7 +127,8 @@ fun SpeedDialSettings(
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 targetSpeedDialKey = -1
-                            }
+                            },
+                            shape = AppShapes.Button
                         ) {
                             Text(stringResource(R.string.btn_cancel))
                         }
@@ -171,7 +173,7 @@ fun SpeedDialSettings(
                         ) {
                             Surface(
                                 modifier = Modifier.size(38.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SquircleShape(12.dp),
                                 color = MaterialTheme.colorScheme.tertiaryContainer
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -233,7 +235,7 @@ fun SpeedDialSettings(
                             ) {
                                 Surface(
                                     modifier = Modifier.size(38.dp),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = SquircleShape(12.dp),
                                     color = if (assignedNum != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -268,14 +270,12 @@ fun SpeedDialSettings(
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         targetSpeedDialKey = digit
                                     },
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.primary
-                                    )
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
@@ -283,14 +283,12 @@ fun SpeedDialSettings(
                                     )
                                 }
                                 if (assignedNum != null) {
-                                    IconButton(
+                                    SquircleIconButton(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                             viewModel.deleteSpeedDial(digit)
                                         },
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error
-                                        )
+                                        contentColor = MaterialTheme.colorScheme.error
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Delete,

@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">ウェブサイト: </string>
     <string name="nickname_colon_prefix">ニックネーム: </string>
     <string name="fake_call_custom_audio_copy_failed">選択した音声ファイルをコピーできませんでした。</string>
+    <string name="notif_channel_reminders_desc">スケジュールされた折り返しリマインダーの通知</string>
+    <string name="desc_more_options">その他のオプション</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

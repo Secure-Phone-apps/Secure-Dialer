@@ -23,8 +23,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ColorLens
@@ -114,7 +112,8 @@ fun ThemeColorPicker(
                         tempHexInput = customColorHex
                         showCustomHexDialog = true
                     },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                    shape = AppShapes.Button
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -149,7 +148,7 @@ fun ThemeColorPicker(
                         modifier = Modifier
                             .size(50.dp)
                             .scale(cardScale)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(AppShapes.Chip)
                             .background(
                                 if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                                 else Color.Transparent
@@ -158,7 +157,7 @@ fun ThemeColorPicker(
                                 width = if (isSelected) 2.5.dp else 1.dp,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = AppShapes.Chip
                             )
                             .clickable {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -174,7 +173,7 @@ fun ThemeColorPicker(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(AppShapes.Small)
                         ) {
                             Column(modifier = Modifier.fillMaxSize()) {
                                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -231,6 +230,7 @@ fun ThemeColorPicker(
 
         AlertDialog(
             onDismissRequest = { showCustomHexDialog = false },
+            shape = AppShapes.Dialog,
             icon = { Icon(Icons.Default.ColorLens, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.theme_custom_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
             text = {
@@ -248,15 +248,15 @@ fun ThemeColorPicker(
                         singleLine = true,
                         isError = !isValidHex && tempHexInput.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AppShapes.Chip,
                         trailingIcon = {
                             val sampleColor = if (isValidHex) parseHexColor(formattedCandidate) else Color.Transparent
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(AppShapes.Small)
                                     .background(sampleColor)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, AppShapes.Small)
                             )
                         }
                     )
@@ -265,6 +265,7 @@ fun ThemeColorPicker(
             confirmButton = {
                 Button(
                     enabled = isValidHex,
+                    shape = AppShapes.Button,
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                         onCustomColorChange(formattedCandidate)
@@ -276,7 +277,10 @@ fun ThemeColorPicker(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCustomHexDialog = false }) {
+                TextButton(
+                    onClick = { showCustomHexDialog = false },
+                    shape = AppShapes.Button
+                ) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             }

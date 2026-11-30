@@ -41,7 +41,7 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
         val rawNumber = intent.getStringExtra(TelecomManager.EXTRA_NOTIFICATION_PHONE_NUMBER)?.trim()
 
         val appContext = context.applicationContext
-        appContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
             .edit()
             .putLong(PREF_LAST_TELECOM_MISSED_BROADCAST_MS, System.currentTimeMillis())
             .apply()

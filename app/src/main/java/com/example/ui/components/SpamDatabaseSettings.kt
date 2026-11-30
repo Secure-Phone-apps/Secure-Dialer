@@ -23,7 +23,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -46,6 +45,8 @@ import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun SpamDatabaseSettings(
@@ -121,7 +122,7 @@ fun SpamDatabaseSettings(
                         saveSpamCsvLauncher.launchWithReLockBypass("spam_database_$timestamp.csv")
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SquircleShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -139,7 +140,7 @@ fun SpamDatabaseSettings(
                         openSpamFileLauncher.launchWithReLockBypass(arrayOf("text/csv", "text/plain", "text/comma-separated-values", "*/*"))
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SquircleShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -156,7 +157,7 @@ fun SpamDatabaseSettings(
         // Add Manual Entry Item
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-            shape = RoundedCornerShape(16.dp)
+            shape = SquircleShape(16.dp)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -179,7 +180,7 @@ fun SpamDatabaseSettings(
                         onValueChange = { manualNumber = it },
                         label = { Text(stringResource(R.string.label_phone_number_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = SquircleShape(12.dp),
                         modifier = Modifier.weight(1.3f),
                         singleLine = true
                     )
@@ -188,7 +189,7 @@ fun SpamDatabaseSettings(
                         value = manualLabel,
                         onValueChange = { manualLabel = it },
                         label = { Text(stringResource(R.string.label_spam_label_hint)) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = SquircleShape(12.dp),
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
@@ -206,7 +207,7 @@ fun SpamDatabaseSettings(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = SquircleShape(12.dp)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -240,7 +241,8 @@ fun SpamDatabaseSettings(
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                     viewModel.clearAllSpam()
                     Toast.makeText(context, context.getString(R.string.toast_spam_cleared), Toast.LENGTH_SHORT).show()
-                }) {
+                },
+                shape = AppShapes.Button) {
                     Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.btn_clear_all))
@@ -251,13 +253,13 @@ fun SpamDatabaseSettings(
                 spamList.forEach { spam ->
                     ListItem(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(SquircleShape(12.dp))
                             .background(MaterialTheme.colorScheme.surface),
                         headlineContent = { Text(spam.number, fontWeight = FontWeight.SemiBold) },
                         supportingContent = { Text(spam.label) },
                         leadingContent = {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SquircleShape(8.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
                                 modifier = Modifier.size(36.dp)
                             ) {
@@ -272,7 +274,7 @@ fun SpamDatabaseSettings(
                             }
                         },
                         trailingContent = {
-                            IconButton(onClick = {
+                            SquircleIconButton(onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 viewModel.deleteSpamNumber(spam)
                             }) {

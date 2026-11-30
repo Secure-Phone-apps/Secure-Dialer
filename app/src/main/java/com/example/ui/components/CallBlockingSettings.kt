@@ -41,6 +41,7 @@ import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallScreenPermissionHelper
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun CallBlockingSettings(
@@ -132,7 +133,8 @@ fun CallBlockingSettings(
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 CallScreenPermissionHelper.requestCallScreeningRole(context, screeningRoleLauncher)
-                            }
+                            },
+                            shape = AppShapes.Button
                         ) {
                             Text(stringResource(R.string.btn_configure))
                         }
@@ -175,7 +177,7 @@ fun CallBlockingSettings(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(
+                SquircleSwitch(
                     checked = isBlockUnknownPrivateEnabled,
                     onCheckedChange = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)

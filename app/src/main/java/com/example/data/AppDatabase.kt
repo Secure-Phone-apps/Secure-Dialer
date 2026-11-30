@@ -390,6 +390,13 @@ abstract class AppDatabase : RoomDatabase() {
         private val _integrityStatus = MutableStateFlow<DatabaseIntegrityStatus>(DatabaseIntegrityStatus.Healthy)
         val integrityStatus: StateFlow<DatabaseIntegrityStatus> = _integrityStatus.asStateFlow()
 
+        private val _databaseGeneration = MutableStateFlow(0)
+        val databaseGeneration: StateFlow<Int> = _databaseGeneration.asStateFlow()
+
+        private fun bumpGeneration() {
+            _databaseGeneration.value = _databaseGeneration.value + 1
+        }
+
         fun dismissIntegrityWarning() {
             if (_integrityStatus.value is DatabaseIntegrityStatus.CorruptedQuarantined) {
                 _integrityStatus.value = DatabaseIntegrityStatus.Healthy
@@ -427,7 +434,10 @@ abstract class AppDatabase : RoomDatabase() {
                     }
                     INSTANCE ?: lockedCurrent
                 } else {
-                    buildDatabase(context.applicationContext).also { INSTANCE = it }
+                    buildDatabase(context.applicationContext).also {
+                        INSTANCE = it
+                        bumpGeneration()
+                    }
                 }
             }
         }
@@ -479,6 +489,7 @@ abstract class AppDatabase : RoomDatabase() {
                 newStatus is DatabaseIntegrityStatus.RobolectricTestFallback
             ) {
                 INSTANCE = reopened
+                bumpGeneration()
                 if (prevInstance != null && prevInstance !== reopened) {
                     try { prevInstance.close() } catch (_: Throwable) {}
                 }
@@ -550,6 +561,7 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE = null
                 try { prev?.close() } catch (_: Throwable) {}
                 _integrityStatus.value = status
+                bumpGeneration()
             }
             synchronized(warmUpLock) {
                 warmUpStarted = false

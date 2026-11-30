@@ -30,7 +30,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Cancel
@@ -61,6 +60,8 @@ import com.example.util.BiometricReLockGuard
 import com.example.util.CallAudioRecorder
 import com.example.util.launchWithReLockBypass
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun ScheduledRemindersSettings(
@@ -120,7 +121,7 @@ fun ScheduledRemindersSettings(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(SquircleShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +156,8 @@ fun ScheduledRemindersSettings(
                             } catch (_: Exception) {}
                         }
                     },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_allow_in_settings))
                 }
@@ -182,7 +184,7 @@ fun ScheduledRemindersSettings(
                 activeReminders.forEach { reminder ->
                     ListItem(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(SquircleShape(12.dp))
                             .background(MaterialTheme.colorScheme.surface),
                         headlineContent = {
                             Text(
@@ -212,7 +214,7 @@ fun ScheduledRemindersSettings(
                         },
                         leadingContent = {
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SquircleShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                                 modifier = Modifier.size(36.dp)
                             ) {
@@ -227,7 +229,7 @@ fun ScheduledRemindersSettings(
                             }
                         },
                         trailingContent = {
-                            IconButton(onClick = {
+                            SquircleIconButton(onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                 viewModel.deleteReminder(reminder)
                                 Toast.makeText(context, context.getString(R.string.toast_reminder_cancelled), Toast.LENGTH_SHORT).show()
@@ -257,7 +259,7 @@ fun ScheduledRemindersSettings(
                 completedReminders.forEach { reminder ->
                     ListItem(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(SquircleShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
                         headlineContent = {
                             Text(
@@ -295,7 +297,7 @@ fun ScheduledRemindersSettings(
                             )
                         },
                         trailingContent = {
-                            IconButton(onClick = {
+                            SquircleIconButton(onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                 viewModel.deleteReminder(reminder)
                             }) {

@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">Web Sitesi: </string>
     <string name="nickname_colon_prefix">Takma Ad: </string>
     <string name="fake_call_custom_audio_copy_failed">Seçilen ses dosyası kopyalanamadı.</string>
+    <string name="notif_channel_reminders_desc">Planlanmış geri arama hatırlatıcıları için bildirimler</string>
+    <string name="desc_more_options">Diğer seçenekler</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

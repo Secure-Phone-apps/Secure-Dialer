@@ -20,7 +20,6 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -40,6 +39,7 @@ import com.example.ui.theme.AppShapes
 import com.example.util.CallAudioRecorder
 import com.example.util.RecordingCompressionProfile
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun CallRecordingsNoteEditDialog(
@@ -83,7 +83,7 @@ fun CallRecordingsNoteEditDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(100.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = SquircleShape(10.dp)
                 )
             }
         },
@@ -91,15 +91,17 @@ fun CallRecordingsNoteEditDialog(
             Button(onClick = {
                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                 onSave(noteInput.trim())
-            }) {
+            },
+            shape = AppShapes.Button) {
                 Text(stringResource(R.string.btn_save_note))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
                 Text(stringResource(R.string.btn_cancel))
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }
 
@@ -112,7 +114,7 @@ fun CallRecordingsCompressionCard(
     val context = LocalContext.current
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = SquircleShape(12.dp),
         color = cardBgColor,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
         modifier = Modifier
@@ -162,7 +164,7 @@ fun CallRecordingsCompressionCard(
                 RecordingCompressionProfile.entries.forEach { profile ->
                     val isSelected = profile == selectedProfile
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = SquircleShape(8.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                         border = BorderStroke(
                             1.dp,
@@ -196,7 +198,7 @@ fun CallRecordingsCompressionCard(
                                     fontSize = 12.sp
                                 )
                             }
-                            RadioButton(
+                            SquircleRadioButton(
                                 selected = isSelected,
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -275,7 +277,7 @@ fun CallRecordingsStorageCard(
                     enabled = !isStorageOpInProgress,
                     onClick = onSyncDisk,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = SquircleShape(8.dp)
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -286,7 +288,7 @@ fun CallRecordingsStorageCard(
                     enabled = !isStorageOpInProgress,
                     onClick = onExportAll,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = SquircleShape(8.dp)
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -298,7 +300,7 @@ fun CallRecordingsStorageCard(
                 enabled = !isStorageOpInProgress,
                 onClick = onCleanupEmpty,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp)
+                shape = SquircleShape(8.dp)
             ) {
                 Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))

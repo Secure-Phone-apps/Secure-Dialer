@@ -39,6 +39,7 @@ import com.example.model.Contact
 import com.example.model.getAvatarShape
 import com.example.model.getInitials
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun InCallAddCallDialog(
@@ -71,7 +72,8 @@ fun InCallAddCallDialog(
                     } else {
                         Toast.makeText(context, context.getString(R.string.add_call_search_hint), Toast.LENGTH_SHORT).show()
                     }
-                }
+                },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_add_merge))
             }
@@ -81,7 +83,8 @@ fun InCallAddCallDialog(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onDismiss()
-                }
+                },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_cancel))
             }
@@ -210,7 +213,8 @@ fun InCallAddCallDialog(
                                 onDismiss()
                             },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                            shape = AppShapes.Button
                         ) {
                             Text(
                                 stringResource(R.string.fake_call_waiting_diff_caller),
@@ -228,7 +232,8 @@ fun InCallAddCallDialog(
                                 onDismiss()
                             },
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                            shape = AppShapes.Button
                         ) {
                             Text(
                                 stringResource(R.string.fake_call_waiting_same_caller),

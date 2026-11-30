@@ -955,4 +955,7 @@
     <string name="website_colon_prefix">Strona WWW: </string>
     <string name="nickname_colon_prefix">Pseudonim: </string>
     <string name="fake_call_custom_audio_copy_failed">Nie udało się skopiować wybranego pliku audio.</string>
+    <string name="notif_channel_reminders_desc">Powiadomienia o zaplanowanych przypomnieniach oddzwonienia</string>
+    <string name="desc_more_options">Więcej opcji</string>
+    <string name="label_whatsapp">WhatsApp</string>
 </resources>

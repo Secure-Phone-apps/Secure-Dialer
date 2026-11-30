@@ -19,7 +19,6 @@ package com.example.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun AboutAndSupportSettings(
@@ -68,7 +68,7 @@ fun AboutAndSupportSettings(
                 ) {
                     Surface(
                         modifier = Modifier.size(52.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SquircleShape(16.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {

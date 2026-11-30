@@ -19,7 +19,6 @@ package com.example.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChatBubble
@@ -41,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun QuickResponsesSettings(
@@ -136,7 +136,7 @@ fun QuickResponsesSettings(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .clip(SquircleShape(16.dp))
                                         .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -157,7 +157,7 @@ fun QuickResponsesSettings(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
-                            IconButton(
+                            SquircleIconButton(
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                     viewModel.deleteQuickResponse(responseItem)

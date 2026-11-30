@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun InCallNoteDialog(
@@ -90,7 +91,8 @@ fun InCallNoteDialog(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                     performSaveAndDismiss()
-                }
+                },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_save_note))
             }
@@ -98,10 +100,12 @@ fun InCallNoteDialog(
         dismissButton = {
             TextButton(
                 // FIXED: Discard actually discards the note without secretly saving it to database
-                onClick = { performDiscardAndDismiss() }
+                onClick = { performDiscardAndDismiss() },
+                shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.btn_discard))
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }

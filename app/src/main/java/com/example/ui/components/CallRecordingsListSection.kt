@@ -26,7 +26,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -49,6 +48,7 @@ import com.example.util.CallAudioRecorder
 import com.example.util.RichHapticEngine
 import java.io.File
 import java.util.Locale
+import com.example.ui.theme.SquircleShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +69,8 @@ fun RecordingShareBottomSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+        shape = AppShapes.BottomSheet
     ) {
         Column(
             modifier = Modifier
@@ -114,7 +115,7 @@ fun RecordingShareBottomSheet(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = SquircleShape(12.dp),
                 color = cardBgColor,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                 modifier = Modifier.fillMaxWidth()
@@ -149,7 +150,7 @@ fun RecordingShareBottomSheet(
                         }
                     }
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = SquircleShape(6.dp),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     ) {
                         Text(
@@ -164,7 +165,7 @@ fun RecordingShareBottomSheet(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = SquircleShape(12.dp),
                 color = cardBgColor,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                 modifier = Modifier
@@ -174,10 +175,15 @@ fun RecordingShareBottomSheet(
                         onDismiss()
                         if (file.exists()) {
                             try {
+                                val shareFile = com.example.util.RecordingVaultCrypto.createTemporaryDecryptedShareFile(
+                                    context = context,
+                                    sourceFile = file,
+                                    shareDisplayName = file.name
+                                ) ?: file
                                 val uri: Uri = FileProvider.getUriForFile(
                                     context,
                                     "${context.packageName}.provider",
-                                    file
+                                    shareFile
                                 )
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "audio/mp4"
@@ -187,6 +193,7 @@ fun RecordingShareBottomSheet(
                                 val chooser = Intent.createChooser(intent, context.getString(R.string.share_recording_title)).apply {
                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                 }
+                                com.example.util.BiometricReLockGuard.beginExternalFlow()
                                 context.startActivity(chooser)
                             } catch (_: Exception) {
                                 Toast.makeText(context, context.getString(R.string.toast_recording_share_error), Toast.LENGTH_SHORT).show()
@@ -302,7 +309,7 @@ fun CompactRecordingRow(
     onDelete: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = SquircleShape(10.dp),
         color = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else cardBgColor,
         border = if (isPlaying) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null,
         modifier = Modifier.fillMaxWidth()
@@ -376,7 +383,7 @@ fun CompactRecordingRow(
 
                         if (!stackActions) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = onEditNote, modifier = Modifier.size(48.dp)) {
+                                SquircleIconButton(onClick = onEditNote, modifier = Modifier.size(48.dp)) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
                                         contentDescription = stringResource(R.string.btn_edit),
@@ -384,7 +391,7 @@ fun CompactRecordingRow(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                IconButton(onClick = onExport, modifier = Modifier.size(48.dp)) {
+                                SquircleIconButton(onClick = onExport, modifier = Modifier.size(48.dp)) {
                                     Icon(
                                         imageVector = Icons.Default.Download,
                                         contentDescription = stringResource(R.string.backup_export_title),
@@ -392,7 +399,7 @@ fun CompactRecordingRow(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
+                                SquircleIconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
                                     Icon(
                                         imageVector = Icons.Default.Share,
                                         contentDescription = stringResource(R.string.share_recording),
@@ -400,7 +407,7 @@ fun CompactRecordingRow(
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                                SquircleIconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
                                         contentDescription = stringResource(R.string.btn_delete),
@@ -419,7 +426,7 @@ fun CompactRecordingRow(
                                 .padding(top = 4.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            IconButton(onClick = onEditNote, modifier = Modifier.size(48.dp)) {
+                            SquircleIconButton(onClick = onEditNote, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
                                     contentDescription = stringResource(R.string.btn_edit),
@@ -427,7 +434,7 @@ fun CompactRecordingRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                            IconButton(onClick = onExport, modifier = Modifier.size(48.dp)) {
+                            SquircleIconButton(onClick = onExport, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Download,
                                     contentDescription = stringResource(R.string.backup_export_title),
@@ -435,7 +442,7 @@ fun CompactRecordingRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                            IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
+                            SquircleIconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = stringResource(R.string.share_recording),
@@ -443,7 +450,7 @@ fun CompactRecordingRow(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                            IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                            SquircleIconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = stringResource(R.string.btn_delete),
@@ -468,7 +475,7 @@ fun CompactRecordingRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
+                            .clip(SquircleShape(2.dp)),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
@@ -494,7 +501,7 @@ fun CompactRecordingRow(
                             listOf(1.0f, 1.5f, 2.0f).forEach { speed ->
                                 val selected = playbackSpeed == speed
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
+                                    shape = SquircleShape(4.dp),
                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.clickable { onSpeedChange(speed) }
                                 ) {

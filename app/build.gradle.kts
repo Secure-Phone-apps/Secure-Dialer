@@ -12,7 +12,7 @@ android {
 
   defaultConfig {
     applicationId = "io.github.securephoneapps.securedialer"
-    minSdk = 24
+    minSdk = 28
     targetSdk = 36
     versionCode = 18
     versionName = "2.0.0"
@@ -91,7 +91,11 @@ android {
       isIncludeAndroidResources = true
       all {
         it.forkEvery = 1
-        it.maxParallelForks = 2
+        it.maxParallelForks = 1
+        val roboTmp = layout.buildDirectory.dir("tmp/robolectric-native").get().asFile
+        roboTmp.mkdirs()
+        it.systemProperty("java.io.tmpdir", roboTmp.absolutePath)
+        it.systemProperty("robolectric.nativeruntime.tempdir", roboTmp.absolutePath)
       }
     }
   }

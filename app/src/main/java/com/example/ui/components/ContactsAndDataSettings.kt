@@ -50,6 +50,7 @@ import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.AppShapes
 
 @Composable
 fun ContactsAndDataSettings(
@@ -394,7 +395,8 @@ fun ContactsAndDataSettings(
                             pendingBackupData = data
                             saveBackupFileLauncher.launchWithReLockBypass("dialer_backup_$timestamp.json")
                         }
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_save))
                 }
@@ -404,11 +406,13 @@ fun ContactsAndDataSettings(
                     onClick = {
                         exportPasswordInput = ""
                         showExportPasswordDialog = false
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 
@@ -431,7 +435,7 @@ fun ContactsAndDataSettings(
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        SquircleRadioButton(
                             selected = viewModel.selectedAccountFilter.value.isBlank(),
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -454,7 +458,7 @@ fun ContactsAndDataSettings(
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        SquircleRadioButton(
                             selected = viewModel.selectedAccountFilter.value == PRIVATE_VAULT_ACCOUNT_NAME,
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -485,7 +489,7 @@ fun ContactsAndDataSettings(
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
+                            SquircleRadioButton(
                                 selected = viewModel.selectedAccountFilter.value == acc.name,
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -500,10 +504,11 @@ fun ContactsAndDataSettings(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showContactsToDisplayDialog = false }) {
+                TextButton(onClick = { showContactsToDisplayDialog = false }, shape = AppShapes.Button) {
                     Text(stringResource(R.string.close))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 
@@ -526,7 +531,7 @@ fun ContactsAndDataSettings(
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        SquircleRadioButton(
                             selected = viewModel.defaultContactAccountName.value.isBlank(),
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -549,7 +554,7 @@ fun ContactsAndDataSettings(
                             .padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        SquircleRadioButton(
                             selected = viewModel.defaultContactAccountName.value == PRIVATE_VAULT_ACCOUNT_NAME,
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -580,7 +585,7 @@ fun ContactsAndDataSettings(
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
+                            SquircleRadioButton(
                                 selected = viewModel.defaultContactAccountName.value == acc.name,
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -595,10 +600,11 @@ fun ContactsAndDataSettings(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDefaultAccountDialog = false }) {
+                TextButton(onClick = { showDefaultAccountDialog = false }, shape = AppShapes.Button) {
                     Text(stringResource(R.string.close))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 
@@ -620,7 +626,7 @@ fun ContactsAndDataSettings(
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        SquircleRadioButton(
                             selected = currentFormat == ContactNameFormat.FIRST_NAME_FIRST,
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -642,7 +648,7 @@ fun ContactsAndDataSettings(
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        SquircleRadioButton(
                             selected = currentFormat == ContactNameFormat.LAST_NAME_FIRST,
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -656,10 +662,11 @@ fun ContactsAndDataSettings(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showNameFormatDialog = false }) {
+                TextButton(onClick = { showNameFormatDialog = false }, shape = AppShapes.Button) {
                     Text(stringResource(R.string.close))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 
@@ -703,7 +710,8 @@ fun ContactsAndDataSettings(
                                 Toast.makeText(context, context.getString(R.string.backup_restore_failed_toast), Toast.LENGTH_LONG).show()
                             }
                         }
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.backup_restore_btn))
                 }
@@ -714,11 +722,13 @@ fun ContactsAndDataSettings(
                         restorePasswordInput = ""
                         showPasswordPromptDialog = false
                         pendingEncryptedRestoreContent = null
-                    }
+                    },
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.close))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 
@@ -862,9 +872,10 @@ internal fun VcfImportDestinationDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
                 Text(stringResource(R.string.btn_cancel))
             }
-        }
+        },
+        shape = AppShapes.Dialog
     )
 }

@@ -311,13 +311,13 @@ internal object InCallNotificationCoordinator {
         refreshActiveNotification: (Call) -> Unit
     ) {
         val isRec = CallAudioRecorder.isRecording.value
-        val prefs = service.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val prefs = DirectBootPrefs.getPrefs(service, "dialer_prefs")
         val chimeEnabled = prefs.getBoolean("recording_chime_enabled", false)
         val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
 
         if (isRec) {
             RecordingFeedbackHelper.triggerRecordingStopFeedback(service, chimeEnabled)
-            val result = CallAudioRecorder.stopRecording()
+            val result = CallAudioRecorder.stopRecording(service)
             if (autoTune) {
                 CallAudioHelper.restoreAudioState(service, service)
             }
@@ -325,7 +325,7 @@ internal object InCallNotificationCoordinator {
             if (file != null && file.exists() && file.length() > 128L) {
                 val durationSec = result.durationSeconds.coerceAtLeast(1L)
                 val number = CallManager.callerNumber.value.ifEmpty {
-                    file.nameWithoutExtension.removePrefix("REC_").split("_").firstOrNull()
+                    file.name.removeSuffix(".enc").substringBeforeLast('.').removePrefix("REC_").split("_").firstOrNull()
                         ?.filter { it.isDigit() }?.ifEmpty { "Unknown" } ?: "Unknown"
                 }
                 val name = CallManager.callerName.value.ifEmpty { number }
@@ -339,7 +339,7 @@ internal object InCallNotificationCoordinator {
                     filePath = file.absolutePath
                 )
 
-                val autoExportPref = prefs.getBoolean("is_auto_export_recordings_enabled", true)
+                val autoExportPref = prefs.getBoolean("is_auto_export_recordings_enabled", false)
                 serviceScope.launch {
                     try {
                         val dao = AppDatabase.getDatabase(service).dialerDao()
@@ -403,7 +403,7 @@ internal object InCallNotificationCoordinator {
         dao: DialerDao,
         recording: CallRecording,
         file: File,
-        autoExportFallback: Boolean = true
+        autoExportFallback: Boolean = false
     ) {
         if (dao.getCallRecordingByPath(file.absolutePath) == null) {
             dao.insertCallRecording(recording)

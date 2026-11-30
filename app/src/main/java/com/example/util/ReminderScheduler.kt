@@ -22,6 +22,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.example.data.AppDatabase
 
 object ReminderScheduler {
 
@@ -90,5 +91,18 @@ object ReminderScheduler {
                 pendingIntent.cancel()
             } catch (_: Exception) {}
         }
+    }
+
+    suspend fun rescheduleAllPending(context: Context) {
+        if (!DirectBootPrefs.isUserUnlocked(context)) return
+        val now = System.currentTimeMillis()
+        try {
+            val reminders = AppDatabase.getDatabase(context).dialerDao().getAllRemindersList()
+            for (reminder in reminders) {
+                if (!reminder.isCompleted && reminder.reminderTime > now) {
+                    schedule(context, reminder.id, reminder.reminderTime)
+                }
+            }
+        } catch (_: Throwable) {}
     }
 }

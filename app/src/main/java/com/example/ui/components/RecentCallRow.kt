@@ -31,6 +31,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -61,6 +62,7 @@ import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BlockedNumberContractManager
 import com.example.util.LocaleHelper
 import com.example.util.RichHapticEngine
+import com.example.ui.theme.AppShapes
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -204,7 +206,7 @@ fun RecentCallRow(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 val (icon, iconColor) = when (record.type) {
-                                    CallType.MISSED -> Icons.Default.CallMissed to getMissedCallColor()
+                                    CallType.MISSED -> Icons.AutoMirrored.Filled.CallMissed to getMissedCallColor()
                                     CallType.OUTGOING -> Icons.AutoMirrored.Filled.CallMade to getDialedCallColor()
                                     CallType.INCOMING -> Icons.AutoMirrored.Filled.CallReceived to getReceivedCallColor()
                                     CallType.REJECTED -> Icons.Default.PhoneDisabled to getBlockedCallColor()
@@ -399,7 +401,7 @@ fun RecentCallRow(
                     },
                     trailingContent = {
                         if (record.number.isNotBlank()) {
-                            IconButton(onClick = {
+                            SquircleIconButton(onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                 onCallClick()
                             }) {

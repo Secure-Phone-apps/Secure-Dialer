@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
@@ -70,6 +69,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -275,7 +276,8 @@ fun ContactsTabContent(
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
                             onClick = onRequestPermission,
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = AppShapes.Button
                         ) {
                             Text(stringResource(R.string.enable_contacts_perm))
                         }
@@ -290,7 +292,7 @@ fun ContactsTabContent(
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
                             .testTag("multi_select_bar"),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = SquircleShape(18.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ) {
@@ -309,7 +311,7 @@ fun ContactsTabContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    IconButton(
+                                    SquircleIconButton(
                                         onClick = {
                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                             isSelectionMode = false
@@ -335,7 +337,8 @@ fun ContactsTabContent(
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         selectedContactIds = if (isAllSelected) emptySet() else allVisibleIds
                                     },
-                                    modifier = Modifier.heightIn(min = 48.dp).testTag("multi_select_all_btn")
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("multi_select_all_btn"),
+                                    shape = AppShapes.Button
                                 ) {
                                     Text(
                                         text = stringResource(
@@ -363,7 +366,7 @@ fun ContactsTabContent(
                                         containerColor = MaterialTheme.colorScheme.error,
                                         contentColor = MaterialTheme.colorScheme.onError
                                     ),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SquircleShape(14.dp),
                                     modifier = Modifier.heightIn(min = 48.dp).testTag("multi_select_delete_btn"),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
@@ -384,7 +387,7 @@ fun ContactsTabContent(
                                         }
                                     },
                                     enabled = selectedContactsList.isNotEmpty(),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SquircleShape(14.dp),
                                     modifier = Modifier.heightIn(min = 48.dp).testTag("multi_select_export_vcf_btn"),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
@@ -411,7 +414,7 @@ fun ContactsTabContent(
                                                 selectedContactIds = emptySet()
                                             }
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = SquircleShape(14.dp),
                                         modifier = Modifier.heightIn(min = 48.dp).testTag("multi_select_move_vault_btn"),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
@@ -434,7 +437,7 @@ fun ContactsTabContent(
                     ) {
                         Button(
                             onClick = { showOnlyFavorites = !showOnlyFavorites },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SquircleShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (showOnlyFavorites) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -465,7 +468,7 @@ fun ContactsTabContent(
                                     isSelectionMode = true
                                     selectedContactIds = emptySet()
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = SquircleShape(16.dp),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
@@ -490,7 +493,7 @@ fun ContactsTabContent(
 
                         Button(
                             onClick = onAddContactClick,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SquircleShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -793,7 +796,7 @@ fun ContactsTabContent(
                                 .sizeIn(minWidth = 24.dp, minHeight = 16.dp, maxHeight = 22.dp)
                                 .background(
                                     color = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                                    shape = RoundedCornerShape(16.dp)
+                                    shape = SquircleShape(16.dp)
                                 )
                         ) {
                             Text(
@@ -858,16 +861,18 @@ fun ContactsTabContent(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    modifier = Modifier.testTag("confirm_delete_contacts_btn")
+                    modifier = Modifier.testTag("confirm_delete_contacts_btn"),
+                    shape = AppShapes.Button
                 ) {
                     Text(stringResource(R.string.btn_delete))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteContacts = null }) {
+                TextButton(onClick = { pendingDeleteContacts = null }, shape = AppShapes.Button) {
                     Text(stringResource(R.string.btn_cancel))
                 }
-            }
+            },
+            shape = AppShapes.Dialog
         )
     }
 }

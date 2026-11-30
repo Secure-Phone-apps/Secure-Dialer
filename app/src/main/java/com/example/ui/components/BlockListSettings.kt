@@ -23,7 +23,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -48,6 +47,7 @@ import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.theme.SquircleShape
 
 @Composable
 fun BlockListSettings(
@@ -112,7 +112,7 @@ fun BlockListSettings(
             },
             trailingIcon = {
                 if (newBlockedInput.isNotEmpty()) {
-                    IconButton(onClick = { newBlockedInput = "" }) {
+                    SquircleIconButton(onClick = { newBlockedInput = "" }) {
                         Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.dialpad_clear))
                     }
                 }
@@ -234,7 +234,7 @@ fun BlockListSettings(
                                 Box(
                                     modifier = Modifier
                                         .size(36.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(SquircleShape(12.dp))
                                         .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -255,7 +255,7 @@ fun BlockListSettings(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            IconButton(onClick = {
+                            SquircleIconButton(onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 viewModel.removeBlockedNumber(blockedItem.number)
                             }) {

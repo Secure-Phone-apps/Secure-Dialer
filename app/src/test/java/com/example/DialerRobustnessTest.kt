@@ -33,6 +33,9 @@ class DialerRobustnessTest {
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
+        DialerRepository.resetForTesting()
+        com.example.data.AppDatabase.resetForTesting()
+        com.example.util.DirectBootPrefs.getPrefs(context).edit().clear().commit()
         viewModel = DialerViewModel(context)
         
         // Subscribe background collectors so lazy/WhileSubscribed Flow caches are kept alive and up-to-date
@@ -48,6 +51,8 @@ class DialerRobustnessTest {
         activeJobs.forEach { it.cancel() }
         activeJobs.clear()
         testScope.cancel()
+        DialerRepository.resetForTesting()
+        com.example.data.AppDatabase.resetForTesting()
     }
 
     private fun waitUntil(timeoutMs: Long = 8000, condition: () -> Boolean) {

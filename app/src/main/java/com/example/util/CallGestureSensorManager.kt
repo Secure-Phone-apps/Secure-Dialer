@@ -42,7 +42,7 @@ class CallGestureSensorManager(
     private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val proximitySensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
     private val accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    private val prefs = appContext.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+    private val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
 
     private var isListening = false
     private var lastShakeTime = 0L

@@ -33,6 +33,7 @@
 
     <!-- Exact Alarms for Call Reminders and Fake Calls (API 31+) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Foreground Service permissions for Android 14+ (API 34+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -217,7 +218,22 @@
         <!-- Fake Call Simulation Alarm Receiver -->
         <receiver
             android:name=".util.FakeCallReceiver"
+            android:directBootAware="true"
             android:exported="false" />
+
+        <!-- Boot & Package Replace Alarm Rescheduler -->
+        <receiver
+            android:name=".util.BootCompletedReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- FileProvider for Sharing Recordings and Export Files -->
         <provider

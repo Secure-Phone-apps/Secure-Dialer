@@ -37,7 +37,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -72,6 +71,8 @@ import com.example.util.RichHapticEngine
 import com.example.util.launchWithReLockBypass
 import kotlinx.coroutines.launch
 import java.util.*
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.SquircleShape
 
 enum class FakeCallDelayUnit(@StringRes val labelRes: Int, val multiplier: Int) {
     SEC(R.string.unit_sec, 1),
@@ -218,7 +219,7 @@ fun FakeCallSettings(
         // Configuration Inputs: Caller Identity
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
+            shape = SquircleShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -238,7 +239,7 @@ fun FakeCallSettings(
                     value = fakeName,
                     onValueChange = { fakeName = it },
                     label = { Text(stringResource(R.string.caller_name_label)) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SquircleShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -263,7 +264,8 @@ fun FakeCallSettings(
                                 fakeName = presetName
                                 fakeNumber = presetNum
                             },
-                            label = { Text(presetName, maxLines = 1) }
+                            label = { Text(presetName, maxLines = 1) },
+                            shape = AppShapes.Chip
                         )
                     }
                 }
@@ -273,7 +275,7 @@ fun FakeCallSettings(
                     onValueChange = { fakeNumber = it },
                     label = { Text(stringResource(R.string.label_phone_number_hint)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SquircleShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -283,7 +285,7 @@ fun FakeCallSettings(
         // Timing Selection: Mode Selector (Timer Delay vs Date & Time)
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
+            shape = SquircleShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -314,7 +316,8 @@ fun FakeCallSettings(
                         leadingIcon = {
                             Icon(Icons.Default.HourglassBottom, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shape = AppShapes.Chip
                     )
 
                     FilterChip(
@@ -327,7 +330,8 @@ fun FakeCallSettings(
                         leadingIcon = {
                             Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        shape = AppShapes.Chip
                     )
                 }
 
@@ -356,7 +360,8 @@ fun FakeCallSettings(
                                     delayValue = config.first
                                     selectedDelayUnit = config.second
                                 },
-                                label = { Text(label, maxLines = 1) }
+                                label = { Text(label, maxLines = 1) },
+                                shape = AppShapes.Chip
                             )
                         }
                     }
@@ -387,7 +392,8 @@ fun FakeCallSettings(
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         selectedDelayUnit = unit
                                     },
-                                    label = { Text(stringResource(unit.labelRes), maxLines = 1) }
+                                    label = { Text(stringResource(unit.labelRes), maxLines = 1) },
+                                    shape = AppShapes.Chip
                                 )
                             }
                         }
@@ -421,7 +427,7 @@ fun FakeCallSettings(
                                 ).show()
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = SquircleShape(12.dp)
                         ) {
                             Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -450,7 +456,7 @@ fun FakeCallSettings(
                                 ).show()
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = SquircleShape(12.dp)
                         ) {
                             Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -484,7 +490,7 @@ fun FakeCallSettings(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(SquircleShape(10.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -519,7 +525,8 @@ fun FakeCallSettings(
                                     } catch (_: Exception) {}
                                 }
                             },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            shape = AppShapes.Button
                         ) {
                             Text(stringResource(R.string.btn_allow_in_settings))
                         }
@@ -603,7 +610,7 @@ fun FakeCallSettings(
                     Toast.makeText(context, context.getString(R.string.fake_call_scheduled_success), Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = SquircleShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Icon(Icons.Default.AccessTime, contentDescription = null)
@@ -627,7 +634,7 @@ fun FakeCallSettings(
                         Toast.makeText(context, context.getString(R.string.fake_call_all_cancelled), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = SquircleShape(14.dp)
                 ) {
                     Icon(Icons.Default.Cancel, contentDescription = null)
                     Spacer(Modifier.width(8.dp))

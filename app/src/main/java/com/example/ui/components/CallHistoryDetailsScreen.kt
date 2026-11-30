@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -75,9 +74,10 @@ fun CallHistoryDetailsScreen(
     logs: List<CallRecord>,
     viewModel: DialerViewModel,
     onCallClick: (CallRecord) -> Unit,
+    enableBackHandler: Boolean = false,
     onBack: () -> Unit
 ) {
-    BackHandler(enabled = true, onBack = onBack)
+    BackHandler(enabled = enableBackHandler, onBack = onBack)
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -118,7 +118,7 @@ fun CallHistoryDetailsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
+                    SquircleIconButton(onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onBack()
                     }) {
@@ -131,10 +131,10 @@ fun CallHistoryDetailsScreen(
                 actions = {
                     if (hasValidNumber) {
                         var showMenu by remember { mutableStateOf(false) }
-                        IconButton(onClick = { showMenu = true }) {
+                        SquircleIconButton(onClick = { showMenu = true }) {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
-                                contentDescription = null
+                                contentDescription = stringResource(R.string.desc_more_options)
                             )
                         }
                         DropdownMenu(
@@ -328,9 +328,9 @@ fun CallHistoryDetailsScreen(
 
                     DetailActionItem(
                         icon = Icons.Default.Chat,
-                        label = "WhatsApp",
+                        label = stringResource(R.string.label_whatsapp),
                         containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
-                        contentColor = Color(0xFF1EBE5D),
+                        contentColor = com.example.ui.theme.getWhatsAppAccentColor(),
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                             com.example.util.WhatsAppHelper.openWhatsAppChat(context, number)
@@ -471,7 +471,7 @@ fun CallHistoryDetailsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                IconButton(
+                                SquircleIconButton(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                         editingNoteText = ""
@@ -559,7 +559,7 @@ fun CallHistoryDetailsScreen(
                                                         color = MaterialTheme.colorScheme.primary,
                                                         fontWeight = FontWeight.SemiBold
                                                     )
-                                                    IconButton(
+                                                    SquircleIconButton(
                                                         onClick = {
                                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                                             viewModel.deleteCallNoteById(itemNote.id)
@@ -585,10 +585,11 @@ fun CallHistoryDetailsScreen(
                                 }
                             },
                             confirmButton = {
-                                TextButton(onClick = { showNotesListModal = false }) {
+                                TextButton(onClick = { showNotesListModal = false }, shape = AppShapes.Button) {
                                     Text(stringResource(R.string.close))
                                 }
-                            }
+                            },
+                            shape = AppShapes.Dialog
                         )
                     }
                 }
