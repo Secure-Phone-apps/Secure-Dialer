@@ -8,55 +8,36 @@ package com.example
 import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
-import android.media.Ringtone
-import android.media.RingtoneManager
-import android.media.ToneGenerator
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.CallEndpoint
 import android.telecom.DisconnectCause
 import android.telecom.InCallService
 import android.telecom.TelecomManager
-import android.telephony.PhoneNumberUtils
-import androidx.core.app.NotificationCompat
-import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import com.example.data.AppDatabase
-import com.example.model.AppSetting
 import com.example.model.CallRecording
-import com.example.ui.components.getCurrentLocale
 import com.example.util.BlockedNumberContractManager
 import com.example.util.CallAudioHelper
 import com.example.util.CallAudioRecorder
 import com.example.util.CallAudioRouteCoordinator
 import com.example.util.DynamicIslandOverlayManager
 import com.example.util.FlashLightManager
+import com.example.util.InCallNotificationCoordinator
 import com.example.util.IncomingCallPresentationDecision
 import com.example.util.LockScreenCallPolicy
 import com.example.util.PhoneFormatHelper
-import com.example.util.RecordingFeedbackHelper
-import com.example.util.RichHapticEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,23 +46,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.text.SimpleDateFormat
 import java.util.Collections
-import java.util.Date
 import java.util.IdentityHashMap
 
 class MyInCallService : InCallService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val nm by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
-    private var screenWakeLock: PowerManager.WakeLock? = null
-    private var cpuWakeLock: PowerManager.WakeLock? = null
     private var isForegroundServiceRunning = false
-    private var ringtone: Ringtone? = null
-    private var vibrator: Vibrator? = null
-    private var callWaitingToneGenerator: ToneGenerator? = null
     private var isScreenOffReceiverRegistered = false
-    private var isAudioMonitorsRegistered = false
     private val serviceCallbacks = IdentityHashMap<Call, Call.Callback>()
     private val blockedRejectedCalls: MutableSet<Call> =
         Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap()))
@@ -95,103 +68,20 @@ class MyInCallService : InCallService() {
                     CallManager.waitingCall.value?.state == Call.STATE_RINGING
                 val prefs = getSharedPreferences(LockScreenCallPolicy.PREFS_NAME, Context.MODE_PRIVATE)
                 val pocketProtection = prefs.getBoolean("is_pocket_protection_enabled", false)
-                // Only silence on intentional power-button screen-off after initial arrival, avoiding sleep/pocket clashes
                 if (hasRingingCall && elapsedSinceRing >= 1500L && !(pocketProtection && !CallManager.isInCallUiVisible.value)) {
                     silence()
                 }
             }
         }
     }
-
-    private val scoStateReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED) {
-                val state = intent.getIntExtra(
-                    AudioManager.EXTRA_SCO_AUDIO_STATE,
-                    AudioManager.SCO_AUDIO_STATE_DISCONNECTED
-                )
-                val previousState = intent.getIntExtra(
-                    AudioManager.EXTRA_SCO_AUDIO_PREVIOUS_STATE,
-                    AudioManager.SCO_AUDIO_STATE_DISCONNECTED
-                )
-                if (state == AudioManager.SCO_AUDIO_STATE_DISCONNECTED &&
-                    previousState == AudioManager.SCO_AUDIO_STATE_CONNECTED
-                ) {
-                    handleHardwareAudioDisconnect(isBluetooth = true)
-                }
-            }
-        }
-    }
-
-    private val audioDeviceCallback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-            val removed = removedDevices ?: return
-            val lostBt = removed.any { CallAudioRouteCoordinator.isCommunicationBluetoothDevice(it.type) }
-            val lostWired = removed.any { CallAudioRouteCoordinator.isWiredHeadsetDevice(it.type) }
-            if (lostBt) {
-                handleHardwareAudioDisconnect(isBluetooth = true)
-            } else if (lostWired) {
-                handleHardwareAudioDisconnect(isBluetooth = false)
-            }
-        }
-    }
-
-    private fun handleHardwareAudioDisconnect(isBluetooth: Boolean) {
-        if (CallManager.calls.value.none { it.state != Call.STATE_DISCONNECTED }) return
-        if (isBluetooth) {
-            CallAudioRouteCoordinator.clearStaleBluetoothHal(this)
-        }
-        val state = CallManager.audioState.value ?: return
-        val expectedRoute = if (isBluetooth) CallAudioState.ROUTE_BLUETOOTH else CallAudioState.ROUTE_WIRED_HEADSET
-        if (state.route != expectedRoute) return
-
-        val fallback = CallAudioRouteCoordinator.selectScoDropRecoveryRoute(
-            currentRoute = state.route,
-            supportedRouteMask = state.supportedRouteMask
-        ) ?: return
-
-        serviceScope.launch {
-            delay(200)
-            val nowState = CallManager.audioState.value
-            val hasLiveCall = CallManager.calls.value.any { it.state != Call.STATE_DISCONNECTED }
-            if (hasLiveCall && nowState != null && nowState.route == expectedRoute) {
-                withContext(Dispatchers.Main) {
-                    CallAudioRouteCoordinator.routeAudio(
-                        inCallService = this@MyInCallService,
-                        targetRoute = fallback,
-                        availableEndpoints = CallManager.getAvailableEndpointsSnapshot(),
-                        isUserAction = false
-                    )
-                }
-            }
-        }
-    }
+    private val audioCoordinator = com.example.util.InCallServiceAudioCoordinator(this, mainHandler, serviceScope)
 
     private fun registerActiveCallAudioMonitors() {
-        if (isAudioMonitorsRegistered) return
-        try {
-            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            am?.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
-            val filter = IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(scoStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(scoStateReceiver, filter)
-            }
-            isAudioMonitorsRegistered = true
-        } catch (_: Exception) {}
+        audioCoordinator.registerActiveCallAudioMonitors()
     }
 
     private fun unregisterActiveCallAudioMonitors() {
-        if (!isAudioMonitorsRegistered) return
-        try {
-            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            am?.unregisterAudioDeviceCallback(audioDeviceCallback)
-        } catch (_: Exception) {}
-        try {
-            unregisterReceiver(scoStateReceiver)
-        } catch (_: Exception) {}
-        isAudioMonitorsRegistered = false
+        audioCoordinator.unregisterActiveCallAudioMonitors()
     }
 
     private fun registerScreenOffReceiver() {
@@ -214,82 +104,17 @@ class MyInCallService : InCallService() {
 
     @Synchronized
     private fun playCallWaitingTone() {
-        try {
-            if (callWaitingToneGenerator == null) {
-                callWaitingToneGenerator = ToneGenerator(AudioManager.STREAM_VOICE_CALL, 75)
-            }
-            callWaitingToneGenerator?.startTone(ToneGenerator.TONE_SUP_CALL_WAITING, 400)
-            RichHapticEngine.performHaptic(this, RichHapticEngine.HapticStyle.DOUBLE_TICK)
-        } catch (_: Exception) {}
+        audioCoordinator.playCallWaitingTone()
     }
 
     @Synchronized
     private fun stopCallWaitingTone() {
-        try {
-            callWaitingToneGenerator?.stopTone()
-            callWaitingToneGenerator?.release()
-            callWaitingToneGenerator = null
-        } catch (_: Exception) {}
+        audioCoordinator.stopCallWaitingTone()
     }
 
     @Synchronized
     private fun startRinging() {
-        try {
-            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            val ringerMode = audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
-            if (ringerMode == AudioManager.RINGER_MODE_SILENT) return
-
-            // 1. Native AOSP ringtone player
-            if (ringerMode == AudioManager.RINGER_MODE_NORMAL) {
-                if (ringtone == null) {
-                    val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE)
-                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                    ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            audioAttributes = AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                .setLegacyStreamType(AudioManager.STREAM_RING)
-                                .build()
-                        } else {
-                            @Suppress("DEPRECATION")
-                            streamType = AudioManager.STREAM_RING
-                        }
-                    }
-                }
-                if (ringtone?.isPlaying == false) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        ringtone?.isLooping = true
-                    }
-                    ringtone?.play()
-                }
-            }
-
-            // 2. Native hardware vibration
-            if (ringerMode == AudioManager.RINGER_MODE_NORMAL || ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-                if (vibrator == null) {
-                    vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-                    } else {
-                        @Suppress("DEPRECATION")
-                        getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                    }
-                }
-                val pattern = longArrayOf(0, 1000, 1000, 1000)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val effect = VibrationEffect.createWaveform(pattern, 0)
-                    val audioAttrs = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .setLegacyStreamType(AudioManager.STREAM_RING)
-                        .build()
-                    vibrator?.vibrate(effect, audioAttrs)
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(pattern, 0)
-                }
-            }
-        } catch (_: Exception) {}
+        audioCoordinator.startRinging()
     }
 
     @Synchronized
@@ -306,65 +131,22 @@ class MyInCallService : InCallService() {
 
     @Synchronized
     private fun stopRinging() {
-        try {
-            if (ringtone?.isPlaying == true) {
-                ringtone?.stop()
-            }
-            ringtone = null
-        } catch (_: Exception) {}
-
-        try {
-            vibrator?.cancel()
-            vibrator = null
-        } catch (_: Exception) {}
-
-        stopCallWaitingTone()
+        audioCoordinator.stopRinging()
     }
 
     @Synchronized
     private fun acquireScreenWakeLock() {
-        try {
-            if (screenWakeLock == null) {
-                val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
-                @Suppress("DEPRECATION")
-                val flags = PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                        PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                        PowerManager.ON_AFTER_RELEASE
-                screenWakeLock = pm?.newWakeLock(flags, "SecureDialer:InCallScreenWakeLock")?.apply {
-                    setReferenceCounted(false)
-                }
-            }
-            screenWakeLock?.acquire(30_000L)
-        } catch (_: Exception) {}
+        audioCoordinator.acquireScreenWakeLock()
     }
 
     @Synchronized
     private fun acquireCpuWakeLock() {
-        try {
-            if (cpuWakeLock == null) {
-                val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
-                cpuWakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SecureDialer:ActiveCallCpuWakeLock")?.apply {
-                    setReferenceCounted(false)
-                }
-            }
-            if (cpuWakeLock?.isHeld != true) {
-                cpuWakeLock?.acquire(6 * 60 * 60 * 1000L)
-            }
-        } catch (_: Exception) {}
+        audioCoordinator.acquireCpuWakeLock()
     }
 
     @Synchronized
     private fun releaseAllWakeLocks() {
-        try {
-            if (screenWakeLock?.isHeld == true) {
-                screenWakeLock?.release()
-            }
-        } catch (_: Exception) {}
-        try {
-            if (cpuWakeLock?.isHeld == true) {
-                cpuWakeLock?.release()
-            }
-        } catch (_: Exception) {}
+        audioCoordinator.releaseAllWakeLocks()
     }
 
     @Synchronized
@@ -918,104 +700,13 @@ class MyInCallService : InCallService() {
             useSilentShadeNotification = false
         )
     ) {
-        val number = call.details?.handle?.schemeSpecificPart ?: ""
-        val displayName = resolveCallerDisplayName(call, number)
-
-        val contentIntent = PendingIntent.getActivity(
-            this, 101,
-            Intent(this, InCallActivity::class.java).apply {
-                action = ACTION_INCOMING_CALL
-                setPackage(packageName)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_NO_USER_ACTION
-                putExtra(EXTRA_SHOW_CALL, true)
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        InCallNotificationCoordinator.showIncomingCallNotification(
+            service = this,
+            nm = nm,
+            call = call,
+            isCallWaiting = isCallWaiting,
+            decision = decision
         )
-
-        val declinePendingIntent = if (isCallWaiting) {
-            PendingIntent.getService(
-                this, 104,
-                Intent(this, MyInCallService::class.java).apply {
-                    setPackage(packageName)
-                    action = ACTION_DECLINE_WAITING
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        } else {
-            PendingIntent.getService(
-                this, 102,
-                Intent(this, MyInCallService::class.java).apply {
-                    setPackage(packageName)
-                    action = ACTION_DECLINE
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        }
-
-        val answerPendingIntent = if (isCallWaiting) {
-            PendingIntent.getService(
-                this, 105,
-                Intent(this, MyInCallService::class.java).apply {
-                    setPackage(packageName)
-                    action = ACTION_ANSWER_WAITING
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        } else {
-            PendingIntent.getActivity(
-                this, 103,
-                Intent(this, InCallActivity::class.java).apply {
-                    action = ACTION_ANSWER
-                    setPackage(packageName)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    putExtra(EXTRA_SHOW_CALL, true)
-                    putExtra(EXTRA_ANSWER, true)
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        }
-
-        val notificationBuilder = if (isCallWaiting) {
-            val title = getString(R.string.call_waiting_title)
-            val text = "$displayName\n${getString(R.string.call_waiting_notice)}"
-            NotificationCompat.Builder(this, CHANNEL_INCOMING)
-                .setSmallIcon(android.R.drawable.sym_call_incoming)
-                .setContentTitle(title)
-                .setContentText(getString(R.string.notif_incoming_call_from, displayName))
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setAutoCancel(false)
-                .setContentIntent(contentIntent)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.btn_decline), declinePendingIntent)
-                .addAction(android.R.drawable.sym_action_call, getString(R.string.btn_answer), answerPendingIntent)
-        } else {
-            val caller = Person.Builder().setName(displayName).setKey(number).build()
-            val style = NotificationCompat.CallStyle.forIncomingCall(caller, declinePendingIntent, answerPendingIntent)
-            val channelId = if (decision.useSilentShadeNotification) CHANNEL_INCOMING_SHADE else CHANNEL_INCOMING
-            val priority = if (decision.useSilentShadeNotification) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_MAX
-            NotificationCompat.Builder(this, channelId)
-                .setSmallIcon(android.R.drawable.sym_call_incoming)
-                .setStyle(style)
-                .setPriority(priority)
-                .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setAutoCancel(false)
-                .setContentIntent(contentIntent)
-                .also {
-                    if (decision.attachFullScreenIntent) {
-                        it.setFullScreenIntent(contentIntent, true)
-                    }
-                }
-        }
-
-        nm.notify(NOTIFICATION_ID_INCOMING, notificationBuilder.build())
     }
 
     private fun showActiveCallNotification(call: Call) {
@@ -1023,170 +714,23 @@ class MyInCallService : InCallService() {
             nm.cancel(NOTIFICATION_ID_ACTIVE)
             return
         }
-        val number = call.details?.handle?.schemeSpecificPart ?: ""
-        val displayName = resolveCallerDisplayName(call, number)
-
-        val contentPendingIntent = PendingIntent.getActivity(
-            this, 200,
-            Intent(this, InCallActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtra(EXTRA_SHOW_CALL, true)
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val hangUpPendingIntent = PendingIntent.getService(
-            this, 201,
-            Intent(this, MyInCallService::class.java).apply { action = ACTION_HANG_UP },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val recordPendingIntent = PendingIntent.getService(
-            this, 202,
-            Intent(this, MyInCallService::class.java).apply { action = ACTION_TOGGLE_RECORD },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val speakerPendingIntent = PendingIntent.getService(
-            this, 203,
-            Intent(this, MyInCallService::class.java).apply { action = ACTION_TOGGLE_SPEAKER },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val mutePendingIntent = PendingIntent.getService(
-            this, 204,
-            Intent(this, MyInCallService::class.java).apply { action = ACTION_TOGGLE_MUTE },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val isMuted = CallManager.audioState.value?.isMuted ?: false
-        val isSpeaker = (CallManager.audioState.value?.route ?: CallAudioState.ROUTE_EARPIECE) == CallAudioState.ROUTE_SPEAKER
-        val isRecording = CallAudioRecorder.isRecording.value
-        val isConference = CallManager.isConference(call) || CallManager.isConferenceActive.value
-
-        val recordTitle = if (isRecording) getString(R.string.notif_action_stop_rec) else getString(R.string.notif_action_record)
-        val speakerTitle = if (isSpeaker) getString(R.string.notif_action_earpiece) else getString(R.string.speaker)
-        val muteTitle = if (isMuted) getString(R.string.notif_action_unmute) else getString(R.string.mute)
-
-        val titlePrefix = if (isConference) getString(R.string.call_status_conference) else getString(R.string.call_status_ongoing)
-        val contentTitle = if (isRecording) getString(R.string.notif_title_recording_suffix, titlePrefix) else titlePrefix
-        val contentText = if (isConference) getString(R.string.notif_conference_active_text, displayName) else getString(R.string.notif_call_active_text, displayName)
-
-        val notification = NotificationCompat.Builder(this, CHANNEL_ACTIVE)
-            .setSmallIcon(android.R.drawable.sym_action_call)
-            .setContentTitle(contentTitle)
-            .setContentText(contentText)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setOngoing(true)
-            .setContentIntent(contentPendingIntent)
-            .addAction(android.R.drawable.ic_btn_speak_now, recordTitle, recordPendingIntent)
-            .addAction(android.R.drawable.stat_notify_call_mute, muteTitle, mutePendingIntent)
-            .addAction(android.R.drawable.stat_sys_speakerphone, speakerTitle, speakerPendingIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.btn_hangup), hangUpPendingIntent)
-            .build()
-
+        val notification = InCallNotificationCoordinator.buildActiveCallNotification(this, call)
         startInCallForeground(notification)
     }
 
-    private fun showMissedCallNotification(call: Call) {
-        val number = call.details?.handle?.schemeSpecificPart ?: ""
-        val displayName = resolveCallerDisplayName(call, number)
-        com.example.util.MissedCallNotificationReceiver.postMissedCallNotification(
-            context = applicationContext,
-            nm = nm,
-            count = 1,
-            rawNumber = number,
-            displayName = displayName
+    private fun toggleCallRecordingFromNotification() {
+        InCallNotificationCoordinator.toggleCallRecordingFromNotification(
+            service = this,
+            serviceScope = serviceScope,
+            refreshActiveNotification = { showActiveCallNotification(it) }
         )
     }
 
-    private fun toggleCallRecordingFromNotification() {
-        val isRec = CallAudioRecorder.isRecording.value
-        val prefs = getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
-        val chimeEnabled = prefs.getBoolean("recording_chime_enabled", false)
-        val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
-
-        if (isRec) {
-            RecordingFeedbackHelper.triggerRecordingStopFeedback(this, chimeEnabled)
-            val result = CallAudioRecorder.stopRecording()
-            if (autoTune) {
-                CallAudioHelper.restoreAudioState(this, this)
-            }
-            val file = result.file
-            if (file != null && file.exists() && file.length() > 128L) {
-                val durationSec = result.durationSeconds.coerceAtLeast(1L)
-                val number = CallManager.callerNumber.value.ifEmpty {
-                    file.nameWithoutExtension.removePrefix("REC_").split("_").firstOrNull()
-                        ?.filter { it.isDigit() }?.ifEmpty { "Unknown" } ?: "Unknown"
-                }
-                val name = CallManager.callerName.value.ifEmpty { number }
-                val timestamp = CallAudioRecorder.formatRecordingTimestamp(this)
-
-                val recording = CallRecording(
-                    number = number,
-                    name = name,
-                    timestamp = timestamp,
-                    duration = durationSec,
-                    filePath = file.absolutePath
-                )
-
-                val autoExportPref = prefs.getBoolean("is_auto_export_recordings_enabled", true)
-                serviceScope.launch {
-                    try {
-                        val dao = AppDatabase.getDatabase(this@MyInCallService).dialerDao()
-                        persistNotificationRecording(
-                            context = applicationContext,
-                            dao = dao,
-                            recording = recording,
-                            file = file,
-                            autoExportFallback = autoExportPref
-                        )
-                    } catch (_: Exception) {}
-                }
-            }
-        } else {
-            RecordingFeedbackHelper.triggerRecordingStartFeedback(this, chimeEnabled)
-            if (autoTune) {
-                CallAudioHelper.prepareSpeakerForRecording(this, this, CallManager.audioState.value)
-            }
-            val number = CallManager.callerNumber.value.ifEmpty { "Unknown" }
-            CallAudioRecorder.startRecording(this, number)
-        }
-        CallManager.currentCall.value?.let { showActiveCallNotification(it) }
-    }
-
-    private fun resolveCallerDisplayName(call: Call, number: String): String {
-        if (number.isEmpty()) return getString(R.string.unknown)
-        val cnapName = call.details?.callerDisplayName
-        val contactName = getContactNameFromNumber(this, number)
-        val savedCnap = if (contactName == null && cnapName.isNullOrBlank()) {
-            getSavedCnapNameSync(this, number)
-        } else null
-
-        return when {
-            !contactName.isNullOrBlank() -> contactName
-            !cnapName.isNullOrBlank() -> cnapName
-            !savedCnap.isNullOrBlank() -> savedCnap
-            else -> number
-        }
-    }
+    private fun resolveCallerDisplayName(call: Call, number: String): String =
+        InCallNotificationCoordinator.resolveCallerDisplayName(this, call, number)
 
     private fun persistCnapIfPresent(call: Call) {
-        val number = call.details?.handle?.schemeSpecificPart ?: return
-        val cnapName = call.details?.callerDisplayName ?: return
-        val digits = number.filter { it.isDigit() }
-        if (cnapName.isNotBlank() && digits.isNotEmpty()) {
-            ContactCache.putCnapName(number, cnapName)
-            serviceScope.launch {
-                try {
-                    AppDatabase.getDatabase(this@MyInCallService)
-                        .dialerDao()
-                        .upsertCnapSettingCapped("cnap_$digits", cnapName)
-                } catch (_: Exception) {}
-            }
-        }
+        InCallNotificationCoordinator.persistCnapIfPresent(applicationContext, serviceScope, call)
     }
 
     private fun launchCallScreen(answerOnLaunch: Boolean): Boolean {
@@ -1208,42 +752,7 @@ class MyInCallService : InCallService() {
     }
 
     private fun initNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try { nm.deleteNotificationChannel("incoming_call_channel_v2") } catch (_: Exception) {}
-            try { nm.deleteNotificationChannel("incoming_call_channel_v3") } catch (_: Exception) {}
-
-            val incomingChannel = NotificationChannel(CHANNEL_INCOMING, getString(R.string.notif_channel_incoming_name), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = getString(R.string.notif_channel_incoming_desc)
-                setSound(null, null)
-                enableVibration(false)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                setBypassDnd(true)
-            }
-
-            val incomingShadeChannel = NotificationChannel(
-                CHANNEL_INCOMING_SHADE,
-                getString(R.string.notif_channel_incoming_shade_name),
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = getString(R.string.notif_channel_incoming_shade_desc)
-                setSound(null, null)
-                enableVibration(false)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                setShowBadge(false)
-            }
-
-            nm.createNotificationChannels(listOf(
-                incomingChannel,
-                incomingShadeChannel,
-                NotificationChannel(CHANNEL_ACTIVE, getString(R.string.notif_channel_active_name), NotificationManager.IMPORTANCE_LOW).apply {
-                    description = getString(R.string.notif_channel_active_desc)
-                    setShowBadge(false)
-                },
-                NotificationChannel(CHANNEL_MISSED, getString(R.string.notif_channel_missed_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = getString(R.string.notif_channel_missed_desc)
-                }
-            ))
-        }
+        InCallNotificationCoordinator.initNotificationChannels(this, nm)
     }
 
     companion object {
@@ -1276,14 +785,13 @@ class MyInCallService : InCallService() {
             file: java.io.File,
             autoExportFallback: Boolean = true
         ) {
-            if (dao.getCallRecordingByPath(file.absolutePath) == null) {
-                dao.insertCallRecording(recording)
-            }
-            val autoExport = dao.getSetting("is_auto_export_recordings_enabled")
-                ?.toBooleanStrictOrNull() ?: autoExportFallback
-            if (autoExport) {
-                CallAudioRecorder.exportRecordingToPublicDownloads(context, file)
-            }
+            InCallNotificationCoordinator.persistNotificationRecording(
+                context = context,
+                dao = dao,
+                recording = recording,
+                file = file,
+                autoExportFallback = autoExportFallback
+            )
         }
     }
 }

@@ -954,4 +954,5 @@
     <string name="birthday_colon_prefix">जन्मदिन: </string>
     <string name="website_colon_prefix">वेबसाइट: </string>
     <string name="nickname_colon_prefix">उपनाम: </string>
+    <string name="fake_call_custom_audio_copy_failed">चयनित ऑडियो फ़ाइल कॉपी नहीं की जा सकी।</string>
 </resources>

@@ -146,10 +146,13 @@ class TaskerScreeningAndMissedCallTest {
             putExtra(TelecomManager.EXTRA_NOTIFICATION_PHONE_NUMBER, "5550199")
         }
         receiver.onReceive(context, showIntent)
-        Thread.sleep(150)
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val posted = shadowNm.getNotification(MyInCallService.NOTIFICATION_ID_MISSED)
+        val deadlineMs = System.currentTimeMillis() + 2_000L
+        var posted = shadowNm.getNotification(MyInCallService.NOTIFICATION_ID_MISSED)
+        while (posted == null && System.currentTimeMillis() < deadlineMs) {
+            Thread.sleep(25)
+            shadowOf(Looper.getMainLooper()).idle()
+            posted = shadowNm.getNotification(MyInCallService.NOTIFICATION_ID_MISSED)
+        }
         assertNotNull("Expected missed call notification to be posted", posted)
         val contentIntent = shadowOf(posted.contentIntent).savedIntent
         assertEquals(Intent.ACTION_VIEW, contentIntent.action)

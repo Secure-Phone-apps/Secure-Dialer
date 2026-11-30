@@ -161,6 +161,7 @@ object CallScreenPermissionHelper {
 
     fun requestIgnoreBatteryOptimizations(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            BiometricReLockGuard.beginExternalFlow()
             try {
                 val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                     data = Uri.parse("package:${context.packageName}")
@@ -197,6 +198,7 @@ object CallScreenPermissionHelper {
     fun requestDefaultDialer(context: Context, launcher: ActivityResultLauncher<Intent>? = null) {
         val intent = getDefaultDialerIntent(context)
         if (intent != null) {
+            BiometricReLockGuard.beginExternalFlow()
             try {
                 if (launcher != null) {
                     launcher.launch(intent)
@@ -250,6 +252,7 @@ object CallScreenPermissionHelper {
     fun requestCallScreeningRole(context: Context, launcher: ActivityResultLauncher<Intent>? = null) {
         val intent = getCallScreeningRoleIntent(context)
         if (intent != null) {
+            BiometricReLockGuard.beginExternalFlow()
             try {
                 if (launcher != null) {
                     launcher.launch(intent)
@@ -278,6 +281,7 @@ object CallScreenPermissionHelper {
 
     fun requestOverlayPermission(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            BiometricReLockGuard.beginExternalFlow()
             try {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -299,6 +303,7 @@ object CallScreenPermissionHelper {
 
     fun requestFullScreenIntentPermission(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            BiometricReLockGuard.beginExternalFlow()
             try {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
@@ -313,6 +318,7 @@ object CallScreenPermissionHelper {
 
     fun openChannelNotificationSettings(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            BiometricReLockGuard.beginExternalFlow()
             try {
                 val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
                     putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -335,6 +341,7 @@ object CallScreenPermissionHelper {
     }
 
     fun openAppDetailsSettings(context: Context) {
+        BiometricReLockGuard.beginExternalFlow()
         try {
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.fromParts("package", context.packageName, null)
@@ -539,6 +546,7 @@ object CallScreenPermissionHelper {
                 val resolved = pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
                     ?: pm.resolveActivity(intent, 0)
                 if (resolved != null) {
+                    BiometricReLockGuard.beginExternalFlow()
                     context.startActivity(intent)
                     return true
                 }
@@ -563,6 +571,7 @@ object CallScreenPermissionHelper {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             if (context.packageManager.resolveActivity(miuiIntent, 0) != null) {
+                BiometricReLockGuard.beginExternalFlow()
                 context.startActivity(miuiIntent)
                 return true
             }

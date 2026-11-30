@@ -299,6 +299,41 @@ class ContactsVaultVcfMultiSelectTest {
     }
 
     @Test
+    fun `buildBatchDeleteOperations targets CONTACT_ID for aggregated contacts to delete on first attempt`() {
+        val repo = DialerRepository(app)
+        val aggregatedContact = Contact(
+            id = 100L,
+            rawContactId = 901L,
+            contactId = 555L,
+            number = "5551234",
+            name = "Motorola User Contact",
+            label = "Mobile",
+            avatarText = "MC",
+            avatarBgValue = 0L,
+            avatarTextColorValue = 0L
+        )
+        val ops = repo.buildBatchDeleteOperations(listOf(aggregatedContact))
+        assertEquals(1, ops.size)
+        assertTrue(ops[0].toString().contains("raw_contacts"))
+
+        // Contact without contactId falls back to rawContactId
+        val rawOnlyContact = Contact(
+            id = 101L,
+            rawContactId = 999L,
+            contactId = 0L,
+            number = "5555678",
+            name = "Raw Only Contact",
+            label = "Mobile",
+            avatarText = "RO",
+            avatarBgValue = 0L,
+            avatarTextColorValue = 0L
+        )
+        val fallbackOps = repo.buildBatchDeleteOperations(listOf(rawOnlyContact))
+        assertEquals(1, fallbackOps.size)
+        assertTrue(fallbackOps[0].toString().contains("raw_contacts"))
+    }
+
+    @Test
     fun `room migration 9 to 10 creates private_contacts table without data loss`() {
         val dbName = "migration_9_10_test.db"
         app.deleteDatabase(dbName)

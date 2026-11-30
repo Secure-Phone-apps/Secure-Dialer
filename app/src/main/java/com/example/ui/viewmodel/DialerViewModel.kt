@@ -28,20 +28,12 @@ import androidx.lifecycle.*
 import androidx.paging.*
 import com.example.*
 import com.example.model.*
-import com.example.util.CallAudioRecorder
-import com.example.util.PhoneFormatHelper
 import com.example.util.RecordingCompressionProfile
-import com.example.util.ReminderScheduler
-import com.example.util.RichHapticEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 
 class DialerViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
@@ -54,33 +46,13 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         const val ONE_WEEK_MS = 7L * 24L * 60L * 60L * 1000L
     }
 
-    private val repository = DialerRepository(application)
+    private val repository = DialerRepository.getInstance(application)
     private val prefs = repository.context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
 
     val customSimLabels = mutableStateMapOf<Int, String>()
 
-    init {
-        val allPrefs = prefs.all
-        for ((key, value) in allPrefs) {
-            if (key.startsWith("custom_sim_label_") && value is String) {
-                val subId = key.removePrefix("custom_sim_label_").toIntOrNull()
-                if (subId != null) {
-                    customSimLabels[subId] = value
-                }
-            }
-        }
-    }
-
-    fun updateSimCustomLabel(subscriptionId: Int, label: String) {
-        val trimmed = label.trim()
-        if (trimmed.isEmpty()) {
-            customSimLabels.remove(subscriptionId)
-            prefs.edit().remove("custom_sim_label_$subscriptionId").apply()
-        } else {
-            customSimLabels[subscriptionId] = trimmed
-            prefs.edit().putString("custom_sim_label_$subscriptionId", trimmed).apply()
-        }
-    }
+    fun updateSimCustomLabel(subscriptionId: Int, label: String) =
+        DialerPreferenceActionHelper.updateSimCustomLabel(prefs, customSimLabels, subscriptionId, label)
 
     var pendingSettingsTab = mutableIntStateOf(0)
     var pendingSettingsHighlight = mutableStateOf<String?>(null)
@@ -122,23 +94,24 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         batteryWarningEditedByUser = true
         batteryWarningMode.value = mode
         batteryWarningSnoozeUntilMs.longValue = snoozeUntilMs
-        prefs.edit()
-            .putString(PREF_BATTERY_WARNING_MODE, mode)
-            .putLong(PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs)
-            .apply()
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                repository.dao.insertSetting(AppSetting(PREF_BATTERY_WARNING_MODE, mode))
-                repository.dao.insertSetting(AppSetting(PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs.toString()))
-            } catch (_: Exception) {}
-        }
+        DialerPreferenceActionHelper.persistBatteryWarningPreference(
+            repository = repository,
+            prefs = prefs,
+            scope = viewModelScope,
+            mode = mode,
+            snoozeUntilMs = snoozeUntilMs
+        )
     }
 
     private val recordingsCoordinator = DialerRecordingsCoordinator(
         repository = repository,
         prefs = prefs,
         scope = viewModelScope,
-        onRecordingCreated = { pendingPostCallRecordingNote.value = it }
+        onRecordingCreated = { recorded ->
+            if (pendingPostCallRecordingNote.value?.filePath != recorded.filePath) {
+                pendingPostCallRecordingNote.value = recorded
+            }
+        }
     )
 
     private val spamAndBackupCoordinator = DialerSpamAndBackupCoordinator(
@@ -171,6 +144,14 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var defaultContactAccountName = mutableStateOf(prefs.getString("default_contact_account_name", "") ?: "")
     var defaultContactAccountType = mutableStateOf(prefs.getString("default_contact_account_type", "") ?: "")
 
+    private val contactsCoordinator = DialerContactsCoordinator(
+        repository = repository,
+        scope = viewModelScope,
+        availableAccounts = availableAccounts,
+        defaultAccountName = { defaultContactAccountName.value },
+        defaultAccountType = { defaultContactAccountType.value }
+    )
+
     // Dialpad Input Flow
     private val _dialpadInputFlow = MutableStateFlow("")
     var dialpadTextFieldValue = mutableStateOf(TextFieldValue(""))
@@ -186,48 +167,32 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun onAccountFilterChange(accountName: String) {
         selectedAccountFilter.value = accountName
         _selectedAccountFilterFlow.value = accountName
-        prefs.edit().putString("selected_account_filter", accountName).apply()
-        viewModelScope.launch {
-            try {
-                repository.dao.insertSetting(AppSetting("selected_account_filter", accountName))
-            } catch (_: Exception) {}
-        }
+        DialerPreferenceActionHelper.persistAccountFilter(repository, prefs, viewModelScope, accountName)
     }
 
     fun updateDefaultContactAccount(accountName: String, accountType: String) {
         defaultContactAccountName.value = accountName
         defaultContactAccountType.value = accountType
-        prefs.edit()
-            .putString("default_contact_account_name", accountName)
-            .putString("default_contact_account_type", accountType)
-            .apply()
-        viewModelScope.launch {
-            try {
-                repository.dao.insertSetting(AppSetting("default_contact_account_name", accountName))
-                repository.dao.insertSetting(AppSetting("default_contact_account_type", accountType))
-            } catch (_: Exception) {}
-        }
+        DialerPreferenceActionHelper.persistDefaultContactAccount(
+            repository = repository,
+            prefs = prefs,
+            scope = viewModelScope,
+            accountName = accountName,
+            accountType = accountType
+        )
     }
 
     fun onDialpadTextFieldValueChange(newValue: TextFieldValue) {
-        val text = newValue.text
-        val safeStart = newValue.selection.min.coerceIn(0, text.length)
-        val safeEnd = newValue.selection.max.coerceIn(0, text.length)
-        val sanitizedValue = if (safeStart != newValue.selection.start || safeEnd != newValue.selection.end) {
-            newValue.copy(selection = TextRange(safeStart, safeEnd))
-        } else {
-            newValue
-        }
+        val sanitizedValue = DialerDialpadDialogCoordinator.sanitizeTextFieldValue(newValue)
         dialpadTextFieldValue.value = sanitizedValue
-        dialpadInput.value = text
-        _dialpadInputFlow.value = text
+        dialpadInput.value = sanitizedValue.text
+        _dialpadInputFlow.value = sanitizedValue.text
     }
 
     fun onDialpadInputChange(newInput: String) {
         val currentTfv = dialpadTextFieldValue.value
         if (currentTfv.text != newInput) {
-            val newSelection = TextRange(newInput.length)
-            dialpadTextFieldValue.value = TextFieldValue(text = newInput, selection = newSelection)
+            dialpadTextFieldValue.value = TextFieldValue(text = newInput, selection = TextRange(newInput.length))
         }
         dialpadInput.value = newInput
         _dialpadInputFlow.value = newInput
@@ -252,31 +217,12 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun insertDialpadDigit(digit: String) {
-        val current = dialpadTextFieldValue.value
-        val text = current.text
-        val start = current.selection.min.coerceIn(0, text.length)
-        val end = current.selection.max.coerceIn(0, text.length)
-        val newText = text.replaceRange(start, end, digit)
-        val newCursorPos = (start + digit.length).coerceIn(0, newText.length)
-        onDialpadTextFieldValueChange(TextFieldValue(text = newText, selection = TextRange(newCursorPos)))
-    }
+    fun insertDialpadDigit(digit: String) =
+        onDialpadTextFieldValueChange(DialerDialpadDialogCoordinator.computeInsertDigit(dialpadTextFieldValue.value, digit))
 
     fun backspaceDialpad() {
-        val current = dialpadTextFieldValue.value
-        val text = current.text
-        if (text.isEmpty()) return
-
-        val start = current.selection.min.coerceIn(0, text.length)
-        val end = current.selection.max.coerceIn(0, text.length)
-
-        if (start != end) {
-            val newText = text.removeRange(start, end)
-            onDialpadTextFieldValueChange(TextFieldValue(text = newText, selection = TextRange(start.coerceIn(0, newText.length))))
-        } else if (start > 0) {
-            val newText = text.removeRange(start - 1, start)
-            onDialpadTextFieldValueChange(TextFieldValue(text = newText, selection = TextRange((start - 1).coerceIn(0, newText.length))))
-        }
+        DialerDialpadDialogCoordinator.computeBackspace(dialpadTextFieldValue.value)
+            ?.let { onDialpadTextFieldValueChange(it) }
     }
 
     fun clearDialpad() {
@@ -289,28 +235,24 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         return ContactCache.getContact(number) == null
     }
 
-    fun openAddContactWithNumber(number: String) {
-        newContactName.value = ""
-        newContactNumber.value = number
-        newContactLabel.value = "Mobile"
-        newContactEmail.value = ""
-        isAddContactDialogVisible.value = true
-    }
+    fun openAddContactWithNumber(number: String) =
+        DialerDialpadDialogCoordinator.openAddContactWithNumber(this, number)
 
-    fun openAddToExistingContactWithNumber(number: String, contact: Contact) {
-        val currentNumbers = contact.getAllNumbers().toMutableList()
-        val cleanNumber = number.filter { it.isDigit() || it == '+' }
-        if (!currentNumbers.any { it.number.filter { c -> c.isDigit() || c == '+' } == cleanNumber }) {
-            currentNumbers.add(LabeledNumber(number = number, label = "Mobile"))
-        }
-        val updatedContact = contact.copy(numbers = currentNumbers)
-        oldContactToEdit.value = updatedContact
-        editContactName.value = updatedContact.name
-        editContactNumber.value = updatedContact.number
-        editContactLabel.value = updatedContact.label
-        editContactEmail.value = updatedContact.email
-        isEditContactDialogVisible.value = true
-    }
+    fun openAddToExistingContactWithNumber(number: String, contact: Contact) =
+        DialerDialpadDialogCoordinator.openAddToExistingContactWithNumber(this, number, contact)
+
+    fun openEditContactForCallRecord(
+        number: String,
+        fallbackName: String = "",
+        matchedContactHint: Contact? = null
+    ) = DialerDialpadDialogCoordinator.openEditContactForCallRecord(
+        vm = this,
+        repository = repository,
+        scope = viewModelScope,
+        number = number,
+        fallbackName = fallbackName,
+        matchedContactHint = matchedContactHint
+    )
 
     val contactNameFormat = mutableStateOf(
         try {
@@ -324,10 +266,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun setContactNameFormat(format: ContactNameFormat) {
         contactNameFormat.value = format
         _contactNameFormatFlow.value = format
-        viewModelScope.launch(Dispatchers.IO) {
-            prefs.edit().putString("contact_name_format", format.name).apply()
-            repository.dao.insertSetting(AppSetting("contact_name_format", format.name))
-        }
+        DialerPreferenceActionHelper.persistContactNameFormat(repository, prefs, viewModelScope, format)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -366,78 +305,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         _dialpadInputFlow.debounce(100),
         _contactNameFormatFlow
     ) { contacts, recents, query, nameFormat ->
-        if (query.isBlank()) {
-            emptyList()
-        } else {
-            val cleanQuery = query.trim()
-            val cleanQueryDigits = cleanQuery.filter { it.isDigit() || it == '+' }
-            val normalizedQuery = java.text.Normalizer.normalize(cleanQuery, java.text.Normalizer.Form.NFD)
-                .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-                .lowercase(java.util.Locale.ROOT)
-
-            val matchedContacts = contacts.asSequence().filter { contact ->
-                if (contact.number.isBlank()) return@filter false
-
-                val normalizedName = java.text.Normalizer.normalize(contact.name, java.text.Normalizer.Form.NFD)
-                    .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-                    .lowercase(java.util.Locale.ROOT)
-                val cleanContactNumber = contact.number.filter { it.isDigit() || it == '+' }
-                val t9 = if (contact.t9Mapping.isNotBlank()) contact.t9Mapping else com.example.util.T9HighlightHelper.nameToT9(contact.name)
-
-                normalizedName.contains(normalizedQuery) ||
-                (cleanQueryDigits.isNotEmpty() && cleanContactNumber.contains(cleanQueryDigits)) ||
-                contact.number.contains(cleanQuery, ignoreCase = true) ||
-                t9.contains(cleanQuery, ignoreCase = true)
-            }.distinctBy { it.number }
-            .map { contact ->
-                DialpadMatch(
-                    number = contact.number,
-                    name = formatContactName(contact.name, nameFormat),
-                    label = contact.label,
-                    avatarText = contact.avatarText,
-                    avatarBgValue = contact.avatarBgValue,
-                    avatarTextColorValue = contact.avatarTextColorValue,
-                    isFromContacts = true,
-                    isFromRecents = false,
-                    photoUri = contact.photoUri
-                )
-            }.take(15).toList()
-
-            if (matchedContacts.size >= 15) {
-                matchedContacts
-            } else {
-                val contactNumbers = matchedContacts.map { it.number }.toSet()
-                val matchedRecents = recents.asSequence().filter { record ->
-                    if (record.number.isBlank() || record.number in contactNumbers) return@filter false
-
-                    val normalizedName = java.text.Normalizer.normalize(record.name, java.text.Normalizer.Form.NFD)
-                        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-                        .lowercase(java.util.Locale.ROOT)
-                    val cleanRecNumber = record.number.filter { it.isDigit() || it == '+' }
-                    val t9 = com.example.util.T9HighlightHelper.nameToT9(record.name)
-
-                    normalizedName.contains(normalizedQuery) ||
-                    (cleanQueryDigits.isNotEmpty() && cleanRecNumber.contains(cleanQueryDigits)) ||
-                    record.number.contains(cleanQuery, ignoreCase = true) ||
-                    t9.contains(cleanQuery, ignoreCase = true)
-                }.distinctBy { it.number }
-                .map { record ->
-                    DialpadMatch(
-                        number = record.number,
-                        name = if (record.name == "Unknown" || record.name.isBlank()) record.name else formatContactName(record.name, nameFormat),
-                        label = "Recent • ${record.label}",
-                        avatarText = record.avatarText,
-                        avatarBgValue = record.avatarBgValue,
-                        avatarTextColorValue = record.avatarTextColorValue,
-                        isFromContacts = false,
-                        isFromRecents = true,
-                        photoUri = record.photoUri
-                    )
-                }.take(15 - matchedContacts.size).toList()
-
-                matchedContacts + matchedRecents
-            }
-        }
+        DialerDialpadMatchEngine.computeMatches(contacts, recents, query, nameFormat)
     }.flowOn(Dispatchers.Default)
      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -505,21 +373,35 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isRowSwipeEnabled = mutableStateOf(prefs.getBoolean("is_row_swipe_enabled", true))
     var lastDialedNumber = mutableStateOf(prefs.getString("last_dialed_number", "") ?: "")
 
+    var isCallActive = mutableStateOf(false)
+    var isCallMinimized = mutableStateOf(false)
+    var isLaunchedForCall = mutableStateOf(false)
+    var callingContactName = mutableStateOf("")
+    var callingContactNumber = mutableStateOf("")
+    var isDefaultDialer = mutableStateOf(false)
+
+    private val simulationCoordinator = DialerSimulationCoordinator(
+        scope = viewModelScope,
+        callingContactName = callingContactName,
+        callingContactNumber = callingContactNumber
+    )
+
     // Fake Call Simulation State
-    var isFakeCallActive = mutableStateOf(false)
-    var fakeCallerName = mutableStateOf("Unknown")
-    var fakeCallerNumber = mutableStateOf("Unknown")
-    var fakeCallAudioUri = mutableStateOf<String?>(null)
-    var fakeCallVoiceType = mutableStateOf("NONE")
-    var fakeCallState = mutableStateOf("RINGING")
-    var fakeCallStartTimestamp = 0L
+    val isFakeCallActive get() = simulationCoordinator.isFakeCallActive
+    val fakeCallerName get() = simulationCoordinator.fakeCallerName
+    val fakeCallerNumber get() = simulationCoordinator.fakeCallerNumber
+    val fakeCallAudioUri get() = simulationCoordinator.fakeCallAudioUri
+    val fakeCallVoiceType get() = simulationCoordinator.fakeCallVoiceType
+    val fakeCallState get() = simulationCoordinator.fakeCallState
+    var fakeCallStartTimestamp: Long
+        get() = simulationCoordinator.fakeCallStartTimestamp
+        set(value) { simulationCoordinator.fakeCallStartTimestamp = value }
 
     // Simulated Multi-Call & Call Waiting State
-    var simulatedWaitingCallName = mutableStateOf<String?>(null)
-    var simulatedWaitingCallNumber = mutableStateOf<String?>(null)
-    var simulatedHeldCallName = mutableStateOf<String?>(null)
-    var simulatedHeldCallNumber = mutableStateOf<String?>(null)
-    private var simulatedWaitingCallJob: kotlinx.coroutines.Job? = null
+    val simulatedWaitingCallName get() = simulationCoordinator.simulatedWaitingCallName
+    val simulatedWaitingCallNumber get() = simulationCoordinator.simulatedWaitingCallNumber
+    val simulatedHeldCallName get() = simulationCoordinator.simulatedHeldCallName
+    val simulatedHeldCallNumber get() = simulationCoordinator.simulatedHeldCallNumber
 
     var dialpadTonesEnabled = mutableStateOf(prefs.getBoolean("dialpad_tones_enabled", true))
     var vibrateOnClickEnabled = mutableStateOf(prefs.getBoolean("vibrate_on_click_enabled", true))
@@ -544,13 +426,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var hasRecordAudioPermission = mutableStateOf(false)
     var isLoadingPermissions = mutableStateOf(true)
 
-    var isCallActive = mutableStateOf(false)
-    var isCallMinimized = mutableStateOf(false)
-    var isLaunchedForCall = mutableStateOf(false)
-    var callingContactName = mutableStateOf("")
-    var callingContactNumber = mutableStateOf("")
-    var isDefaultDialer = mutableStateOf(false)
-
     // Settings Flow observation
     val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -574,19 +449,19 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
+        DialerPreferenceActionHelper.loadCustomSimLabels(prefs, customSimLabels)
+        viewModelScope.launch {
+            CallManager.completedRecordings.collect { recorded ->
+                if (isCallNotesEnabled.value &&
+                    pendingPostCallRecordingNote.value?.filePath != recorded.filePath
+                ) {
+                    pendingPostCallRecordingNote.value = recorded
+                }
+            }
+        }
         viewModelScope.launch {
             hydrateSettingsFromRoom()
-
-            val currentResponses = repository.getQuickResponses().first()
-            if (currentResponses.isEmpty()) {
-                listOf(
-                    "Can't talk right now. I'll call you later.",
-                    "I'm in a meeting. What's up?",
-                    "I'm driving. I'll get back to you shortly.",
-                    "Sorry, I'm busy. Can I call you back?"
-                ).forEach { repository.addQuickResponse(it) }
-            }
-
+            DialerPreferenceActionHelper.ensureDefaultQuickResponses(repository)
             try {
                 syncRecordingsFromDisk(repository.context)
             } catch (_: Exception) {}
@@ -594,425 +469,90 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     suspend fun hydrateSettingsFromRoom() {
-        val savedSim = repository.getPreferredSim()
-        preferredSim.value = if (savedSim.isNotBlank()) savedSim else "Ask"
-        prefs.edit().putString("preferred_sim", preferredSim.value).apply()
-        voicemailNumber.value = repository.getVoicemailNumber()
-
-        try {
-            val settings = repository.dao.getAllSettingsList().associate { it.key to it.value }
-            val editor = prefs.edit()
-
-            settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let {
-                isDarkTheme.value = it
-                editor.putBoolean("is_dark_theme", it)
-            }
-            settings["is_amoled_mode"]?.toBooleanStrictOrNull()?.let {
-                isAmoledMode.value = it
-                editor.putBoolean("is_amoled_mode", it)
-            }
-            settings["custom_color_hex"]?.takeIf { it.isNotBlank() }?.let {
-                customColorHex.value = it
-                editor.putString("custom_color_hex", it)
-            }
-            settings["is_m3_expressive"]?.toBooleanStrictOrNull()?.let {
-                isM3Expressive.value = it
-                editor.putBoolean("is_m3_expressive", it)
-            }
-            settings["avatar_shape_type"]?.takeIf { it.isNotBlank() }?.let {
-                avatarShapeType.value = it
-                editor.putString("avatar_shape_type", it)
-            }
-            settings["theme_color"]?.takeIf { it.isNotBlank() }?.let {
-                themeColor.value = it
-                editor.putString("theme_color", it)
-            }
-            settings["use_dynamic_color"]?.toBooleanStrictOrNull()?.let {
-                useDynamicColor.value = it
-                editor.putBoolean("use_dynamic_color", it)
-            }
-            settings["tab_slot_left"]?.takeIf { it.isNotBlank() }?.let {
-                tabSlotLeft.value = it
-                editor.putString("tab_slot_left", it)
-            }
-            settings["tab_slot_middle"]?.takeIf { it.isNotBlank() }?.let {
-                tabSlotMiddle.value = it
-                editor.putString("tab_slot_middle", it)
-            }
-            settings["tab_slot_right"]?.takeIf { it.isNotBlank() }?.let {
-                tabSlotRight.value = it
-                editor.putString("tab_slot_right", it)
-            }
-            settings["default_startup_tab_key"]?.takeIf { it.isNotBlank() }?.let { key ->
-                defaultStartupTabKey.value = key
-                editor.putString("default_startup_tab_key", key)
-                val slots = listOf(tabSlotLeft.value, tabSlotMiddle.value, tabSlotRight.value)
-                selectedTab.intValue = slots.indexOf(key).coerceAtLeast(0)
-            }
-            settings["recording_compression_profile"]?.let { saved ->
-                val profile = RecordingCompressionProfile.fromKey(saved)
-                recordingCompressionProfile.value = profile
-                CallAudioRecorder.setCompressionProfile(repository.context, profile)
-                editor.putString("recording_compression_profile", profile.key)
-            }
-            settings["contact_name_format"]?.let { saved ->
-                runCatching { ContactNameFormat.valueOf(saved) }.getOrNull()?.let { format ->
-                    contactNameFormat.value = format
-                    _contactNameFormatFlow.value = format
-                    editor.putString("contact_name_format", format.name)
-                }
-            }
-            settings["dashboard_mode"]?.takeIf { it.isNotBlank() }?.let {
-                dashboardMode.value = it
-                editor.putString("dashboard_mode", it)
-            }
-            settings["preferred_whatsapp_package"]?.takeIf { it.isNotBlank() }?.let { pkgKey ->
-                preferredWhatsAppPackage.value = pkgKey
-                com.example.util.WhatsAppHelper.setPreferredPackageKey(repository.context, pkgKey)
-                editor.putString("preferred_whatsapp_package", pkgKey)
-            }
-
-                settings["dialpad_tones_enabled"]?.toBooleanStrictOrNull()?.let {
-                    dialpadTonesEnabled.value = it
-                    editor.putBoolean("dialpad_tones_enabled", it)
-                }
-                settings["vibrate_on_click_enabled"]?.toBooleanStrictOrNull()?.let {
-                    vibrateOnClickEnabled.value = it
-                    editor.putBoolean("vibrate_on_click_enabled", it)
-                    com.example.util.RichHapticEngine.setHapticsEnabled(it)
-                } ?: run {
-                    com.example.util.RichHapticEngine.setHapticsEnabled(vibrateOnClickEnabled.value)
-                }
-                settings["flip_to_silence_enabled"]?.toBooleanStrictOrNull()?.let {
-                    flipToSilenceEnabled.value = it
-                    editor.putBoolean("flip_to_silence_enabled", it)
-                }
-                settings["call_waiting_enabled"]?.toBooleanStrictOrNull()?.let {
-                    callWaitingEnabled.value = it
-                    editor.putBoolean("call_waiting_enabled", it)
-                }
-                settings["recording_enabled"]?.toBooleanStrictOrNull()?.let {
-                    recordingEnabled.value = it
-                    editor.putBoolean("recording_enabled", it)
-                }
-                settings["auto_tune_recording_volume"]?.toBooleanStrictOrNull()?.let {
-                    autoTuneRecordingVolume.value = it
-                    editor.putBoolean("auto_tune_recording_volume", it)
-                }
-                settings["recording_chime_enabled"]?.toBooleanStrictOrNull()?.let {
-                    recordingChimeEnabled.value = it
-                    editor.putBoolean("recording_chime_enabled", it)
-                }
-                settings["is_auto_record_calls_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isAutoRecordCallsEnabled.value = it
-                    editor.putBoolean("is_auto_record_calls_enabled", it)
-                }
-                settings["is_dynamic_island_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isDynamicIslandEnabled.value = it
-                    editor.putBoolean("is_dynamic_island_enabled", it)
-                }
-                settings["is_dynamic_island_speaker_only"]?.toBooleanStrictOrNull()?.let {
-                    isDynamicIslandSpeakerOnly.value = it
-                    editor.putBoolean("is_dynamic_island_speaker_only", it)
-                }
-                settings["is_biometric_lock_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isBiometricLockEnabled.value = it
-                    editor.putBoolean("is_biometric_lock_enabled", it)
-                }
-                settings[com.example.util.LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER]?.toBooleanStrictOrNull()?.let {
-                    isRequireUnlockToAnswerEnabled.value = it
-                    editor.putBoolean(com.example.util.LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, it)
-                }
-                settings[com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON]?.let { saved ->
-                    val normalized = com.example.util.IncomingCallDisplayMode.fromScreenOnKey(saved).key
-                    incomingCallScreenOnMode.value = normalized
-                    editor.putString(com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON, normalized)
-                }
-                settings[com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF]?.let { saved ->
-                    val normalized = com.example.util.IncomingCallDisplayMode.fromScreenOffKey(saved).key
-                    incomingCallScreenOffMode.value = normalized
-                    editor.putString(com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF, normalized)
-                }
-                settings["is_recordings_biometric_lock_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isRecordingsBiometricLockEnabled.value = it
-                    editor.putBoolean("is_recordings_biometric_lock_enabled", it)
-                }
-                settings["is_auto_export_recordings_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isAutoExportRecordingsEnabled.value = it
-                    editor.putBoolean("is_auto_export_recordings_enabled", it)
-                }
-                settings["is_pocket_protection_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isPocketProtectionEnabled.value = it
-                    editor.putBoolean("is_pocket_protection_enabled", it)
-                }
-                settings["is_callback_reminders_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isCallbackRemindersEnabled.value = it
-                    editor.putBoolean("is_callback_reminders_enabled", it)
-                }
-                settings["is_call_notes_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isCallNotesEnabled.value = it
-                    editor.putBoolean("is_call_notes_enabled", it)
-                }
-                settings["is_fake_call_simulator_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isFakeCallSimulatorEnabled.value = it
-                    editor.putBoolean("is_fake_call_simulator_enabled", it)
-                }
-                val savedPostCallEnabled = settings["is_post_call_actions_enabled"]?.toBooleanStrictOrNull()
-                if (savedPostCallEnabled != null) {
-                    isPostCallActionsEnabled.value = savedPostCallEnabled
-                    editor.putBoolean("is_post_call_actions_enabled", savedPostCallEnabled)
-                } else {
-                    repository.dao.insertSetting(AppSetting("is_post_call_actions_enabled", isPostCallActionsEnabled.value.toString()))
-                }
-                val savedDismissDuration = settings["post_call_dismiss_duration_seconds"]?.toIntOrNull()
-                if (savedDismissDuration != null) {
-                    postCallDismissDurationSeconds.intValue = savedDismissDuration
-                    editor.putInt("post_call_dismiss_duration_seconds", savedDismissDuration)
-                } else {
-                    repository.dao.insertSetting(AppSetting("post_call_dismiss_duration_seconds", postCallDismissDurationSeconds.intValue.toString()))
-                }
-                settings["flash_alerts_enabled"]?.toBooleanStrictOrNull()?.let {
-                    flashAlertsEnabled.value = it
-                    editor.putBoolean("flash_alerts_enabled", it)
-                }
-                settings["is_hide_caller_id_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isHideCallerIdEnabled.value = it
-                    editor.putBoolean("is_hide_caller_id_enabled", it)
-                }
-                settings[com.example.util.BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE]?.toBooleanStrictOrNull()?.let {
-                    isBlockUnknownPrivateEnabled.value = it
-                    editor.putBoolean(com.example.util.BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, it)
-                }
-                settings["clir_prefix"]?.let {
-                    clirPrefix.value = it
-                    editor.putString("clir_prefix", it)
-                }
-                settings["is_call_log_dashboard_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isCallLogDashboardEnabled.value = it
-                    editor.putBoolean("is_call_log_dashboard_enabled", it)
-                }
-                settings["is_call_log_filters_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isCallLogFiltersEnabled.value = it
-                    editor.putBoolean("is_call_log_filters_enabled", it)
-                }
-                settings["is_row_swipe_enabled"]?.toBooleanStrictOrNull()?.let {
-                    isRowSwipeEnabled.value = it
-                    editor.putBoolean("is_row_swipe_enabled", it)
-                }
-                settings["selected_account_filter"]?.let {
-                    selectedAccountFilter.value = it
-                    _selectedAccountFilterFlow.value = it
-                    editor.putString("selected_account_filter", it)
-                }
-                settings["default_contact_account_name"]?.let {
-                    defaultContactAccountName.value = it
-                    editor.putString("default_contact_account_name", it)
-                }
-                if (!batteryWarningEditedByUser) {
-                    settings[PREF_BATTERY_WARNING_MODE]?.let { savedMode ->
-                        batteryWarningMode.value = savedMode
-                        editor.putString(PREF_BATTERY_WARNING_MODE, savedMode)
-                    }
-                    settings[PREF_BATTERY_WARNING_SNOOZE_UNTIL]?.toLongOrNull()?.let { savedSnooze ->
-                        batteryWarningSnoozeUntilMs.longValue = savedSnooze
-                        editor.putLong(PREF_BATTERY_WARNING_SNOOZE_UNTIL, savedSnooze)
-                    }
-                }
-
-            editor.apply()
-        } catch (_: Exception) {}
+        DialerSettingsHydrator.hydrateFromRoom(
+            vm = this,
+            repository = repository,
+            prefs = prefs,
+            batteryWarningEditedByUser = { batteryWarningEditedByUser },
+            onContactNameFormatHydrated = { _contactNameFormatFlow.value = it },
+            onAccountFilterHydrated = { _selectedAccountFilterFlow.value = it }
+        )
     }
 
-    fun updatePreferredSim(sim: String) {
-        preferredSim.value = sim
-        settingsCoordinator.updatePreferredSim(sim)
+    private fun setBool(state: MutableState<Boolean>, key: String, value: Boolean) {
+        state.value = value
+        settingsCoordinator.updateSettingBoolean(key, value)
     }
 
-    fun updateDarkTheme(dark: Boolean) {
-        isDarkTheme.value = dark
-        settingsCoordinator.updateDarkTheme(dark)
+    private fun setStr(state: MutableState<String>, key: String, value: String) {
+        state.value = value
+        settingsCoordinator.updateSettingString(key, value)
     }
 
-    fun updateAmoledMode(amoled: Boolean) {
-        isAmoledMode.value = amoled
-        settingsCoordinator.updateAmoledMode(amoled, isDarkTheme.value) { isDarkTheme.value = true }
-    }
-
-    fun updateCustomColorHex(hex: String) {
-        customColorHex.value = hex
-        settingsCoordinator.updateCustomColorHex(hex)
-    }
-
-    fun updateM3Expressive(expressive: Boolean) {
-        isM3Expressive.value = expressive
-        settingsCoordinator.updateM3Expressive(expressive)
-    }
-
-    fun updateAvatarShapeType(shapeType: String) {
-        avatarShapeType.value = shapeType
-        settingsCoordinator.updateAvatarShapeType(shapeType)
-    }
-
-    fun updateUseDynamicColor(dynamic: Boolean) {
-        useDynamicColor.value = dynamic
-        settingsCoordinator.updateUseDynamicColor(dynamic)
-    }
-
-    fun updateThemeColor(color: String) {
-        themeColor.value = color
-        settingsCoordinator.updateThemeColor(color)
-    }
+    fun updatePreferredSim(sim: String) { preferredSim.value = sim; settingsCoordinator.updatePreferredSim(sim) }
+    fun updateDarkTheme(dark: Boolean) { isDarkTheme.value = dark; settingsCoordinator.updateDarkTheme(dark) }
+    fun updateAmoledMode(amoled: Boolean) { isAmoledMode.value = amoled; settingsCoordinator.updateAmoledMode(amoled, isDarkTheme.value) { isDarkTheme.value = true } }
+    fun updateCustomColorHex(hex: String) { customColorHex.value = hex; settingsCoordinator.updateCustomColorHex(hex) }
+    fun updateM3Expressive(expressive: Boolean) { isM3Expressive.value = expressive; settingsCoordinator.updateM3Expressive(expressive) }
+    fun updateAvatarShapeType(shapeType: String) { avatarShapeType.value = shapeType; settingsCoordinator.updateAvatarShapeType(shapeType) }
+    fun updateUseDynamicColor(dynamic: Boolean) { useDynamicColor.value = dynamic; settingsCoordinator.updateUseDynamicColor(dynamic) }
+    fun updateThemeColor(color: String) { themeColor.value = color; settingsCoordinator.updateThemeColor(color) }
 
     fun updateDefaultTab(tab: Int) {
-        val keys = listOf("RECENTS", "CONTACTS", "DIALPAD")
-        val key = keys.getOrElse(tab) { "RECENTS" }
-        updateDefaultStartupTabKey(key)
+        updateDefaultStartupTabKey(listOf("RECENTS", "CONTACTS", "DIALPAD").getOrElse(tab) { "RECENTS" })
     }
 
     fun updateDefaultStartupTabKey(key: String) {
-        defaultStartupTabKey.value = key
-        settingsCoordinator.updateSettingString("default_startup_tab_key", key)
+        setStr(defaultStartupTabKey, "default_startup_tab_key", key)
         val slots = listOf(tabSlotLeft.value, tabSlotMiddle.value, tabSlotRight.value)
         selectedTab.intValue = slots.indexOf(key).coerceAtLeast(0)
     }
 
     fun selectTabBySlotKey(key: String) {
-        val slots = listOf(tabSlotLeft.value, tabSlotMiddle.value, tabSlotRight.value)
-        val index = slots.indexOf(key)
-        if (index != -1) {
-            selectedTab.intValue = index
-        }
+        val index = listOf(tabSlotLeft.value, tabSlotMiddle.value, tabSlotRight.value).indexOf(key)
+        if (index != -1) selectedTab.intValue = index
     }
 
-    fun updateDialpadTonesEnabled(enabled: Boolean) {
-        dialpadTonesEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("dialpad_tones_enabled", enabled)
-    }
-
-    fun updateVibrateOnClickEnabled(enabled: Boolean) {
-        vibrateOnClickEnabled.value = enabled
-        settingsCoordinator.updateVibrateOnClickEnabled(enabled)
-    }
-
-    fun updateFlipToSilenceEnabled(enabled: Boolean) {
-        flipToSilenceEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("flip_to_silence_enabled", enabled)
-    }
-
-    fun updateCallWaitingEnabled(enabled: Boolean) {
-        callWaitingEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("call_waiting_enabled", enabled)
-    }
-
-    fun updateHideCallerIdEnabled(enabled: Boolean) {
-        isHideCallerIdEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_hide_caller_id_enabled", enabled)
-    }
+    fun updateDialpadTonesEnabled(enabled: Boolean) = setBool(dialpadTonesEnabled, "dialpad_tones_enabled", enabled)
+    fun updateVibrateOnClickEnabled(enabled: Boolean) { vibrateOnClickEnabled.value = enabled; settingsCoordinator.updateVibrateOnClickEnabled(enabled) }
+    fun updateFlipToSilenceEnabled(enabled: Boolean) = setBool(flipToSilenceEnabled, "flip_to_silence_enabled", enabled)
+    fun updateCallWaitingEnabled(enabled: Boolean) = setBool(callWaitingEnabled, "call_waiting_enabled", enabled)
+    fun updateHideCallerIdEnabled(enabled: Boolean) = setBool(isHideCallerIdEnabled, "is_hide_caller_id_enabled", enabled)
 
     fun updateClirPrefix(prefix: String) {
-        val sanitized = prefix.trim().ifBlank { "#31#" }
-        clirPrefix.value = sanitized
-        settingsCoordinator.updateSettingString("clir_prefix", sanitized)
+        setStr(clirPrefix, "clir_prefix", prefix.trim().ifBlank { "#31#" })
     }
 
-    fun updateRecordingEnabled(enabled: Boolean) {
-        recordingEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("recording_enabled", enabled)
-    }
+    fun updateRecordingEnabled(enabled: Boolean) = setBool(recordingEnabled, "recording_enabled", enabled)
+    fun updateAutoTuneRecordingVolume(enabled: Boolean) = setBool(autoTuneRecordingVolume, "auto_tune_recording_volume", enabled)
+    fun updateRecordingChimeEnabled(enabled: Boolean) = setBool(recordingChimeEnabled, "recording_chime_enabled", enabled)
+    fun updateBiometricLockEnabled(enabled: Boolean) = setBool(isBiometricLockEnabled, "is_biometric_lock_enabled", enabled)
 
-    fun updateAutoTuneRecordingVolume(enabled: Boolean) {
-        autoTuneRecordingVolume.value = enabled
-        settingsCoordinator.updateSettingBoolean("auto_tune_recording_volume", enabled)
-    }
+    fun updateRequireUnlockToAnswerEnabled(enabled: Boolean) =
+        setBool(isRequireUnlockToAnswerEnabled, com.example.util.LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
 
-    fun updateRecordingChimeEnabled(enabled: Boolean) {
-        recordingChimeEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("recording_chime_enabled", enabled)
-    }
+    fun updateIncomingCallScreenOnMode(mode: com.example.util.IncomingCallDisplayMode) =
+        setStr(incomingCallScreenOnMode, com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
 
-    fun updateBiometricLockEnabled(enabled: Boolean) {
-        isBiometricLockEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_biometric_lock_enabled", enabled)
-    }
+    fun updateIncomingCallScreenOffMode(mode: com.example.util.IncomingCallDisplayMode) =
+        setStr(incomingCallScreenOffMode, com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
 
-    fun updateRequireUnlockToAnswerEnabled(enabled: Boolean) {
-        isRequireUnlockToAnswerEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean(
-            com.example.util.LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER,
-            enabled
-        )
-    }
-
-    fun updateIncomingCallScreenOnMode(mode: com.example.util.IncomingCallDisplayMode) {
-        incomingCallScreenOnMode.value = mode.key
-        settingsCoordinator.updateSettingString(
-            com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON,
-            mode.key
-        )
-    }
-
-    fun updateIncomingCallScreenOffMode(mode: com.example.util.IncomingCallDisplayMode) {
-        incomingCallScreenOffMode.value = mode.key
-        settingsCoordinator.updateSettingString(
-            com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF,
-            mode.key
-        )
-    }
-
-    fun updateRecordingsBiometricLockEnabled(enabled: Boolean) {
-        isRecordingsBiometricLockEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_recordings_biometric_lock_enabled", enabled)
-    }
-
-    fun updateAutoRecordCallsEnabled(enabled: Boolean) {
-        isAutoRecordCallsEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_auto_record_calls_enabled", enabled)
-    }
-
-    fun updateDynamicIslandEnabled(enabled: Boolean) {
-        isDynamicIslandEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_dynamic_island_enabled", enabled)
-    }
-
-    fun updateDynamicIslandSpeakerOnly(speakerOnly: Boolean) {
-        isDynamicIslandSpeakerOnly.value = speakerOnly
-        settingsCoordinator.updateSettingBoolean("is_dynamic_island_speaker_only", speakerOnly)
-    }
-
-    fun updateAutoExportRecordingsEnabled(enabled: Boolean) {
-        isAutoExportRecordingsEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_auto_export_recordings_enabled", enabled)
-    }
+    fun updateRecordingsBiometricLockEnabled(enabled: Boolean) = setBool(isRecordingsBiometricLockEnabled, "is_recordings_biometric_lock_enabled", enabled)
+    fun updateAutoRecordCallsEnabled(enabled: Boolean) = setBool(isAutoRecordCallsEnabled, "is_auto_record_calls_enabled", enabled)
+    fun updateDynamicIslandEnabled(enabled: Boolean) = setBool(isDynamicIslandEnabled, "is_dynamic_island_enabled", enabled)
+    fun updateDynamicIslandSpeakerOnly(speakerOnly: Boolean) = setBool(isDynamicIslandSpeakerOnly, "is_dynamic_island_speaker_only", speakerOnly)
+    fun updateAutoExportRecordingsEnabled(enabled: Boolean) = setBool(isAutoExportRecordingsEnabled, "is_auto_export_recordings_enabled", enabled)
 
     fun updateRecordingCompressionProfile(profile: RecordingCompressionProfile) {
         recordingCompressionProfile.value = profile
         settingsCoordinator.updateRecordingCompressionProfile(profile)
     }
 
-    fun updatePocketProtectionEnabled(enabled: Boolean) {
-        isPocketProtectionEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_pocket_protection_enabled", enabled)
-    }
-
-    fun updateCallbackRemindersEnabled(enabled: Boolean) {
-        isCallbackRemindersEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_callback_reminders_enabled", enabled)
-    }
-
-    fun updateCallNotesEnabled(enabled: Boolean) {
-        isCallNotesEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_call_notes_enabled", enabled)
-    }
-
-    fun updateFakeCallSimulatorEnabled(enabled: Boolean) {
-        isFakeCallSimulatorEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_fake_call_simulator_enabled", enabled)
-    }
-
-    fun updatePostCallActionsEnabled(enabled: Boolean) {
-        isPostCallActionsEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_post_call_actions_enabled", enabled)
-    }
+    fun updatePocketProtectionEnabled(enabled: Boolean) = setBool(isPocketProtectionEnabled, "is_pocket_protection_enabled", enabled)
+    fun updateCallbackRemindersEnabled(enabled: Boolean) = setBool(isCallbackRemindersEnabled, "is_callback_reminders_enabled", enabled)
+    fun updateCallNotesEnabled(enabled: Boolean) = setBool(isCallNotesEnabled, "is_call_notes_enabled", enabled)
+    fun updateFakeCallSimulatorEnabled(enabled: Boolean) = setBool(isFakeCallSimulatorEnabled, "is_fake_call_simulator_enabled", enabled)
+    fun updatePostCallActionsEnabled(enabled: Boolean) = setBool(isPostCallActionsEnabled, "is_post_call_actions_enabled", enabled)
 
     fun updatePostCallDismissDurationSeconds(seconds: Int) {
         postCallDismissDurationSeconds.intValue = seconds
@@ -1020,108 +560,22 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updatePreferredWhatsAppPackage(pkgKey: String) {
-        preferredWhatsAppPackage.value = pkgKey
         com.example.util.WhatsAppHelper.setPreferredPackageKey(getApplication<Application>(), pkgKey)
-        settingsCoordinator.updateSettingString("preferred_whatsapp_package", pkgKey)
+        setStr(preferredWhatsAppPackage, "preferred_whatsapp_package", pkgKey)
     }
 
-    fun updateDashboardMode(mode: String) {
-        dashboardMode.value = mode
-        settingsCoordinator.updateSettingString("dashboard_mode", mode)
-    }
+    fun updateDashboardMode(mode: String) = setStr(dashboardMode, "dashboard_mode", mode)
+    fun updateCallLogDashboardEnabled(enabled: Boolean) = setBool(isCallLogDashboardEnabled, "is_call_log_dashboard_enabled", enabled)
+    fun updateCallLogFiltersEnabled(enabled: Boolean) = setBool(isCallLogFiltersEnabled, "is_call_log_filters_enabled", enabled)
 
-    fun updateCallLogDashboardEnabled(enabled: Boolean) {
-        isCallLogDashboardEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_call_log_dashboard_enabled", enabled)
-    }
+    private fun swapTabSlot(slotIndex: Int, screen: String) =
+        DialerPreferenceActionHelper.swapTabSlot(this, settingsCoordinator, slotIndex, screen)
 
-    fun updateCallLogFiltersEnabled(enabled: Boolean) {
-        isCallLogFiltersEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("is_call_log_filters_enabled", enabled)
-    }
+    fun updateTabSlotLeft(screen: String) = swapTabSlot(0, screen)
+    fun updateTabSlotMiddle(screen: String) = swapTabSlot(1, screen)
+    fun updateTabSlotRight(screen: String) = swapTabSlot(2, screen)
 
-    fun updateTabSlotLeft(screen: String) {
-        val currentLeft = tabSlotLeft.value
-        val currentMiddle = tabSlotMiddle.value
-        val currentRight = tabSlotRight.value
-
-        var newMiddle = currentMiddle
-        var newRight = currentRight
-
-        if (screen == currentMiddle) {
-            newMiddle = currentLeft
-        } else if (screen == currentRight) {
-            newRight = currentLeft
-        }
-
-        tabSlotLeft.value = screen
-        tabSlotMiddle.value = newMiddle
-        tabSlotRight.value = newRight
-
-        settingsCoordinator.updateSettingString("tab_slot_left", screen)
-        settingsCoordinator.updateSettingString("tab_slot_middle", newMiddle)
-        settingsCoordinator.updateSettingString("tab_slot_right", newRight)
-
-        val slots = listOf(screen, newMiddle, newRight)
-        selectedTab.intValue = slots.indexOf(defaultStartupTabKey.value).coerceAtLeast(0)
-    }
-
-    fun updateTabSlotMiddle(screen: String) {
-        val currentLeft = tabSlotLeft.value
-        val currentMiddle = tabSlotMiddle.value
-        val currentRight = tabSlotRight.value
-
-        var newLeft = currentLeft
-        var newRight = currentRight
-
-        if (screen == currentLeft) {
-            newLeft = currentMiddle
-        } else if (screen == currentRight) {
-            newRight = currentMiddle
-        }
-
-        tabSlotMiddle.value = screen
-        tabSlotLeft.value = newLeft
-        tabSlotRight.value = newRight
-
-        settingsCoordinator.updateSettingString("tab_slot_left", newLeft)
-        settingsCoordinator.updateSettingString("tab_slot_middle", screen)
-        settingsCoordinator.updateSettingString("tab_slot_right", newRight)
-
-        val slots = listOf(newLeft, screen, newRight)
-        selectedTab.intValue = slots.indexOf(defaultStartupTabKey.value).coerceAtLeast(0)
-    }
-
-    fun updateTabSlotRight(screen: String) {
-        val currentLeft = tabSlotLeft.value
-        val currentMiddle = tabSlotMiddle.value
-        val currentRight = tabSlotRight.value
-
-        var newLeft = currentLeft
-        var newMiddle = currentMiddle
-
-        if (screen == currentLeft) {
-            newLeft = currentRight
-        } else if (screen == currentMiddle) {
-            newMiddle = currentRight
-        }
-
-        tabSlotRight.value = screen
-        tabSlotLeft.value = newLeft
-        tabSlotMiddle.value = newMiddle
-
-        settingsCoordinator.updateSettingString("tab_slot_left", newLeft)
-        settingsCoordinator.updateSettingString("tab_slot_middle", newMiddle)
-        settingsCoordinator.updateSettingString("tab_slot_right", screen)
-
-        val slots = listOf(newLeft, newMiddle, screen)
-        selectedTab.intValue = slots.indexOf(defaultStartupTabKey.value).coerceAtLeast(0)
-    }
-
-    fun updateRowSwipeEnabled(enabled: Boolean) {
-        isRowSwipeEnabled.value = enabled
-        settingsCoordinator.updateRowSwipeEnabled(enabled)
-    }
+    fun updateRowSwipeEnabled(enabled: Boolean) { isRowSwipeEnabled.value = enabled; settingsCoordinator.updateRowSwipeEnabled(enabled) }
 
     fun saveLastOutgoingNumber(number: String) {
         if (number.isNotBlank()) {
@@ -1227,39 +681,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var editContactLabel = mutableStateOf("Mobile")
     var editContactEmail = mutableStateOf("")
 
-    private var isObserving = false
+    fun startDataSyncAndObservation() = contactsCoordinator.startDataSyncAndObservation()
 
-    fun startDataSyncAndObservation() {
-        if (isObserving) return
-        isObserving = true
+    fun refreshAvailableAccounts() = contactsCoordinator.refreshAvailableAccounts()
 
-        syncData()
-        refreshAvailableAccounts()
-
-        repository.startObservingChanges {
-            syncData()
-            refreshAvailableAccounts()
-        }
-    }
-
-    fun refreshAvailableAccounts() {
-        viewModelScope.launch {
-            try {
-                val accounts = repository.fetchAvailableAccounts()
-                availableAccounts.clear()
-                availableAccounts.addAll(accounts)
-            } catch (_: Exception) {}
-        }
-    }
-
-    fun syncData(force: Boolean = true) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                repository.syncContacts(force)
-                repository.syncCallLogs(force)
-            } catch (_: Exception) {}
-        }
-    }
+    fun syncData(force: Boolean = true) = contactsCoordinator.syncData(force)
 
     fun addContact(
         name: String,
@@ -1268,12 +694,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         email: String = "",
         accountName: String = "",
         accountType: String = ""
-    ) {
-        viewModelScope.launch {
-            repository.addContact(name, number, label, email, accountName, accountType)
-            refreshAvailableAccounts()
-        }
-    }
+    ) = contactsCoordinator.addContact(name, number, label, email, accountName, accountType)
 
     fun addContactWithDetails(
         name: String,
@@ -1284,21 +705,16 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         accountType: String = "",
         note: String = "",
         saveToPrivateVault: Boolean = false
-    ) {
-        viewModelScope.launch {
-            repository.addContactWithDetails(
-                name = name,
-                numbers = numbers,
-                emails = emails,
-                addresses = addresses,
-                accountName = accountName,
-                accountType = accountType,
-                note = note,
-                saveToPrivateVault = saveToPrivateVault || accountType == PRIVATE_VAULT_ACCOUNT_TYPE
-            )
-            refreshAvailableAccounts()
-        }
-    }
+    ) = contactsCoordinator.addContactWithDetails(
+        name = name,
+        numbers = numbers,
+        emails = emails,
+        addresses = addresses,
+        accountName = accountName,
+        accountType = accountType,
+        note = note,
+        saveToPrivateVault = saveToPrivateVault
+    )
 
     fun updateContactWithDetails(
         oldContact: Contact,
@@ -1309,21 +725,16 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         accountName: String = "",
         accountType: String = "",
         note: String? = null
-    ) {
-        viewModelScope.launch {
-            repository.updateContactWithDetails(
-                oldContact = oldContact,
-                name = name,
-                numbers = numbers,
-                emails = emails,
-                addresses = addresses,
-                accountName = accountName,
-                accountType = accountType,
-                note = note
-            )
-            refreshAvailableAccounts()
-        }
-    }
+    ) = contactsCoordinator.updateContactWithDetails(
+        oldContact = oldContact,
+        name = name,
+        numbers = numbers,
+        emails = emails,
+        addresses = addresses,
+        accountName = accountName,
+        accountType = accountType,
+        note = note
+    )
 
     fun saveCallNote(number: String, note: String) = spamAndBackupCoordinator.saveCallNote(number, note)
     suspend fun getCallNote(number: String): CallNote? = spamAndBackupCoordinator.getCallNote(number)
@@ -1373,65 +784,32 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun cleanupCorruptOrEmptyRecordingsAsync(context: Context, onComplete: (Int) -> Unit) =
         recordingsCoordinator.cleanupCorruptOrEmptyRecordingsAsync(context, onComplete)
 
-    fun deleteContact(contact: Contact) {
-        viewModelScope.launch {
-            repository.deleteContact(contact)
-            refreshAvailableAccounts()
-        }
-    }
+    fun deleteContact(contact: Contact, onComplete: (Int) -> Unit = {}) =
+        contactsCoordinator.deleteContacts(listOf(contact), onComplete)
 
-    fun deleteContacts(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) {
-        viewModelScope.launch {
-            val count = repository.deleteContacts(contacts)
-            refreshAvailableAccounts()
-            onComplete(count)
-        }
-    }
+    fun deleteContacts(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) =
+        contactsCoordinator.deleteContacts(contacts, onComplete)
 
-    fun moveContactsToPrivateVault(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) {
-        viewModelScope.launch {
-            val moved = repository.moveContactsToPrivateVault(contacts)
-            refreshAvailableAccounts()
-            onComplete(moved)
-        }
-    }
+    fun moveContactsToPrivateVault(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) =
+        contactsCoordinator.moveContactsToPrivateVault(contacts, onComplete)
 
-    fun exportPrivateContactToSystem(contact: Contact, onComplete: () -> Unit = {}) {
-        viewModelScope.launch {
-            repository.exportPrivateContactToSystem(
-                contact = contact,
-                accountName = defaultContactAccountName.value,
-                accountType = defaultContactAccountType.value
-            )
-            refreshAvailableAccounts()
-            onComplete()
-        }
-    }
+    fun exportPrivateContactToSystem(contact: Contact, onComplete: () -> Unit = {}) =
+        contactsCoordinator.exportPrivateContactToSystem(contact, onComplete)
 
-    fun deleteContact(number: String) {
-        viewModelScope.launch {
-            repository.deleteContact(number)
-            refreshAvailableAccounts()
-        }
-    }
+    fun deleteContact(number: String) = contactsCoordinator.deleteContact(number)
 
-    fun deleteCallLog(id: Int) {
-        viewModelScope.launch { repository.deleteCallLog(id) }
-    }
+    fun deleteCallLog(id: Int) = contactsCoordinator.deleteCallLog(id)
 
-    fun clearAllCallLogs() {
-        viewModelScope.launch { repository.clearAllCallLogs() }
-    }
+    fun clearAllCallLogs() = contactsCoordinator.clearAllCallLogs()
 
-    fun toggleFavorite(contact: Contact, isFavorite: Boolean) {
-        viewModelScope.launch { repository.toggleFavorite(contact, isFavorite) }
-    }
+    fun toggleFavorite(contact: Contact, isFavorite: Boolean) =
+        contactsCoordinator.toggleFavorite(contact, isFavorite)
 
-    fun toggleFavorite(number: String, isFavorite: Boolean) {
-        viewModelScope.launch { repository.toggleFavorite(number, isFavorite) }
-    }
+    fun toggleFavorite(number: String, isFavorite: Boolean) =
+        contactsCoordinator.toggleFavorite(number, isFavorite)
 
-    suspend fun getCallHistoryByNumber(number: String): List<CallRecord> = repository.getCallHistoryByNumber(number)
+    suspend fun getCallHistoryByNumber(number: String): List<CallRecord> =
+        contactsCoordinator.getCallHistoryByNumber(number)
 
     fun updateFlashAlertsEnabled(enabled: Boolean) {
         flashAlertsEnabled.value = enabled
@@ -1481,103 +859,21 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         number: String = "+1 (555) 987-6543",
         delayMillis: Long = 3000L,
         context: Context
-    ) {
-        simulatedWaitingCallJob?.cancel()
-        val activeNum = if (isFakeCallActive.value) fakeCallerNumber.value else callingContactNumber.value
-        val activeName = if (isFakeCallActive.value) fakeCallerName.value else callingContactName.value
+    ) = simulationCoordinator.triggerSimulatedCallWaiting(name, number, delayMillis, context)
 
-        // Defensive check: is incoming number or name the same as the active caller?
-        val isSameCaller = PhoneFormatHelper.isSameCaller(number, activeNum, context) ||
-                (activeName.isNotBlank() && name.equals(activeName, ignoreCase = true))
+    fun answerSimulatedWaitingCall(holdCurrent: Boolean) =
+        simulationCoordinator.answerSimulatedWaitingCall(holdCurrent)
 
-        simulatedWaitingCallJob = viewModelScope.launch {
-            if (delayMillis > 0L) {
-                kotlinx.coroutines.delay(delayMillis)
-            }
-            if (isSameCaller) {
-                // VERIFIED: Same-caller suppression works flawlessly
-                simulatedWaitingCallName.value = null
-                simulatedWaitingCallNumber.value = null
-                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
-                android.widget.Toast.makeText(
-                    context,
-                    "🛡️ Call Waiting suppressed: $number matches active caller line",
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
-            } else {
-                // Different caller: Real Call Waiting alert
-                simulatedWaitingCallName.value = name
-                simulatedWaitingCallNumber.value = number
-                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.DOUBLE_TICK)
-            }
-        }
-    }
+    fun rejectSimulatedWaitingCall() = simulationCoordinator.rejectSimulatedWaitingCall()
 
-    fun answerSimulatedWaitingCall(holdCurrent: Boolean) {
-        val waitingName = simulatedWaitingCallName.value ?: return
-        val waitingNumber = simulatedWaitingCallNumber.value ?: return
+    fun swapSimulatedCalls() = simulationCoordinator.swapSimulatedCalls()
 
-        if (holdCurrent) {
-            val currName = if (isFakeCallActive.value) fakeCallerName.value else callingContactName.value
-            val currNumber = if (isFakeCallActive.value) fakeCallerNumber.value else callingContactNumber.value
-            simulatedHeldCallName.value = currName
-            simulatedHeldCallNumber.value = currNumber
-        } else {
-            simulatedHeldCallName.value = null
-            simulatedHeldCallNumber.value = null
-        }
+    fun mergeSimulatedCalls() = simulationCoordinator.mergeSimulatedCalls()
 
-        if (isFakeCallActive.value) {
-            fakeCallerName.value = waitingName
-            fakeCallerNumber.value = waitingNumber
-            fakeCallState.value = "ACTIVE"
-            fakeCallStartTimestamp = System.currentTimeMillis()
-        } else {
-            callingContactName.value = waitingName
-            callingContactNumber.value = waitingNumber
-        }
-        simulatedWaitingCallName.value = null
-        simulatedWaitingCallNumber.value = null
-    }
-
-    fun rejectSimulatedWaitingCall() {
-        simulatedWaitingCallName.value = null
-        simulatedWaitingCallNumber.value = null
-    }
-
-    fun swapSimulatedCalls() {
-        val heldName = simulatedHeldCallName.value ?: return
-        val heldNumber = simulatedHeldCallNumber.value ?: return
-        val currName = if (isFakeCallActive.value) fakeCallerName.value else callingContactName.value
-        val currNumber = if (isFakeCallActive.value) fakeCallerNumber.value else callingContactNumber.value
-
-        simulatedHeldCallName.value = currName
-        simulatedHeldCallNumber.value = currNumber
-
-        if (isFakeCallActive.value) {
-            fakeCallerName.value = heldName
-            fakeCallerNumber.value = heldNumber
-        } else {
-            callingContactName.value = heldName
-            callingContactNumber.value = heldNumber
-        }
-    }
-
-    fun mergeSimulatedCalls() {
-        simulatedHeldCallName.value = null
-        simulatedHeldCallNumber.value = null
-    }
-
-    fun clearSimulatedMultiCallState() {
-        simulatedWaitingCallJob?.cancel()
-        simulatedWaitingCallName.value = null
-        simulatedWaitingCallNumber.value = null
-        simulatedHeldCallName.value = null
-        simulatedHeldCallNumber.value = null
-    }
+    fun clearSimulatedMultiCallState() = simulationCoordinator.clearSimulatedMultiCallState()
 
     override fun onCleared() {
         super.onCleared()
-        repository.stopObservingChanges()
+        contactsCoordinator.stopObserving()
     }
 }

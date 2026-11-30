@@ -18,15 +18,19 @@
 package com.example.util
 
 import android.app.KeyguardManager
+import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
 import android.provider.Settings
 import android.telecom.CallAudioState
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -54,8 +58,81 @@ import kotlin.math.hypot
 object DynamicIslandOverlayManager {
     private var overlayComposeView: ComposeView? = null
     private var overlayLifecycleOwner: OverlayLifecycleOwner? = null
+    private var overlayComponentCallbacks: ComponentCallbacks? = null
+    private var overlayCallbackContext: Context? = null
     private var monitorJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    internal fun computeTopSafeInsetPx(
+        context: Context,
+        wm: WindowManager? = null,
+        windowInsets: WindowInsets? = null
+    ): Int {
+        val windowManager = wm ?: (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
+        val density = context.resources.displayMetrics.density
+        val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+        var statusBarHeight = if (resourceId > 0) {
+            context.resources.getDimensionPixelSize(resourceId)
+        } else {
+            (36 * density).toInt()
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && windowInsets != null) {
+            try {
+                val insetCutout = windowInsets.displayCutout
+                if (insetCutout != null) {
+                    val cutoutBottom = insetCutout.safeInsetTop.coerceAtLeast(insetCutout.boundingRectTop.bottom)
+                    if (cutoutBottom > statusBarHeight) {
+                        statusBarHeight = cutoutBottom
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
+
+        if (windowManager == null) return statusBarHeight
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val windowMetrics = windowManager.currentWindowMetrics
+                val insets = windowMetrics.windowInsets.getInsets(
+                    WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()
+                )
+                if (insets.top > statusBarHeight) {
+                    statusBarHeight = insets.top
+                }
+                val cutout = windowMetrics.windowInsets.displayCutout
+                if (cutout != null) {
+                    val cutoutBottom = cutout.safeInsetTop.coerceAtLeast(cutout.boundingRectTop.bottom)
+                    if (cutoutBottom > statusBarHeight) {
+                        statusBarHeight = cutoutBottom
+                    }
+                }
+            } catch (_: Throwable) {}
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Display.getCutout() was introduced in Android 10 (API 29), not API 28
+            try {
+                @Suppress("DEPRECATION")
+                val cutout = windowManager.defaultDisplay.cutout
+                if (cutout != null) {
+                    val cutoutBottom = cutout.safeInsetTop.coerceAtLeast(cutout.boundingRectTop.bottom)
+                    if (cutoutBottom > statusBarHeight) {
+                        statusBarHeight = cutoutBottom
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
+        return statusBarHeight
+    }
+
+    private fun computeOverlayYOffsetPx(
+        context: Context,
+        wm: WindowManager? = null,
+        windowInsets: WindowInsets? = null
+    ): Int {
+        val density = context.resources.displayMetrics.density
+        val marginBelowCutout = (6 * density).toInt()
+        return computeTopSafeInsetPx(context, wm, windowInsets) + marginBelowCutout
+    }
 
     private data class MonitorState(
         val call: android.telecom.Call?,
@@ -156,51 +233,10 @@ object DynamicIslandOverlayManager {
         if (overlayComposeView != null || !canDrawOverlay(context)) return
 
         try {
-            val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
-
-            val density = context.resources.displayMetrics.density
-            val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
-            var statusBarHeight = if (resourceId > 0) {
-                context.resources.getDimensionPixelSize(resourceId)
-            } else {
-                (36 * density).toInt()
-            }
-
-            // Universal Display Cutout & Status Bar calculation across all Android brands/ROMs/aspect ratios
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                try {
-                    val windowMetrics = wm.currentWindowMetrics
-                    val insets = windowMetrics.windowInsets.getInsets(
-                        android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout()
-                    )
-                    if (insets.top > statusBarHeight) {
-                        statusBarHeight = insets.top
-                    }
-                    val cutout = windowMetrics.windowInsets.displayCutout
-                    if (cutout != null) {
-                        val cutoutBottom = cutout.safeInsetTop.coerceAtLeast(cutout.boundingRectTop.bottom)
-                        if (cutoutBottom > statusBarHeight) {
-                            statusBarHeight = cutoutBottom
-                        }
-                    }
-                } catch (_: Exception) {}
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                try {
-                    @Suppress("DEPRECATION")
-                    val cutout = wm.defaultDisplay.cutout
-                    if (cutout != null) {
-                        val cutoutBottom = cutout.safeInsetTop.coerceAtLeast(cutout.boundingRectTop.bottom)
-                        if (cutoutBottom > statusBarHeight) {
-                            statusBarHeight = cutoutBottom
-                        }
-                    }
-                } catch (_: Exception) {}
-            }
-
-            // Position cleanly BELOW status bar, notification bar, and camera punch hole
-            val marginBelowCutout = (6 * density).toInt()
-            val compactY = statusBarHeight + marginBelowCutout
-            val expandedY = statusBarHeight + marginBelowCutout
+            val appCtx = context.applicationContext ?: context
+            val wm = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+            var currentY = computeOverlayYOffsetPx(appCtx, wm)
+            var isCurrentlyExpanded = false
 
             val layoutParams = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -216,7 +252,7 @@ object DynamicIslandOverlayManager {
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = compactY
+                y = currentY
             }
 
             val lifecycleOwner = OverlayLifecycleOwner().apply {
@@ -225,11 +261,56 @@ object DynamicIslandOverlayManager {
             }
             overlayLifecycleOwner = lifecycleOwner
 
-            val composeView = ComposeView(context).apply {
+            val refreshOverlayGeometry: (View?, WindowInsets?) -> Unit = { targetView, latestInsets ->
+                val activeView = targetView ?: overlayComposeView
+                val activeWm = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                if (activeView != null && activeWm != null) {
+                    val effectiveInsets = latestInsets ?: activeView.rootWindowInsets
+                    val updatedY = computeOverlayYOffsetPx(appCtx, activeWm, effectiveInsets)
+                    val targetWidth = if (isCurrentlyExpanded) {
+                        WindowManager.LayoutParams.MATCH_PARENT
+                    } else {
+                        WindowManager.LayoutParams.WRAP_CONTENT
+                    }
+                    if (layoutParams.y != updatedY || layoutParams.width != targetWidth) {
+                        layoutParams.y = updatedY
+                        layoutParams.width = targetWidth
+                        layoutParams.x = 0
+                        currentY = updatedY
+                        try {
+                            activeWm.updateViewLayout(activeView, layoutParams)
+                        } catch (_: Exception) {}
+                    }
+                }
+            }
+
+            val callbacks = object : ComponentCallbacks {
+                override fun onConfigurationChanged(newConfig: Configuration) {
+                    refreshOverlayGeometry(overlayComposeView, null)
+                }
+
+                override fun onLowMemory() {}
+            }
+            overlayComponentCallbacks?.let { prev ->
+                try {
+                    overlayCallbackContext?.unregisterComponentCallbacks(prev)
+                } catch (_: Exception) {}
+            }
+            appCtx.registerComponentCallbacks(callbacks)
+            overlayComponentCallbacks = callbacks
+            overlayCallbackContext = appCtx
+
+            val composeView = ComposeView(appCtx).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 setViewTreeLifecycleOwner(lifecycleOwner)
                 setViewTreeSavedStateRegistryOwner(lifecycleOwner)
                 setViewTreeViewModelStoreOwner(lifecycleOwner)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    setOnApplyWindowInsetsListener { v, insets ->
+                        refreshOverlayGeometry(v, insets)
+                        insets
+                    }
+                }
 
                 setContent {
                     val prefs = remember(context) {
@@ -271,33 +352,12 @@ object DynamicIslandOverlayManager {
                             callerLabel = callerLabel,
                             simSlot = currentSimSlot,
                             onExpandedChange = { expanded ->
-                                val currentWm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-                                if (currentWm != null && overlayComposeView != null) {
-                                    if (expanded) {
-                                        layoutParams.width = WindowManager.LayoutParams.MATCH_PARENT
-                                        layoutParams.x = 0
-                                        layoutParams.y = expandedY
-                                    } else {
-                                        layoutParams.width = WindowManager.LayoutParams.WRAP_CONTENT
-                                        layoutParams.x = 0
-                                        layoutParams.y = compactY
-                                    }
-                                    try {
-                                        currentWm.updateViewLayout(this@apply, layoutParams)
-                                    } catch (_: Exception) {}
-                                }
+                                isCurrentlyExpanded = expanded
+                                refreshOverlayGeometry(this@apply, null)
                             },
-                            onMinimizedChange = { minimized ->
-                                val currentWm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-                                val currentView = overlayComposeView
-                                if (currentWm != null && currentView != null) {
-                                    layoutParams.width = WindowManager.LayoutParams.WRAP_CONTENT
-                                    layoutParams.x = 0
-                                    layoutParams.y = compactY
-                                    try {
-                                        currentWm.updateViewLayout(currentView, layoutParams)
-                                    } catch (_: Exception) {}
-                                }
+                            onMinimizedChange = { _ ->
+                                isCurrentlyExpanded = false
+                                refreshOverlayGeometry(overlayComposeView ?: this@apply, null)
                             },
                             onExpandToFullScreen = {
                                 val intent = Intent(context, InCallActivity::class.java).apply {
@@ -323,6 +383,13 @@ object DynamicIslandOverlayManager {
             overlayComposeView = composeView
             wm.addView(composeView, layoutParams)
         } catch (_: Exception) {
+            overlayComponentCallbacks?.let { cb ->
+                try {
+                    overlayCallbackContext?.unregisterComponentCallbacks(cb)
+                } catch (_: Exception) {}
+            }
+            overlayComponentCallbacks = null
+            overlayCallbackContext = null
             overlayComposeView = null
             overlayLifecycleOwner = null
         }
@@ -337,6 +404,13 @@ object DynamicIslandOverlayManager {
             }
         } catch (_: Exception) {
         } finally {
+            overlayComponentCallbacks?.let { cb ->
+                try {
+                    overlayCallbackContext?.unregisterComponentCallbacks(cb)
+                } catch (_: Exception) {}
+            }
+            overlayComponentCallbacks = null
+            overlayCallbackContext = null
             overlayLifecycleOwner?.onDestroy()
             overlayLifecycleOwner = null
             overlayComposeView = null

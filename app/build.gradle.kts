@@ -90,7 +90,8 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
-        it.forkEvery = 10
+        it.forkEvery = 1
+        it.maxParallelForks = 2
       }
     }
   }
@@ -143,7 +144,7 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
-  implementation(libs.androidx.navigation.compose)
+  // implementation(libs.androidx.navigation.compose) // Unused: App uses zero-overhead custom state navigation
   implementation(libs.androidx.paging.runtime)
   implementation(libs.androidx.paging.compose)
   implementation(libs.androidx.room.ktx)

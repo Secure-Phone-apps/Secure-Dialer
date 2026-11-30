@@ -72,12 +72,14 @@ suspend fun DialerRepository.savePreferredSim(sim: String) =
 
 // Call Notes
 suspend fun DialerRepository.getCallNote(number: String): CallNote? = dao.getLatestCallNote(number)
+fun DialerRepository.getCallNotesForNumberFlow(number: String): Flow<List<CallNote>> = dao.getCallNotesForNumberFlow(number)
 fun DialerRepository.getAllCallNotes(): Flow<List<CallNote>> = dao.getAllCallNotesFlow()
 suspend fun DialerRepository.saveCallNote(callNote: CallNote) = dao.insertCallNote(callNote)
 suspend fun DialerRepository.saveCallNote(number: String, note: String) =
     dao.insertCallNote(CallNote(number = number, note = note, lastUpdated = System.currentTimeMillis()))
 suspend fun DialerRepository.deleteCallNote(number: String) = dao.deleteCallNotesForNumber(number)
 suspend fun DialerRepository.deleteCallNoteById(id: Long) = dao.deleteCallNoteById(id)
+suspend fun DialerRepository.deleteCallNotesForNumber(number: String) = dao.deleteCallNotesForNumber(number)
 
 // Call Recordings
 fun DialerRepository.getAllCallRecordings(): Flow<List<CallRecording>> = dao.getAllCallRecordingsFlow()
@@ -86,6 +88,7 @@ suspend fun DialerRepository.saveCallRecording(recording: CallRecording): Long {
     if (existing != null) return existing.id.toLong()
     return dao.insertCallRecording(recording)
 }
+suspend fun DialerRepository.updateCallRecordingNote(id: Int, note: String) = dao.updateCallRecordingNote(id, note)
 suspend fun DialerRepository.deleteCallRecording(id: Int) = dao.deleteCallRecording(id)
 
 // Spam Management

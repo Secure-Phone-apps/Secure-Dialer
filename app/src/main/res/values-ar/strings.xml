@@ -954,4 +954,5 @@
     <string name="birthday_colon_prefix">تاريخ الميلاد: </string>
     <string name="website_colon_prefix">الموقع الإلكتروني: </string>
     <string name="nickname_colon_prefix">اللقب: </string>
+    <string name="fake_call_custom_audio_copy_failed">تعذر نسخ ملف الصوت المحدد.</string>
 </resources>

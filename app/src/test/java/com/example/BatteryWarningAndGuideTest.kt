@@ -34,8 +34,11 @@ import com.example.ui.components.SettingsPanel
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallScreenPermissionHelper
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +62,7 @@ class BatteryWarningAndGuideTest {
     @Before
     fun setup() {
         app = ApplicationProvider.getApplicationContext()
+        DialerRepository.resetForTesting()
         app.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         runBlocking(Dispatchers.IO) {
             AppDatabase.getDatabase(app).clearAllTables()
@@ -70,6 +74,16 @@ class BatteryWarningAndGuideTest {
             }
         }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @After
+    fun tearDown() {
+        composeRule.mainClock.autoAdvance = true
+        app.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        runBlocking(Dispatchers.IO) {
+            AppDatabase.getDatabase(app).clearAllTables()
+        }
+        DialerRepository.resetForTesting()
     }
 
     @Test

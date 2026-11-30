@@ -5,61 +5,45 @@
 
 package com.example
 
-import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
-import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
-import android.telephony.PhoneNumberUtils
-import android.telephony.SubscriptionManager
-import android.telephony.TelephonyManager
-import android.view.inputmethod.InputMethodManager
-import android.widget.Toast
-import com.example.data.AppDatabase
-import com.example.model.AppSetting
 import com.example.model.CallRecording
 import com.example.model.PostCallData
-import com.example.ui.components.getCurrentLocale
-import com.example.util.CallAudioHelper
-import com.example.util.CallAudioRecorder
 import com.example.util.CallAudioRouteCoordinator
+import com.example.util.CallDtmfToneCoordinator
+import com.example.util.CallManagerHelper
 import com.example.util.MultiSimManager
 import com.example.util.OutgoingCallDisconnectCoordinator
+import com.example.util.OutgoingCallPlacementCoordinator
 import com.example.util.PhoneFormatHelper
 import com.example.util.PlatformTelecomCallHandle
-import com.example.util.RecordingFeedbackHelper
-import com.example.util.SimCallTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
 
 object CallManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var dtmfJob: Job? = null
     private var resolveDetailsJob: Job? = null
     private var resolveCnapJob: Job? = null
     private var disconnectWatchdogJob: Job? = null
 
     internal val disconnectCoordinator = OutgoingCallDisconnectCoordinator()
-
-    @Volatile
-    private var isDtmfPlaying: Boolean = false
+    private val dtmfCoordinator = CallDtmfToneCoordinator(scope)
 
     fun isDisconnectRequested(call: Call): Boolean = disconnectCoordinator.isDisconnectRequested(call)
 
@@ -90,6 +74,22 @@ object CallManager {
             disconnectCoordinator.reset()
             releaseToneGenerator()
         }
+    }
+
+    private val _completedRecordings = MutableSharedFlow<CallRecording>(extraBufferCapacity = 4)
+    val completedRecordings: SharedFlow<CallRecording> = _completedRecordings.asSharedFlow()
+
+    fun hasLiveSystemCall(): Boolean {
+        return _calls.value.any { it.state != Call.STATE_DISCONNECTED } ||
+            (_currentCall.value?.let { it.state != Call.STATE_DISCONNECTED } == true)
+    }
+
+    internal fun shouldCleanupAudioOnUiDispose(
+        hasLiveSystemCall: Boolean,
+        isFakeCall: Boolean,
+        isFakeActive: Boolean
+    ): Boolean {
+        return !hasLiveSystemCall && (!isFakeCall || !isFakeActive)
     }
 
     private val _isMainActivityInForeground = MutableStateFlow(false)
@@ -180,63 +180,17 @@ object CallManager {
     }
 
     private fun capturePostCallData(call: Call) {
-        try {
-            val number = call.details?.handle?.schemeSpecificPart?.ifBlank { null }
-                ?: _callerNumber.value.ifBlank { null }
-                ?: return
-            if (isEmergencyNumber(number)) return
-
-            val name = _callerName.value.ifBlank {
-                ContactCache.getContact(number)?.name ?: number
-            }
-            val photoUri = _callerPhotoUri.value.ifBlank {
-                ContactCache.getContact(number)?.photoUri ?: ""
-            }
-            val connectTime = call.details?.connectTimeMillis ?: _activeStartTimestamp.value
-            val durationSec = if (connectTime > 0L) {
-                ((System.currentTimeMillis() - connectTime) / 1000L).coerceAtLeast(0L)
-            } else 0L
-            val isUnsaved = ContactCache.getContact(number) == null
-
-            _postCallData.value = PostCallData(
-                number = number,
-                name = name,
-                photoUri = photoUri,
-                durationSeconds = durationSec,
-                isUnsaved = isUnsaved
-            )
-        } catch (_: Exception) {}
+        CallManagerHelper.capturePostCallData(
+            call = call,
+            callerNumber = _callerNumber.value,
+            callerName = _callerName.value,
+            callerPhotoUri = _callerPhotoUri.value,
+            activeStartTimestamp = _activeStartTimestamp.value,
+            isEmergency = { isEmergencyNumber(it) }
+        )?.let { _postCallData.value = it }
     }
 
-    fun isConference(call: Call?): Boolean {
-        if (call == null) return false
-        // 1. Telecom Call Hierarchy: Has children (conference host) or has parent (merged participant)
-        if (call.children.isNotEmpty() || call.parent != null) return true
-        val details = call.details ?: return false
-        val properties = details.callProperties
-        // 2. Official Telecom Call Properties: PROPERTY_CONFERENCE or PROPERTY_GENERIC_CONFERENCE
-        val hasConferenceProperty = (properties and Call.Details.PROPERTY_CONFERENCE != 0) ||
-                (properties and Call.Details.PROPERTY_GENERIC_CONFERENCE != 0) ||
-                details.hasProperty(Call.Details.PROPERTY_CONFERENCE) ||
-                details.hasProperty(Call.Details.PROPERTY_GENERIC_CONFERENCE)
-        if (hasConferenceProperty) return true
-
-        // 3. Conference Management Capabilities (Active conference participant management)
-        // NOTE: CAPABILITY_MERGE_CONFERENCE and CAPABILITY_SWAP_CONFERENCE must NOT be checked here
-        // because Telecom assigns them to normal 1-on-1 calls to indicate they CAN be merged in future!
-        val capabilities = details.callCapabilities
-        val isManagingConference = (capabilities and Call.Details.CAPABILITY_MANAGE_CONFERENCE != 0)
-        if (isManagingConference) return true
-
-        // 4. Extras signaling active multi-party conference
-        val extras = details.extras
-        if (extras != null) {
-            if (extras.getBoolean("android.telecom.extra.IS_CONFERENCE", false)) return true
-            val participants = extras.getParcelableArrayList<android.net.Uri>("android.telecom.extra.CONFERENCE_PARTICIPANTS")
-            if (participants != null && participants.size > 1) return true
-        }
-        return false
-    }
+    fun isConference(call: Call?): Boolean = CallManagerHelper.isConferenceCall(call)
 
     @Volatile
     var appContext: Context? = null
@@ -444,20 +398,7 @@ object CallManager {
             return
         }
 
-        val target = activeCalls.find { it.children.isNotEmpty() || isConference(it) }
-            ?: activeCalls.find { it.state == Call.STATE_ACTIVE }
-            ?: activeCalls.find {
-                it.state in listOf(
-                    Call.STATE_DIALING,
-                    Call.STATE_CONNECTING,
-                    Call.STATE_NEW,
-                    Call.STATE_SELECT_PHONE_ACCOUNT,
-                    Call.STATE_RINGING
-                )
-            }
-            ?: activeCalls.find { it.state == Call.STATE_HOLDING }
-            ?: activeCalls.find { it.state == Call.STATE_DISCONNECTING }
-            ?: activeCalls.firstOrNull()
+        val target = CallManagerHelper.selectPreferredActiveCall(activeCalls)
 
         if (_currentCall.value !== target) {
             updateCall(target)
@@ -564,95 +505,43 @@ object CallManager {
     private fun resolveCallerDetailsAsync(number: String, cnap: String) {
         val ctx = appContext ?: inCallService?.applicationContext ?: return
         resolveDetailsJob?.cancel()
-        resolveDetailsJob = scope.launch {
-            val resolvedName = getContactNameFromNumber(ctx, number)
-            if (!resolvedName.isNullOrBlank()) {
-                _callerName.value = resolvedName
-                val contact = ContactCache.getContact(number)
-                if (contact != null) {
-                    if (contact.photoUri.isNotBlank()) _callerPhotoUri.value = contact.photoUri
-                    if (contact.label.isNotBlank()) _callerLabel.value = contact.label
-                }
-                return@launch
-            }
-            if (cnap.isNotBlank()) {
-                _callerName.value = cnap
-                return@launch
-            }
-            val dbCnap = getSavedCnapName(ctx, number)
-            if (!dbCnap.isNullOrBlank()) {
-                _callerName.value = dbCnap
-            }
-        }
+        resolveDetailsJob = CallManagerHelper.resolveCallerDetailsAsync(
+            scope = scope,
+            ctx = ctx,
+            number = number,
+            cnap = cnap,
+            onNameResolved = { _callerName.value = it },
+            onPhotoResolved = { _callerPhotoUri.value = it },
+            onLabelResolved = { _callerLabel.value = it }
+        )
     }
 
     private fun persistCnap(number: String, cnap: String) {
-        val digits = number.filter { it.isDigit() }
-        if (digits.isEmpty() || cnap.isBlank()) return
         val ctx = appContext ?: inCallService?.applicationContext ?: return
-        scope.launch {
-            try {
-                AppDatabase.getDatabase(ctx).dialerDao()
-                    .upsertCnapSettingCapped("cnap_$digits", cnap)
-            } catch (_: Exception) {}
-        }
+        CallManagerHelper.persistCnap(scope, ctx, number, cnap)
     }
 
     private fun resolveCnapAsync(number: String) {
         val ctx = appContext ?: inCallService?.applicationContext ?: return
         resolveCnapJob?.cancel()
-        resolveCnapJob = scope.launch {
-            val dbCnap = getSavedCnapName(ctx, number)
-            if (!dbCnap.isNullOrBlank()) _callerCnapName.value = dbCnap
-        }
+        resolveCnapJob = CallManagerHelper.resolveCnapAsync(scope, ctx, number) { _callerCnapName.value = it }
     }
 
     fun autoStartRecordingIfNeeded() {
-        if (CallAudioRecorder.isRecording.value) return
         val ctx = appContext ?: inCallService?.applicationContext ?: return
-        val prefs = ctx.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("is_auto_record_calls_enabled", false)) {
-            val chime = prefs.getBoolean("recording_chime_enabled", false)
-            val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
-            RecordingFeedbackHelper.triggerRecordingStartFeedback(ctx, chime)
-            if (autoTune) CallAudioHelper.prepareSpeakerForRecording(ctx, inCallService, _audioState.value)
-            CallAudioRecorder.startRecording(ctx, _callerNumber.value.ifEmpty { "Unknown" })
-        }
+        CallManagerHelper.autoStartRecordingIfNeeded(ctx, inCallService, _audioState.value, _callerNumber.value)
     }
 
     fun autoStopRecordingIfNeeded(context: Context? = null): Job? {
         val ctx = context?.applicationContext ?: appContext ?: inCallService?.applicationContext ?: return null
-        val result = CallAudioRecorder.stopRecording()
-        CallAudioHelper.restoreAudioState(ctx, inCallService)
-
-        val file = result.file ?: return null
-        if (!file.exists() || file.length() <= 128L) return null
-
-        val durationSec = result.durationSeconds.coerceAtLeast(1L)
-        val number = _callerNumber.value.ifEmpty {
-            file.nameWithoutExtension.removePrefix("REC_").split("_").firstOrNull()?.filter { it.isDigit() }?.ifEmpty { "Unknown" } ?: "Unknown"
-        }
-        val name = _callerName.value.ifEmpty { number }
-        val timestamp = CallAudioRecorder.formatRecordingTimestamp(ctx)
-
-        val recording = CallRecording(
-            number = number,
-            name = name,
-            timestamp = timestamp,
-            duration = durationSec,
-            filePath = file.absolutePath
+        return CallManagerHelper.autoStopRecordingIfNeeded(
+            scope = scope,
+            ctx = ctx,
+            inCallService = inCallService,
+            callerNumber = _callerNumber.value,
+            callerName = _callerName.value,
+            completedRecordings = _completedRecordings
         )
-
-        return scope.launch {
-            try {
-                val db = AppDatabase.getDatabase(ctx)
-                if (db.dialerDao().getCallRecordingByPath(file.absolutePath) == null) {
-                    db.dialerDao().insertCallRecording(recording)
-                }
-                val autoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: true
-                if (autoExport) CallAudioRecorder.exportRecordingToPublicDownloads(ctx, file)
-            } catch (_: Exception) {}
-        }
     }
 
     fun mergeCalls() {
@@ -695,31 +584,15 @@ object CallManager {
 
     private fun validateWaitingCallState() {
         val waiting = _waitingCall.value ?: return
-        val current = _currentCall.value
-        if (waiting.state != Call.STATE_RINGING) {
-            _waitingCall.value = null
-            return
-        }
-        if (current == null || current == waiting) {
-            _waitingCall.value = null
-            return
-        }
-        if (current.state !in listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING, Call.STATE_DIALING, Call.STATE_CONNECTING)) {
-            _waitingCall.value = null
-            return
-        }
-        if (PhoneFormatHelper.isSameCallOrCaller(waiting, current, _callerNumber.value, _callerName.value, appContext)) {
-            _waitingCall.value = null
-            return
-        }
-        val isSameAsAnyActive = _calls.value.any {
-            it != waiting && it.state in listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING, Call.STATE_DIALING, Call.STATE_CONNECTING) &&
-                PhoneFormatHelper.isSameCallOrCaller(waiting, it, _callerNumber.value, _callerName.value, appContext)
-        }
-        if (isSameAsAnyActive) {
-            _waitingCall.value = null
-            return
-        }
+        val keep = CallManagerHelper.shouldKeepWaitingCall(
+            waiting = waiting,
+            current = _currentCall.value,
+            allCalls = _calls.value,
+            callerNumber = _callerNumber.value,
+            callerName = _callerName.value,
+            appContext = appContext
+        )
+        if (!keep) _waitingCall.value = null
     }
 
     fun updateAudioState(state: CallAudioState?) { _audioState.value = state }
@@ -841,20 +714,13 @@ object CallManager {
             for (waitMs in retryDelaysMs) {
                 delay(waitMs)
 
-                val allKnownCalls = buildList {
-                    val seen = java.util.IdentityHashMap<Call, Boolean>()
-                    _calls.value.forEach { if (seen.put(it, true) == null) add(it) }
-                    try {
-                        inCallService?.calls?.forEach { if (seen.put(it, true) == null) add(it) }
-                    } catch (_: Exception) {}
-                }
+                val allKnownCalls = CallManagerHelper.collectAllKnownCalls(_calls.value, inCallService)
 
                 val pendingCalls = allKnownCalls.filter {
                     disconnectCoordinator.isDisconnectRequested(it) && it.state != Call.STATE_DISCONNECTED
                 }
 
                 if (pendingCalls.isEmpty()) {
-                    // Prune any calls that entered STATE_DISCONNECTED without delivering onCallRemoved
                     val staleDisconnected = allKnownCalls.filter {
                         disconnectCoordinator.isDisconnectRequested(it) && it.state == Call.STATE_DISCONNECTED
                     }
@@ -870,13 +736,7 @@ object CallManager {
 
             // Bounded failsafe (after ~5.7s): prevent frozen call screen if a broken OEM Telecom stack
             // dropped onCallRemoved/STATE_DISCONNECTED callbacks permanently.
-            val allKnownCalls = buildList {
-                val seen = java.util.IdentityHashMap<Call, Boolean>()
-                _calls.value.forEach { if (seen.put(it, true) == null) add(it) }
-                try {
-                    inCallService?.calls?.forEach { if (seen.put(it, true) == null) add(it) }
-                } catch (_: Exception) {}
-            }
+            val allKnownCalls = CallManagerHelper.collectAllKnownCalls(_calls.value, inCallService)
             val stuckCalls = allKnownCalls.filter { disconnectCoordinator.isDisconnectRequested(it) }
             stuckCalls.forEach { call ->
                 try {
@@ -915,209 +775,38 @@ object CallManager {
         } catch (_: Exception) {}
     }
 
-    private val toneGeneratorLock = Any()
-    private var localToneGenerator: android.media.ToneGenerator? = null
+    internal fun hasActiveToneGeneratorForTest(): Boolean = dtmfCoordinator.hasActiveToneGenerator()
 
-    internal fun hasActiveToneGeneratorForTest(): Boolean = synchronized(toneGeneratorLock) {
-        localToneGenerator != null
-    }
+    fun releaseToneGenerator() = dtmfCoordinator.releaseToneGenerator()
 
-    fun releaseToneGenerator() {
-        synchronized(toneGeneratorLock) {
-            val tg = localToneGenerator ?: return
-            localToneGenerator = null
-            try { tg.stopTone() } catch (_: Exception) {}
-            try { tg.release() } catch (_: Exception) {}
-        }
-    }
+    fun playDtmf(key: Char) = dtmfCoordinator.playDtmf(key, _currentCall.value)
 
-    private fun getToneType(key: Char): Int {
-        return when (key) {
-            '0' -> android.media.ToneGenerator.TONE_DTMF_0
-            '1' -> android.media.ToneGenerator.TONE_DTMF_1
-            '2' -> android.media.ToneGenerator.TONE_DTMF_2
-            '3' -> android.media.ToneGenerator.TONE_DTMF_3
-            '4' -> android.media.ToneGenerator.TONE_DTMF_4
-            '5' -> android.media.ToneGenerator.TONE_DTMF_5
-            '6' -> android.media.ToneGenerator.TONE_DTMF_6
-            '7' -> android.media.ToneGenerator.TONE_DTMF_7
-            '8' -> android.media.ToneGenerator.TONE_DTMF_8
-            '9' -> android.media.ToneGenerator.TONE_DTMF_9
-            '*' -> android.media.ToneGenerator.TONE_DTMF_S
-            '#' -> android.media.ToneGenerator.TONE_DTMF_P
-            'A', 'a' -> android.media.ToneGenerator.TONE_DTMF_A
-            'B', 'b' -> android.media.ToneGenerator.TONE_DTMF_B
-            'C', 'c' -> android.media.ToneGenerator.TONE_DTMF_C
-            'D', 'd' -> android.media.ToneGenerator.TONE_DTMF_D
-            else -> -1
-        }
-    }
+    fun stopDtmf() = dtmfCoordinator.stopDtmf(_currentCall.value)
 
-    fun playDtmf(key: Char) {
-        val call = _currentCall.value ?: return
-        dtmfJob?.cancel()
-        if (call.state == Call.STATE_ACTIVE) {
-            try {
-                call.playDtmfTone(key)
-                isDtmfPlaying = true
-            } catch (_: Exception) {}
-        }
+    fun formatOutgoingNumberWithClir(number: String, isHideCallerId: Boolean, clirPrefix: String): String =
+        OutgoingCallPlacementCoordinator.formatOutgoingNumberWithClir(number, isHideCallerId, clirPrefix, appContext)
 
-        // Play local acoustic tone so the caller hears crisp audio feedback across all OEM ROMs
-        synchronized(toneGeneratorLock) {
-            try {
-                if (localToneGenerator == null) {
-                    localToneGenerator = android.media.ToneGenerator(android.media.AudioManager.STREAM_VOICE_CALL, 75)
-                }
-                val tone = getToneType(key)
-                if (tone != -1) {
-                    localToneGenerator?.startTone(tone, 150)
-                }
-            } catch (_: Exception) {}
-        }
+    fun isEmergencyNumber(number: String, context: Context? = null): Boolean =
+        OutgoingCallPlacementCoordinator.isEmergencyNumber(number, context ?: appContext)
 
-        dtmfJob = scope.launch(Dispatchers.Default) {
-            delay(150)
-            if (isDtmfPlaying) {
-                try { call.stopDtmfTone() } catch (_: Exception) {}
-                isDtmfPlaying = false
-            }
-        }
-    }
-
-    fun stopDtmf() {
-        dtmfJob?.cancel()
-        if (isDtmfPlaying) {
-            try { _currentCall.value?.stopDtmfTone() } catch (_: Exception) {}
-            isDtmfPlaying = false
-        }
-        synchronized(toneGeneratorLock) {
-            try { localToneGenerator?.stopTone() } catch (_: Exception) {}
-        }
-    }
-
-    fun formatOutgoingNumberWithClir(number: String, isHideCallerId: Boolean, clirPrefix: String): String {
-        if (!isHideCallerId || number.isBlank() || isEmergencyNumber(number)) return number
-        val clir = clirPrefix.trim().ifBlank { "#31#" }
-        return if (number.startsWith(clir)) number else "$clir$number"
-    }
-
-    fun isEmergencyNumber(number: String, context: Context? = null): Boolean {
-        val trimmed = number.trim()
-        if (trimmed.isBlank()) return false
-        val digits = trimmed.filter { it.isDigit() }
-        val standardEmergency = setOf("911", "112", "999", "000", "108", "110", "119", "995", "100", "101", "102")
-        if (digits in standardEmergency) return true
-        if (digits.length > 3 && (digits.startsWith("1") || digits.startsWith("0"))) {
-            val withoutPrefix = digits.substring(1)
-            if (withoutPrefix in standardEmergency) return true
-        }
-
-        val targetContext = context ?: appContext
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && targetContext != null) {
-            try {
-                val tm = targetContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-                if (tm?.isEmergencyNumber(trimmed) == true) return true
-            } catch (_: Exception) {}
-        }
-
-        return try {
-            PhoneNumberUtils.isEmergencyNumber(trimmed)
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    @SuppressLint("MissingPermission")
     fun placeCall(context: Context, number: String, preferredSim: String = "Ask") {
         appContext = context.applicationContext
-        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.let { imm ->
-            (context as? Activity)?.currentFocus?.windowToken?.let { imm.hideSoftInputFromWindow(it, 0) }
-        }
-
-        val isEmergency = isEmergencyNumber(number, context)
-        val activeSims = MultiSimManager.getActiveSimAccounts(context)
-        val (matchedAccount, targetSlot) = MultiSimManager.resolvePreferredSimTarget(preferredSim, activeSims)
-        _currentSimSlot.value = targetSlot
-        SimCallTracker.recordOutgoingCall(context, number, targetSlot)
-
-        _currentCall.value?.takeIf { it.state == Call.STATE_ACTIVE }?.hold()
-
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
-        val hideId = prefs.getBoolean("is_hide_caller_id_enabled", false)
-        val clirPrefix = prefs.getString("clir_prefix", "#31#") ?: "#31#"
-        val dialedNumber = formatOutgoingNumberWithClir(number, hideId, clirPrefix)
-
-        val uri = Uri.fromParts("tel", dialedNumber, null)
-        val extras = Bundle()
-
-        if (!isEmergency && !preferredSim.equals("Ask", ignoreCase = true)) {
-            if (matchedAccount?.accountHandle != null) {
-                // Official AOSP Telecom binding
-                extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, matchedAccount.accountHandle)
-
-                // Inject OEM-specific Multi-SIM extras so Samsung, Xiaomi, and MediaTek modems don't drop back to SIM 1
-                extras.putInt("android.telephony.extra.SUBSCRIPTION_INDEX", matchedAccount.subscriptionId)
-                extras.putInt("subscription", matchedAccount.subscriptionId)
-                extras.putInt("phone_subscription", matchedAccount.subscriptionId)
-                extras.putInt("slot", matchedAccount.slotIndex)
-                extras.putInt("simSlot", matchedAccount.slotIndex)
-                extras.putInt("com.android.phone.extra.slot", matchedAccount.slotIndex)
-                extras.putInt("sim_slot", matchedAccount.slotIndex)
-            }
-        }
-
-        disconnectCoordinator.onOutgoingCallPlaced()
-
-        val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
-        var placedSuccessfully = false
-        if (tm != null) {
-            try {
-                tm.placeCall(uri, extras)
-                placedSuccessfully = true
-            } catch (_: Exception) {
-                placedSuccessfully = false
-            }
-        }
-
-        if (!placedSuccessfully) {
-            try {
-                val callIntent = Intent(Intent.ACTION_CALL, uri).apply {
-                    if (extras.size() > 0) putExtras(extras)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(callIntent)
-            } catch (_: Exception) {
-                disconnectCoordinator.clearPlacementWindow()
-                try {
-                    val dialIntent = Intent(Intent.ACTION_DIAL, uri).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    context.startActivity(dialIntent)
-                } catch (_: Exception) {}
-            }
-        }
+        OutgoingCallPlacementCoordinator.placeCall(
+            context = context,
+            number = number,
+            preferredSim = preferredSim,
+            currentCall = _currentCall.value,
+            disconnectCoordinator = disconnectCoordinator,
+            onSimSlotResolved = { _currentSimSlot.value = it }
+        )
     }
 
     fun rejectCallWithMessage(context: Context, number: String, textMessage: String) {
-        val call = _currentCall.value
-        if (call != null && call.state == Call.STATE_RINGING) {
-            try {
-                call.reject(true, textMessage)
-                Toast.makeText(context, context.getString(R.string.sms_sent), Toast.LENGTH_SHORT).show()
-                return
-            } catch (_: Exception) {}
-        }
-
-        call?.disconnect()
-        try {
-            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
-                putExtra("sms_body", textMessage)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(context, context.getString(R.string.sms_failed), Toast.LENGTH_SHORT).show()
-        }
+        OutgoingCallPlacementCoordinator.rejectCallWithMessage(
+            context = context,
+            number = number,
+            textMessage = textMessage,
+            currentCall = _currentCall.value
+        )
     }
 }

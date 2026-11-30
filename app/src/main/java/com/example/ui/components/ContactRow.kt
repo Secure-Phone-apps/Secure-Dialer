@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +65,7 @@ import com.example.util.WhatsAppHelper
 
 private enum class NumberPickerAction { CALL, MESSAGE, WHATSAPP }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContactRow(
     contact: Contact,
@@ -356,13 +357,13 @@ fun ContactRow(
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                         WhatsAppHelper.openWhatsAppChat(context, labeledNum.number)
                                     },
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Chat,
                                         contentDescription = "WhatsApp",
                                         tint = Color(0xFF1EBE5D),
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
 
@@ -377,13 +378,13 @@ fun ContactRow(
                                             }
                                         } catch (_: Exception) {}
                                     },
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ContentCopy,
                                         contentDescription = stringResource(R.string.dialpad_copy),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -403,7 +404,7 @@ fun ContactRow(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${emailItem.label} Email",
+                                    text = "${localizeContactLabel(emailItem.label)} ${stringResource(R.string.label_email)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary,
                                     fontWeight = FontWeight.SemiBold
@@ -427,7 +428,7 @@ fun ContactRow(
                                         Toast.makeText(context, context.getString(R.string.error_open_messages), Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Email,
@@ -452,7 +453,7 @@ fun ContactRow(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${addrItem.label} Address",
+                                    text = "${localizeContactLabel(addrItem.label)} ${stringResource(R.string.label_address)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold
@@ -474,7 +475,7 @@ fun ContactRow(
                                         context.startActivity(intent)
                                     } catch (_: Exception) {}
                                 },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.LocationOn,
@@ -529,105 +530,125 @@ fun ContactRow(
                                         clipboard?.setPrimaryClip(ClipData.newPlainText("Contact Notes", contact.note))
                                     } catch (_: Exception) {}
                                 },
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ContentCopy,
                                     contentDescription = stringResource(R.string.dialpad_copy),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
 
-                    // 5. Hero Quick-Action Row (Call, WhatsApp, Message, Edit, Delete placed LOWER than numbers)
-                    Row(
+                    // 5. Hero Quick-Action Row (wraps on narrow <340dp screens or large font scales)
+                    val actionFontScale = LocalDensity.current.fontScale
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 2.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(top = 2.dp, bottom = 4.dp)
                     ) {
-                        DetailActionItem(
-                            icon = Icons.Default.Call,
-                            label = stringResource(R.string.action_call),
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (allNumbers.size > 1) {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    numberPickerAction = NumberPickerAction.CALL
-                                } else {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    onCallClick(contact.copy(number = primaryNumber, label = primaryLabel))
-                                }
-                            }
-                        )
-
-                        DetailActionItem(
-                            icon = Icons.Default.Chat,
-                            label = "WhatsApp",
-                            containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
-                            contentColor = Color(0xFF1EBE5D),
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (allNumbers.size > 1) {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    numberPickerAction = NumberPickerAction.WHATSAPP
-                                } else {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    WhatsAppHelper.openWhatsAppChat(context, primaryNumber)
-                                }
-                            }
-                        )
-
-                        DetailActionItem(
-                            icon = Icons.Default.Message,
-                            label = stringResource(R.string.action_message),
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                if (allNumbers.size > 1) {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    numberPickerAction = NumberPickerAction.MESSAGE
-                                } else {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                            data = Uri.parse("smsto:$primaryNumber")
-                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                        }
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        Toast.makeText(context, context.getString(R.string.error_open_messages), Toast.LENGTH_SHORT).show()
+                        val wrapActions = maxWidth < 340.dp || actionFontScale >= 1.3f
+                        val renderActions: @Composable (Modifier) -> Unit = { itemMod ->
+                            DetailActionItem(
+                                icon = Icons.Default.Call,
+                                label = stringResource(R.string.action_call),
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = itemMod,
+                                onClick = {
+                                    if (allNumbers.size > 1) {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        numberPickerAction = NumberPickerAction.CALL
+                                    } else {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                                        onCallClick(contact.copy(number = primaryNumber, label = primaryLabel))
                                     }
                                 }
-                            }
-                        )
+                            )
 
-                        DetailActionItem(
-                            icon = Icons.Default.Edit,
-                            label = stringResource(R.string.btn_edit),
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                onEditContact(contact)
-                            }
-                        )
+                            DetailActionItem(
+                                icon = Icons.Default.Chat,
+                                label = "WhatsApp",
+                                containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
+                                contentColor = Color(0xFF1EBE5D),
+                                modifier = itemMod,
+                                onClick = {
+                                    if (allNumbers.size > 1) {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        numberPickerAction = NumberPickerAction.WHATSAPP
+                                    } else {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                                        WhatsAppHelper.openWhatsAppChat(context, primaryNumber)
+                                    }
+                                }
+                            )
 
-                        DetailActionItem(
-                            icon = Icons.Default.Delete,
-                            label = stringResource(R.string.btn_delete),
-                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                            contentColor = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                onDeleteContact(contact)
+                            DetailActionItem(
+                                icon = Icons.Default.Message,
+                                label = stringResource(R.string.action_message),
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = itemMod,
+                                onClick = {
+                                    if (allNumbers.size > 1) {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        numberPickerAction = NumberPickerAction.MESSAGE
+                                    } else {
+                                        try {
+                                            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                                data = Uri.parse("smsto:$primaryNumber")
+                                                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                            }
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, context.getString(R.string.error_open_messages), Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            )
+
+                            DetailActionItem(
+                                icon = Icons.Default.Edit,
+                                label = stringResource(R.string.btn_edit),
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = itemMod,
+                                onClick = {
+                                    onEditContact(contact)
+                                }
+                            )
+
+                            DetailActionItem(
+                                icon = Icons.Default.Delete,
+                                label = stringResource(R.string.btn_delete),
+                                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+                                contentColor = MaterialTheme.colorScheme.error,
+                                modifier = itemMod,
+                                onClick = {
+                                    onDeleteContact(contact)
+                                }
+                            )
+                        }
+
+                        if (wrapActions) {
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                renderActions(Modifier)
                             }
-                        )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                renderActions(Modifier.weight(1f))
+                            }
+                        }
                     }
 
                     // 6. Privacy Storage Migration Action (Move to Private Vault <-> Copy to Device)

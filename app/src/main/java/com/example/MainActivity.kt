@@ -58,6 +58,7 @@ import com.example.ui.MainScreen
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BiometricReLockGuard
 import com.example.util.VaultBiometricAuthHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -345,6 +346,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         CallManager.setAppInForeground(false)
+        BiometricReLockGuard.onActivityPause()
     }
 
     override fun onStop() {
@@ -358,6 +360,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
         CallManager.setAppInForeground(true)
+        BiometricReLockGuard.onActivityResume()
         updateDefaultDialerStatus(this)
         viewModel.hasRecordAudioPermission.value = ContextCompat.checkSelfPermission(
             this,
@@ -379,12 +382,22 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
         CallManager.setMainActivityInForeground(true)
+        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        val isDeviceLocked = keyguardManager?.isKeyguardLocked == true
         if (viewModel.isFakeCallActive.value) {
+            BiometricReLockGuard.clear()
             isAppAuthenticated.value = true
             setLockScreenVisibility(true)
-        } else if (isAppStopped) {
+        } else {
+            val wasStopped = isAppStopped
             isAppStopped = false
-            if (viewModel.isBiometricLockEnabled.value) {
+            if (BiometricReLockGuard.shouldRequireReAuthOnStart(
+                    isBiometricEnabled = viewModel.isBiometricLockEnabled.value,
+                    isFakeCallActive = false,
+                    wasAppStopped = wasStopped,
+                    isKeyguardLocked = isDeviceLocked
+                )
+            ) {
                 isAppAuthenticated.value = false
             }
         }

@@ -17,8 +17,9 @@
 
 package com.example.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppShapes
 import com.example.util.RichHapticEngine
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DetailActionItem(
     icon: ImageVector,
@@ -54,9 +56,13 @@ fun DetailActionItem(
         modifier = modifier
             .widthIn(min = 52.dp, max = 92.dp)
             .clip(AppShapes.Small)
-            .clickable(
+            .combinedClickable(
                 role = Role.Button,
                 onClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    onClick()
+                },
+                onLongClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onClick()
                 }

@@ -1,0 +1,150 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example.ui.viewmodel
+
+import android.content.SharedPreferences
+import com.example.ContactNameFormat
+import com.example.DialerRepository
+import com.example.addQuickResponse
+import com.example.getQuickResponses
+import com.example.model.AppSetting
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+internal object DialerPreferenceActionHelper {
+
+    fun loadCustomSimLabels(prefs: SharedPreferences, target: MutableMap<Int, String>) {
+        val allPrefs = prefs.all
+        for ((key, value) in allPrefs) {
+            if (key.startsWith("custom_sim_label_") && value is String) {
+                val subId = key.removePrefix("custom_sim_label_").toIntOrNull()
+                if (subId != null) {
+                    target[subId] = value
+                }
+            }
+        }
+    }
+
+    fun updateSimCustomLabel(
+        prefs: SharedPreferences,
+        target: MutableMap<Int, String>,
+        subscriptionId: Int,
+        label: String
+    ) {
+        val trimmed = label.trim()
+        if (trimmed.isEmpty()) {
+            target.remove(subscriptionId)
+            prefs.edit().remove("custom_sim_label_$subscriptionId").apply()
+        } else {
+            target[subscriptionId] = trimmed
+            prefs.edit().putString("custom_sim_label_$subscriptionId", trimmed).apply()
+        }
+    }
+
+    fun persistBatteryWarningPreference(
+        repository: DialerRepository,
+        prefs: SharedPreferences,
+        scope: CoroutineScope,
+        mode: String,
+        snoozeUntilMs: Long
+    ) {
+        prefs.edit()
+            .putString(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode)
+            .putLong(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs)
+            .commit()
+        scope.launch(Dispatchers.IO) {
+            try {
+                repository.dao.insertSetting(AppSetting(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode))
+                repository.dao.insertSetting(
+                    AppSetting(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs.toString())
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun persistAccountFilter(
+        repository: DialerRepository,
+        prefs: SharedPreferences,
+        scope: CoroutineScope,
+        accountName: String
+    ) {
+        prefs.edit().putString("selected_account_filter", accountName).apply()
+        scope.launch {
+            try {
+                repository.dao.insertSetting(AppSetting("selected_account_filter", accountName))
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun persistDefaultContactAccount(
+        repository: DialerRepository,
+        prefs: SharedPreferences,
+        scope: CoroutineScope,
+        accountName: String,
+        accountType: String
+    ) {
+        prefs.edit()
+            .putString("default_contact_account_name", accountName)
+            .putString("default_contact_account_type", accountType)
+            .apply()
+        scope.launch {
+            try {
+                repository.dao.insertSetting(AppSetting("default_contact_account_name", accountName))
+                repository.dao.insertSetting(AppSetting("default_contact_account_type", accountType))
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun persistContactNameFormat(
+        repository: DialerRepository,
+        prefs: SharedPreferences,
+        scope: CoroutineScope,
+        format: ContactNameFormat
+    ) {
+        scope.launch(Dispatchers.IO) {
+            prefs.edit().putString("contact_name_format", format.name).apply()
+            repository.dao.insertSetting(AppSetting("contact_name_format", format.name))
+        }
+    }
+
+    fun swapTabSlot(
+        vm: DialerViewModel,
+        settingsCoordinator: DialerSettingsCoordinator,
+        slotIndex: Int,
+        screen: String
+    ) {
+        val currentSlots = mutableListOf(vm.tabSlotLeft.value, vm.tabSlotMiddle.value, vm.tabSlotRight.value)
+        val previous = currentSlots[slotIndex]
+        val existingIndex = currentSlots.indexOf(screen)
+        if (existingIndex != -1 && existingIndex != slotIndex) {
+            currentSlots[existingIndex] = previous
+        }
+        currentSlots[slotIndex] = screen
+
+        vm.tabSlotLeft.value = currentSlots[0]
+        vm.tabSlotMiddle.value = currentSlots[1]
+        vm.tabSlotRight.value = currentSlots[2]
+
+        settingsCoordinator.updateSettingString("tab_slot_left", currentSlots[0])
+        settingsCoordinator.updateSettingString("tab_slot_middle", currentSlots[1])
+        settingsCoordinator.updateSettingString("tab_slot_right", currentSlots[2])
+        vm.selectedTab.intValue = currentSlots.indexOf(vm.defaultStartupTabKey.value).coerceAtLeast(0)
+    }
+
+    suspend fun ensureDefaultQuickResponses(repository: DialerRepository) {
+        val currentResponses = repository.getQuickResponses().first()
+        if (currentResponses.isEmpty()) {
+            listOf(
+                "Can't talk right now. I'll call you later.",
+                "I'm in a meeting. What's up?",
+                "I'm driving. I'll get back to you shortly.",
+                "Sorry, I'm busy. Can I call you back?"
+            ).forEach { repository.addQuickResponse(it) }
+        }
+    }
+}

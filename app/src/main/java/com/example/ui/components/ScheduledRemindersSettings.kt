@@ -57,7 +57,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.model.CallReminder
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BiometricReLockGuard
 import com.example.util.CallAudioRecorder
+import com.example.util.launchWithReLockBypass
 import com.example.util.RichHapticEngine
 
 @Composable
@@ -140,9 +142,10 @@ fun ScheduledRemindersSettings(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         if (!canPostNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            postNotificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            postNotificationLauncher.launchWithReLockBypass(Manifest.permission.POST_NOTIFICATIONS)
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             try {
+                                BiometricReLockGuard.beginExternalFlow()
                                 context.startActivity(
                                     Intent(
                                         Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,

@@ -41,10 +41,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.BackupRestoreManager
 import com.example.model.PRIVATE_VAULT_ACCOUNT_NAME
 import com.example.model.PRIVATE_VAULT_ACCOUNT_TYPE
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -101,7 +103,7 @@ fun ContactsAndDataSettings(
         if (uri != null) {
             viewModel.readTextFromUri(uri) { content ->
                 if (!content.isNullOrBlank()) {
-                    val isEncrypted = isBackupPayloadEncrypted(content)
+                    val isEncrypted = BackupRestoreManager.isBackupPayloadEncrypted(content)
                     if (isEncrypted) {
                         pendingEncryptedRestoreContent = content
                         showPasswordPromptDialog = true
@@ -291,7 +293,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.btn_restore_backup_file),
                     subtitle = stringResource(R.string.settings_backup_restore_sub),
                     onClick = {
-                        openBackupFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        openBackupFileLauncher.launchWithReLockBypass(arrayOf("application/json", "text/plain", "*/*"))
                     },
                     icon = Icons.Default.Restore,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
@@ -321,7 +323,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.settings_export_contacts_vcard),
                     subtitle = stringResource(R.string.vcf_migration_desc),
                     onClick = {
-                        saveVcfLauncher.launch("contacts_$timestamp.vcf")
+                        saveVcfLauncher.launchWithReLockBypass("contacts_$timestamp.vcf")
                     },
                     icon = Icons.Default.Contacts,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
@@ -344,7 +346,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.settings_import_contacts_vcard),
                     subtitle = stringResource(R.string.settings_import_contacts_vcard_sub),
                     onClick = {
-                        openVcfLauncher.launch(arrayOf("text/x-vcard", "text/vcard", "text/plain", "*/*"))
+                        openVcfLauncher.launchWithReLockBypass(arrayOf("text/x-vcard", "text/vcard", "text/plain", "*/*"))
                     },
                     icon = Icons.Default.UploadFile,
                     iconBgColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -390,7 +392,7 @@ fun ContactsAndDataSettings(
                         showExportPasswordDialog = false
                         viewModel.exportBackup(chars) { data ->
                             pendingBackupData = data
-                            saveBackupFileLauncher.launch("dialer_backup_$timestamp.json")
+                            saveBackupFileLauncher.launchWithReLockBypass("dialer_backup_$timestamp.json")
                         }
                     }
                 ) {

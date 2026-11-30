@@ -67,6 +67,7 @@ import com.example.model.Contact
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.util.launchWithReLockBypass
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -380,7 +381,7 @@ fun ContactsTabContent(
                                             viewModel.exportContactsVcf(selectedContactsList) { vcfData ->
                                                 pendingExportVcfData = vcfData
                                                 val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                                                saveSelectedVcfLauncher.launch("selected_contacts_$stamp.vcf")
+                                                saveSelectedVcfLauncher.launchWithReLockBypass("selected_contacts_$stamp.vcf")
                                             }
                                         }
                                     },
@@ -540,7 +541,7 @@ fun ContactsTabContent(
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxSize().padding(end = 36.dp)
+                    modifier = Modifier.fillMaxSize().padding(end = 48.dp)
                 ) {
                     if (showOnlyFavorites) {
                         // FIXED: itemsIndexed eliminates O(N^2) indexOf lookup on every scroll frame
@@ -734,7 +735,8 @@ fun ContactsTabContent(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
-                    .width(40.dp)
+                    .width(48.dp)
+                    .testTag("contacts_az_rail")
                     .padding(vertical = if (adaptive.isTightVerticalSpace) 8.dp else 28.dp)
             ) {
                 val maxRailSlots = (maxHeight.value / 16f).toInt().coerceAtLeast(8)
@@ -783,7 +785,7 @@ fun ContactsTabContent(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .weight(1f, fill = false)
-                                .sizeIn(minWidth = 18.dp, minHeight = 14.dp, maxHeight = 20.dp)
+                                .sizeIn(minWidth = 24.dp, minHeight = 16.dp, maxHeight = 22.dp)
                                 .background(
                                     color = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                                     shape = RoundedCornerShape(16.dp)

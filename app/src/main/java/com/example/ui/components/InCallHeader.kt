@@ -421,7 +421,7 @@ private fun RecordingBadge() {
             }
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "REC",
+                text = stringResource(R.string.label_rec_badge),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFFE53935),

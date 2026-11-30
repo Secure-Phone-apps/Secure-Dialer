@@ -238,14 +238,19 @@ class Batch3TelephonyAudioAndRecordingTest {
 
     @Test
     fun `CallManager releases local ToneGenerator cleanly on updateCall null and onInCallServiceUnbound`() {
-        val service = Robolectric.buildService(MyInCallService::class.java).create().get()
-        CallManager.inCallService = service
+        val controller = Robolectric.buildService(MyInCallService::class.java).create()
+        val service = controller.get()
+        try {
+            CallManager.inCallService = service
 
-        // Ensure releaseToneGenerator & updateCall(null) cleanly tear down ToneGenerator without throwing
-        CallManager.updateCall(null)
-        assertFalse(CallManager.hasActiveToneGeneratorForTest())
+            // Ensure releaseToneGenerator & updateCall(null) cleanly tear down ToneGenerator without throwing
+            CallManager.updateCall(null)
+            assertFalse(CallManager.hasActiveToneGeneratorForTest())
 
-        CallManager.onInCallServiceUnbound(service)
-        assertFalse(CallManager.hasActiveToneGeneratorForTest())
+            CallManager.onInCallServiceUnbound(service)
+            assertFalse(CallManager.hasActiveToneGeneratorForTest())
+        } finally {
+            controller.destroy()
+        }
     }
 }

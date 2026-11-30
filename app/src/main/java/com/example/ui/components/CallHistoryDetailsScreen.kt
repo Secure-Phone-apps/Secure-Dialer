@@ -60,6 +60,7 @@ import com.example.model.getAvatarShape
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BlockedNumberContractManager
 import com.example.util.RichHapticEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -84,8 +85,12 @@ fun CallHistoryDetailsScreen(
     val hasValidNumber = number.isNotBlank()
 
     val blockedNumbersEntities by viewModel.blockedNumbersFlow.collectAsStateWithLifecycle()
-    val isBlocked = remember(blockedNumbersEntities, number) {
-        hasValidNumber && blockedNumbersEntities.any { it.number == number }
+    val isBlocked = remember(blockedNumbersEntities, number, context) {
+        hasValidNumber && BlockedNumberContractManager.matchesAnyRule(
+            number,
+            blockedNumbersEntities.map { it.number },
+            context
+        )
     }
 
     val isContact = hasValidNumber && primaryRecord.name != primaryRecord.number && primaryRecord.name != "Unknown"
@@ -373,20 +378,10 @@ fun CallHistoryDetailsScreen(
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             if (isContact) {
-                                viewModel.oldContactToEdit.value = Contact(
+                                viewModel.openEditContactForCallRecord(
                                     number = primaryRecord.number,
-                                    name = primaryRecord.name,
-                                    label = primaryRecord.label,
-                                    favorite = false,
-                                    avatarText = primaryRecord.avatarText,
-                                    avatarBgValue = primaryRecord.avatarBgValue,
-                                    avatarTextColorValue = primaryRecord.avatarTextColorValue,
-                                    email = ""
+                                    fallbackName = primaryRecord.name
                                 )
-                                viewModel.editContactName.value = primaryRecord.name
-                                viewModel.editContactNumber.value = primaryRecord.number
-                                viewModel.editContactLabel.value = primaryRecord.label
-                                viewModel.isEditContactDialogVisible.value = true
                             } else {
                                 viewModel.newContactName.value = ""
                                 viewModel.newContactNumber.value = primaryRecord.number
@@ -482,7 +477,7 @@ fun CallHistoryDetailsScreen(
                                         editingNoteText = ""
                                         showNoteDialog = true
                                     },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
@@ -569,7 +564,7 @@ fun CallHistoryDetailsScreen(
                                                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                                             viewModel.deleteCallNoteById(itemNote.id)
                                                         },
-                                                        modifier = Modifier.size(24.dp)
+                                                        modifier = Modifier.size(48.dp)
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Default.Delete,
@@ -710,7 +705,7 @@ fun CallHistoryDetailsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 24.dp)
-                        .height(44.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,

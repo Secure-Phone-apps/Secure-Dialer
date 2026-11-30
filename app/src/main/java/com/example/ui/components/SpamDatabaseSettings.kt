@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -117,7 +118,7 @@ fun SpamDatabaseSettings(
                 OutlinedButton(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        saveSpamCsvLauncher.launch("spam_database_$timestamp.csv")
+                        saveSpamCsvLauncher.launchWithReLockBypass("spam_database_$timestamp.csv")
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -135,7 +136,7 @@ fun SpamDatabaseSettings(
                 Button(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        openSpamFileLauncher.launch(arrayOf("text/csv", "text/plain", "text/comma-separated-values", "*/*"))
+                        openSpamFileLauncher.launchWithReLockBypass(arrayOf("text/csv", "text/plain", "text/comma-separated-values", "*/*"))
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),

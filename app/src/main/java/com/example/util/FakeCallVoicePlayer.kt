@@ -19,6 +19,7 @@ package com.example.util
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
@@ -26,6 +27,7 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.example.CallManager
 import com.example.R
 import java.util.Locale
 
@@ -37,6 +39,11 @@ object FakeCallVoicePlayer {
     private var currentVoiceType: String = "NONE"
     private var isMuted = false
     private var isSpeaker = false
+    private var appContext: Context? = null
+    private var savedAudioMode: Int? = null
+    private var savedSpeakerOn: Boolean? = null
+    private var didModifyAudioRouting = false
+    private var audioFocusRequest: AudioFocusRequest? = null
 
     fun isVoicePlaying(): Boolean = isPlaying
 
@@ -47,28 +54,35 @@ object FakeCallVoicePlayer {
         isSpeakerOn: Boolean = false,
         onPlaybackCompleted: (() -> Unit)? = null
     ) {
-        stop()
+        val appCtx = context.applicationContext
+        appContext = appCtx
+        stopInternal(context = appCtx, restoreAudioRouting = false)
+
+        if (voiceType !in listOf("CUSTOM", "OFFICE", "FAMILY", "FRIEND")) {
+            stopInternal(context = appCtx, restoreAudioRouting = true)
+            return
+        }
+
+        if (voiceType == "CUSTOM" && customAudioUri.isNullOrEmpty()) {
+            stopInternal(context = appCtx, restoreAudioRouting = true)
+            return
+        }
 
         currentVoiceType = voiceType
         isSpeaker = isSpeakerOn
         isPlaying = true
 
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val audioManager = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         applyAudioRouting(audioManager, isSpeakerOn)
 
         when (voiceType) {
             "CUSTOM" -> {
                 if (!customAudioUri.isNullOrEmpty()) {
-                    playCustomAudio(context, customAudioUri, onPlaybackCompleted)
-                } else {
-                    stop()
+                    playCustomAudio(appCtx, customAudioUri, onPlaybackCompleted)
                 }
             }
             "OFFICE", "FAMILY", "FRIEND" -> {
-                playScriptTts(context, voiceType, onPlaybackCompleted)
-            }
-            else -> {
-                isPlaying = false
+                playScriptTts(appCtx, voiceType, onPlaybackCompleted)
             }
         }
     }
@@ -87,16 +101,22 @@ object FakeCallVoicePlayer {
                         .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                         .build()
                 )
-                setDataSource(context, uri)
+                if (uri.scheme == "file" && !uri.path.isNullOrEmpty()) {
+                    setDataSource(uri.path)
+                } else {
+                    setDataSource(context, uri)
+                }
                 prepare()
                 setOnCompletionListener {
                     this@FakeCallVoicePlayer.isPlaying = false
+                    restoreAudioRouting(context)
                     onPlaybackCompleted?.invoke()
                 }
                 start()
             }
         } catch (_: Exception) {
             this@FakeCallVoicePlayer.isPlaying = false
+            restoreAudioRouting(context)
         }
     }
 
@@ -124,11 +144,13 @@ object FakeCallVoicePlayer {
 
                         override fun onDone(utteranceId: String?) {
                             isPlaying = false
+                            restoreAudioRouting(context)
                             onPlaybackCompleted?.invoke()
                         }
 
                         override fun onError(utteranceId: String?) {
                             isPlaying = false
+                            restoreAudioRouting(context)
                         }
                     })
 
@@ -140,11 +162,13 @@ object FakeCallVoicePlayer {
                 }
             } else {
                 isPlaying = false
+                restoreAudioRouting(context)
             }
         }
     }
 
     fun setSpeaker(context: Context, speakerOn: Boolean) {
+        appContext = context.applicationContext
         isSpeaker = speakerOn
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         applyAudioRouting(audioManager, speakerOn)
@@ -167,12 +191,85 @@ object FakeCallVoicePlayer {
     private fun applyAudioRouting(audioManager: AudioManager?, speakerOn: Boolean) {
         if (audioManager == null) return
         try {
+            if (!didModifyAudioRouting) {
+                savedAudioMode = audioManager.mode
+                @Suppress("DEPRECATION")
+                savedSpeakerOn = audioManager.isSpeakerphoneOn
+                requestVoiceAudioFocus(audioManager)
+                didModifyAudioRouting = true
+            }
             audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            @Suppress("DEPRECATION")
             audioManager.isSpeakerphoneOn = speakerOn
         } catch (_: Exception) {}
     }
 
+    private fun requestVoiceAudioFocus(audioManager: AudioManager) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .build()
+                audioFocusRequest = req
+                audioManager.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.requestAudioFocus(
+                    null,
+                    AudioManager.STREAM_VOICE_CALL,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                )
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun restoreAudioRouting(context: Context?) {
+        val ctx = context?.applicationContext ?: appContext ?: return
+        val audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                audioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager.abandonAudioFocus(null)
+            }
+        } catch (_: Exception) {}
+        audioFocusRequest = null
+
+        val shouldRestore = didModifyAudioRouting
+        val previousSpeaker = savedSpeakerOn ?: false
+        val previousMode = savedAudioMode
+            ?.takeIf { it != AudioManager.MODE_IN_COMMUNICATION }
+            ?: AudioManager.MODE_NORMAL
+
+        didModifyAudioRouting = false
+        savedAudioMode = null
+        savedSpeakerOn = null
+
+        if (shouldRestore && !CallManager.hasLiveSystemCall()) {
+            try {
+                @Suppress("DEPRECATION")
+                audioManager.isSpeakerphoneOn = previousSpeaker
+                audioManager.mode = previousMode
+            } catch (_: Exception) {}
+        }
+    }
+
     fun stop() {
+        stop(appContext)
+    }
+
+    fun stop(context: Context?) {
+        stopInternal(context = context ?: appContext, restoreAudioRouting = true)
+    }
+
+    private fun stopInternal(context: Context?, restoreAudioRouting: Boolean) {
         try {
             mediaPlayer?.let {
                 if (it.isPlaying) it.stop()
@@ -189,6 +286,10 @@ object FakeCallVoicePlayer {
         textToSpeech = null
 
         isPlaying = false
+        isMuted = false
+        if (restoreAudioRouting) {
+            restoreAudioRouting(context)
+        }
     }
 
     fun getScript(context: Context, voiceType: String): String {

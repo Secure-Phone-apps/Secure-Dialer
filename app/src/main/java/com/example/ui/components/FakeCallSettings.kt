@@ -26,7 +26,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.provider.OpenableColumns
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.widget.Toast
@@ -63,14 +62,18 @@ import com.example.CallManager
 import com.example.R
 import com.example.model.ScheduledFakeCall
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BiometricReLockGuard
 import com.example.util.CallAudioRecorder
+import com.example.util.FakeCallAudioStorage
 import com.example.util.FakeCallManager
 import com.example.util.FakeCallReceiver
 import com.example.util.FakeCallVoicePlayer
 import com.example.util.RichHapticEngine
+import com.example.util.launchWithReLockBypass
+import kotlinx.coroutines.launch
 import java.util.*
 
-private enum class FakeCallDelayUnit(@StringRes val labelRes: Int, val multiplier: Int) {
+enum class FakeCallDelayUnit(@StringRes val labelRes: Int, val multiplier: Int) {
     SEC(R.string.unit_sec, 1),
     MIN(R.string.unit_min, 60),
     HOUR(R.string.unit_hour, 3600)
@@ -134,30 +137,37 @@ fun FakeCallSettings(
     var customAudioName by remember { mutableStateOf<String?>(null) }
     var isVoicePreviewPlaying by remember { mutableStateOf(false) }
 
+    val coroutineScope = rememberCoroutineScope()
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            customAudioUri = uri.toString()
-            var displayName = context.getString(R.string.fake_call_custom_audio_file)
-            try {
-                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (nameIndex != -1 && cursor.moveToFirst()) {
-                        displayName = cursor.getString(nameIndex) ?: displayName
-                    }
+            coroutineScope.launch {
+                val imported = FakeCallAudioStorage.importCustomAudio(
+                    context = context,
+                    sourceUri = uri,
+                    preservedUris = setOfNotNull(customAudioUri)
+                )
+                if (imported != null) {
+                    customAudioUri = imported.localUri
+                    customAudioName = imported.displayName
+                    selectedVoiceType = "CUSTOM"
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                } else {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.fake_call_custom_audio_copy_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-            } catch (_: Exception) {}
-            customAudioName = displayName
-            selectedVoiceType = "CUSTOM"
-            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+            }
         }
     }
 
     // Stop voice preview when leaving screen
     DisposableEffect(Unit) {
         onDispose {
-            FakeCallVoicePlayer.stop()
+            FakeCallVoicePlayer.stop(context)
         }
     }
 
@@ -496,9 +506,10 @@ fun FakeCallSettings(
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 if (!canPostNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    postNotificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    postNotificationLauncher.launchWithReLockBypass(Manifest.permission.POST_NOTIFICATIONS)
                                 } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                     try {
+                                        BiometricReLockGuard.beginExternalFlow()
                                         context.startActivity(
                                             Intent(
                                                 Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
@@ -517,318 +528,57 @@ fun FakeCallSettings(
             }
         }
 
-        // Voice Audio on Answer Options Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.fake_call_voice_audio_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = stringResource(R.string.fake_call_voice_audio_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                // Voice preset chips
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val voices = listOf(
-                        "OFFICE" to R.string.fake_call_voice_office,
-                        "FAMILY" to R.string.fake_call_voice_family,
-                        "FRIEND" to R.string.fake_call_voice_friend,
-                        "NONE" to R.string.fake_call_voice_none,
-                        "CUSTOM" to R.string.fake_call_voice_custom
+        // Voice Audio on Answer Options Card (Modularized)
+        FakeCallVoiceOptionsCard(
+            selectedVoiceType = selectedVoiceType,
+            onVoiceTypeSelected = { key ->
+                FakeCallVoicePlayer.stop(context)
+                isVoicePreviewPlaying = false
+                selectedVoiceType = key
+                if (key == "CUSTOM" && customAudioUri == null) {
+                    audioPickerLauncher.launchWithReLockBypass("audio/*")
+                }
+            },
+            customAudioName = customAudioName,
+            onChooseCustomFile = {
+                audioPickerLauncher.launchWithReLockBypass("audio/*")
+            },
+            isVoicePreviewPlaying = isVoicePreviewPlaying,
+            onTogglePreview = {
+                if (isVoicePreviewPlaying) {
+                    FakeCallVoicePlayer.stop(context)
+                    isVoicePreviewPlaying = false
+                } else {
+                    isVoicePreviewPlaying = true
+                    FakeCallVoicePlayer.playVoice(
+                        context = context,
+                        voiceType = selectedVoiceType,
+                        customAudioUri = customAudioUri,
+                        isSpeakerOn = true,
+                        onPlaybackCompleted = {
+                            isVoicePreviewPlaying = false
+                        }
                     )
-                    items(voices) { (key, resId) ->
-                        FilterChip(
-                            selected = selectedVoiceType == key,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                FakeCallVoicePlayer.stop()
-                                isVoicePreviewPlaying = false
-                                selectedVoiceType = key
-                                if (key == "CUSTOM" && customAudioUri == null) {
-                                    audioPickerLauncher.launch("audio/*")
-                                }
-                            },
-                            label = { Text(stringResource(resId), maxLines = 1) }
-                        )
-                    }
-                }
-
-                if (selectedVoiceType == "CUSTOM") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                audioPickerLauncher.launch("audio/*")
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = customAudioName ?: stringResource(R.string.fake_call_voice_choose_file),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                // Voice Preview Button
-                if (selectedVoiceType != "NONE") {
-                    OutlinedButton(
-                        onClick = {
-                            if (isVoicePreviewPlaying) {
-                                FakeCallVoicePlayer.stop()
-                                isVoicePreviewPlaying = false
-                            } else {
-                                isVoicePreviewPlaying = true
-                                FakeCallVoicePlayer.playVoice(
-                                    context = context,
-                                    voiceType = selectedVoiceType,
-                                    customAudioUri = customAudioUri,
-                                    isSpeakerOn = true,
-                                    onPlaybackCompleted = {
-                                        isVoicePreviewPlaying = false
-                                    }
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        val icon = if (isVoicePreviewPlaying) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp
-                        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        val text = if (isVoicePreviewPlaying) {
-                            stringResource(R.string.fake_call_voice_stop)
-                        } else {
-                            stringResource(R.string.fake_call_voice_preview)
-                        }
-                        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
                 }
             }
-        }
+        )
 
-        // Sequential multi-call repeat options Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.sequential_multi_call_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        // Sequential multi-call repeat options Card (Modularized)
+        FakeCallSequentialRepeatCard(
+            repeatCount = repeatCount,
+            onRepeatCountChange = { repeatCount = it },
+            intervalValue = intervalValue,
+            onIntervalValueChange = { intervalValue = it },
+            selectedIntervalUnit = selectedIntervalUnit,
+            onIntervalUnitChange = { selectedIntervalUnit = it }
+        )
 
-                Text(
-                    text = stringResource(R.string.sequential_multi_call_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.call_count_label),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(1, 2, 3, 5).forEach { num ->
-                            FilterChip(
-                                selected = repeatCount == num,
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    repeatCount = num
-                                },
-                                label = { Text(num.toString(), maxLines = 1) }
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = intervalValue,
-                        onValueChange = { newValue ->
-                            if (newValue.all { it.isDigit() } && newValue.length <= 4) {
-                                intervalValue = newValue
-                            }
-                        },
-                        label = { Text(stringResource(R.string.repeat_interval_label)) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        enabled = repeatCount > 1,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FakeCallDelayUnit.entries.forEach { unit ->
-                            FilterChip(
-                                selected = selectedIntervalUnit == unit,
-                                enabled = repeatCount > 1,
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    selectedIntervalUnit = unit
-                                },
-                                label = { Text(stringResource(unit.labelRes), maxLines = 1) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Multi-Call & Call Waiting Testing Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.PhoneCallback,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.fake_call_waiting_test_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.fake_call_waiting_test_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            val isCallCurrentlyActive = (CallManager.currentCall.value != null && CallManager.callState.value != android.telecom.Call.STATE_DISCONNECTED) ||
-                                    (viewModel.isFakeCallActive.value && viewModel.fakeCallState.value == "ACTIVE")
-
-                            if (!isCallCurrentlyActive) {
-                                viewModel.isFakeCallActive.value = true
-                                viewModel.fakeCallerName.value = fakeName.trim().ifBlank { "Boss" }
-                                viewModel.fakeCallerNumber.value = fakeNumber.trim().ifBlank { "+1 (555) 492-0192" }
-                                viewModel.fakeCallState.value = "ACTIVE"
-                                viewModel.fakeCallStartTimestamp = System.currentTimeMillis()
-                                viewModel.isCallMinimized.value = false
-                                viewModel.isSettingsVisible.value = false
-                            }
-                            viewModel.triggerSimulatedCallWaiting(
-                                name = "Alice Cooper",
-                                number = "+1 (555) 987-6543",
-                                delayMillis = 3500L,
-                                context = context
-                            )
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.toast_fake_call_waiting_scheduled, "Alice Cooper", "+1 (555) 987-6543"),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(stringResource(R.string.fake_call_waiting_diff_caller), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            val isCallCurrentlyActive = (CallManager.currentCall.value != null && CallManager.callState.value != android.telecom.Call.STATE_DISCONNECTED) ||
-                                    (viewModel.isFakeCallActive.value && viewModel.fakeCallState.value == "ACTIVE")
-
-                            val sameNum = if (viewModel.isFakeCallActive.value) {
-                                viewModel.fakeCallerNumber.value
-                            } else if (CallManager.currentCall.value != null) {
-                                CallManager.callerNumber.value
-                            } else {
-                                fakeNumber.trim().ifBlank { "+1 (555) 492-0192" }
-                            }
-
-                            if (!isCallCurrentlyActive) {
-                                viewModel.isFakeCallActive.value = true
-                                viewModel.fakeCallerName.value = fakeName.trim().ifBlank { "Boss" }
-                                viewModel.fakeCallerNumber.value = sameNum
-                                viewModel.fakeCallState.value = "ACTIVE"
-                                viewModel.fakeCallStartTimestamp = System.currentTimeMillis()
-                                viewModel.isCallMinimized.value = false
-                                viewModel.isSettingsVisible.value = false
-                            }
-
-                            viewModel.triggerSimulatedCallWaiting(
-                                name = "Same Caller Retry",
-                                number = sameNum,
-                                delayMillis = 2000L,
-                                context = context
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(stringResource(R.string.fake_call_waiting_same_caller), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
+        // Multi-Call & Call Waiting Testing Card (Modularized)
+        FakeCallWaitingTestingCard(
+            viewModel = viewModel,
+            fakeName = fakeName,
+            fakeNumber = fakeNumber
+        )
 
         // Action Buttons: Schedule and Cancel
         Column(
@@ -886,106 +636,17 @@ fun FakeCallSettings(
             }
         }
 
-        // Upcoming Scheduled Calls Section
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.fake_call_upcoming_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    if (scheduledCalls.size > 1) {
-                        TextButton(
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                                FakeCallManager.cancelAll(context)
-                                scheduledCallsVersion++
-                            }
-                        ) {
-                            Text(stringResource(R.string.fake_call_cancel_all), color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                }
-
-                if (scheduledCalls.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.fake_call_no_upcoming),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        scheduledCalls.forEach { call ->
-                            val formattedTime = CallAudioRecorder.formatShortDateTime(context, call.triggerTimeMillis)
-                            val voiceTag = stringResource(
-                                when (call.audioVoiceType) {
-                                    "OFFICE" -> R.string.fake_call_voice_office
-                                    "FAMILY" -> R.string.fake_call_voice_family
-                                    "FRIEND" -> R.string.fake_call_voice_friend
-                                    "CUSTOM" -> R.string.fake_call_voice_custom
-                                    else -> R.string.fake_call_voice_none
-                                }
-                            )
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = call.name.ifEmpty { call.number },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "$formattedTime • $voiceTag",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        FakeCallManager.cancelCall(context, call.id)
-                                        scheduledCallsVersion++
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.btn_cancel),
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+        // Upcoming Scheduled Calls Section (Modularized)
+        FakeCallUpcomingListSection(
+            scheduledCalls = scheduledCalls,
+            onCancelCall = { callId ->
+                FakeCallManager.cancelCall(context, callId)
+                scheduledCallsVersion++
+            },
+            onCancelAll = {
+                FakeCallManager.cancelAll(context)
+                scheduledCallsVersion++
             }
-        }
+        )
     }
 }

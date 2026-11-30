@@ -1,0 +1,134 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example.ui
+
+import android.content.Context
+import android.media.ToneGenerator
+import android.telephony.SubscriptionManager
+import android.widget.Toast
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.SoftwareKeyboardController
+import com.example.CallManager
+import com.example.ContactCache
+import com.example.R
+import com.example.getContactNameFromNumber
+import com.example.getSavedCnapName
+import com.example.util.BlockedNumberContractManager
+import com.example.util.MultiSimManager
+import com.example.util.UssdManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+internal fun playMainDialpadDtmf(toneGenerator: ToneGenerator?, key: String) {
+    toneGenerator?.let { tg ->
+        try {
+            val tone = when (key) {
+                "1" -> ToneGenerator.TONE_DTMF_1
+                "2" -> ToneGenerator.TONE_DTMF_2
+                "3" -> ToneGenerator.TONE_DTMF_3
+                "4" -> ToneGenerator.TONE_DTMF_4
+                "5" -> ToneGenerator.TONE_DTMF_5
+                "6" -> ToneGenerator.TONE_DTMF_6
+                "7" -> ToneGenerator.TONE_DTMF_7
+                "8" -> ToneGenerator.TONE_DTMF_8
+                "9" -> ToneGenerator.TONE_DTMF_9
+                "0" -> ToneGenerator.TONE_DTMF_0
+                "*" -> ToneGenerator.TONE_DTMF_S
+                "#" -> ToneGenerator.TONE_DTMF_P
+                else -> -1
+            }
+            if (tone != -1) tg.startTone(tone, 120)
+        } catch (_: Throwable) {}
+    }
+}
+
+internal fun initiateMainScreenCall(
+    context: Context,
+    coroutineScope: CoroutineScope,
+    focusManager: FocusManager,
+    keyboardController: SoftwareKeyboardController?,
+    name: String,
+    number: String,
+    preferredSim: String,
+    simChoice: String?,
+    blockedNumbers: List<String>,
+    onHideDialpad: () -> Unit,
+    onShowSimSelect: (resolvedName: String, number: String) -> Unit,
+    onUpdatePendingCallName: (String) -> Unit,
+    onActivateCallUi: (resolvedName: String, number: String) -> Unit,
+    onUpdateActiveCallName: (String) -> Unit
+) {
+    focusManager.clearFocus()
+    keyboardController?.hide()
+
+    val targetSim = simChoice ?: preferredSim
+    val isEmergency = CallManager.isEmergencyNumber(number, context)
+    val isUssd = UssdManager.isMmiOrUssdCode(number)
+
+    if (isUssd) {
+        val simAccounts = MultiSimManager.getActiveSimAccounts(context)
+        if (targetSim == "Ask" && simAccounts.size > 1) {
+            onShowSimSelect(name.ifEmpty { number }, number)
+            return
+        }
+        val (resolvedAccount, resolvedSlot) = MultiSimManager.resolvePreferredSimTarget(targetSim, simAccounts)
+        val subId = resolvedAccount?.subscriptionId?.takeIf { it != SubscriptionManager.INVALID_SUBSCRIPTION_ID }
+        if (UssdManager.handleUssdOrMmi(
+                context = context,
+                code = number,
+                subscriptionId = subId,
+                accountHandle = resolvedAccount?.accountHandle,
+                simSlot = resolvedSlot
+            )
+        ) {
+            onHideDialpad()
+            return
+        }
+    }
+
+    if (BlockedNumberContractManager.matchesAnyRule(number, blockedNumbers, context)) {
+        Toast.makeText(context, context.getString(R.string.call_blocked_toast), Toast.LENGTH_LONG).show()
+        return
+    }
+
+    var resolvedName = name
+    val memoryContact = getContactNameFromNumber(context, number)
+    val memoryCnap = ContactCache.getCnapName(number)
+
+    if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+        if (memoryContact != null) {
+            resolvedName = memoryContact
+        } else if (!memoryCnap.isNullOrBlank()) {
+            resolvedName = memoryCnap
+        }
+    }
+
+    if (targetSim == "Ask" && !isEmergency) {
+        onShowSimSelect(resolvedName, number)
+        if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+            coroutineScope.launch {
+                val savedCnap = getSavedCnapName(context, number)
+                if (!savedCnap.isNullOrBlank()) {
+                    onUpdatePendingCallName(savedCnap)
+                }
+            }
+        }
+    } else {
+        onActivateCallUi(resolvedName, number)
+        CallManager.setCallerName(resolvedName)
+        CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
+
+        if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+            coroutineScope.launch {
+                val savedCnap = getSavedCnapName(context, number)
+                if (!savedCnap.isNullOrBlank()) {
+                    onUpdateActiveCallName(savedCnap)
+                    CallManager.setCallerName(savedCnap)
+                }
+            }
+        }
+    }
+}

@@ -954,4 +954,5 @@
     <string name="birthday_colon_prefix">Doğum Günü: </string>
     <string name="website_colon_prefix">Web Sitesi: </string>
     <string name="nickname_colon_prefix">Takma Ad: </string>
+    <string name="fake_call_custom_audio_copy_failed">Seçilen ses dosyası kopyalanamadı.</string>
 </resources>

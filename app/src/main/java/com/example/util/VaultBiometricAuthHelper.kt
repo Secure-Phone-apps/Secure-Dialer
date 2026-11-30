@@ -229,7 +229,7 @@ object VaultBiometricAuthHelper {
                     onError("Authentication cancelled")
                 }
             }
-            launcher.launch(intent)
+            launcher.launchWithReLockBypass(intent)
         } catch (t: Throwable) {
             try {
                 launcher?.unregister()

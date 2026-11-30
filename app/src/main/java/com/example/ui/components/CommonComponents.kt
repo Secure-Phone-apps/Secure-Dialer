@@ -510,11 +510,11 @@ fun ExpandableSettingsCard(
                 }
                 IconButton(
                     onClick = { expanded = !expanded },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = if (expanded) "Collapse" else "Expand",
+                        contentDescription = stringResource(if (expanded) R.string.desc_collapse else R.string.desc_expand),
                         modifier = Modifier.rotate(rotationState),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )

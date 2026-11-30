@@ -65,6 +65,7 @@ import com.example.util.FakeCallVoicePlayer
 import com.example.util.PhoneFormatHelper
 import com.example.util.RecordingFeedbackHelper
 import com.example.util.RichHapticEngine
+import com.example.util.launchWithReLockBypass
 import kotlinx.coroutines.delay
 
 @Composable
@@ -162,6 +163,8 @@ fun ActiveCallScreen(
 
     val currentIsRecording by rememberUpdatedState(isRecording)
     val currentOnSaveRecording by rememberUpdatedState(onSaveRecording)
+    val currentIsFake by rememberUpdatedState(isFake)
+    val currentIsFakeActive by rememberUpdatedState(isFake && fakeState != "DISCONNECTED")
 
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -175,7 +178,14 @@ fun ActiveCallScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            FakeCallVoicePlayer.stop()
+            val shouldCleanup = CallManager.shouldCleanupAudioOnUiDispose(
+                hasLiveSystemCall = CallManager.hasLiveSystemCall(),
+                isFakeCall = currentIsFake,
+                isFakeActive = currentIsFakeActive
+            )
+            if (!shouldCleanup) return@onDispose
+
+            FakeCallVoicePlayer.stop(context)
             if (currentIsRecording || CallAudioRecorder.isRecording.value) {
                 val result = CallAudioRecorder.stopRecording()
                 CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
@@ -379,11 +389,11 @@ fun ActiveCallScreen(
                             if (isDeviceLocked && onRequestUnlock != null) {
                                 Toast.makeText(context, context.getString(R.string.lockscreen_unlock_for_action), Toast.LENGTH_SHORT).show()
                                 onRequestUnlock {
-                                    recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    recordAudioPermissionLauncher.launchWithReLockBypass(Manifest.permission.RECORD_AUDIO)
                                 }
                             } else {
                                 Toast.makeText(context, context.getString(R.string.toast_mic_permission_required), Toast.LENGTH_SHORT).show()
-                                recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                recordAudioPermissionLauncher.launchWithReLockBypass(Manifest.permission.RECORD_AUDIO)
                             }
                         } else {
                             RecordingFeedbackHelper.triggerRecordingStartFeedback(context, recordingChimeEnabled)

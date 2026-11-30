@@ -1,0 +1,163 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example.util
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.telecom.Call
+import android.telecom.TelecomManager
+import android.telephony.PhoneNumberUtils
+import android.telephony.TelephonyManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
+import com.example.R
+
+internal object OutgoingCallPlacementCoordinator {
+
+    fun formatOutgoingNumberWithClir(
+        number: String,
+        isHideCallerId: Boolean,
+        clirPrefix: String,
+        appContext: Context?
+    ): String {
+        if (!isHideCallerId || number.isBlank() || isEmergencyNumber(number, appContext)) return number
+        val clir = clirPrefix.trim().ifBlank { "#31#" }
+        return if (number.startsWith(clir)) number else "$clir$number"
+    }
+
+    fun isEmergencyNumber(number: String, context: Context? = null): Boolean {
+        val trimmed = number.trim()
+        if (trimmed.isBlank()) return false
+        val digits = trimmed.filter { it.isDigit() }
+        val standardEmergency = setOf("911", "112", "999", "000", "108", "110", "119", "995", "100", "101", "102")
+        if (digits in standardEmergency) return true
+        if (digits.length > 3 && (digits.startsWith("1") || digits.startsWith("0"))) {
+            val withoutPrefix = digits.substring(1)
+            if (withoutPrefix in standardEmergency) return true
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && context != null) {
+            try {
+                val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                if (tm?.isEmergencyNumber(trimmed) == true) return true
+            } catch (_: Exception) {}
+        }
+
+        return try {
+            PhoneNumberUtils.isEmergencyNumber(trimmed)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun placeCall(
+        context: Context,
+        number: String,
+        preferredSim: String,
+        currentCall: Call?,
+        disconnectCoordinator: OutgoingCallDisconnectCoordinator,
+        onSimSlotResolved: (Int) -> Unit
+    ) {
+        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.let { imm ->
+            (context as? Activity)?.currentFocus?.windowToken?.let { imm.hideSoftInputFromWindow(it, 0) }
+        }
+
+        val isEmergency = isEmergencyNumber(number, context)
+        val activeSims = MultiSimManager.getActiveSimAccounts(context)
+        val (matchedAccount, targetSlot) = MultiSimManager.resolvePreferredSimTarget(preferredSim, activeSims)
+        onSimSlotResolved(targetSlot)
+        SimCallTracker.recordOutgoingCall(context, number, targetSlot)
+
+        currentCall?.takeIf { it.state == Call.STATE_ACTIVE }?.hold()
+
+        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+        val hideId = prefs.getBoolean("is_hide_caller_id_enabled", false)
+        val clirPrefix = prefs.getString("clir_prefix", "#31#") ?: "#31#"
+        val dialedNumber = formatOutgoingNumberWithClir(number, hideId, clirPrefix, context)
+
+        val uri = Uri.fromParts("tel", dialedNumber, null)
+        val extras = Bundle()
+
+        if (!isEmergency && !preferredSim.equals("Ask", ignoreCase = true)) {
+            if (matchedAccount?.accountHandle != null) {
+                // Official AOSP Telecom binding
+                extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, matchedAccount.accountHandle)
+
+                // Inject OEM-specific Multi-SIM extras so Samsung, Xiaomi, and MediaTek modems don't drop back to SIM 1
+                extras.putInt("android.telephony.extra.SUBSCRIPTION_INDEX", matchedAccount.subscriptionId)
+                extras.putInt("subscription", matchedAccount.subscriptionId)
+                extras.putInt("phone_subscription", matchedAccount.subscriptionId)
+                extras.putInt("slot", matchedAccount.slotIndex)
+                extras.putInt("simSlot", matchedAccount.slotIndex)
+                extras.putInt("com.android.phone.extra.slot", matchedAccount.slotIndex)
+                extras.putInt("sim_slot", matchedAccount.slotIndex)
+            }
+        }
+
+        disconnectCoordinator.onOutgoingCallPlaced()
+
+        val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+        var placedSuccessfully = false
+        if (tm != null) {
+            try {
+                tm.placeCall(uri, extras)
+                placedSuccessfully = true
+            } catch (_: Exception) {
+                placedSuccessfully = false
+            }
+        }
+
+        if (!placedSuccessfully) {
+            try {
+                val callIntent = Intent(Intent.ACTION_CALL, uri).apply {
+                    if (extras.size() > 0) putExtras(extras)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(callIntent)
+            } catch (_: Exception) {
+                disconnectCoordinator.clearPlacementWindow()
+                try {
+                    val dialIntent = Intent(Intent.ACTION_DIAL, uri).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    context.startActivity(dialIntent)
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
+    fun rejectCallWithMessage(
+        context: Context,
+        number: String,
+        textMessage: String,
+        currentCall: Call?
+    ) {
+        if (currentCall != null && currentCall.state == Call.STATE_RINGING) {
+            try {
+                currentCall.reject(true, textMessage)
+                Toast.makeText(context, context.getString(R.string.sms_sent), Toast.LENGTH_SHORT).show()
+                return
+            } catch (_: Exception) {}
+        }
+
+        currentCall?.disconnect()
+        try {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
+                putExtra("sms_body", textMessage)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(context, context.getString(R.string.sms_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+}

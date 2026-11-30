@@ -39,6 +39,7 @@ import com.example.R
 import com.example.model.CallRecording
 import com.example.ui.theme.AppShapes
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BiometricReLockGuard
 import kotlinx.coroutines.delay
 import java.io.File
 import java.util.Locale
@@ -238,7 +239,7 @@ fun DirectRecordingPlayerDialog(
                                     stopPlayer()
                                     selectedIndex = idx
                                 },
-                                label = { Text("#${idx + 1} (${rec.duration}s)") }
+                                label = { Text("#${idx + 1} (${stringResource(R.string.duration_s, rec.duration)})") }
                             )
                         }
                     }
@@ -338,6 +339,7 @@ fun DirectRecordingPlayerDialog(
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
                                 }
+                                BiometricReLockGuard.beginExternalFlow()
                                 context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share_recording)))
                             } else {
                                 Toast.makeText(context, context.getString(R.string.toast_recording_share_error), Toast.LENGTH_SHORT).show()

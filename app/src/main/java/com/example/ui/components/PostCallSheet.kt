@@ -157,12 +157,12 @@ fun PostCallSheet(
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onDismiss()
                     },
-                    modifier = Modifier.size(24.dp).testTag("post_call_close")
+                    modifier = Modifier.size(48.dp).testTag("post_call_close")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.close),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

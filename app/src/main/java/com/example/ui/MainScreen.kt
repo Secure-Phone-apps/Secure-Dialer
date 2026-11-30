@@ -18,8 +18,6 @@
 package com.example.ui
 
 import android.Manifest
-import android.app.NotificationManager
-import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -28,22 +26,22 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -55,17 +53,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.CallManager
-import com.example.ContactCache
 import com.example.R
 import com.example.getContactNameFromNumber
 import com.example.getSavedCnapName
-import com.example.model.CallRecording
-import com.example.model.CallType
 import com.example.ui.components.*
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.computeAdaptiveLayoutMetrics
 import com.example.ui.viewmodel.DialerViewModel
-import com.example.util.FakeCallVoicePlayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -174,28 +168,7 @@ fun MainScreen(
         }
     }
 
-    fun playDtmf(key: String) {
-        toneGenerator?.let { tg ->
-            try {
-                val tone = when (key) {
-                    "1" -> ToneGenerator.TONE_DTMF_1
-                    "2" -> ToneGenerator.TONE_DTMF_2
-                    "3" -> ToneGenerator.TONE_DTMF_3
-                    "4" -> ToneGenerator.TONE_DTMF_4
-                    "5" -> ToneGenerator.TONE_DTMF_5
-                    "6" -> ToneGenerator.TONE_DTMF_6
-                    "7" -> ToneGenerator.TONE_DTMF_7
-                    "8" -> ToneGenerator.TONE_DTMF_8
-                    "9" -> ToneGenerator.TONE_DTMF_9
-                    "0" -> ToneGenerator.TONE_DTMF_0
-                    "*" -> ToneGenerator.TONE_DTMF_S
-                    "#" -> ToneGenerator.TONE_DTMF_P
-                    else -> -1
-                }
-                if (tone != -1) tg.startTone(tone, 120)
-            } catch (_: Throwable) {}
-        }
-    }
+    fun playDtmf(key: String) = playMainDialpadDtmf(toneGenerator, key)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -292,82 +265,30 @@ fun MainScreen(
     var pendingCallName by remember { mutableStateOf("") }
 
     fun initiateCall(name: String, number: String, label: String = "Mobile", simChoice: String? = null) {
-        focusManager.clearFocus()
-        keyboardController?.hide()
-
-        val targetSim = simChoice ?: preferredSim
-        val isEmergency = CallManager.isEmergencyNumber(number, context)
-        val isUssd = com.example.util.UssdManager.isMmiOrUssdCode(number)
-
-        if (isUssd) {
-            val simAccounts = com.example.util.MultiSimManager.getActiveSimAccounts(context)
-            if (targetSim == "Ask" && simAccounts.size > 1) {
-                pendingCallName = name.ifEmpty { number }
-                pendingCallNumber = number
+        initiateMainScreenCall(
+            context = context,
+            coroutineScope = coroutineScope,
+            focusManager = focusManager,
+            keyboardController = keyboardController,
+            name = name,
+            number = number,
+            preferredSim = preferredSim,
+            simChoice = simChoice,
+            blockedNumbers = blockedNumbers,
+            onHideDialpad = { isDialpadVisible = false },
+            onShowSimSelect = { resolvedName, num ->
+                pendingCallName = resolvedName
+                pendingCallNumber = num
                 showSimSelectDialog = true
-                return
-            }
-            val (resolvedAccount, resolvedSlot) = com.example.util.MultiSimManager.resolvePreferredSimTarget(targetSim, simAccounts)
-            val subId = resolvedAccount?.subscriptionId?.takeIf { it != android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID }
-            if (com.example.util.UssdManager.handleUssdOrMmi(
-                    context = context,
-                    code = number,
-                    subscriptionId = subId,
-                    accountHandle = resolvedAccount?.accountHandle,
-                    simSlot = resolvedSlot
-                )) {
-                isDialpadVisible = false
-                return
-            }
-        }
-
-        if (com.example.util.BlockedNumberContractManager.matchesAnyRule(number, blockedNumbers, context)) {
-            Toast.makeText(context, context.getString(R.string.call_blocked_toast), Toast.LENGTH_LONG).show()
-            return
-        }
-
-        var resolvedName = name
-        val memoryContact = getContactNameFromNumber(context, number)
-        val memoryCnap = ContactCache.getCnapName(number)
-
-        if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
-            if (memoryContact != null) {
-                resolvedName = memoryContact
-            } else if (!memoryCnap.isNullOrBlank()) {
-                resolvedName = memoryCnap
-            }
-        }
-
-        if (targetSim == "Ask" && !isEmergency) {
-            pendingCallName = resolvedName
-            pendingCallNumber = number
-            showSimSelectDialog = true
-
-            if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
-                coroutineScope.launch {
-                    val savedCnap = getSavedCnapName(context, number)
-                    if (!savedCnap.isNullOrBlank()) {
-                        pendingCallName = savedCnap
-                    }
-                }
-            }
-        } else {
-            callingContactName = resolvedName
-            callingContactNumber = number
-            isCallActive = true
-            CallManager.setCallerName(resolvedName)
-            CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
-
-            if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
-                coroutineScope.launch {
-                    val savedCnap = getSavedCnapName(context, number)
-                    if (!savedCnap.isNullOrBlank()) {
-                        callingContactName = savedCnap
-                        CallManager.setCallerName(savedCnap)
-                    }
-                }
-            }
-        }
+            },
+            onUpdatePendingCallName = { pendingCallName = it },
+            onActivateCallUi = { resolvedName, num ->
+                callingContactName = resolvedName
+                callingContactNumber = num
+                isCallActive = true
+            },
+            onUpdateActiveCallName = { callingContactName = it }
+        )
     }
 
     Scaffold(
@@ -429,6 +350,7 @@ fun MainScreen(
                         Button(
                             onClick = {
                                 showProminentDisclosure = false
+                                com.example.util.BiometricReLockGuard.beginExternalFlow()
                                 permissionLauncher.launch(buildOnboardingPermissionsList())
                             }
                         ) {
@@ -576,7 +498,15 @@ fun MainScreen(
                                         editContactLabel = it.label
                                         isEditContactDialogVisible = true
                                     },
-                                    onDeleteContact = { viewModel.deleteContact(it) }
+                                    onDeleteContact = { contact ->
+                                        viewModel.deleteContact(contact) { deleted ->
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.toast_deleted_contacts, deleted),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
                                 )
                             }
                             "DIALPAD" -> {
@@ -663,368 +593,39 @@ fun MainScreen(
                 }
             }
 
-            // TOP-FLOATING DYNAMIC ISLAND (Framed around camera cutout at the top of the display)
-            val isDynamicIsland = viewModel.isDynamicIslandEnabled.value
-            val speakerOnly = viewModel.isDynamicIslandSpeakerOnly.value
-            val isSpeakerOn = systemAudioState?.route == android.telecom.CallAudioState.ROUTE_SPEAKER
-            val isPlacedOrAnswered = systemCallState == android.telecom.Call.STATE_ACTIVE ||
-                    systemCallState == android.telecom.Call.STATE_DIALING ||
-                    systemCallState == android.telecom.Call.STATE_CONNECTING ||
-                    systemCallState == android.telecom.Call.STATE_NEW ||
-                    systemCallState == android.telecom.Call.STATE_SELECT_PHONE_ACCOUNT ||
-                    systemCallState == android.telecom.Call.STATE_DISCONNECTING ||
-                    systemCallState == android.telecom.Call.STATE_HOLDING
-
-            if (isCallActive && isCallMinimized && isDynamicIsland && isPlacedOrAnswered && (!speakerOnly || isSpeakerOn)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(top = 8.dp)
-                        .align(Alignment.TopCenter)
-                ) {
-                    DynamicIslandPill(
-                        callerName = callingContactName,
-                        callerNumber = callingContactNumber,
-                        callState = systemCallState,
-                        audioState = systemAudioState,
-                        photoUri = CallManager.callerPhotoUri.value,
-                        callerLabel = CallManager.callerLabel.value,
-                        simSlot = CallManager.currentSimSlot.value,
-                        onExpandToFullScreen = { isCallMinimized = false },
-                        onHangUp = {
-                            CallManager.disconnect()
-                            if (CallManager.currentCall.value == null && CallManager.calls.value.isEmpty()) {
-                                isCallActive = false
-                            }
-                        }
-                    )
-                }
-            }
-
-            val isFakeCallActive by viewModel.isFakeCallActive
-            val fakeCallerName by viewModel.fakeCallerName
-            val fakeCallerNumber by viewModel.fakeCallerNumber
-            val fakeCallState by viewModel.fakeCallState
-
-            AnimatedVisibility(
-                visible = isSettingsVisible && !isFakeCallActive && (!isCallActive || isCallMinimized),
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = tween(200, easing = FastOutSlowInEasing)
-                ) + fadeIn(animationSpec = tween(150)),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(150, easing = FastOutLinearInEasing)
-                ) + fadeOut(animationSpec = tween(120))
-            ) {
-                SettingsPanel(
-                    viewModel = viewModel,
-                    onClose = { isSettingsVisible = false }
-                )
-            }
-
-            AnimatedVisibility(
-                visible = (isCallActive && !isCallMinimized && !isInCallUiVisible) || isFakeCallActive,
-                enter = fadeIn(animationSpec = tween(120)) + scaleIn(initialScale = 0.95f, animationSpec = tween(120)),
-                exit = fadeOut(animationSpec = tween(100)) + scaleOut(targetScale = 0.95f, animationSpec = tween(100))
-            ) {
-                val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
-                val quickResponsesEntities by viewModel.quickResponsesFlow.collectAsStateWithLifecycle()
-                val quickResponses = remember(quickResponsesEntities) { quickResponsesEntities.map { it.message } }
-
-                ActiveCallScreen(
-                    contactName = if (isFakeCallActive) fakeCallerName else callingContactName,
-                    contactNumber = if (isFakeCallActive) fakeCallerNumber else callingContactNumber,
-                    preferredSim = preferredSim,
-                    quickResponses = quickResponses,
-                    onHangUp = {
-                        viewModel.clearSimulatedMultiCallState()
-                        if (isFakeCallActive) {
-                            FakeCallVoicePlayer.stop()
-                            try {
-                                (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
-                            } catch (_: Exception) {}
-                            val durationSeconds = if (fakeCallState == "ACTIVE" && viewModel.fakeCallStartTimestamp > 0L) {
-                                (System.currentTimeMillis() - viewModel.fakeCallStartTimestamp) / 1000
-                            } else {
-                                0L
-                            }
-                            val callType = if (fakeCallState == "ACTIVE") CallType.INCOMING else CallType.MISSED
-                            viewModel.logFakeCall(fakeCallerName, fakeCallerNumber, callType, durationSeconds)
-                            viewModel.fakeCallStartTimestamp = 0L
-                            viewModel.isFakeCallActive.value = false
-                            viewModel.fakeCallState.value = "DISCONNECTED"
-                        } else {
-                            CallManager.disconnect()
-                            if (CallManager.currentCall.value == null && CallManager.calls.value.isEmpty()) {
-                                isCallActive = false
-                            }
-                        }
-                    },
-                    onAnswer = { CallManager.answer() },
-                    onQuickDecline = {
-                        viewModel.clearSimulatedMultiCallState()
-                        if (isFakeCallActive) {
-                            FakeCallVoicePlayer.stop()
-                            try {
-                                (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
-                            } catch (_: Exception) {}
-                            viewModel.fakeCallStartTimestamp = 0L
-                            viewModel.isFakeCallActive.value = false
-                            viewModel.fakeCallState.value = "DISCONNECTED"
-                        } else {
-                            CallManager.disconnect()
-                            if (CallManager.currentCall.value == null && CallManager.calls.value.isEmpty()) {
-                                isCallActive = false
-                            }
-                        }
-                    },
-                    isIncoming = if (isFakeCallActive) (fakeCallState == "RINGING") else (systemCallState == android.telecom.Call.STATE_RINGING),
-                    contacts = allContacts,
-                    callState = if (isFakeCallActive) {
-                        if (fakeCallState == "ACTIVE") android.telecom.Call.STATE_ACTIVE else android.telecom.Call.STATE_RINGING
-                    } else {
-                        systemCallState
-                    },
-                    recordingEnabled = viewModel.recordingEnabled.value,
-                    autoTuneVolume = viewModel.autoTuneRecordingVolume.value,
-                    recordingChimeEnabled = viewModel.recordingChimeEnabled.value,
-                    alwaysRecordEnabled = viewModel.isAutoRecordCallsEnabled.value,
-                    callNotesEnabled = viewModel.isCallNotesEnabled.value,
-                    onSaveRecording = { duration, filePath ->
-                        viewModel.saveCallRecording(
-                            CallRecording(
-                                name = if (isFakeCallActive) fakeCallerName else callingContactName,
-                                number = if (isFakeCallActive) fakeCallerNumber else callingContactNumber,
-                                timestamp = com.example.util.CallAudioRecorder.formatRecordingTimestamp(context),
-                                duration = duration,
-                                filePath = filePath
-                            )
-                        )
-                    },
-                    onSaveNote = { content ->
-                        viewModel.saveCallNote(if (isFakeCallActive) fakeCallerNumber else callingContactNumber, content)
-                    },
-                    onMinimize = if (isFakeCallActive) null else { { isCallMinimized = true } },
-                    avatarShapeType = viewModel.avatarShapeType.value,
-                    isPocketProtectionEnabled = viewModel.isPocketProtectionEnabled.value,
-                    isFake = isFakeCallActive,
-                    fakeState = fakeCallState,
-                    fakeAudioUri = viewModel.fakeCallAudioUri.value,
-                    fakeVoiceType = viewModel.fakeCallVoiceType.value,
-                    onFakeAnswer = {
-                        try {
-                            (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
-                        } catch (_: Exception) {}
-                        viewModel.fakeCallStartTimestamp = System.currentTimeMillis()
-                        viewModel.fakeCallState.value = "ACTIVE"
-                    },
-                    onFakeHangUp = {
-                        viewModel.clearSimulatedMultiCallState()
-                        FakeCallVoicePlayer.stop()
-                        try {
-                            (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
-                        } catch (_: Exception) {}
-                        val durationSeconds = if (fakeCallState == "ACTIVE" && viewModel.fakeCallStartTimestamp > 0L) {
-                            (System.currentTimeMillis() - viewModel.fakeCallStartTimestamp) / 1000
-                        } else {
-                            0L
-                        }
-                        val callType = if (fakeCallState == "ACTIVE") CallType.INCOMING else CallType.MISSED
-                        viewModel.logFakeCall(fakeCallerName, fakeCallerNumber, callType, durationSeconds)
-                        viewModel.fakeCallStartTimestamp = 0L
-                        viewModel.isFakeCallActive.value = false
-                        viewModel.fakeCallState.value = "DISCONNECTED"
-                    },
-                    simulatedWaitingName = viewModel.simulatedWaitingCallName.value,
-                    simulatedWaitingNumber = viewModel.simulatedWaitingCallNumber.value,
-                    simulatedHeldName = viewModel.simulatedHeldCallName.value,
-                    simulatedHeldNumber = viewModel.simulatedHeldCallNumber.value,
-                    onSimulatedAnswerHold = { viewModel.answerSimulatedWaitingCall(holdCurrent = true) },
-                    onSimulatedEndAnswer = { viewModel.answerSimulatedWaitingCall(holdCurrent = false) },
-                    onSimulatedDecline = { viewModel.rejectSimulatedWaitingCall() },
-                    onSimulatedSwap = { viewModel.swapSimulatedCalls() },
-                    onSimulatedMerge = { viewModel.mergeSimulatedCalls() },
-                    onTriggerSimulatedCallWaiting = { name, number ->
-                        viewModel.triggerSimulatedCallWaiting(name, number, delayMillis = 3000L, context = context)
-                    }
-                )
-            }
+            MainScreenDynamicIslandAndSettingsOverlays(
+                context = context,
+                viewModel = viewModel,
+                isCallActive = isCallActive,
+                isCallMinimized = isCallMinimized,
+                isInCallUiVisible = isInCallUiVisible,
+                isSettingsVisible = isSettingsVisible,
+                callingContactName = callingContactName,
+                callingContactNumber = callingContactNumber,
+                preferredSim = preferredSim,
+                systemCallState = systemCallState,
+                systemAudioState = systemAudioState,
+                onExpandCall = { isCallMinimized = false },
+                onMinimizeCall = { isCallMinimized = true },
+                onClearCallActive = { isCallActive = false },
+                onCloseSettings = { isSettingsVisible = false }
+            )
 
             MainScreenContactDialogs(viewModel = viewModel)
 
-            val pendingWhatsAppChooser = com.example.util.WhatsAppHelper.pendingChooserRequest.value
-            if (pendingWhatsAppChooser != null) {
-                WhatsAppAccountChooserDialog(
-                    request = pendingWhatsAppChooser,
-                    onDismiss = { com.example.util.WhatsAppHelper.dismissChooser() }
-                )
-            }
-
-            val pendingRecNote = viewModel.pendingPostCallRecordingNote.value
-            if (pendingRecNote != null) {
-                var noteInput by remember(pendingRecNote.id) { mutableStateOf("") }
-                AlertDialog(
-                    onDismissRequest = { viewModel.dismissPostCallRecordingNote() },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Mic,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    title = { Text(stringResource(R.string.jot_call_note_title)) },
-                    text = {
-                        Column {
-                            Text(
-                                text = stringResource(
-                                    R.string.post_call_recording_summary,
-                                    pendingRecNote.name.ifEmpty { pendingRecNote.number },
-                                    pendingRecNote.duration
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 12.dp)
-                            )
-                            OutlinedTextField(
-                                value = noteInput,
-                                onValueChange = { noteInput = it },
-                                placeholder = { Text(stringResource(R.string.note_placeholder)) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(110.dp),
-                                singleLine = false
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = {
-                                viewModel.savePostCallRecordingNote(
-                                    pendingRecNote.id,
-                                    pendingRecNote.number,
-                                    noteInput.trim()
-                                )
-                                Toast.makeText(context, context.getString(R.string.note_saved), Toast.LENGTH_SHORT).show()
-                            }
-                        ) {
-                            Text(stringResource(R.string.btn_save_note))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = { viewModel.dismissPostCallRecordingNote() }
-                        ) {
-                            Text(stringResource(R.string.btn_cancel))
-                        }
-                    }
-                )
-            }
-
-            if (isDialpadVisible) {
-                val backdropAlpha by animateFloatAsState(
-                    targetValue = 0.5f,
-                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-                    label = "backdrop_alpha"
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = backdropAlpha))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            isDialpadVisible = false
-                        }
-                )
-            }
-
-            AnimatedVisibility(
-                visible = isDialpadVisible,
-                enter = slideInVertically(
-                    initialOffsetY = { it },
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-                ) + fadeIn(animationSpec = tween(150)),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
-                ) + fadeOut(animationSpec = tween(100)),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = if (adaptiveMetrics.useNavigationRail) 80.dp else 0.dp)
-            ) {
-                val dialpadTonesEnabled by viewModel.dialpadTonesEnabled
-                val voicemailNumber by viewModel.voicemailNumber
-                val speedDialEntities by viewModel.speedDialFlow.collectAsStateWithLifecycle()
-                val speedDialMap = remember(speedDialEntities) { speedDialEntities.associate { it.key to it.number } }
-
-                Box(modifier = Modifier.widthIn(max = 500.dp)) {
-                    DialpadOverlay(
-                        inputValue = dialpadInput,
-                        onValueChange = {
-                            if (it.length > dialpadInput.length) {
-                                if (dialpadTonesEnabled) playDtmf(it.last().toString())
-                            }
-                            viewModel.onDialpadInputChange(it)
-                        },
-                        onClose = { isDialpadVisible = false },
-                        onCallClick = { num ->
-                            if (num.isNotEmpty()) {
-                                initiateCall("Unknown", num)
-                                viewModel.onDialpadInputChange("")
-                                isDialpadVisible = false
-                            }
-                        },
-                        onCallWithSim = { num, sim ->
-                            if (num.isNotEmpty()) {
-                                initiateCall("Unknown", num, simChoice = sim)
-                                viewModel.onDialpadInputChange("")
-                                isDialpadVisible = false
-                            }
-                        },
-                        onSpeedDialCall = { num ->
-                            initiateCall("Speed Dial", num)
-                            isDialpadVisible = false
-                        },
-                        speedDialMap = speedDialMap,
-                        voicemailNumber = voicemailNumber,
-                        viewModel = viewModel
-                    )
-                }
-            }
-
-            ussdDialogData?.let { ussdData ->
-                UssdResponseDialog(
-                    data = ussdData,
-                    onDismiss = { com.example.util.UssdManager.dismissDialog() }
-                )
-            }
-
-            val isPostCallActionsEnabled by viewModel.isPostCallActionsEnabled
-            val postCallDismissDuration = viewModel.postCallDismissDurationSeconds.intValue
-
-            AnimatedVisibility(
-                visible = isPostCallActionsEnabled && postCallData != null && !isCallActive,
-                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = if (isDialpadVisible) 0.dp else 16.dp)
-            ) {
-                postCallData?.let { data ->
-                    Box(modifier = Modifier.widthIn(max = 520.dp)) {
-                        PostCallSheet(
-                            data = data,
-                            dismissDurationSeconds = postCallDismissDuration,
-                            onDismiss = { CallManager.dismissPostCallData() },
-                            onCallBack = { num, nm -> initiateCall(nm, num) },
-                            onSaveContact = { num -> viewModel.openAddContactWithNumber(num) }
-                        )
-                    }
-                }
-            }
+            MainScreenModalOverlaysAndDialpad(
+                context = context,
+                viewModel = viewModel,
+                adaptiveMetrics = adaptiveMetrics,
+                dialpadInput = dialpadInput,
+                isDialpadVisible = isDialpadVisible,
+                isCallActive = isCallActive,
+                postCallData = postCallData,
+                ussdDialogData = ussdDialogData,
+                onPlayDtmf = ::playDtmf,
+                onHideDialpad = { isDialpadVisible = false },
+                onInitiateCall = { nm, num, sim -> initiateCall(nm, num, simChoice = sim) }
+            )
                 }
             }
         }

@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
+import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -150,31 +151,41 @@ fun BlockListSettings(
             OutlinedButton(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                    saveBlocklistLauncher.launch("blocked_numbers_$timestamp.txt")
+                    saveBlocklistLauncher.launchWithReLockBypass("blocked_numbers_$timestamp.txt")
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp),
+                    .heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.small
             ) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.btn_export_blocklist), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    stringResource(R.string.btn_export_blocklist),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             OutlinedButton(
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                    openBlocklistLauncher.launch(arrayOf("text/plain", "text/csv", "application/json", "*/*"))
+                    openBlocklistLauncher.launchWithReLockBypass(arrayOf("text/plain", "text/csv", "application/json", "*/*"))
                 },
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp),
+                    .heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.small
             ) {
                 Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.btn_import_blocklist), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    stringResource(R.string.btn_import_blocklist),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 

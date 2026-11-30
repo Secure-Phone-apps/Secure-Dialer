@@ -954,4 +954,5 @@
     <string name="birthday_colon_prefix">生日: </string>
     <string name="website_colon_prefix">网站: </string>
     <string name="nickname_colon_prefix">昵称: </string>
+    <string name="fake_call_custom_audio_copy_failed">无法复制所选音频文件。</string>
 </resources>

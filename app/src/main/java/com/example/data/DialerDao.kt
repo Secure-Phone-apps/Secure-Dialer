@@ -130,6 +130,9 @@ interface DialerDao {
     @Query("DELETE FROM contacts WHERE id IN (:ids)")
     suspend fun deleteContactsByIds(ids: List<Long>)
 
+    @Query("DELETE FROM contacts WHERE contactId IN (:contactIds)")
+    suspend fun deleteContactsByContactIds(contactIds: List<Long>)
+
     @Query("""
         SELECT * FROM (
             SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note

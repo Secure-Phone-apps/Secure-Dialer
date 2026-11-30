@@ -123,7 +123,7 @@ class InCallActivity : ComponentActivity() {
         }
 
         val dao = AppDatabase.getDatabase(applicationContext).dialerDao()
-        val repository = DialerRepository(applicationContext)
+        val repository = DialerRepository.getInstance(applicationContext)
 
         setContent {
             val uiPrefs by uiPreferencesState

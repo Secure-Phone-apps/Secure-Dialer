@@ -10,7 +10,8 @@ import android.content.Context
 import android.provider.Settings
 import android.telecom.TelecomManager
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -20,13 +21,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppDatabase
 import com.example.model.CallRecord
 import com.example.model.CallType
-import com.example.ui.components.PrivacyAndBackupSettings
 import com.example.ui.components.UssdResponseDialog
 import com.example.ui.theme.getCustomSeedColorScheme
 import com.example.ui.viewmodel.DialerViewModel
@@ -34,7 +36,11 @@ import com.example.util.BlockedNumberContractManager
 import com.example.util.CallAudioRecorder
 import com.example.util.UssdDialogData
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,14 +60,28 @@ class ReleaseHardeningAuditTest {
     val composeRule = createComposeRule()
 
     private lateinit var app: Application
+    private val viewModelStore = ViewModelStore()
+
+    private fun createManagedViewModel(): DialerViewModel {
+        val factory = ViewModelProvider.AndroidViewModelFactory.getInstance(app)
+        return ViewModelProvider(viewModelStore, factory)[DialerViewModel::class.java]
+    }
 
     @Before
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
+        DialerRepository.resetForTesting()
         app.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         runBlocking(Dispatchers.IO) {
             AppDatabase.getDatabase(app).clearAllTables()
         }
+    }
+
+    @After
+    fun tearDown() {
+        composeRule.mainClock.autoAdvance = true
+        viewModelStore.clear()
+        DialerRepository.resetForTesting()
     }
 
     @Test
@@ -218,21 +238,31 @@ class ReleaseHardeningAuditTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h640dp-port-hdpi")
     fun `privacy and backup tabs render safely on narrow 320dp viewport at 1_5x font scale`() {
-        val viewModel = DialerViewModel(app)
-        composeRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density = 2f, fontScale = 1.5f)) {
-                MaterialTheme {
-                    Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
-                        PrivacyAndBackupSettings(
-                            viewModel = viewModel,
-                            cardBgColor = Color.DarkGray
-                        )
+        val viewModel = createManagedViewModel()
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.setContent {
+                CompositionLocalProvider(LocalDensity provides Density(density = LocalDensity.current.density, fontScale = 1.5f)) {
+                    com.example.ui.theme.MyApplicationTheme {
+                        Box(modifier = Modifier.width(320.dp).fillMaxHeight()) {
+                            com.example.ui.components.PrivacySecurityAboutSettings(
+                                viewModel = viewModel,
+                                cardBgColor = Color.DarkGray,
+                                onShowAbout = {},
+                                onShowPrivacy = {}
+                            )
+                        }
                     }
                 }
             }
+            composeRule.mainClock.advanceTimeByFrame()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            composeRule.onRoot().assertExists()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
         }
-        composeRule.waitForIdle()
     }
 
     @Test
@@ -247,5 +277,117 @@ class ReleaseHardeningAuditTest {
         assertTrue(rules.contains("<device-transfer>"))
         assertTrue(rules.contains("dialer_database-wal"))
         assertTrue(rules.contains("dialer_prefs.xml"))
+    }
+
+    @Test
+    fun `recording share sheet exposes both share via apps and save to downloads actions`() {
+        val sample = com.example.model.CallRecording(
+            id = 7,
+            number = "+15550142",
+            name = "Ada Lovelace",
+            timestamp = "May 15, 17:05",
+            duration = 32L,
+            filePath = File(app.filesDir, "sample_rec.m4a").absolutePath,
+            note = "Follow up"
+        )
+        var savedRecording: com.example.model.CallRecording? = null
+        var dismissed = false
+
+        composeRule.setContent {
+            com.example.ui.theme.MyApplicationTheme {
+                com.example.ui.components.RecordingShareBottomSheet(
+                    recording = sample,
+                    cardBgColor = Color.DarkGray,
+                    onDismiss = { dismissed = true },
+                    onSaveToDownloads = { savedRecording = it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        val shareLabel = app.getString(R.string.share_via_apps)
+        val saveLabel = app.getString(R.string.save_to_downloads)
+        composeRule.onNode(androidx.compose.ui.test.hasText(shareLabel)).assertIsDisplayed()
+        composeRule.onNode(androidx.compose.ui.test.hasText(saveLabel)).assertIsDisplayed()
+
+        composeRule.onNode(androidx.compose.ui.test.hasText(saveLabel)).performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(dismissed)
+        assertEquals(sample.id, savedRecording?.id)
+    }
+
+    @Test
+    fun `inCallServiceAudioCoordinator handles monitor registration and teardown safely`() {
+        val controller = org.robolectric.Robolectric.buildService(MyInCallService::class.java).create()
+        val service = controller.get()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+        val coordinator = com.example.util.InCallServiceAudioCoordinator(
+            inCallService = service,
+            mainHandler = android.os.Handler(android.os.Looper.getMainLooper()),
+            scope = scope
+        )
+
+        try {
+            coordinator.registerActiveCallAudioMonitors()
+            coordinator.registerActiveCallAudioMonitors() // idempotent
+            coordinator.acquireScreenWakeLock()
+            coordinator.acquireCpuWakeLock()
+            coordinator.stopRinging()
+            coordinator.releaseAllWakeLocks()
+            coordinator.unregisterActiveCallAudioMonitors()
+            coordinator.unregisterActiveCallAudioMonitors() // idempotent
+        } finally {
+            scope.cancel()
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `dialerViewModel decomposed match engine and simulation coordinator preserve exact behavior`() {
+        val viewModel = createManagedViewModel()
+        viewModel.updateTabSlotLeft("DIALPAD")
+        assertEquals("DIALPAD", viewModel.tabSlotLeft.value)
+        assertEquals("RECENTS", viewModel.tabSlotRight.value)
+
+        viewModel.isFakeCallActive.value = true
+        viewModel.fakeCallerName.value = "Primary Caller"
+        viewModel.fakeCallerNumber.value = "+15551110000"
+        viewModel.simulatedWaitingCallName.value = "Waiting Caller"
+        viewModel.simulatedWaitingCallNumber.value = "+15552220000"
+
+        viewModel.answerSimulatedWaitingCall(holdCurrent = true)
+        assertEquals("Waiting Caller", viewModel.fakeCallerName.value)
+        assertEquals("Primary Caller", viewModel.simulatedHeldCallName.value)
+
+        viewModel.swapSimulatedCalls()
+        assertEquals("Primary Caller", viewModel.fakeCallerName.value)
+        assertEquals("Waiting Caller", viewModel.simulatedHeldCallName.value)
+
+        viewModel.mergeSimulatedCalls()
+        assertEquals(null, viewModel.simulatedHeldCallName.value)
+
+        viewModel.clearSimulatedMultiCallState()
+        assertEquals(null, viewModel.simulatedWaitingCallName.value)
+
+        val contact = com.example.model.Contact(
+            id = 1L,
+            number = "+15553334444",
+            name = "Élodie Vance",
+            label = "Mobile",
+            favorite = false,
+            avatarText = "EV",
+            avatarBgValue = 0xFF1E88E5,
+            avatarTextColorValue = 0xFFFFFFFF,
+            t9Mapping = "35634382623"
+        )
+        val matches = com.example.ui.viewmodel.DialerDialpadMatchEngine.computeMatches(
+            contacts = listOf(contact),
+            recents = emptyList(),
+            query = "elod",
+            nameFormat = ContactNameFormat.FIRST_NAME_FIRST
+        )
+        assertEquals(1, matches.size)
+        assertEquals("+15553334444", matches.first().number)
     }
 }

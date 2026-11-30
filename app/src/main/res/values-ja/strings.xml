@@ -954,4 +954,5 @@
     <string name="birthday_colon_prefix">誕生日: </string>
     <string name="website_colon_prefix">ウェブサイト: </string>
     <string name="nickname_colon_prefix">ニックネーム: </string>
+    <string name="fake_call_custom_audio_copy_failed">選択した音声ファイルをコピーできませんでした。</string>
 </resources>

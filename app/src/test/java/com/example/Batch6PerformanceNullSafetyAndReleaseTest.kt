@@ -18,9 +18,12 @@ import com.example.model.CallType
 import com.example.ui.components.CallGroup
 import com.example.ui.components.DialpadTabContent
 import com.example.ui.components.RecentCallRow
-import com.example.ui.components.isBackupPayloadEncrypted
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import com.example.data.isBackupPayloadEncrypted
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.LockScreenCallPolicy
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +41,20 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val viewModelStore = ViewModelStore()
+
+    private fun createManagedViewModel(app: Application): DialerViewModel {
+        val factory = ViewModelProvider.AndroidViewModelFactory.getInstance(app)
+        return ViewModelProvider(viewModelStore, factory)[DialerViewModel::class.java]
+    }
+
+    @After
+    fun tearDown() {
+        composeRule.mainClock.autoAdvance = true
+        viewModelStore.clear()
+        DialerRepository.resetForTesting()
+    }
 
     @Test
     fun backupEncryptedDetectionHandlesPrettyCompactPlaintextAndBase64() {
@@ -103,7 +120,7 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
     @Test
     fun recentCallRowUsesHoistedBlockedAndSimStateAcrossLargeFontScale() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val viewModel = DialerViewModel(app)
+        val viewModel = createManagedViewModel(app)
         val record = CallRecord(
             id = 42,
             name = "Ada Lovelace",

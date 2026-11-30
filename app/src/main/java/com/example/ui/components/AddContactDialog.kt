@@ -407,7 +407,7 @@ fun AddContactDialog(
                                         phoneInputs[0] = phoneItem.copy(rawNumber = "")
                                     }
                                 },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
@@ -491,7 +491,7 @@ fun AddContactDialog(
                                             showEmailField = false
                                         }
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
@@ -523,7 +523,7 @@ fun AddContactDialog(
                                         addressInput = ""
                                         showAddressField = false
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
@@ -563,7 +563,7 @@ fun AddContactDialog(
                                         noteInput = ""
                                         showNoteField = false
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,

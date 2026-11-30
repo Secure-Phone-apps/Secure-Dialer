@@ -20,17 +20,12 @@ package com.example.ui.components
 import android.Manifest
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.media.MediaPlayer
 import android.media.PlaybackParams
-import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -51,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,11 +58,11 @@ import com.example.util.CallAudioRecorder
 import com.example.util.RecordingCompressionProfile
 import com.example.util.RichHapticEngine
 import com.example.util.VaultBiometricAuthHelper
+import com.example.util.launchWithReLockBypass
 import kotlinx.coroutines.delay
 import java.io.File
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CallRecordingsSettings(
     viewModel: DialerViewModel,
@@ -166,299 +160,38 @@ fun CallRecordingsSettings(
     }
 
     shareSheetRecording?.let { rec ->
-        val file = remember(rec.filePath) { File(rec.filePath) }
-        val fileSizeStr = remember(file) {
-            if (file.exists()) "${file.length() / 1024} KB" else "0 KB"
-        }
-
-        ModalBottomSheet(
-            onDismissRequest = { shareSheetRecording = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            dragHandle = { BottomSheetDefaults.DragHandle() }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, bottom = 36.dp, top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = AppShapes.Avatar,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Audiotrack,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.share_recording_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        val shareTimestamp = remember(rec.timestamp) {
-                            CallAudioRecorder.formatStoredTimestampForDisplay(context, rec.timestamp)
-                        }
-                        Text(
-                            text = "${rec.name.ifEmpty { rec.number }} • $shareTimestamp",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = cardBgColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.recording_details),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${rec.duration}s  •  $fileSizeStr",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (rec.note.isNotBlank()) {
-                                Text(
-                                    text = rec.note,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = ".M4A",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = cardBgColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            shareSheetRecording = null
-                            if (file.exists()) {
-                                try {
-                                    val uri: Uri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.provider",
-                                        file
-                                    )
-                                    val intent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "audio/mp4"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
-                                    }
-                                    val chooser = Intent.createChooser(intent, context.getString(R.string.share_recording_title)).apply {
-                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                    }
-                                    context.startActivity(chooser)
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, context.getString(R.string.toast_recording_share_error), Toast.LENGTH_SHORT).show()
-                                }
-                            } else {
-                                Toast.makeText(context, context.getString(R.string.toast_recording_share_error), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = AppShapes.Keypad,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.share_via_apps),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.share_via_apps_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    shape = AppShapes.Card,
-                    color = cardBgColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            shareSheetRecording = null
-                            if (!CallAudioRecorder.hasLegacyStorageWritePermission(context)) {
-                                pendingSingleExportPath = rec.filePath
-                                pendingExportAll = false
-                                legacyWritePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                            } else {
-                                val exported = viewModel.exportRecordingToDownloads(context, rec.filePath)
-                                if (exported) {
-                                    Toast.makeText(context, context.getString(R.string.file_saved_success), Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, context.getString(R.string.file_save_failed), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = AppShapes.Keypad,
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Download,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.save_to_downloads),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.save_to_downloads_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+        RecordingShareBottomSheet(
+            recording = rec,
+            cardBgColor = cardBgColor,
+            onDismiss = { shareSheetRecording = null },
+            onSaveToDownloads = { selected ->
+                if (!CallAudioRecorder.hasLegacyStorageWritePermission(context)) {
+                    pendingSingleExportPath = selected.filePath
+                    pendingExportAll = false
+                    legacyWritePermissionLauncher.launchWithReLockBypass(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                } else {
+                    val exported = viewModel.exportRecordingToDownloads(context, selected.filePath)
+                    if (exported) {
+                        Toast.makeText(context, context.getString(R.string.file_saved_success), Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, context.getString(R.string.file_save_failed), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-        }
+        )
     }
 
     noteEditingRecording?.let { rec ->
-        var noteInput by remember { mutableStateOf(rec.note) }
-        AlertDialog(
-            onDismissRequest = { noteEditingRecording = null },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.EditNote,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.jot_call_note_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val noteTimestamp = remember(rec.timestamp) {
-                        CallAudioRecorder.formatStoredTimestampForDisplay(context, rec.timestamp)
-                    }
-                    Text(
-                        text = "${rec.name.ifEmpty { rec.number }} • $noteTimestamp",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = noteInput,
-                        onValueChange = { noteInput = it },
-                        placeholder = { Text(stringResource(R.string.note_placeholder)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    )
+        CallRecordingsNoteEditDialog(
+            recording = rec,
+            onDismiss = { noteEditingRecording = null },
+            onSave = { note ->
+                viewModel.updateCallRecordingNote(rec.id, note)
+                if (note.isNotBlank() && rec.number.isNotBlank()) {
+                    viewModel.saveCallNote(rec.number, note)
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                    viewModel.updateCallRecordingNote(rec.id, noteInput.trim())
-                    if (noteInput.isNotBlank() && rec.number.isNotBlank()) {
-                        viewModel.saveCallNote(rec.number, noteInput.trim())
-                    }
-                    noteEditingRecording = null
-                    Toast.makeText(context, context.getString(R.string.note_saved), Toast.LENGTH_SHORT).show()
-                }) {
-                    Text(stringResource(R.string.btn_save_note))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { noteEditingRecording = null }) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
+                noteEditingRecording = null
+                Toast.makeText(context, context.getString(R.string.note_saved), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -725,105 +458,14 @@ fun CallRecordingsSettings(
             }
         }
 
-        // Audio Compression Profile Card
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = cardBgColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Tune,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_recordings_compression_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_recordings_compression_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    RecordingCompressionProfile.entries.forEach { profile ->
-                        val isSelected = profile == selectedProfile
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    viewModel.updateRecordingCompressionProfile(profile)
-                                }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text(
-                                        text = stringResource(profile.titleRes),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = stringResource(profile.descriptionRes),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 12.sp
-                                    )
-                                }
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        viewModel.updateRecordingCompressionProfile(profile)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
+        // Audio Compression Profile Card (Modularized)
+        CallRecordingsCompressionCard(
+            cardBgColor = cardBgColor,
+            selectedProfile = selectedProfile,
+            onProfileSelected = { profile ->
+                viewModel.updateRecordingCompressionProfile(profile)
             }
-        }
+        )
 
         if (isVaultLockEnabled && !isVaultUnlocked) {
             // Locked Vault Guard View
@@ -896,131 +538,53 @@ fun CallRecordingsSettings(
                 }
             }
         } else {
-            // Storage & Auto-Recovery Card
+            // Storage & Auto-Recovery Card (Modularized)
             val totalDiskFiles = remember(recordings) {
                 CallAudioRecorder.getRecordedFiles(context).size
             }
-            Surface(
-                shape = AppShapes.Card,
-                color = cardBgColor,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = AppShapes.Chip,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Folder,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+            CallRecordingsStorageCard(
+                cardBgColor = cardBgColor,
+                totalDiskFiles = totalDiskFiles,
+                isStorageOpInProgress = isStorageOpInProgress,
+                onSyncDisk = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    isStorageOpInProgress = true
+                    viewModel.syncRecordingsFromDisk(context) {
+                        isStorageOpInProgress = false
+                        Toast.makeText(context, context.getString(R.string.toast_recordings_synced), Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onExportAll = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    if (!CallAudioRecorder.hasLegacyStorageWritePermission(context)) {
+                        pendingSingleExportPath = null
+                        pendingExportAll = true
+                        legacyWritePermissionLauncher.launchWithReLockBypass(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    } else {
+                        isStorageOpInProgress = true
+                        viewModel.exportAllRecordingsToDownloadsAsync(context) { count ->
+                            isStorageOpInProgress = false
+                            if (count > 0) {
+                                Toast.makeText(context, context.getString(R.string.file_saved_success), Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, context.getString(R.string.file_save_failed), Toast.LENGTH_SHORT).show()
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.recordings_storage_header),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.recordings_storage_summary, totalDiskFiles),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            enabled = !isStorageOpInProgress,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                isStorageOpInProgress = true
-                                viewModel.syncRecordingsFromDisk(context) {
-                                    isStorageOpInProgress = false
-                                    Toast.makeText(context, context.getString(R.string.toast_recordings_synced), Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.btn_sync_disk), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-
-                        Button(
-                            enabled = !isStorageOpInProgress,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                if (!CallAudioRecorder.hasLegacyStorageWritePermission(context)) {
-                                    pendingSingleExportPath = null
-                                    pendingExportAll = true
-                                    legacyWritePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                                } else {
-                                    isStorageOpInProgress = true
-                                    viewModel.exportAllRecordingsToDownloadsAsync(context) { count ->
-                                        isStorageOpInProgress = false
-                                        if (count > 0) {
-                                            Toast.makeText(context, context.getString(R.string.file_saved_success), Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            Toast.makeText(context, context.getString(R.string.file_save_failed), Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.btn_export_all), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-
-                    OutlinedButton(
-                        enabled = !isStorageOpInProgress,
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            isStorageOpInProgress = true
-                            viewModel.cleanupCorruptOrEmptyRecordingsAsync(context) { cleaned ->
-                                isStorageOpInProgress = false
-                                Toast.makeText(
-                                    context,
-                                    if (cleaned > 0) context.getString(R.string.toast_recordings_cleaned, cleaned) else context.getString(R.string.toast_recordings_none_empty),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.settings_recordings_cleanup_empty), style = MaterialTheme.typography.labelMedium)
+                },
+                onCleanupEmpty = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    isStorageOpInProgress = true
+                    viewModel.cleanupCorruptOrEmptyRecordingsAsync(context) { cleaned ->
+                        isStorageOpInProgress = false
+                        Toast.makeText(
+                            context,
+                            if (cleaned > 0) context.getString(R.string.toast_recordings_cleaned, cleaned) else context.getString(R.string.toast_recordings_none_empty),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
-            }
+            )
 
             if (recordings.isEmpty()) {
                 SettingsEmptyState(
@@ -1119,189 +683,6 @@ fun CallRecordingsSettings(
                             while (playingId == rec.id && mediaPlayer?.isPlaying == true) {
                                 currentPosMs = mediaPlayer?.currentPosition ?: 0
                                 delay(150)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompactRecordingRow(
-    recording: CallRecording,
-    isPlaying: Boolean,
-    currentPosMs: Int,
-    durationMs: Int,
-    playbackSpeed: Float,
-    cardBgColor: Color,
-    onPlayToggle: () -> Unit,
-    onSpeedChange: (Float) -> Unit,
-    onEditNote: () -> Unit,
-    onExport: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else cardBgColor,
-        border = if (isPlaying) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FilledIconButton(
-                    onClick = onPlayToggle,
-                    modifier = Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = if (isPlaying) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = stringResource(if (isPlaying) R.string.desc_pause else R.string.desc_play),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = recording.name.ifEmpty { recording.number },
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val fileSizeStr = remember(recording.filePath) {
-                        val f = File(recording.filePath)
-                        if (f.exists()) "${f.length() / 1024} KB" else ""
-                    }
-                    val rowContext = LocalContext.current
-                    val displayTimestamp = remember(recording.timestamp) {
-                        CallAudioRecorder.formatStoredTimestampForDisplay(rowContext, recording.timestamp)
-                    }
-                    Text(
-                        text = "$displayTimestamp • ${recording.duration}s${if (fileSizeStr.isNotEmpty()) " • $fileSizeStr" else ""}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                    if (recording.note.isNotBlank()) {
-                        Text(
-                            text = stringResource(R.string.recording_note_prefix, recording.note),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 1.dp)
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy((-4).dp)
-                ) {
-                    IconButton(onClick = onEditNote, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.btn_edit),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    IconButton(onClick = onExport, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = stringResource(R.string.backup_export_title),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    IconButton(onClick = onShare, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.share_recording),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(R.string.btn_delete),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = isPlaying,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                val progress = (currentPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                Column(modifier = Modifier.padding(top = 6.dp)) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val currentSec = currentPosMs / 1000
-                        val totalSec = durationMs / 1000
-                        Text(
-                            text = "${String.format(Locale.ROOT, "%02d:%02d", currentSec / 60, currentSec % 60)} / ${String.format(Locale.ROOT, "%02d:%02d", totalSec / 60, totalSec % 60)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf(1.0f, 1.5f, 2.0f).forEach { speed ->
-                                val selected = playbackSpeed == speed
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.clickable { onSpeedChange(speed) }
-                                ) {
-                                    Text(
-                                        text = "${speed}x",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                        fontSize = 10.sp,
-                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
                             }
                         }
                     }
