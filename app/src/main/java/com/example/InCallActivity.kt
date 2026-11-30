@@ -354,6 +354,12 @@ class InCallActivity : ComponentActivity() {
 
     private fun handleLaunchIntent(intent: Intent?) {
         if (intent == null) return
+        val shouldAnswerWaiting = intent.getBooleanExtra(MyInCallService.EXTRA_ANSWER_WAITING, false) ||
+            intent.action == MyInCallService.ACTION_ANSWER_WAITING
+        if (shouldAnswerWaiting) {
+            answerWaitingWithLockPolicy()
+            return
+        }
         val shouldAnswer = intent.getBooleanExtra(MyInCallService.EXTRA_ANSWER, false) ||
             intent.action == MyInCallService.ACTION_ANSWER
         if (shouldAnswer) {
@@ -362,6 +368,9 @@ class InCallActivity : ComponentActivity() {
     }
 
     private fun answerWithLockPolicy() {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
+            ?.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+        (CallManager.inCallService as? MyInCallService)?.silence()
         if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(this)) {
             LockScreenCallPolicy.requestUnlockThen(this) {
                 refreshLockState()
@@ -369,6 +378,20 @@ class InCallActivity : ComponentActivity() {
             }
         } else {
             CallManager.answer()
+        }
+    }
+
+    private fun answerWaitingWithLockPolicy() {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
+            ?.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+        (CallManager.inCallService as? MyInCallService)?.silenceWaitingToneOnly()
+        if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(this)) {
+            LockScreenCallPolicy.requestUnlockThen(this) {
+                refreshLockState()
+                CallManager.answerWaitingCall(holdCurrent = true)
+            }
+        } else {
+            CallManager.answerWaitingCall(holdCurrent = true)
         }
     }
 

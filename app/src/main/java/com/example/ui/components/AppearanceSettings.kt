@@ -33,6 +33,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,8 +55,21 @@ fun AppearanceSettings(
     val isM3Expressive by viewModel.isM3Expressive
 
     var showLanguageDialog by remember { mutableStateOf(false) }
-    val currentLangTag = remember(context) { com.example.util.LocaleHelper.getPersistedLanguageTag(context) }
-    val currentLangDesc = remember(currentLangTag) {
+    val configuration = LocalConfiguration.current
+    var currentLangTag by remember(context, configuration) {
+        mutableStateOf(com.example.util.LocaleHelper.getPersistedLanguageTag(context))
+    }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                currentLangTag = com.example.util.LocaleHelper.getPersistedLanguageTag(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val currentLangDesc = remember(currentLangTag, configuration) {
         val found = com.example.util.LocaleHelper.SUPPORTED_LANGUAGES.find { it.tag == currentLangTag }
         if (found == null || found.tag.isEmpty()) {
             context.getString(R.string.language_system_default)
@@ -390,19 +404,7 @@ fun AppearanceSettings(
                     TextButton(
                         onClick = {
                             showLanguageDialog = false
-                            try {
-                                val intent = Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                try {
-                                    val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.fromParts("package", context.packageName, null)
-                                    }
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
-                            }
+                            openSystemAppLanguageSettings(context)
                         }
                     ) {
                         Text(stringResource(R.string.btn_open_system_language_settings))
@@ -415,5 +417,26 @@ fun AppearanceSettings(
                 }
             }
         )
+    }
+}
+
+internal fun openSystemAppLanguageSettings(context: Context) {
+    try {
+        val intent = Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+        com.example.util.BiometricReLockGuard.beginExternalFlow()
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        com.example.util.BiometricReLockGuard.clear()
+        try {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+            }
+            com.example.util.BiometricReLockGuard.beginExternalFlow()
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            com.example.util.BiometricReLockGuard.clear()
+        }
     }
 }

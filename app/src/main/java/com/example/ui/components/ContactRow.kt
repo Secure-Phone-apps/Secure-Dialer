@@ -59,6 +59,7 @@ import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
+import com.example.ui.theme.MotionTokens
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
@@ -99,11 +100,16 @@ fun ContactRow(
     } else {
         MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
-    val containerColor = when {
+    val targetContainerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         isExpanded -> if (isAmoled) Color(0xFF141414) else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
         else -> searchBarColor
     }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainerColor,
+        animationSpec = MotionTokens.colorSpring(),
+        label = "contact_row_container_color"
+    )
 
     val allNumbers = remember(contact) { contact.getAllNumbers() }
     val allEmails = remember(contact) { contact.getAllEmails() }
@@ -300,8 +306,8 @@ fun ContactRow(
 
             AnimatedVisibility(
                 visible = isExpanded && !isSelectionMode,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
+                enter = MotionTokens.expandVerticalEnter(),
+                exit = MotionTokens.shrinkVerticalExit()
             ) {
                 Column(
                     modifier = Modifier

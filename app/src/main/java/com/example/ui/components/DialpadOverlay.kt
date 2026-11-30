@@ -577,8 +577,8 @@ fun DialpadOverlay(
                     val call1InteractionSource = remember { MutableInteractionSource() }
                     val isCall1Pressed by call1InteractionSource.collectIsPressedAsState()
                     val call1Scale by animateFloatAsState(
-                        targetValue = if (isCall1Pressed) 0.92f else 1.0f,
-                        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        targetValue = if (isCall1Pressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                        animationSpec = MotionTokens.tactileKeySpring(),
                         label = "overlay_call_sim1_scale"
                     )
 
@@ -620,8 +620,8 @@ fun DialpadOverlay(
                     val call2InteractionSource = remember { MutableInteractionSource() }
                     val isCall2Pressed by call2InteractionSource.collectIsPressedAsState()
                     val call2Scale by animateFloatAsState(
-                        targetValue = if (isCall2Pressed) 0.92f else 1.0f,
-                        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        targetValue = if (isCall2Pressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                        animationSpec = MotionTokens.tactileKeySpring(),
                         label = "overlay_call_sim2_scale"
                     )
 
@@ -664,8 +664,8 @@ fun DialpadOverlay(
                 val callInteractionSource = remember { MutableInteractionSource() }
                 val isCallPressed by callInteractionSource.collectIsPressedAsState()
                 val callScale by animateFloatAsState(
-                    targetValue = if (isCallPressed) 0.92f else 1.0f,
-                    animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+                    targetValue = if (isCallPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                    animationSpec = MotionTokens.tactileKeySpring(),
                     label = "overlay_call_button_scale"
                 )
 
@@ -729,8 +729,8 @@ fun DialButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.92f else 1.0f,
-        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+        targetValue = if (isPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+        animationSpec = MotionTokens.tactileKeySpring(),
         label = "dial_button_scale"
     )
 

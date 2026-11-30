@@ -250,12 +250,38 @@ object CallAudioRouteCoordinator {
         fun synthesizeCallAudioState(
             previousState: CallAudioState?,
             currentEndpoint: CallEndpoint,
-            availableEndpoints: List<CallEndpoint>
+            availableEndpoints: List<CallEndpoint>,
+            mutedOverride: Boolean? = null
         ): CallAudioState {
-            val isMuted = previousState?.isMuted ?: false
+            val isMuted = mutedOverride ?: previousState?.isMuted ?: false
             val currentRoute = mapEndpointTypeToRoute(currentEndpoint.endpointType)
             val mask = computeSupportedRouteMask(availableEndpoints.map { it.endpointType })
                 .let { if (it == 0) currentRoute else (it or currentRoute) }
+            @Suppress("DEPRECATION")
+            return CallAudioState(isMuted, currentRoute, mask)
+        }
+
+        fun synthesizeMuteStateChange(
+            previousState: CallAudioState?,
+            currentEndpoint: CallEndpoint?,
+            availableEndpoints: List<CallEndpoint>,
+            isMuted: Boolean
+        ): CallAudioState {
+            if (currentEndpoint != null) {
+                return synthesizeCallAudioState(
+                    previousState = previousState,
+                    currentEndpoint = currentEndpoint,
+                    availableEndpoints = availableEndpoints,
+                    mutedOverride = isMuted
+                )
+            }
+            @Suppress("DEPRECATION")
+            val currentRoute = previousState?.route ?: CallAudioState.ROUTE_EARPIECE
+            @Suppress("DEPRECATION")
+            val mask = previousState?.supportedRouteMask?.takeIf { it != 0 }
+                ?: computeSupportedRouteMask(availableEndpoints.map { it.endpointType }).let {
+                    if (it == 0) currentRoute else (it or currentRoute)
+                }
             @Suppress("DEPRECATION")
             return CallAudioState(isMuted, currentRoute, mask)
         }

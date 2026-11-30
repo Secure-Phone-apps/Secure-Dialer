@@ -18,9 +18,7 @@
 package com.example.ui.components
 
 import android.graphics.Color as AndroidColor
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.parseHexColor
 import com.example.util.RichHapticEngine
 
@@ -141,8 +140,8 @@ fun ThemeColorPicker(
                 rowItems.forEach { item ->
                     val isSelected = currentSelected == item.key
                     val cardScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.08f else 1.0f,
-                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                        targetValue = if (isSelected) MotionTokens.SWATCH_SELECTED_SCALE else 1.0f,
+                        animationSpec = MotionTokens.expressivePopSpring(),
                         label = "squircle_scale"
                     )
 

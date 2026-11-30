@@ -73,7 +73,12 @@ internal object OutgoingCallPlacementCoordinator {
 
         val isEmergency = isEmergencyNumber(number, context)
         val activeSims = MultiSimManager.getActiveSimAccounts(context)
-        val (matchedAccount, targetSlot) = MultiSimManager.resolvePreferredSimTarget(preferredSim, activeSims)
+        val systemDefaultSim = MultiSimManager.getSystemDefaultVoiceSim(context, activeSims)
+        val (matchedAccount, targetSlot) = MultiSimManager.resolvePreferredSimTarget(
+            preferredSim = preferredSim,
+            simAccounts = activeSims,
+            systemDefaultSim = systemDefaultSim
+        )
         onSimSlotResolved(targetSlot)
         SimCallTracker.recordOutgoingCall(context, number, targetSlot)
 
@@ -87,7 +92,9 @@ internal object OutgoingCallPlacementCoordinator {
         val uri = Uri.fromParts("tel", dialedNumber, null)
         val extras = Bundle()
 
-        if (!isEmergency && !preferredSim.equals("Ask", ignoreCase = true)) {
+        val shouldBindExplicitAccount = !isEmergency &&
+            (!preferredSim.equals("Ask", ignoreCase = true) || activeSims.size == 1)
+        if (shouldBindExplicitAccount) {
             if (matchedAccount?.accountHandle != null) {
                 // Official AOSP Telecom binding
                 extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, matchedAccount.accountHandle)

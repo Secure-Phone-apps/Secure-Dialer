@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -214,8 +213,10 @@ fun ActiveCallScreen(
                     Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
                 if (hasAudioPerm) {
+                    CallManager.ensureMicrophoneForegroundForRecording()
                     RecordingFeedbackHelper.triggerRecordingStartFeedback(context, recordingChimeEnabled)
                     CallAudioRecorder.startRecording(context, contactNumber)
+                    CallManager.refreshActiveCallNotification()
                 }
             }
         }
@@ -368,6 +369,7 @@ fun ActiveCallScreen(
                     if (isRecording || CallAudioRecorder.isRecording.value) {
                         RecordingFeedbackHelper.triggerRecordingStopFeedback(context, recordingChimeEnabled)
                         val result = CallAudioRecorder.stopRecording()
+                        CallManager.refreshActiveCallNotification()
                         if (autoTuneVolume) {
                             CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
                         }
@@ -396,6 +398,7 @@ fun ActiveCallScreen(
                                 recordAudioPermissionLauncher.launchWithReLockBypass(Manifest.permission.RECORD_AUDIO)
                             }
                         } else {
+                            CallManager.ensureMicrophoneForegroundForRecording()
                             RecordingFeedbackHelper.triggerRecordingStartFeedback(context, recordingChimeEnabled)
                             val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
                             val isHeadset = currentRoute == CallAudioState.ROUTE_BLUETOOTH || currentRoute == CallAudioState.ROUTE_WIRED_HEADSET
@@ -408,6 +411,7 @@ fun ActiveCallScreen(
                                 )
                             }
                             val started = CallAudioRecorder.startRecording(context, contactNumber)
+                            CallManager.refreshActiveCallNotification()
                             if (started) {
                                 recordingStartTime = System.currentTimeMillis()
                                 isRecording = true

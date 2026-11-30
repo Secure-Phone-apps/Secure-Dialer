@@ -25,9 +25,14 @@ import com.example.ui.theme.AvatarOrange
 import com.example.ui.theme.AvatarOrangeText
 import com.example.util.CallAudioRecorder
 import com.example.util.SimCallTracker
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 
 internal object DialerSyncCoordinator {
+
+    private val contactsMutex = Mutex()
+    private val callLogMutex = Mutex()
 
     suspend fun syncContacts(
         repo: DialerRepository,
@@ -36,7 +41,7 @@ internal object DialerSyncCoordinator {
         dao: DialerDao,
         force: Boolean,
         filterRecentlyDeleted: (List<Contact>) -> List<Contact>
-    ) {
+    ) = contactsMutex.withLock {
         try {
             val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
             var systemContactsCount = 0
@@ -99,7 +104,7 @@ internal object DialerSyncCoordinator {
         db: AppDatabase,
         dao: DialerDao,
         force: Boolean
-    ) {
+    ) = callLogMutex.withLock {
         try {
             val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
             var systemCount = 0

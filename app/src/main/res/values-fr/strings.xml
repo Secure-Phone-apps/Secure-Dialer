@@ -508,7 +508,7 @@
     <string name="settings_post_call_timer">Compte à rebours de fermeture</string>
     <string name="settings_post_call_timer_sub">Fermer automatiquement la fiche d\'actions après le compte à rebours</string>
     <string name="timer_never">Jamais</string>
-    <string name="timer_seconds_format">%1$d sec</string>
+    <string name="timer_seconds_format">%1$d s</string>
     <string name="settings_fake_call_sim">Simulateur de faux appel</string>
     <string name="settings_fake_call_sim_sub">Programmez un appel simulé pour vous éclipser</string>
     <string name="fake_call_sim_title">Simulateur de faux appel</string>
@@ -877,7 +877,7 @@
     <string name="toast_recording_started_speaker_tip">⏺️ Enregistrement démarré. Conseil : activez le haut-parleur.</string>
     <string name="toast_recording_cannot_start_mic">Impossible de démarrer. Accordez l\'accès au microphone.</string>
     <string name="desc_play">Lire</string>
-    <string name="desc_pause">Pause</string>
+    <string name="desc_pause">Mettre en pause</string>
     <string name="desc_expand">Développer</string>
     <string name="desc_collapse">Réduire</string>
     <string name="desc_open_dialpad">Ouvrir le clavier</string>
@@ -940,7 +940,7 @@
     <string name="label_rec_badge">REC</string>
     <string name="whatsapp_web_link_suffix"> (lien web wa.me)</string>
     <string name="whatsapp_auto_detected">Détecté automatiquement : %1$s</string>
-    <string name="whatsapp_business_label">Business</string>
+    <string name="whatsapp_business_label">Professionnel</string>
     <string name="post_call_recording_summary">%1$s (enregistrement de %2$ds)</string>
     <string name="fake_call_script_office">Bonjour, désolé de vous déranger, mais nous avons une situation critique au bureau en ce moment. Nous avons absolument besoin que vous sortiez pour rejoindre la conférence immédiatement. Pouvez-vous vous excuser et me rappeler tout de suite ?</string>
     <string name="fake_call_script_family">Salut ! Heureusement que je t\'attrape. Il y a un imprévu à la maison et nous avons besoin de ton aide tout de suite. Peux-tu boucler ce que tu fais et rentrer dès que possible ?</string>

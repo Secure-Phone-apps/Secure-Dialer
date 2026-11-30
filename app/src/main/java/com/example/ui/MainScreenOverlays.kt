@@ -68,6 +68,7 @@ import com.example.ui.components.SettingsPanel
 import com.example.ui.components.UssdResponseDialog
 import com.example.ui.components.WhatsAppAccountChooserDialog
 import com.example.ui.theme.AdaptiveLayoutMetrics
+import com.example.ui.theme.MotionTokens
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallAudioHelper
 import com.example.util.CallAudioRecorder
@@ -140,12 +141,12 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
         visible = isSettingsVisible && !isFakeCallActive && (!isCallActive || isCallMinimized),
         enter = slideInVertically(
             initialOffsetY = { it },
-            animationSpec = tween(200, easing = FastOutSlowInEasing)
-        ) + fadeIn(animationSpec = tween(150)),
+            animationSpec = MotionTokens.sheetEnterOffsetSpring()
+        ) + fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
         exit = slideOutVertically(
             targetOffsetY = { it },
-            animationSpec = tween(150, easing = FastOutLinearInEasing)
-        ) + fadeOut(animationSpec = tween(120))
+            animationSpec = MotionTokens.sheetExitOffsetSpring()
+        ) + fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
     ) {
         SettingsPanel(
             viewModel = viewModel,
@@ -155,8 +156,10 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
 
     AnimatedVisibility(
         visible = (isCallActive && !isCallMinimized && !isInCallUiVisible) || isFakeCallActive,
-        enter = fadeIn(animationSpec = tween(120)) + scaleIn(initialScale = 0.95f, animationSpec = tween(120)),
-        exit = fadeOut(animationSpec = tween(100)) + scaleOut(targetScale = 0.95f, animationSpec = tween(100))
+        enter = fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)) +
+            scaleIn(initialScale = 0.95f, animationSpec = MotionTokens.modalScaleSpring()),
+        exit = fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS)) +
+            scaleOut(targetScale = 0.95f, animationSpec = MotionTokens.modalScaleSpring())
     ) {
         val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
         val quickResponsesEntities by viewModel.quickResponsesFlow.collectAsStateWithLifecycle()
@@ -454,8 +457,14 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
 
     AnimatedVisibility(
         visible = isPostCallActionsEnabled && postCallData != null && !isCallActive,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+        enter = slideInVertically(
+            initialOffsetY = { it },
+            animationSpec = MotionTokens.sheetEnterOffsetSpring()
+        ) + fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
+        exit = slideOutVertically(
+            targetOffsetY = { it },
+            animationSpec = MotionTokens.sheetExitOffsetSpring()
+        ) + fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS)),
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(bottom = if (isDialpadVisible) 0.dp else 16.dp)

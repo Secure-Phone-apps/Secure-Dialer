@@ -940,7 +940,7 @@
     <string name="label_rec_badge">REC</string>
     <string name="whatsapp_web_link_suffix"> (link web wa.me)</string>
     <string name="whatsapp_auto_detected">Detectado automaticamente: %1$s</string>
-    <string name="whatsapp_business_label">Business</string>
+    <string name="whatsapp_business_label">Comercial</string>
     <string name="post_call_recording_summary">%1$s (gravação de %2$ds)</string>
     <string name="fake_call_script_office">Olá, desculpe incomodar, mas temos uma situação crítica no escritório agora. Precisamos que você saia e entre na conferência imediatamente. Pode se desculpar e me ligar de volta agora mesmo?</string>
     <string name="fake_call_script_family">Oi! Que bom que consegui falar com você. Surgiu um imprevisto em casa e precisamos da sua ajuda agora. Você poderia encerrar as coisas aí e vir o quanto antes?</string>

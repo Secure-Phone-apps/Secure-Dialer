@@ -31,16 +31,22 @@ class DialerContactsCoordinator(
         if (isObserving) return
         isObserving = true
 
-        syncData()
+        syncData(force = false)
         refreshAvailableAccounts()
 
-        repository.startObservingChanges {
-            syncData()
-            refreshAvailableAccounts()
-        }
+        repository.startObservingChanges(
+            onContactsChanged = {
+                syncContacts(force = false)
+                refreshAvailableAccounts()
+            },
+            onCallLogsChanged = {
+                syncCallLogs(force = false)
+            }
+        )
     }
 
     fun stopObserving() {
+        isObserving = false
         repository.stopObservingChanges()
     }
 
@@ -58,6 +64,22 @@ class DialerContactsCoordinator(
         scope.launch(Dispatchers.IO) {
             try {
                 repository.syncContacts(force)
+                repository.syncCallLogs(force)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun syncContacts(force: Boolean = false) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                repository.syncContacts(force)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun syncCallLogs(force: Boolean = false) {
+        scope.launch(Dispatchers.IO) {
+            try {
                 repository.syncCallLogs(force)
             } catch (_: Exception) {}
         }

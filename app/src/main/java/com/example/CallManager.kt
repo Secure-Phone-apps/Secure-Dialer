@@ -347,8 +347,11 @@ object CallManager {
                 Call.STATE_SELECT_PHONE_ACCOUNT
             ))
             if (hasActiveCall) {
-                if (isSameCallerAsActive) {
-                    // Same caller as active call: Suppress second call waiting alert completely
+                val num = call.details?.handle?.schemeSpecificPart ?: ""
+                val isEmergency = num.isNotEmpty() && isEmergencyNumber(num, appContext)
+                val allowWaiting = isEmergency || CallManagerHelper.isCallWaitingEnabled(appContext)
+                if (isSameCallerAsActive || !allowWaiting) {
+                    // Same caller as active call or Call Waiting disabled: Suppress second call waiting alert
                     _waitingCall.value = null
                     autoSelectCurrentCall()
                 } else {
@@ -575,11 +578,23 @@ object CallManager {
                 PhoneFormatHelper.isSameCallOrCaller(call, it, _callerNumber.value, _callerName.value, appContext) }
         )
 
-        if (call.state != Call.STATE_RINGING || !isCurrentActive || isSameCallerAsActive) {
+        val num = call.details?.handle?.schemeSpecificPart ?: ""
+        val isEmergency = num.isNotEmpty() && isEmergencyNumber(num, appContext)
+        val allowWaiting = isEmergency || CallManagerHelper.isCallWaitingEnabled(appContext)
+
+        if (call.state != Call.STATE_RINGING || !isCurrentActive || isSameCallerAsActive || !allowWaiting) {
             _waitingCall.value = null
         } else {
             _waitingCall.value = call
         }
+    }
+
+    fun ensureMicrophoneForegroundForRecording(): Boolean {
+        return (inCallService as? MyInCallService)?.elevateForegroundForMicrophone() ?: false
+    }
+
+    fun refreshActiveCallNotification() {
+        (inCallService as? MyInCallService)?.refreshActiveCallNotificationIfLive()
     }
 
     private fun validateWaitingCallState() {

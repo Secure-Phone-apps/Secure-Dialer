@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +62,7 @@ import com.example.data.AppDatabase
 import com.example.model.CallRecording
 import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.MotionTokens
 import com.example.util.CallAudioHelper
 import com.example.util.CallAudioRecorder
 import com.example.util.RecordingFeedbackHelper
@@ -128,7 +130,14 @@ fun DynamicIslandPill(
     var isExpanded by remember { mutableStateOf(false) }
     var isMinimized by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
+
+    val minimizeThresholdPx = remember(density) { with(density) { 24.dp.toPx() } }
+    val minDragYPx = remember(density) { with(density) { (-64).dp.toPx() } }
+    val maxDragYPx = remember(density) { with(density) { 32.dp.toPx() } }
+    val minimizeSnapPx = remember(density) { with(density) { (-48).dp.toPx() } }
+    var hasCrossedMinimizeThreshold by remember { mutableStateOf(false) }
 
     val animOffsetX = remember { Animatable(0f) }
     val animOffsetY = remember { Animatable(0f) }
@@ -219,20 +228,32 @@ fun DynamicIslandPill(
                         if (!isExpanded) {
                             detectDragGestures(
                                 onDragStart = {
+                                    hasCrossedMinimizeThreshold = false
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
+                                    val nextY = (animOffsetY.value + dragAmount.y).coerceIn(minDragYPx, maxDragYPx)
+                                    val crossed = nextY < -minimizeThresholdPx
+                                    if (crossed && !hasCrossedMinimizeThreshold) {
+                                        hasCrossedMinimizeThreshold = true
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                    } else if (!crossed && hasCrossedMinimizeThreshold) {
+                                        hasCrossedMinimizeThreshold = false
+                                    }
                                     coroutineScope.launch {
                                         animOffsetX.snapTo(animOffsetX.value + dragAmount.x * 0.35f)
-                                        animOffsetY.snapTo((animOffsetY.value + dragAmount.y).coerceIn(-70f, 40f))
+                                        animOffsetY.snapTo(nextY)
                                     }
                                 },
                                 onDragEnd = {
-                                    if (animOffsetY.value < -22f) {
+                                    if (animOffsetY.value < -minimizeThresholdPx) {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                         coroutineScope.launch {
-                                            animOffsetY.animateTo(-50f, tween(100))
+                                            animOffsetY.animateTo(
+                                                minimizeSnapPx,
+                                                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
+                                            )
                                             isMinimized = true
                                             onMinimizedChange?.invoke(true)
                                             animOffsetX.snapTo(0f)
@@ -240,33 +261,32 @@ fun DynamicIslandPill(
                                         }
                                     } else {
                                         coroutineScope.launch {
-                                            animOffsetX.animateTo(
-                                                0f,
-                                                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-                                            )
+                                            animOffsetX.animateTo(0f, MotionTokens.expressivePopSpring())
                                         }
                                         coroutineScope.launch {
-                                            animOffsetY.animateTo(
-                                                0f,
-                                                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-                                            )
+                                            animOffsetY.animateTo(0f, MotionTokens.expressivePopSpring())
                                         }
                                     }
                                 },
                                 onDragCancel = {
+                                    hasCrossedMinimizeThreshold = false
                                     coroutineScope.launch {
-                                        animOffsetX.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy))
-                                        animOffsetY.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy))
+                                        animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring())
+                                        animOffsetY.animateTo(0f, MotionTokens.modalScaleSpring())
                                     }
                                 }
                             )
                         }
                     },
                 transitionSpec = {
-                    (fadeIn(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)) +
-                            scaleIn(initialScale = 0.85f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)))
+                    (fadeIn(tween(MotionTokens.FADE_ENTER_MS)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium)
+                            ))
                         .togetherWith(
-                            fadeOut(tween(150)) + scaleOut(targetScale = 0.9f, animationSpec = tween(150))
+                            fadeOut(tween(MotionTokens.FADE_EXIT_MS)) +
+                                scaleOut(targetScale = 0.9f, animationSpec = MotionTokens.modalScaleSpring())
                         )
                 },
                 label = "DynamicIslandContent"

@@ -46,10 +46,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -728,7 +726,6 @@ fun ContactsTabContent(
         // A-Z Scroller Rail
         val hasItems = if (showOnlyFavorites) sortedFavorites.isNotEmpty() else (usePagedContacts || activeContactsList.isNotEmpty())
         if (hasItems) {
-            val haptic = LocalHapticFeedback.current
             val maxScrollTarget = (if (showOnlyFavorites) sortedFavorites.size else if (usePagedContacts) contactsPaged.itemCount else activeContactsList.size) - 1
 
             BoxWithConstraints(
@@ -744,6 +741,7 @@ fun ContactsTabContent(
                 val visibleAlphabet = remember(alphabet, step) {
                     if (step <= 1) alphabet else alphabet.filterIndexed { i, _ -> i % step == 0 || i == alphabet.lastIndex }
                 }
+                var lastScrubbedChar by remember { mutableStateOf<Char?>(null) }
 
                 Column(
                     modifier = Modifier
@@ -755,23 +753,30 @@ fun ContactsTabContent(
                                 val char = visibleAlphabet[index]
                                 letterToIndex[char]?.let { targetIndex ->
                                     val safeIndex = targetIndex.coerceIn(0, maxScrollTarget.coerceAtLeast(0))
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                     coroutineScope.launch {
                                         listState.animateScrollToItem(safeIndex)
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     }
                                 }
                             }
                         }
                         .pointerInput(visibleAlphabet, letterToIndex, maxScrollTarget) {
-                            detectDragGestures { change, _ ->
+                            detectDragGestures(
+                                onDragStart = { lastScrubbedChar = null },
+                                onDragEnd = { lastScrubbedChar = null },
+                                onDragCancel = { lastScrubbedChar = null }
+                            ) { change, _ ->
                                 if (visibleAlphabet.isEmpty()) return@detectDragGestures
                                 val index = (change.position.y / size.height * visibleAlphabet.size).toInt().coerceIn(0, visibleAlphabet.size - 1)
                                 val char = visibleAlphabet[index]
-                                letterToIndex[char]?.let { targetIndex ->
-                                    val safeIndex = targetIndex.coerceIn(0, maxScrollTarget.coerceAtLeast(0))
-                                    coroutineScope.launch {
-                                        listState.scrollToItem(safeIndex)
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (char != lastScrubbedChar) {
+                                    lastScrubbedChar = char
+                                    letterToIndex[char]?.let { targetIndex ->
+                                        val safeIndex = targetIndex.coerceIn(0, maxScrollTarget.coerceAtLeast(0))
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        coroutineScope.launch {
+                                            listState.scrollToItem(safeIndex)
+                                        }
                                     }
                                 }
                             }

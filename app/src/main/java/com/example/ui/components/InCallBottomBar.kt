@@ -94,11 +94,8 @@ fun InCallBottomBar(
                 val answerInteractionSource = remember { MutableInteractionSource() }
                 val isAnswerPressed by answerInteractionSource.collectIsPressedAsState()
                 val answerScale by animateFloatAsState(
-                    targetValue = if (isAnswerPressed) 0.92f else 1.0f,
-                    animationSpec = spring(
-                        stiffness = Spring.StiffnessHigh,
-                        dampingRatio = Spring.DampingRatioMediumBouncy
-                    ),
+                    targetValue = if (isAnswerPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                    animationSpec = MotionTokens.tactileKeySpring(),
                     label = "answer_button_scale"
                 )
 
@@ -163,16 +160,13 @@ private fun HangUpActionCallButton(
     }
     val hangUpScale by animateFloatAsState(
         targetValue = targetScale,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessMediumLow,
-            dampingRatio = Spring.DampingRatioMediumBouncy
-        ),
+        animationSpec = MotionTokens.tactileSurfaceSpring(),
         label = "hangup_button_scale"
     )
     val baseContainerColor = getDeclineRedColor()
     val containerColor by animateColorAsState(
         targetValue = if (isDisconnecting) baseContainerColor.copy(alpha = 0.6f) else baseContainerColor,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = MotionTokens.colorSpring(),
         label = "hangup_button_color"
     )
 

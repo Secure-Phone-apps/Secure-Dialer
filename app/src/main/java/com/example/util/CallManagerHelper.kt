@@ -10,6 +10,7 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import com.example.ContactCache
+import com.example.MyInCallService
 import com.example.data.AppDatabase
 import com.example.getContactNameFromNumber
 import com.example.getSavedCnapName
@@ -59,7 +60,7 @@ internal object CallManagerHelper {
 
     fun isConferenceCall(call: Call?): Boolean {
         if (call == null) return false
-        if (call.children.isNotEmpty() || call.parent != null) return true
+        if (call.children?.isNotEmpty() == true || call.parent != null) return true
         val details = call.details ?: return false
         val properties = details.callProperties
         val hasConferenceProperty = (properties and Call.Details.PROPERTY_CONFERENCE != 0) ||
@@ -81,7 +82,7 @@ internal object CallManagerHelper {
     }
 
     fun selectPreferredActiveCall(activeCalls: List<Call>): Call? {
-        return activeCalls.find { it.children.isNotEmpty() || isConferenceCall(it) }
+        return activeCalls.find { it.children?.isNotEmpty() == true || isConferenceCall(it) }
             ?: activeCalls.find { it.state == Call.STATE_ACTIVE }
             ?: activeCalls.find {
                 it.state in listOf(
@@ -115,6 +116,11 @@ internal object CallManagerHelper {
                 PhoneFormatHelper.isSameCallOrCaller(waiting, it, callerNumber, callerName, appContext)
         }
         return !isSameAsAnyActive
+    }
+
+    fun isCallWaitingEnabled(context: Context?): Boolean {
+        return context?.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
+            ?.getBoolean("call_waiting_enabled", true) ?: true
     }
 
     fun collectAllKnownCalls(trackedCalls: List<Call>, inCallService: InCallService?): List<Call> {
@@ -185,11 +191,14 @@ internal object CallManagerHelper {
         if (CallAudioRecorder.isRecording.value) return
         val prefs = ctx.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
         if (prefs.getBoolean("is_auto_record_calls_enabled", false)) {
+            val service = inCallService as? MyInCallService
+            service?.elevateForegroundForMicrophone()
             val chime = prefs.getBoolean("recording_chime_enabled", false)
             val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
             RecordingFeedbackHelper.triggerRecordingStartFeedback(ctx, chime)
             if (autoTune) CallAudioHelper.prepareSpeakerForRecording(ctx, inCallService, audioState)
             CallAudioRecorder.startRecording(ctx, callerNumber.ifEmpty { "Unknown" })
+            service?.refreshActiveCallNotificationIfLive()
         }
     }
 

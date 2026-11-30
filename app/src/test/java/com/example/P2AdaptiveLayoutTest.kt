@@ -111,6 +111,7 @@ class P2AdaptiveLayoutTest {
         assertTrue(tablet.useNavigationRail)
         assertTrue(tablet.useTwoPaneInCall)
         assertTrue(tablet.useTwoPaneDialpad)
+        assertTrue(tablet.useTwoPaneRecents)
         assertEquals(840.dp, tablet.contentMaxWidth)
 
         // Large accessibility font scale tightens vertical spacing safely
@@ -405,5 +406,52 @@ class P2AdaptiveLayoutTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-hdpi", sdk = [34])
+    fun recentsTab_expandedTablet_rendersTwoPaneListAndDetails() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val viewModel = DialerViewModel(context)
+        val testRecord = com.example.model.CallRecord(
+            id = 1,
+            name = "Sarah Connor",
+            number = "+1 555-0199",
+            label = "Mobile",
+            timestamp = "10:30 AM",
+            type = com.example.model.CallType.INCOMING,
+            avatarText = "SC",
+            avatarBgValue = 0L,
+            avatarTextColorValue = 0L,
+            duration = 120L,
+            hasVoicemail = false
+        )
+
+        composeRule.setContent {
+            MyApplicationTheme(darkTheme = false) {
+                Box(modifier = Modifier.requiredSize(width = 900.dp, height = 700.dp)) {
+                    val adaptive = computeAdaptiveLayoutMetrics(maxWidth = 900.dp, maxHeight = 700.dp)
+                    CompositionLocalProvider(com.example.ui.theme.LocalAdaptiveLayout provides adaptive) {
+                        com.example.ui.components.RecentsTabContent(
+                            viewModel = viewModel,
+                            callRecords = listOf(testRecord),
+                            onCallClick = {},
+                            onDeleteRecord = {}
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sarah Connor").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.history)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.history_timeline)).assertIsDisplayed()
+    }
+
+    @Test
+    fun directBoot_unlockedContextCheck_returnsValidStatus() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val isUnlocked = com.example.data.AppDatabase.isDeviceUserUnlocked(context)
+        assertTrue(isUnlocked)
     }
 }

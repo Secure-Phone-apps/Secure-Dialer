@@ -42,8 +42,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -57,9 +55,10 @@ import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import androidx.compose.ui.res.stringResource
 
-import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.LocalAmoledMode
-import androidx.compose.ui.draw.shadow
+import com.example.ui.theme.LocalM3Expressive
+import com.example.ui.theme.MotionTokens
+import com.example.util.RichHapticEngine
 
 @Composable
 fun HeaderSearchBar(
@@ -152,7 +151,6 @@ fun BottomNavBar(
     onTabSelected: (Int) -> Unit,
     tabSlots: List<String> = listOf("RECENTS", "CONTACTS", "DIALPAD")
 ) {
-    val haptic = LocalHapticFeedback.current
     val isAmoled = LocalAmoledMode.current
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -176,11 +174,8 @@ fun BottomNavBar(
             val (slotKey, label) = keyAndLabel
             val isSelected = selectedTab == index
             val animatedScale by animateFloatAsState(
-                targetValue = if (isSelected) 1.18f else 1.0f,
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                    dampingRatio = Spring.DampingRatioMediumBouncy
-                ),
+                targetValue = if (isSelected) MotionTokens.NAV_SELECTED_SCALE else 1.0f,
+                animationSpec = MotionTokens.navIconSpring(),
                 label = "nav_icon_scale"
             )
 
@@ -188,9 +183,7 @@ fun BottomNavBar(
                 selected = isSelected,
                 onClick = {
                     if (!isSelected) {
-                        if (com.example.util.RichHapticEngine.isHapticsEnabled(context)) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        }
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onTabSelected(index)
                     }
                 },
@@ -234,7 +227,6 @@ fun AppNavigationRail(
     tabSlots: List<String> = listOf("RECENTS", "CONTACTS", "DIALPAD"),
     onSettingsClick: (() -> Unit)? = null
 ) {
-    val haptic = LocalHapticFeedback.current
     val isAmoled = LocalAmoledMode.current
     val context = LocalContext.current
 
@@ -255,11 +247,8 @@ fun AppNavigationRail(
             val label = stringResource(labelRes)
             val isSelected = selectedTab == index
             val animatedScale by animateFloatAsState(
-                targetValue = if (isSelected) 1.14f else 1.0f,
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                    dampingRatio = Spring.DampingRatioMediumBouncy
-                ),
+                targetValue = if (isSelected) MotionTokens.NAV_SELECTED_SCALE else 1.0f,
+                animationSpec = MotionTokens.navIconSpring(),
                 label = "rail_icon_scale"
             )
 
@@ -267,9 +256,7 @@ fun AppNavigationRail(
                 selected = isSelected,
                 onClick = {
                     if (!isSelected) {
-                        if (com.example.util.RichHapticEngine.isHapticsEnabled(context)) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        }
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onTabSelected(index)
                     }
                 },
@@ -417,13 +404,11 @@ fun ExpandableSettingsCard(
     onSwitchChange: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     val rotationState by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessMediumLow,
-            dampingRatio = Spring.DampingRatioMediumBouncy
-        ),
+        animationSpec = MotionTokens.expressivePopSpring(),
         label = "expand_icon_rotation"
     )
 
@@ -432,10 +417,7 @@ fun ExpandableSettingsCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .animateContentSize(
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessMediumLow,
-                    dampingRatio = Spring.DampingRatioNoBouncy
-                )
+                animationSpec = MotionTokens.contentSizeSpring()
             ),
         colors = CardDefaults.cardColors(containerColor = cardBgColor),
         shape = RoundedCornerShape(20.dp)
@@ -444,7 +426,10 @@ fun ExpandableSettingsCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded }
+                    .clickable {
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                        expanded = !expanded
+                    }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -501,6 +486,7 @@ fun ExpandableSettingsCard(
                     Switch(
                         checked = isSwitchChecked,
                         onCheckedChange = { checked ->
+                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                             onSwitchChange(checked)
                             if (checked && !expanded) {
                                 expanded = true
@@ -509,7 +495,10 @@ fun ExpandableSettingsCard(
                     )
                 }
                 IconButton(
-                    onClick = { expanded = !expanded },
+                    onClick = {
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                        expanded = !expanded
+                    },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(

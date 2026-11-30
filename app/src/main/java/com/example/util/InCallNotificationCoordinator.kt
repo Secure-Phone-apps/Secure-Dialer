@@ -132,11 +132,15 @@ internal object InCallNotificationCoordinator {
         }
 
         val answerPendingIntent = if (isCallWaiting) {
-            PendingIntent.getService(
+            PendingIntent.getActivity(
                 service, 105,
-                Intent(service, MyInCallService::class.java).apply {
-                    setPackage(service.packageName)
+                Intent(service, InCallActivity::class.java).apply {
                     action = MyInCallService.ACTION_ANSWER_WAITING
+                    setPackage(service.packageName)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(MyInCallService.EXTRA_SHOW_CALL, true)
+                    putExtra(MyInCallService.EXTRA_ANSWER_WAITING, true)
                 },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
@@ -203,9 +207,14 @@ internal object InCallNotificationCoordinator {
         nm.notify(MyInCallService.NOTIFICATION_ID_INCOMING, notificationBuilder.build())
     }
 
-    fun buildActiveCallNotification(service: MyInCallService, call: Call): Notification {
+    fun buildActiveCallNotification(
+        service: MyInCallService,
+        call: Call,
+        recordingOverride: Boolean? = null
+    ): Notification {
         val number = call.details?.handle?.schemeSpecificPart ?: ""
         val displayName = resolveCallerDisplayName(service, call, number)
+            .ifBlank { service.getString(R.string.unknown) }
 
         val contentPendingIntent = PendingIntent.getActivity(
             service, 200,
@@ -242,7 +251,7 @@ internal object InCallNotificationCoordinator {
 
         val isMuted = CallManager.audioState.value?.isMuted ?: false
         val isSpeaker = (CallManager.audioState.value?.route ?: CallAudioState.ROUTE_EARPIECE) == CallAudioState.ROUTE_SPEAKER
-        val isRecording = CallAudioRecorder.isRecording.value
+        val isRecording = recordingOverride ?: CallAudioRecorder.isRecording.value
         val isConference = CallManager.isConference(call) || CallManager.isConferenceActive.value
 
         val recordTitle = if (isRecording) service.getString(R.string.notif_action_stop_rec) else service.getString(R.string.notif_action_record)
@@ -251,26 +260,49 @@ internal object InCallNotificationCoordinator {
 
         val titlePrefix = if (isConference) service.getString(R.string.call_status_conference) else service.getString(R.string.call_status_ongoing)
         val contentTitle = if (isRecording) service.getString(R.string.notif_title_recording_suffix, titlePrefix) else titlePrefix
-        val contentText = if (isConference) {
+        val baseContentText = if (isConference) {
             service.getString(R.string.notif_conference_active_text, displayName)
         } else {
             service.getString(R.string.notif_call_active_text, displayName)
         }
+        val contentText = if (isRecording) {
+            service.getString(R.string.notif_title_recording_suffix, baseContentText)
+        } else {
+            baseContentText
+        }
 
-        return NotificationCompat.Builder(service, MyInCallService.CHANNEL_ACTIVE)
+        val callerPerson = Person.Builder()
+            .setName(displayName)
+            .setKey(number.ifBlank { displayName })
+            .build()
+        val ongoingStyle = NotificationCompat.CallStyle.forOngoingCall(callerPerson, hangUpPendingIntent)
+
+        val builder = NotificationCompat.Builder(service, MyInCallService.CHANNEL_ACTIVE)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(contentTitle)
             .setContentText(contentText)
+            .setStyle(ongoingStyle)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(contentPendingIntent)
             .addAction(android.R.drawable.ic_btn_speak_now, recordTitle, recordPendingIntent)
             .addAction(android.R.drawable.stat_notify_call_mute, muteTitle, mutePendingIntent)
             .addAction(android.R.drawable.stat_sys_speakerphone, speakerTitle, speakerPendingIntent)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, service.getString(R.string.btn_hangup), hangUpPendingIntent)
-            .build()
+
+        val activeStart = CallManager.activeStartTimestamp.value
+        if (call.state == Call.STATE_ACTIVE && activeStart > 0L) {
+            builder.setWhen(activeStart)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+        } else {
+            builder.setShowWhen(false)
+        }
+
+        return builder.build()
     }
 
     fun toggleCallRecordingFromNotification(
@@ -322,6 +354,8 @@ internal object InCallNotificationCoordinator {
                 }
             }
         } else {
+            // Elevate foreground service to include MICROPHONE type BEFORE opening AudioRecord/MediaRecorder (Android 14+ requirement)
+            service.elevateForegroundForMicrophone()
             RecordingFeedbackHelper.triggerRecordingStartFeedback(service, chimeEnabled)
             if (autoTune) {
                 CallAudioHelper.prepareSpeakerForRecording(service, service, CallManager.audioState.value)

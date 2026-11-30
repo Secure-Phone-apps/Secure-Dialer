@@ -59,10 +59,11 @@ import com.example.model.LabeledNumber
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BlockedNumberContractManager
+import com.example.util.LocaleHelper
 import com.example.util.RichHapticEngine
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun RecentCallRow(
     group: CallGroup,
@@ -96,11 +97,16 @@ fun RecentCallRow(
         MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
 
-    val containerColor = if (isExpanded) {
+    val targetContainerColor = if (isExpanded) {
         if (isAmoled) Color(0xFF141414) else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
     } else {
         searchBarColor
     }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainerColor,
+        animationSpec = MotionTokens.colorSpring(),
+        label = "recent_row_container_color"
+    )
 
     val isRowSwipeEnabled by viewModel.isRowSwipeEnabled
 
@@ -193,8 +199,8 @@ fun RecentCallRow(
                                     )
                                 }
                             }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
+                            FlowRow(
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 val (icon, iconColor) = when (record.type) {
@@ -208,7 +214,9 @@ fun RecentCallRow(
                                     imageVector = icon,
                                     contentDescription = null,
                                     tint = iconColor,
-                                    modifier = Modifier.size(13.dp)
+                                    modifier = Modifier
+                                        .size(13.dp)
+                                        .align(Alignment.CenterVertically)
                                 )
 
                                 if (physicalSimCount > 1) {
@@ -216,7 +224,8 @@ fun RecentCallRow(
                                     Surface(
                                         shape = AppShapes.Chip,
                                         color = if (isSim1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                        border = if (!isSim1) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)) else null
+                                        border = if (!isSim1) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)) else null,
+                                        modifier = Modifier.align(Alignment.CenterVertically)
                                     ) {
                                         Text(
                                             text = stringResource(if (isSim1) R.string.sim_1 else R.string.sim_2),
@@ -224,6 +233,7 @@ fun RecentCallRow(
                                             fontSize = 8.5.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = if (isSim1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
                                             modifier = Modifier.padding(horizontal = 4.5.dp, vertical = 0.5.dp)
                                         )
                                     }
@@ -233,7 +243,8 @@ fun RecentCallRow(
                                     Surface(
                                         shape = AppShapes.Chip,
                                         color = getBlockedCallColor().copy(alpha = 0.14f),
-                                        border = BorderStroke(0.5.dp, getBlockedCallColor().copy(alpha = 0.4f))
+                                        border = BorderStroke(0.5.dp, getBlockedCallColor().copy(alpha = 0.4f)),
+                                        modifier = Modifier.align(Alignment.CenterVertically)
                                     ) {
                                         Text(
                                             text = stringResource(R.string.screened_by_app, record.callScreeningAppName),
@@ -241,8 +252,7 @@ fun RecentCallRow(
                                             fontSize = 8.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = getBlockedCallColor(),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                            maxLines = 2,
                                             modifier = Modifier.padding(horizontal = 4.5.dp, vertical = 1.dp)
                                         )
                                     }
@@ -250,7 +260,8 @@ fun RecentCallRow(
                                     Surface(
                                         shape = AppShapes.Chip,
                                         color = getBlockedCallColor().copy(alpha = 0.14f),
-                                        border = BorderStroke(0.5.dp, getBlockedCallColor().copy(alpha = 0.4f))
+                                        border = BorderStroke(0.5.dp, getBlockedCallColor().copy(alpha = 0.4f)),
+                                        modifier = Modifier.align(Alignment.CenterVertically)
                                     ) {
                                         Text(
                                             text = stringResource(
@@ -270,7 +281,8 @@ fun RecentCallRow(
                                     Surface(
                                         shape = AppShapes.Chip,
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                                        modifier = Modifier.align(Alignment.CenterVertically)
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
@@ -298,10 +310,12 @@ fun RecentCallRow(
                                     Surface(
                                         shape = AppShapes.Chip,
                                         color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        modifier = Modifier.clickable {
-                                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                            showPlaybackDialog = true
-                                        }
+                                        modifier = Modifier
+                                            .align(Alignment.CenterVertically)
+                                            .clickable {
+                                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                                showPlaybackDialog = true
+                                            }
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 4.5.dp, vertical = 1.dp),
@@ -325,8 +339,9 @@ fun RecentCallRow(
                                     }
                                 }
 
+                                val formattedNum = LocaleHelper.formatLtrIsolate(record.number)
                                 val extraInfo = when {
-                                    record.isVerified && record.number.isNotBlank() -> "${record.number} • "
+                                    record.isVerified && record.number.isNotBlank() -> "$formattedNum • "
                                     record.label.isNotBlank() && !record.label.equals("Mobile", ignoreCase = true) -> "${localizeContactLabel(record.label)} • "
                                     else -> ""
                                 }
@@ -335,8 +350,8 @@ fun RecentCallRow(
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 11.5.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 2,
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }
                         }
@@ -406,8 +421,8 @@ fun RecentCallRow(
 
                 AnimatedVisibility(
                     visible = isExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
+                    enter = MotionTokens.expandVerticalEnter(),
+                    exit = MotionTokens.shrinkVerticalExit()
                 ) {
                     RecentCallRowExpandedActions(
                         context = context,
@@ -450,6 +465,15 @@ fun RecentCallRow(
                 }
             }
         )
+
+        var lastSwipeTarget by remember { mutableStateOf(SwipeToDismissBoxValue.Settled) }
+        LaunchedEffect(dismissState.targetValue) {
+            val target = dismissState.targetValue
+            if (target != SwipeToDismissBoxValue.Settled && lastSwipeTarget == SwipeToDismissBoxValue.Settled) {
+                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+            }
+            lastSwipeTarget = target
+        }
 
         SwipeToDismissBox(
             state = dismissState,

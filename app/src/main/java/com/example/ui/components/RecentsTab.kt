@@ -20,7 +20,6 @@ package com.example.ui.components
 import android.provider.CallLog
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -59,6 +58,7 @@ import com.example.model.CallRecord
 import com.example.model.CallType
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAdaptiveLayout
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.getBlockedCallColor
 import com.example.ui.theme.getDialedCallColor
 import com.example.ui.theme.getMissedCallColor
@@ -107,39 +107,75 @@ fun RecentsTabContent(
         }
     }
 
+    val adaptive = LocalAdaptiveLayout.current
     val activeHistoryNumber = selectedHistoryNumber
-    if (activeHistoryNumber != null) {
-        val isSingleUnknownRecord = activeHistoryNumber.startsWith(RECORD_HISTORY_PREFIX)
-        val targetRecordId = if (isSingleUnknownRecord) {
-            activeHistoryNumber.removePrefix(RECORD_HISTORY_PREFIX).toIntOrNull()
-        } else null
 
-        val filteredLogs = remember(callRecords, activeHistoryNumber, targetRecordId) {
-            if (targetRecordId != null) {
-                callRecords.filter { it.id == targetRecordId }
-            } else {
-                callRecords.filter { it.number == activeHistoryNumber }
+    val detailsPaneContent: @Composable (Modifier) -> Unit = { paneModifier ->
+        if (activeHistoryNumber != null) {
+            val isSingleUnknownRecord = activeHistoryNumber.startsWith(RECORD_HISTORY_PREFIX)
+            val targetRecordId = if (isSingleUnknownRecord) {
+                activeHistoryNumber.removePrefix(RECORD_HISTORY_PREFIX).toIntOrNull()
+            } else null
+            val filteredLogs = remember(callRecords, activeHistoryNumber, targetRecordId) {
+                if (targetRecordId != null) {
+                    callRecords.filter { it.id == targetRecordId }
+                } else {
+                    callRecords.filter { it.number == activeHistoryNumber }
+                }
+            }
+            Box(modifier = paneModifier) {
+                CallHistoryDetailsScreen(
+                    number = if (isSingleUnknownRecord) "" else activeHistoryNumber,
+                    logs = filteredLogs,
+                    viewModel = viewModel,
+                    onCallClick = onCallClick,
+                    onBack = {
+                        selectedHistoryNumber = null
+                        viewModel.isCallHistoryDetailsOpen.value = false
+                    }
+                )
+            }
+        } else {
+            Box(
+                modifier = paneModifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.history),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(R.string.history_timeline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
             }
         }
-        CallHistoryDetailsScreen(
-            number = if (isSingleUnknownRecord) "" else activeHistoryNumber,
-            logs = filteredLogs,
-            viewModel = viewModel,
-            onCallClick = onCallClick,
-            onBack = {
-                selectedHistoryNumber = null
-                viewModel.isCallHistoryDetailsOpen.value = false
-            }
-        )
-    } else {
-        val adaptive = LocalAdaptiveLayout.current
+    }
+
+    val recentsListContent: @Composable (Modifier) -> Unit = { listModifier ->
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = listModifier,
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = adaptive.contentMaxWidth)
+                    .widthIn(max = if (adaptive.useTwoPaneRecents) androidx.compose.ui.unit.Dp.Unspecified else adaptive.contentMaxWidth)
                     .fillMaxSize()
                     .padding(horizontal = if (adaptive.isVeryNarrowWidth) 8.dp else 12.dp)
             ) {
@@ -255,13 +291,13 @@ fun RecentsTabContent(
 
                                         val containerColor by animateColorAsState(
                                             targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                            animationSpec = tween(150),
+                                            animationSpec = MotionTokens.colorSpring(),
                                             label = "filterChipBg"
                                         )
 
                                         val contentColor by animateColorAsState(
                                             targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                            animationSpec = tween(150),
+                                            animationSpec = MotionTokens.colorSpring(),
                                             label = "filterChipText"
                                         )
 
@@ -404,6 +440,33 @@ fun RecentsTabContent(
                     }
                 }
             }
+        }
+    }
+
+    if (adaptive.useTwoPaneRecents) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            recentsListContent(
+                Modifier
+                    .weight(0.44f)
+                    .fillMaxHeight()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(1.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            )
+            detailsPaneContent(
+                Modifier
+                    .weight(0.56f)
+                    .fillMaxHeight()
+            )
+        }
+    } else {
+        if (activeHistoryNumber != null) {
+            detailsPaneContent(Modifier.fillMaxSize())
+        } else {
+            recentsListContent(Modifier.fillMaxSize())
         }
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BiometricReLockGuard
 import com.example.util.CallScreenPermissionHelper
 import com.example.util.RichHapticEngine
 
@@ -300,8 +301,10 @@ private fun VoicemailCallingAccountsRow(
                                     val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$voicemailInput")).apply {
                                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                     }
+                                    BiometricReLockGuard.beginExternalFlow()
                                     context.startActivity(dialIntent)
                                 } catch (_: Exception) {
+                                    BiometricReLockGuard.clear()
                                     Toast.makeText(context, context.getString(R.string.error_open_dialer), Toast.LENGTH_SHORT).show()
                                 }
                             }
@@ -576,7 +579,7 @@ private fun CallerIdClirCard(
     }
 }
 
-private fun openSystemPhoneAccountSettings(context: Context) {
+internal fun openSystemPhoneAccountSettings(context: Context) {
     val intents = listOf(
         Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS),
         Intent("android.telecom.action.SHOW_CALL_SETTINGS"),
@@ -587,9 +590,12 @@ private fun openSystemPhoneAccountSettings(context: Context) {
     for (intent in intents) {
         try {
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            BiometricReLockGuard.beginExternalFlow()
             context.startActivity(intent)
             return
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            BiometricReLockGuard.clear()
+        }
     }
 }
 
@@ -604,8 +610,11 @@ fun openSystemCallerIdSettings(context: Context) {
     for (intent in intents) {
         try {
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            BiometricReLockGuard.beginExternalFlow()
             context.startActivity(intent)
             return
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            BiometricReLockGuard.clear()
+        }
     }
 }

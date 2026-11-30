@@ -106,7 +106,12 @@ internal fun initiateMainScreenCall(
         }
     }
 
-    if (targetSim == "Ask" && !isEmergency) {
+    val activeSims = MultiSimManager.getActiveSimAccounts(context)
+    val requiresSimPrompt = targetSim.equals("Ask", ignoreCase = true) &&
+        !isEmergency &&
+        (activeSims.size > 1 || (activeSims.isEmpty() && MultiSimManager.getPhysicalSimCount(context) > 1))
+
+    if (requiresSimPrompt) {
         onShowSimSelect(resolvedName, number)
         if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
             coroutineScope.launch {

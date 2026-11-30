@@ -92,10 +92,16 @@ fun SettingsPreferredSimRow(
         }
 
         val askLabel = stringResource(R.string.sim_ask)
+        val systemDefaultLabel = stringResource(R.string.language_system_default)
         val sim1Label = stringResource(R.string.sim_1)
         val sim2Label = stringResource(R.string.sim_2)
-        // DUAL SIM FIX: Always display all 3 chips without truncating based on transient hardware checks
-        val options = listOf("SIM 1" to sim1Label, "SIM 2" to sim2Label, "Ask" to askLabel)
+        // DUAL SIM FIX: Always display all SIM choices without truncating based on transient hardware checks
+        val options = listOf(
+            "SIM 1" to sim1Label,
+            "SIM 2" to sim2Label,
+            "System Default" to systemDefaultLabel,
+            "Ask" to askLabel
+        )
 
         FlowRow(
             modifier = Modifier

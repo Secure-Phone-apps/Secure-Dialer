@@ -364,28 +364,110 @@ object MultiSimManager {
         return result
     }
 
+    @SuppressLint("MissingPermission")
+    fun getSystemDefaultVoiceSim(
+        context: Context,
+        simAccounts: List<SimAccountInfo> = getActiveSimAccounts(context)
+    ): SimAccountInfo? {
+        if (simAccounts.isEmpty()) return null
+        val userSelectedHandle = try {
+            val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+            tm?.userSelectedOutgoingPhoneAccount
+        } catch (_: SecurityException) {
+            null
+        } catch (_: Exception) {
+            null
+        }
+
+        val defaultVoiceSubId = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                SubscriptionManager.getDefaultVoiceSubscriptionId()
+            } else {
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID
+            }
+        } catch (_: Exception) {
+            SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        }
+
+        resolveSystemDefaultVoiceSim(userSelectedHandle, defaultVoiceSubId, simAccounts)?.let {
+            return it
+        }
+
+        if (userSelectedHandle != null) {
+            val telephonyManager = try {
+                context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+            } catch (_: Exception) {
+                null
+            }
+            val subFromHandle = resolveSubscriptionIdForHandle(telephonyManager, userSelectedHandle)
+            if (subFromHandle != SubscriptionManager.INVALID_SUBSCRIPTION_ID && subFromHandle > 0) {
+                simAccounts.find { it.subscriptionId == subFromHandle }?.let { return it }
+            }
+        }
+
+        return null
+    }
+
+    fun resolveSystemDefaultVoiceSim(
+        userSelectedHandle: PhoneAccountHandle?,
+        defaultVoiceSubId: Int,
+        simAccounts: List<SimAccountInfo>
+    ): SimAccountInfo? {
+        if (simAccounts.isEmpty()) return null
+        if (userSelectedHandle != null) {
+            val handleMatch = simAccounts.find {
+                it.accountHandle == userSelectedHandle ||
+                    (it.accountHandle?.id == userSelectedHandle.id &&
+                        it.accountHandle?.componentName == userSelectedHandle.componentName)
+            }
+            if (handleMatch != null) return handleMatch
+        }
+        if (defaultVoiceSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && defaultVoiceSubId > 0) {
+            simAccounts.find { it.subscriptionId == defaultVoiceSubId }?.let { return it }
+        }
+        return null
+    }
+
     /**
-     * Resolves a user preference ("SIM 1", "SIM 2", "O2", "Tele2", custom display label) to a concrete
-     * [SimAccountInfo] and 1-based slot number without falling prey to carrier-name substring bugs like `"O2".contains("2")`.
+     * Resolves a user preference ("SIM 1", "SIM 2", "System Default", "O2", "Tele2", custom display label)
+     * to a concrete [SimAccountInfo] and 1-based slot number without falling prey to carrier-name
+     * substring bugs like `"O2".contains("2")` or orphaned handles when only one SIM slot is active.
      */
     fun resolvePreferredSimTarget(
         preferredSim: String,
-        simAccounts: List<SimAccountInfo>
+        simAccounts: List<SimAccountInfo>,
+        systemDefaultSim: SimAccountInfo? = null
     ): Pair<SimAccountInfo?, Int> {
         val trimmed = preferredSim.trim()
-        if (trimmed.isEmpty() || trimmed.equals("Ask", ignoreCase = true)) {
+        if (trimmed.isEmpty() ||
+            trimmed.equals("Ask", ignoreCase = true) ||
+            trimmed.equals("System Default", ignoreCase = true) ||
+            trimmed.equals("Default", ignoreCase = true)
+        ) {
             val single = simAccounts.singleOrNull()
-            return single to ((single?.slotIndex ?: 0) + 1)
+            if (single != null) return single to (single.slotIndex + 1)
+            if (systemDefaultSim != null) return systemDefaultSim to (systemDefaultSim.slotIndex + 1)
+            val fallback = simAccounts.firstOrNull()
+            return fallback to ((fallback?.slotIndex ?: 0) + 1)
         }
 
-        // 1. Exact explicit "SIM 1" / "SIM 2" slot selection takes immediate precedence
+        // 1. Exact explicit "SIM 1" / "SIM 2" slot selection takes immediate precedence,
+        //    falling back to the sole active SIM when a dual-SIM slot is disabled/removed.
         if (trimmed.equals("SIM 1", ignoreCase = true) || trimmed == "1") {
-            val account = simAccounts.find { it.slotIndex == 0 } ?: simAccounts.firstOrNull()
-            return account to 1
+            val slot0Account = simAccounts.find { it.slotIndex == 0 }
+            if (slot0Account != null) return slot0Account to 1
+            val soleActive = simAccounts.singleOrNull()
+            if (soleActive != null) return soleActive to (soleActive.slotIndex + 1)
+            val fallback = simAccounts.firstOrNull()
+            return fallback to ((fallback?.slotIndex ?: 0) + 1)
         }
         if (trimmed.equals("SIM 2", ignoreCase = true) || trimmed == "2") {
-            val account = simAccounts.find { it.slotIndex == 1 } ?: simAccounts.getOrNull(1)
-            return account to 2
+            val slot1Account = simAccounts.find { it.slotIndex == 1 }
+            if (slot1Account != null) return slot1Account to 2
+            val soleActive = simAccounts.singleOrNull()
+            if (soleActive != null) return soleActive to (soleActive.slotIndex + 1)
+            val fallback = simAccounts.getOrNull(1)
+            return fallback to ((fallback?.slotIndex ?: 1) + 1)
         }
 
         // 2. Exact match on displayName or carrierName BEFORE checking digits (fixes "O2", "Tele2", "Plus2")
@@ -401,11 +483,13 @@ object MultiSimManager {
         val digitMatch = ISOLATED_SIM_DIGIT_REGEX.find(trimmed)
         if (digitMatch != null) {
             val slot = digitMatch.groupValues[1].toIntOrNull() ?: 1
-            val account = simAccounts.find { it.slotIndex == (slot - 1) } ?: simAccounts.getOrNull(slot - 1)
-            return account to slot
+            val account = simAccounts.find { it.slotIndex == (slot - 1) }
+                ?: simAccounts.singleOrNull()
+                ?: simAccounts.getOrNull(slot - 1)
+            return account to (account?.let { it.slotIndex + 1 } ?: slot)
         }
 
-        val fallback = simAccounts.firstOrNull()
+        val fallback = simAccounts.singleOrNull() ?: systemDefaultSim ?: simAccounts.firstOrNull()
         return fallback to ((fallback?.slotIndex ?: 0) + 1)
     }
 

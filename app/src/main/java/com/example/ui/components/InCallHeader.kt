@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +34,7 @@ import com.example.ContactCache
 import com.example.R
 import com.example.model.Contact
 import com.example.ui.theme.AppShapes
+import com.example.util.LocaleHelper
 import kotlinx.coroutines.delay
 
 @Composable
@@ -113,10 +115,11 @@ fun InCallHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(top = 8.dp)
     ) {
-        val simDisplay = if (preferredSim.equals("Ask", ignoreCase = true)) {
-            stringResource(R.string.sim_ask)
-        } else {
-            preferredSim
+        val simDisplay = when {
+            preferredSim.equals("Ask", ignoreCase = true) -> stringResource(R.string.sim_ask)
+            preferredSim.equals("System Default", ignoreCase = true) ||
+                preferredSim.equals("Default", ignoreCase = true) -> stringResource(R.string.language_system_default)
+            else -> preferredSim
         }
 
         val displayHeader = when {
@@ -215,12 +218,11 @@ fun InCallHeader(
 
         if (displaySubtitle.isNotEmpty()) {
             Text(
-                text = displaySubtitle,
+                text = LocaleHelper.formatLtrIsolate(displaySubtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2
             )
         }
 
@@ -291,80 +293,113 @@ fun InCallHeader(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                 shape = MaterialTheme.shapes.medium
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                @OptIn(ExperimentalLayoutApi::class)
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Text("⏸️", fontSize = 18.sp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = "${stringResource(R.string.on_hold_prefix)} $heldName",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (heldName != heldNumber && heldNumber.isNotEmpty()) {
+                    val fontScale = LocalDensity.current.fontScale
+                    val stackHeldActions = maxWidth < 360.dp || fontScale >= 1.25f
+
+                    val heldInfoContent: @Composable (Modifier) -> Unit = { infoMod ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = infoMod
+                        ) {
+                            Text("⏸️", fontSize = 18.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
                                 Text(
-                                    text = heldNumber,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
-                                    maxLines = 1
+                                    text = "${stringResource(R.string.on_hold_prefix)} $heldName",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 2
                                 )
+                                if (heldName != heldNumber && heldNumber.isNotEmpty()) {
+                                    Text(
+                                        text = LocaleHelper.formatLtrIsolate(heldNumber),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = {
-                                if (heldCall != null) {
-                                    try {
-                                        val activeCall = CallManager.currentCall.value
-                                        activeCall?.hold()
-                                        CallManager.updateCall(heldCall)
-                                    } catch (_: Exception) {}
-                                } else {
-                                    onSimulatedSwap?.invoke()
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.heightIn(min = 36.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
-                            )
+
+                    val heldButtonsContent: @Composable () -> Unit = {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.btn_swap),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (onMerge != null) {
                             Button(
-                                onClick = onMerge,
+                                onClick = {
+                                    if (heldCall != null) {
+                                        try {
+                                            val activeCall = CallManager.currentCall.value
+                                            activeCall?.hold()
+                                            CallManager.updateCall(heldCall)
+                                        } catch (_: Exception) {}
+                                    } else {
+                                        onSimulatedSwap?.invoke()
+                                    }
+                                },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 modifier = Modifier.heightIn(min = 36.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                    containerColor = MaterialTheme.colorScheme.secondary,
+                                    contentColor = MaterialTheme.colorScheme.onSecondary
                                 )
                             ) {
                                 Text(
-                                    text = stringResource(R.string.btn_add_merge),
+                                    text = stringResource(R.string.btn_swap),
                                     style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    maxLines = 2
                                 )
                             }
+                            if (onMerge != null) {
+                                Button(
+                                    onClick = onMerge,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.btn_add_merge),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 2
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (stackHeldActions) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            heldInfoContent(Modifier.fillMaxWidth())
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                heldButtonsContent()
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            heldInfoContent(Modifier.weight(1f).padding(end = 8.dp))
+                            heldButtonsContent()
                         }
                     }
                 }

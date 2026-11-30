@@ -33,6 +33,7 @@ class DialerRecordingsCoordinator(
     ) {
         if (CallAudioRecorder.isRecording.value) {
             val result = CallAudioRecorder.stopRecording()
+            CallManager.refreshActiveCallNotification()
             val file = result.file
             if (file != null && file.exists() && file.length() > 0L) {
                 val durationSec = result.durationSeconds.coerceAtLeast(1L)
@@ -47,7 +48,9 @@ class DialerRecordingsCoordinator(
                 saveCallRecording(recording, isAutoExportEnabled, isCallNotesEnabled)
             }
         } else {
+            CallManager.ensureMicrophoneForegroundForRecording()
             CallAudioRecorder.startRecording(context, phoneNumber)
+            CallManager.refreshActiveCallNotification()
         }
     }
 

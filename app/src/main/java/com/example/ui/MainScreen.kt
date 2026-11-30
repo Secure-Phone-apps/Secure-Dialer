@@ -310,11 +310,17 @@ fun MainScreen(
             }
         }
 
-        BackHandler(enabled = isDialpadVisible || isSettingsVisible) {
-            if (isDialpadVisible) {
-                isDialpadVisible = false
-            } else if (isSettingsVisible) {
-                isSettingsVisible = false
+        val defaultTabIndex = remember(tabSlots, viewModel.defaultStartupTabKey.value) {
+            tabSlots.indexOf(viewModel.defaultStartupTabKey.value).coerceAtLeast(0)
+        }
+
+        BackHandler(enabled = isDialpadVisible || isSettingsVisible || searchQuery.isNotEmpty() || selectedTab != defaultTabIndex || showProminentDisclosure) {
+            when {
+                showProminentDisclosure -> showProminentDisclosure = false
+                isDialpadVisible -> isDialpadVisible = false
+                isSettingsVisible -> isSettingsVisible = false
+                searchQuery.isNotEmpty() -> viewModel.searchQuery.value = ""
+                selectedTab != defaultTabIndex -> selectedTab = defaultTabIndex
             }
         }
 

@@ -701,8 +701,8 @@ fun DialpadTabContent(
             val pasteInteractionSource = remember { MutableInteractionSource() }
             val isPastePressed by pasteInteractionSource.collectIsPressedAsState()
             val pasteScale by animateFloatAsState(
-                targetValue = if (isPastePressed) 0.92f else 1.0f,
-                animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+                targetValue = if (isPastePressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                animationSpec = MotionTokens.tactileKeySpring(),
                 label = "paste_button_scale"
             )
 
@@ -744,8 +744,8 @@ fun DialpadTabContent(
             val callInteractionSource = remember { MutableInteractionSource() }
             val isCallPressed by callInteractionSource.collectIsPressedAsState()
             val callScale by animateFloatAsState(
-                targetValue = if (isCallPressed) 0.92f else 1.0f,
-                animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+                targetValue = if (isCallPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                animationSpec = MotionTokens.tactileKeySpring(),
                 label = "dialpad_tab_call_button_scale"
             )
 
@@ -792,8 +792,8 @@ fun DialpadTabContent(
                     val backspaceInteractionSource = remember { MutableInteractionSource() }
                     val isBackspacePressed by backspaceInteractionSource.collectIsPressedAsState()
                     val backspaceScale by animateFloatAsState(
-                        targetValue = if (isBackspacePressed) 0.92f else 1.0f,
-                        animationSpec = spring(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        targetValue = if (isBackspacePressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                        animationSpec = MotionTokens.tactileKeySpring(),
                         label = "backspace_button_scale"
                     )
 

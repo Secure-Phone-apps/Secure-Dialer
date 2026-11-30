@@ -847,7 +847,7 @@
     <string name="ussd_error_service_unavail">USSD-Dienst des Anbieters nicht verfügbar.</string>
     <string name="ussd_error_unsupported">USSD-Code fehlgeschlagen oder von SIM nicht unterstützt.</string>
     <string name="ussd_failed_title">USSD fehlgeschlagen</string>
-    <string name="ussd_failed_message">%1$s\nCode: %2$s</string>
+    <string name="ussd_failed_message">%1$s\nFehlercode: %2$s</string>
     <string name="notif_incoming_call_from">Eingehender Anruf von %1$s</string>
     <string name="notif_incoming_call_number">Eingehender Anruf (%1$s)</string>
     <string name="notif_action_stop_rec">■ Aufnahme stoppen</string>
@@ -940,7 +940,7 @@
     <string name="label_rec_badge">REC</string>
     <string name="whatsapp_web_link_suffix"> (wa.me Weblink)</string>
     <string name="whatsapp_auto_detected">Automatisch erkannt: %1$s</string>
-    <string name="whatsapp_business_label">Business</string>
+    <string name="whatsapp_business_label">Geschäftlich</string>
     <string name="post_call_recording_summary">%1$s (%2$ds Aufnahme)</string>
     <string name="fake_call_script_office">Hallo, tut mir leid, dass ich störe, aber wir haben hier im Büro gerade eine kritische Situation. Du musst unbedingt rauskommen und sofort der Telefonkonferenz beitreten. Kannst du dich entschuldigen und mich gleich zurückrufen?</string>
     <string name="fake_call_script_family">Hallo! Gut, dass ich dich erreiche. Zu Hause ist gerade etwas dazwischengekommen und wir brauchen sofort deine Hilfe. Kannst du bitte alles zum Abschluss bringen und so schnell wie möglich herkommen?</string>
@@ -952,7 +952,7 @@
     <string name="company_colon_prefix">Unternehmen: </string>
     <string name="title_colon_prefix">Titel: </string>
     <string name="birthday_colon_prefix">Geburtstag: </string>
-    <string name="website_colon_prefix">Website: </string>
+    <string name="website_colon_prefix">Webseite: </string>
     <string name="nickname_colon_prefix">Spitzname: </string>
     <string name="fake_call_custom_audio_copy_failed">Die ausgewählte Audiodatei konnte nicht kopiert werden.</string>
 </resources>

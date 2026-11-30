@@ -47,6 +47,7 @@ import com.example.model.getAvatarShape
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
+import com.example.ui.theme.MotionTokens
 import com.example.util.RichHapticEngine
 
 private data class KeypadItem(val digit: String, val letters: String)
@@ -202,11 +203,8 @@ fun InCallKeypadButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.92f else 1.0f,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessHigh,
-            dampingRatio = Spring.DampingRatioMediumBouncy
-        ),
+        targetValue = if (isPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+        animationSpec = MotionTokens.tactileKeySpring(),
         label = "keypad_button_scale"
     )
 

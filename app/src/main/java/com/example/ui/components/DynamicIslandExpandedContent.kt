@@ -23,8 +23,11 @@ import android.content.pm.PackageManager
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,10 +36,13 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -55,6 +61,7 @@ import com.example.data.AppDatabase
 import com.example.model.CallRecording
 import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.MotionTokens
 import com.example.util.CallAudioHelper
 import com.example.util.CallAudioRecorder
 import com.example.util.RecordingFeedbackHelper
@@ -70,6 +77,14 @@ fun DynamicIslandActionButton(
     activeColor: Color,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
+        animationSpec = MotionTokens.tactileSurfaceSpring(),
+        label = "dynamic_island_action_scale"
+    )
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -80,8 +95,12 @@ fun DynamicIslandActionButton(
             contentColor = if (isActive) Color.Black else Color.White,
             modifier = Modifier
                 .size(44.dp)
+                .scale(scale)
                 .clip(AppShapes.Keypad)
-                .clickable { onClick() }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple()
+                ) { onClick() }
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),

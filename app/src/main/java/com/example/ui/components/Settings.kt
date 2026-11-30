@@ -48,6 +48,7 @@ import com.example.R
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
+import com.example.ui.theme.MotionTokens
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 
@@ -150,11 +151,19 @@ fun SettingsPanel(
                 targetState = activeTab,
                 transitionSpec = {
                     if (targetState > initialState) {
-                        (slideInHorizontally { width -> width } + fadeIn(animationSpec = tween(220)))
-                            .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(animationSpec = tween(220)))
+                        (slideInHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> width } +
+                            fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)))
+                            .togetherWith(
+                                slideOutHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> -width } +
+                                    fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                            )
                     } else {
-                        (slideInHorizontally { width -> -width } + fadeIn(animationSpec = tween(220)))
-                            .togetherWith(slideOutHorizontally { width -> width } + fadeOut(animationSpec = tween(220)))
+                        (slideInHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> -width } +
+                            fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)))
+                            .togetherWith(
+                                slideOutHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> width } +
+                                    fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                            )
                     }
                 },
                 label = "settings_tab_animation",

@@ -20,8 +20,10 @@ package com.example
 import android.content.ContentProviderOperation
 import android.content.Context
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.annotation.VisibleForTesting
@@ -129,29 +131,62 @@ class DialerRepository private constructor(rawContext: Context) {
     // --- Sync Logic ---
 
     private var contentObserver: ContentObserver? = null
-    private val debounceHandler = Handler(Looper.getMainLooper())
-    private var debounceRunnable: Runnable? = null
+    private val observerHandler = Handler(Looper.getMainLooper())
+    private var throttleController: ObserverThrottleController? = null
 
     fun startObservingChanges(onChanged: () -> Unit) {
+        startObservingChanges(
+            onContactsChanged = onChanged,
+            onCallLogsChanged = onChanged
+        )
+    }
+
+    fun startObservingChanges(
+        onContactsChanged: () -> Unit,
+        onCallLogsChanged: () -> Unit
+    ) {
         if (contentObserver != null) return
         try {
-            val observer = object : ContentObserver(debounceHandler) {
+            val controller = ObserverThrottleController(
+                scheduler = object : ObserverThrottleScheduler {
+                    override fun postDelayed(delayMs: Long, action: Runnable): Any {
+                        observerHandler.postDelayed(action, delayMs)
+                        return action
+                    }
+
+                    override fun cancel(token: Any) {
+                        (token as? Runnable)?.let { observerHandler.removeCallbacks(it) }
+                    }
+                }
+            )
+            controller.registerChannel(CHANNEL_CONTACTS, onContactsChanged)
+            controller.registerChannel(CHANNEL_CALL_LOG, onCallLogsChanged)
+            throttleController = controller
+
+            val observer = object : ContentObserver(observerHandler) {
                 override fun onChange(selfChange: Boolean) {
-                    debounceRunnable?.let { debounceHandler.removeCallbacks(it) }
-                    val runnable = Runnable { onChanged() }
-                    debounceRunnable = runnable
-                    debounceHandler.postDelayed(runnable, 400L)
+                    onChange(selfChange, null)
+                }
+
+                override fun onChange(selfChange: Boolean, uri: Uri?) {
+                    val targets = routeChangedUriToChannels(uri)
+                    for (channel in targets) {
+                        controller.onSignal(channel)
+                    }
                 }
             }
             contentObserver = observer
             context.contentResolver.registerContentObserver(ContactsContract.Contacts.CONTENT_URI, true, observer)
             context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer)
-        } catch (_: SecurityException) {}
+        } catch (_: SecurityException) {
+            throttleController?.cancelAll()
+            throttleController = null
+        }
     }
 
     fun stopObservingChanges() {
-        debounceRunnable?.let { debounceHandler.removeCallbacks(it) }
-        debounceRunnable = null
+        throttleController?.cancelAll()
+        throttleController = null
         contentObserver?.let { observer ->
             try {
                 context.contentResolver.unregisterContentObserver(observer)
@@ -521,5 +556,104 @@ class DialerRepository private constructor(rawContext: Context) {
         simSlot: Int = 1
     ) = withContext(Dispatchers.IO) {
         DialerSyncCoordinator.insertManualCallRecord(context, dao, name, number, type, durationSeconds, simSlot)
+    }
+}
+
+internal const val CHANNEL_CONTACTS = "contacts"
+internal const val CHANNEL_CALL_LOG = "call_log"
+
+internal fun routeChangedUriToChannels(uri: Uri?): List<String> {
+    if (uri == null) return listOf(CHANNEL_CONTACTS, CHANNEL_CALL_LOG)
+    val authority = uri.authority.orEmpty()
+    val str = uri.toString()
+    return when {
+        authority.equals(CallLog.AUTHORITY, ignoreCase = true) ||
+            str.startsWith(CallLog.Calls.CONTENT_URI.toString(), ignoreCase = true) -> listOf(CHANNEL_CALL_LOG)
+        authority.equals(ContactsContract.AUTHORITY, ignoreCase = true) ||
+            str.startsWith(ContactsContract.Contacts.CONTENT_URI.toString(), ignoreCase = true) -> listOf(CHANNEL_CONTACTS)
+        else -> listOf(CHANNEL_CONTACTS, CHANNEL_CALL_LOG)
+    }
+}
+
+internal interface ObserverThrottleScheduler {
+    fun postDelayed(delayMs: Long, action: Runnable): Any
+    fun cancel(token: Any)
+}
+
+internal class ObserverThrottleController(
+    private val scheduler: ObserverThrottleScheduler,
+    private val nowMsProvider: () -> Long = { SystemClock.elapsedRealtime() },
+    private val debounceMs: Long = 450L,
+    private val maxWaitMs: Long = 2_000L,
+    private val minIntervalMs: Long = 1_000L
+) {
+    private data class ChannelState(
+        val callback: () -> Unit,
+        var pendingToken: Any? = null,
+        var pendingRunnable: Runnable? = null,
+        var firstPendingAtMs: Long? = null,
+        var lastFlushedAtMs: Long = 0L
+    )
+
+    private val lock = Any()
+    private val channels = HashMap<String, ChannelState>()
+    @Volatile
+    private var cancelled = false
+
+    fun registerChannel(channel: String, callback: () -> Unit) {
+        synchronized(lock) {
+            cancelled = false
+            channels[channel] = ChannelState(callback = callback)
+        }
+    }
+
+    fun onSignal(channel: String) {
+        synchronized(lock) {
+            if (cancelled) return
+            val state = channels[channel] ?: return
+            val nowMs = nowMsProvider()
+
+            val firstPending = state.firstPendingAtMs ?: nowMs.also { state.firstPendingAtMs = it }
+            val earliestAllowedAt = if (state.lastFlushedAtMs == 0L) {
+                nowMs
+            } else {
+                state.lastFlushedAtMs + minIntervalMs
+            }
+            val maxAllowedAt = firstPending + maxWaitMs
+            val targetAt = maxOf(earliestAllowedAt, minOf(nowMs + debounceMs, maxAllowedAt))
+            val delayMs = (targetAt - nowMs).coerceAtLeast(0L)
+
+            state.pendingToken?.let { scheduler.cancel(it) }
+            lateinit var runnable: Runnable
+            runnable = Runnable {
+                val callbackToInvoke: (() -> Unit)? = synchronized(lock) {
+                    if (cancelled || state.pendingRunnable !== runnable) {
+                        null
+                    } else {
+                        state.pendingToken = null
+                        state.pendingRunnable = null
+                        state.firstPendingAtMs = null
+                        state.lastFlushedAtMs = nowMsProvider()
+                        state.callback
+                    }
+                }
+                callbackToInvoke?.invoke()
+            }
+            state.pendingRunnable = runnable
+            state.pendingToken = scheduler.postDelayed(delayMs, runnable)
+        }
+    }
+
+    fun cancelAll() {
+        synchronized(lock) {
+            cancelled = true
+            channels.values.forEach { state ->
+                state.pendingToken?.let { scheduler.cancel(it) }
+                state.pendingToken = null
+                state.pendingRunnable = null
+                state.firstPendingAtMs = null
+            }
+            channels.clear()
+        }
     }
 }

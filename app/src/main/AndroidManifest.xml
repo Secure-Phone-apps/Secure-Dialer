@@ -162,6 +162,7 @@
             android:name=".InCallActivity"
             android:exported="false"
             android:showWhenLocked="true"
+            android:directBootAware="true"
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:taskAffinity="com.example.incall"
@@ -173,6 +174,7 @@
             android:name=".MyInCallService"
             android:permission="android.permission.BIND_INCALL_SERVICE"
             android:foregroundServiceType="phoneCall|microphone"
+            android:directBootAware="true"
             android:exported="true">
             <meta-data
                 android:name="android.telecom.IN_CALL_SERVICE_UI"
@@ -189,6 +191,7 @@
         <service
             android:name=".SecureCallScreeningService"
             android:permission="android.permission.BIND_SCREENING_SERVICE"
+            android:directBootAware="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.telecom.CallScreeningService" />
@@ -199,6 +202,7 @@
         <receiver
             android:name=".util.MissedCallNotificationReceiver"
             android:permission="android.permission.MODIFY_PHONE_STATE"
+            android:directBootAware="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />

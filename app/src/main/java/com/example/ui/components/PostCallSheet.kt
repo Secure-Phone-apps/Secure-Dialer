@@ -16,6 +16,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -25,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -46,6 +49,7 @@ import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.getCallGreenColor
 import com.example.ui.theme.getOnCallGreenColor
 import com.example.util.PhoneFormatHelper
@@ -333,13 +337,23 @@ private fun PostCallActionChip(
     testTag: String = "",
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
+        animationSpec = MotionTokens.tactileSurfaceSpring(),
+        label = "post_call_chip_scale"
+    )
+
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = AppShapes.Chip,
         color = containerColor,
         contentColor = contentColor,
         modifier = modifier
             .heightIn(min = 48.dp)
+            .scale(scale)
             .testTag(testTag)
     ) {
         Row(

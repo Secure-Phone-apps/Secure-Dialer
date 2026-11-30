@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -142,7 +143,7 @@ fun CallRecordingsSettings(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP && isVaultLockEnabled) {
                 isVaultUnlocked = false
-                mediaPlayer?.stop()
+                try { mediaPlayer?.stop() } catch (_: Exception) {}
                 mediaPlayer?.release()
                 mediaPlayer = null
                 playingId = -1
@@ -399,19 +400,38 @@ fun CallRecordingsSettings(
                 }
                 Switch(
                     checked = isVaultLockEnabled,
+                    modifier = Modifier.testTag("recordings_vault_biometric_switch"),
                     onCheckedChange = { enabled ->
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                        val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+                        val isDeviceSecure = keyguardManager?.isDeviceSecure == true
                         if (enabled) {
-                            val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
-                            if (keyguardManager?.isDeviceSecure != true) {
+                            if (!isDeviceSecure) {
                                 Toast.makeText(context, context.getString(R.string.vault_locked_desc), Toast.LENGTH_LONG).show()
                             } else {
                                 viewModel.updateRecordingsBiometricLockEnabled(true)
                                 isVaultUnlocked = true
                             }
                         } else {
-                            viewModel.updateRecordingsBiometricLockEnabled(false)
-                            isVaultUnlocked = true
+                            if (!isDeviceSecure) {
+                                viewModel.updateRecordingsBiometricLockEnabled(false)
+                                isVaultUnlocked = true
+                            } else if (activity != null) {
+                                VaultBiometricAuthHelper.authenticate(
+                                    activity = activity,
+                                    title = context.getString(R.string.biometric_disable_title),
+                                    subtitle = context.getString(R.string.vault_locked_desc),
+                                    onSuccess = {
+                                        viewModel.updateRecordingsBiometricLockEnabled(false)
+                                        isVaultUnlocked = true
+                                    },
+                                    onError = { err ->
+                                        Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            } else {
+                                Toast.makeText(context, context.getString(R.string.vault_locked_desc), Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 )
@@ -606,7 +626,7 @@ fun CallRecordingsSettings(
                         onPlayToggle = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             if (isPlaying) {
-                                mediaPlayer?.stop()
+                                try { mediaPlayer?.stop() } catch (_: Exception) {}
                                 mediaPlayer?.release()
                                 mediaPlayer = null
                                 playingId = -1
@@ -667,7 +687,7 @@ fun CallRecordingsSettings(
                         onDelete = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                             if (isPlaying) {
-                                mediaPlayer?.stop()
+                                try { mediaPlayer?.stop() } catch (_: Exception) {}
                                 mediaPlayer?.release()
                                 mediaPlayer = null
                                 playingId = -1

@@ -87,7 +87,12 @@ class MyInCallService : InCallService() {
     private fun registerScreenOffReceiver() {
         if (!isScreenOffReceiverRegistered) {
             try {
-                registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+                ContextCompat.registerReceiver(
+                    this,
+                    screenOffReceiver,
+                    IntentFilter(Intent.ACTION_SCREEN_OFF),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
                 isScreenOffReceiverRegistered = true
             } catch (_: Exception) {}
         }
@@ -124,6 +129,11 @@ class MyInCallService : InCallService() {
         unregisterScreenOffReceiver()
     }
 
+    @Synchronized
+    internal fun silenceWaitingToneOnly() {
+        stopCallWaitingTone()
+    }
+
     override fun onSilenceRinger() {
         super.onSilenceRinger()
         silence()
@@ -150,10 +160,13 @@ class MyInCallService : InCallService() {
     }
 
     @Synchronized
-    private fun startInCallForeground(notification: Notification) {
+    private fun startInCallForeground(
+        notification: Notification,
+        requireMicrophone: Boolean = CallAudioRecorder.isRecording.value
+    ) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val isRecording = CallAudioRecorder.isRecording.value
+                val isRecording = requireMicrophone || CallAudioRecorder.isRecording.value
                 val hasMicPermission = ContextCompat.checkSelfPermission(
                     this,
                     Manifest.permission.RECORD_AUDIO
@@ -182,6 +195,28 @@ class MyInCallService : InCallService() {
     }
 
     @Synchronized
+    internal fun elevateForegroundForMicrophone(): Boolean {
+        val liveCall = CallManager.currentCall.value?.takeIf { it.state != Call.STATE_DISCONNECTED }
+            ?: CallManager.calls.value.firstOrNull { it.state != Call.STATE_DISCONNECTED }
+            ?: return false
+        val notification = InCallNotificationCoordinator.buildActiveCallNotification(
+            service = this,
+            call = liveCall,
+            recordingOverride = true
+        )
+        startInCallForeground(notification, requireMicrophone = true)
+        return true
+    }
+
+    internal fun refreshActiveCallNotificationIfLive() {
+        val liveCall = CallManager.currentCall.value?.takeIf { it.state != Call.STATE_DISCONNECTED }
+            ?: CallManager.calls.value.firstOrNull { it.state != Call.STATE_DISCONNECTED }
+        if (liveCall != null && !CallManager.isDisconnectRequested(liveCall)) {
+            showActiveCallNotification(liveCall)
+        }
+    }
+
+    @Synchronized
     private fun stopInCallForeground() {
         try {
             if (isForegroundServiceRunning) {
@@ -194,6 +229,10 @@ class MyInCallService : InCallService() {
                 isForegroundServiceRunning = false
             }
         } catch (_: Exception) {}
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.example.util.LocaleHelper.applyLocale(newBase))
     }
 
     override fun onCreate() {
@@ -210,6 +249,9 @@ class MyInCallService : InCallService() {
         stopInCallForeground()
         DynamicIslandOverlayManager.stopCallMonitoring()
         FlashLightManager.stopFlashing(this)
+        cachedApi34Endpoints.clear()
+        cachedApi34CurrentEndpoint = null
+        cachedApi34Muted = null
         nm.cancel(NOTIFICATION_ID_INCOMING)
         nm.cancel(NOTIFICATION_ID_ACTIVE)
         CallManager.onInCallServiceUnbound(this)
@@ -227,6 +269,9 @@ class MyInCallService : InCallService() {
         stopInCallForeground()
         DynamicIslandOverlayManager.stopCallMonitoring()
         FlashLightManager.stopFlashing(this)
+        cachedApi34Endpoints.clear()
+        cachedApi34CurrentEndpoint = null
+        cachedApi34Muted = null
         CallManager.onInCallServiceUnbound(this)
         return super.onUnbind(intent)
     }
@@ -273,14 +318,22 @@ class MyInCallService : InCallService() {
             }
             ACTION_ANSWER_WAITING -> {
                 stopCallWaitingTone()
-                CallManager.answerWaitingCall(holdCurrent = true)
                 nm.cancel(NOTIFICATION_ID_INCOMING)
-                launchCallScreen(answerOnLaunch = false)
+                if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(this)) {
+                    launchCallScreen(answerOnLaunch = false, answerWaitingOnLaunch = true)
+                } else {
+                    CallManager.answerWaitingCall(holdCurrent = true)
+                    launchCallScreen(answerOnLaunch = false)
+                }
             }
             ACTION_ANSWER -> {
                 stopRinging()
-                CallManager.answer()
-                launchCallScreen(answerOnLaunch = true)
+                if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(this)) {
+                    launchCallScreen(answerOnLaunch = true)
+                } else {
+                    CallManager.answer()
+                    launchCallScreen(answerOnLaunch = false)
+                }
             }
             ACTION_TOGGLE_MUTE -> {
                 val isMuted = CallManager.audioState.value?.isMuted ?: false
@@ -480,6 +533,9 @@ class MyInCallService : InCallService() {
             CallAudioRouteCoordinator.clearStaleBluetoothHal(this)
             CallAudioRouteCoordinator.clearUserIntent()
             lastAudioRoute = CallAudioState.ROUTE_EARPIECE
+            cachedApi34Endpoints.clear()
+            cachedApi34CurrentEndpoint = null
+            cachedApi34Muted = null
             releaseAllWakeLocks()
             stopInCallForeground()
             DynamicIslandOverlayManager.stopCallMonitoring()
@@ -503,6 +559,8 @@ class MyInCallService : InCallService() {
 
     private var lastAudioRoute = CallAudioState.ROUTE_EARPIECE
     private val cachedApi34Endpoints = ArrayList<Any>()
+    private var cachedApi34CurrentEndpoint: Any? = null
+    private var cachedApi34Muted: Boolean? = null
 
     override fun onAvailableCallEndpointsChanged(availableEndpoints: MutableList<CallEndpoint>) {
         super.onAvailableCallEndpointsChanged(availableEndpoints)
@@ -516,11 +574,29 @@ class MyInCallService : InCallService() {
     override fun onCallEndpointChanged(callEndpoint: CallEndpoint) {
         super.onCallEndpointChanged(callEndpoint)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            cachedApi34CurrentEndpoint = callEndpoint
             val typedList = cachedApi34Endpoints.filterIsInstance<CallEndpoint>()
             val synthesized = CallAudioRouteCoordinator.Api34EndpointBridge.synthesizeCallAudioState(
                 previousState = CallManager.audioState.value,
                 currentEndpoint = callEndpoint,
-                availableEndpoints = typedList
+                availableEndpoints = typedList,
+                mutedOverride = cachedApi34Muted
+            )
+            processUpdatedCallAudioState(synthesized)
+        }
+    }
+
+    override fun onMuteStateChanged(isMuted: Boolean) {
+        super.onMuteStateChanged(isMuted)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            cachedApi34Muted = isMuted
+            val typedList = cachedApi34Endpoints.filterIsInstance<CallEndpoint>()
+            val currentEndpoint = cachedApi34CurrentEndpoint as? CallEndpoint
+            val synthesized = CallAudioRouteCoordinator.Api34EndpointBridge.synthesizeMuteStateChange(
+                previousState = CallManager.audioState.value,
+                currentEndpoint = currentEndpoint,
+                availableEndpoints = typedList,
+                isMuted = isMuted
             )
             processUpdatedCallAudioState(synthesized)
         }
@@ -600,10 +676,22 @@ class MyInCallService : InCallService() {
                 } || (current != null && current != call && PhoneFormatHelper.isSameCallOrCaller(call, current, CallManager.callerNumber.value, CallManager.callerName.value, this))
 
                 if (isCurrentlyOnCall) {
-                    if (isSameCallerAsActive) {
-                        // SAME CALLER as active call: NEVER present call waiting!
+                    val incomingNum = call.details?.handle?.schemeSpecificPart ?: ""
+                    val isEmergency = incomingNum.isNotEmpty() && CallManager.isEmergencyNumber(incomingNum, this)
+                    val isCallWaitingEnabled = com.example.util.CallManagerHelper.isCallWaitingEnabled(this)
+                    if (isSameCallerAsActive || (!isCallWaitingEnabled && !isEmergency)) {
+                        // SAME CALLER or Call Waiting disabled: suppress second-call alert cleanly
                         CallManager.updateWaitingCall(null)
                         stopCallWaitingTone()
+                        unregisterScreenOffReceiver()
+                        if (!isCallWaitingEnabled && !isEmergency) {
+                            blockedRejectedCalls.add(call)
+                            try {
+                                call.reject(false, null)
+                            } catch (_: Exception) {
+                                try { call.disconnect() } catch (_: Exception) {}
+                            }
+                        }
                     } else {
                         // DIFFERENT CALLER: Genuine call waiting alert
                         CallManager.updateWaitingCall(call)
@@ -733,16 +821,24 @@ class MyInCallService : InCallService() {
         InCallNotificationCoordinator.persistCnapIfPresent(applicationContext, serviceScope, call)
     }
 
-    private fun launchCallScreen(answerOnLaunch: Boolean): Boolean {
+    private fun launchCallScreen(
+        answerOnLaunch: Boolean,
+        answerWaitingOnLaunch: Boolean = false
+    ): Boolean {
         return try {
             val intent = Intent(this, InCallActivity::class.java).apply {
-                action = if (answerOnLaunch) ACTION_ANSWER else ACTION_INCOMING_CALL
+                action = when {
+                    answerWaitingOnLaunch -> ACTION_ANSWER_WAITING
+                    answerOnLaunch -> ACTION_ANSWER
+                    else -> ACTION_INCOMING_CALL
+                }
                 setPackage(packageName)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_NO_USER_ACTION
                 putExtra(EXTRA_SHOW_CALL, true)
                 if (answerOnLaunch) putExtra(EXTRA_ANSWER, true)
+                if (answerWaitingOnLaunch) putExtra(EXTRA_ANSWER_WAITING, true)
             }
             startActivity(intent)
             true
@@ -777,6 +873,7 @@ class MyInCallService : InCallService() {
 
         const val EXTRA_SHOW_CALL = "SHOW_CALL_SCREEN"
         const val EXTRA_ANSWER = "ANSWER_ON_LAUNCH"
+        const val EXTRA_ANSWER_WAITING = "ANSWER_WAITING_ON_LAUNCH"
 
         internal suspend fun persistNotificationRecording(
             context: Context,

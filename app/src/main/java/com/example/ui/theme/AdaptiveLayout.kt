@@ -32,6 +32,7 @@ data class AdaptiveLayoutMetrics(
     val useNavigationRail: Boolean = false,
     val useTwoPaneInCall: Boolean = false,
     val useTwoPaneDialpad: Boolean = false,
+    val useTwoPaneRecents: Boolean = false,
     val isVeryNarrowWidth: Boolean = false,
     val isTightVerticalSpace: Boolean = false,
     val dialButtonHeight: Dp = 58.dp,
@@ -66,6 +67,7 @@ fun computeAdaptiveLayoutMetrics(
     val useNavigationRail = widthClass != ContainerWidthClass.COMPACT || isLandscapePhoneOrMultiWindow
     val useTwoPaneInCall = maxWidth >= 640.dp && maxHeight >= 300.dp
     val useTwoPaneDialpad = (maxWidth >= 620.dp && maxHeight < 680.dp) || widthClass == ContainerWidthClass.EXPANDED
+    val useTwoPaneRecents = widthClass == ContainerWidthClass.EXPANDED || (widthClass == ContainerWidthClass.MEDIUM && maxWidth >= 720.dp)
 
     val isVeryNarrowWidth = maxWidth < 340.dp
     val isTightVerticalSpace = maxHeight < 580.dp || (fontScale >= 1.35f && maxHeight < 720.dp)
@@ -128,6 +130,7 @@ fun computeAdaptiveLayoutMetrics(
         useNavigationRail = useNavigationRail,
         useTwoPaneInCall = useTwoPaneInCall,
         useTwoPaneDialpad = useTwoPaneDialpad,
+        useTwoPaneRecents = useTwoPaneRecents,
         isVeryNarrowWidth = isVeryNarrowWidth,
         isTightVerticalSpace = isTightVerticalSpace,
         dialButtonHeight = dialButtonHeight,
