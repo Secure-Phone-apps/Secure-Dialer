@@ -100,7 +100,7 @@ object LockScreenCallPolicy {
             launchFullScreenUi = wantsFullScreen,
             wakeScreen = isScreenOffOrLocked && wantsFullScreen && !isScreenInteractive,
             attachFullScreenIntent = shouldAttachFullScreenIntent,
-            useSilentShadeNotification = wantsFullScreen && !shouldAttachFullScreenIntent
+            useSilentShadeNotification = wantsFullScreen
         )
     }
 

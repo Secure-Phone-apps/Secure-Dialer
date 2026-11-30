@@ -92,7 +92,8 @@ fun DialpadTabContent(
     dialpadMatches: List<DialpadMatch>,
     onCollapseClick: () -> Unit,
     viewModel: DialerViewModel? = null,
-    onCallWithSim: ((String, String) -> Unit)? = null
+    onCallWithSim: ((String, String) -> Unit)? = null,
+    onPlayDtmf: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isExpressive = LocalM3Expressive.current
@@ -687,7 +688,8 @@ fun DialpadTabContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(adaptive.dialButtonHeight),
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            onPlayDtmf = onPlayDtmf
                         )
                     }
                 }

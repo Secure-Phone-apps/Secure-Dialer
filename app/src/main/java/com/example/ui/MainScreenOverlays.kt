@@ -444,7 +444,8 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
                 },
                 speedDialMap = speedDialMap,
                 voicemailNumber = voicemailNumber,
-                viewModel = viewModel
+                viewModel = viewModel,
+                onPlayDtmf = onPlayDtmf
             )
         }
     }

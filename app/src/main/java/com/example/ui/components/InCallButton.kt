@@ -38,12 +38,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
 import com.example.util.RichHapticEngine
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun InCallButton(
     icon: ImageVector,
@@ -52,7 +55,8 @@ fun InCallButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = AppShapes.Keypad,
-    isPulsingRecording: Boolean = false
+    isPulsingRecording: Boolean = false,
+    onLongClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isExpressive = LocalM3Expressive.current
@@ -98,13 +102,38 @@ fun InCallButton(
         label = "incall_button_scale"
     )
 
+    val surfaceModifier = if (onLongClick != null) {
+        modifier
+            .scale(scale)
+            .clip(shape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    onClick()
+                },
+                onLongClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.HEAVY_CLICK)
+                    onLongClick()
+                }
+            )
+    } else {
+        modifier
+            .scale(scale)
+            .clip(shape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    onClick()
+                }
+            )
+    }
+
     Surface(
-        onClick = {
-            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-            onClick()
-        },
-        interactionSource = interactionSource,
-        modifier = modifier.scale(scale),
+        modifier = surfaceModifier,
         shape = shape,
         color = btnColor,
         contentColor = contentColor,

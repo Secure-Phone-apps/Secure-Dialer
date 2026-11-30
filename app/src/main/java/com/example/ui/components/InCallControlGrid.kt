@@ -50,7 +50,8 @@ fun InCallControlGrid(
     callNotesEnabled: Boolean = true,
     isNoteDialogOpen: Boolean,
     onOpenNoteDialog: () -> Unit,
-    avatarShapeType: String = "squircle"
+    avatarShapeType: String = "squircle",
+    onLongClickBluetooth: (() -> Unit)? = null
 ) {
     val adaptive = LocalAdaptiveLayout.current
     val btnShape = AppShapes.Keypad
@@ -115,6 +116,7 @@ fun InCallControlGrid(
                 label = stringResource(R.string.bluetooth),
                 isActive = isBluetoothOn,
                 onClick = onToggleBluetooth,
+                onLongClick = onLongClickBluetooth,
                 shape = btnShape,
                 modifier = Modifier.weight(1f).height(buttonHeight)
             )

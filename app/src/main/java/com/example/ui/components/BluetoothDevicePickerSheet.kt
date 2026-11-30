@@ -1,0 +1,333 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example.ui.components
+
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
+import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
+import com.example.CallManager
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.LocalAmoledMode
+import com.example.ui.theme.LocalM3Expressive
+import com.example.util.CallAudioRouteCoordinator
+import com.example.util.DirectBootPrefs
+import com.example.util.RichHapticEngine
+
+data class AudioDeviceItem(
+    val id: String,
+    val name: String,
+    val type: Int, // Route constant or endpoint type
+    val isCurrent: Boolean,
+    val isBluetooth: Boolean,
+    val rawEndpoint: Any? = null
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BluetoothDevicePickerSheet(
+    isOpen: Boolean,
+    onDismiss: () -> Unit
+) {
+    if (!isOpen) return
+
+    val context = LocalContext.current
+    val isExpressive = LocalM3Expressive.current
+    val isAmoled = LocalAmoledMode.current
+
+    val sheetShape = AppShapes.BottomSheet
+    val cardShape = AppShapes.Card
+
+    val audioState by CallManager.audioState.collectAsStateWithLifecycle()
+    val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
+    val supportedMask = audioState?.supportedRouteMask ?: 0
+
+    val prefs = remember(context) { DirectBootPrefs.getPrefs(context, "dialer_audio_prefs") }
+    var preferredBluetoothId by remember {
+        mutableStateOf(prefs.getString("preferred_bluetooth_id", "") ?: "")
+    }
+
+    val availableEndpoints = CallManager.getAvailableEndpointsSnapshot()
+
+    val devices = remember(currentRoute, supportedMask, availableEndpoints, preferredBluetoothId) {
+        val list = mutableListOf<AudioDeviceItem>()
+
+        // 1. Earpiece
+        if ((supportedMask and CallAudioState.ROUTE_EARPIECE) != 0 || supportedMask == 0) {
+            list.add(
+                AudioDeviceItem(
+                    id = "earpiece",
+                    name = context.getString(R.string.earpiece),
+                    type = CallAudioState.ROUTE_EARPIECE,
+                    isCurrent = currentRoute == CallAudioState.ROUTE_EARPIECE,
+                    isBluetooth = false
+                )
+            )
+        }
+
+        // 2. Wired Headset
+        if ((supportedMask and CallAudioState.ROUTE_WIRED_HEADSET) != 0) {
+            list.add(
+                AudioDeviceItem(
+                    id = "wired_headset",
+                    name = context.getString(R.string.wired_headset),
+                    type = CallAudioState.ROUTE_WIRED_HEADSET,
+                    isCurrent = currentRoute == CallAudioState.ROUTE_WIRED_HEADSET,
+                    isBluetooth = false
+                )
+            )
+        }
+
+        // 3. Speaker
+        if ((supportedMask and CallAudioState.ROUTE_SPEAKER) != 0 || supportedMask == 0) {
+            list.add(
+                AudioDeviceItem(
+                    id = "speaker",
+                    name = context.getString(R.string.speaker),
+                    type = CallAudioState.ROUTE_SPEAKER,
+                    isCurrent = currentRoute == CallAudioState.ROUTE_SPEAKER,
+                    isBluetooth = false
+                )
+            )
+        }
+
+        // 4. Bluetooth endpoints (API 34+) or fallback bluetooth
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val btEndpoints = availableEndpoints.filterIsInstance<CallEndpoint>().filter { it.endpointType == CallEndpoint.TYPE_BLUETOOTH }
+            if (btEndpoints.isNotEmpty()) {
+                for (ep in btEndpoints) {
+                    val id = ep.toString()
+                    val isCurr = currentRoute == CallAudioState.ROUTE_BLUETOOTH
+                    list.add(
+                        AudioDeviceItem(
+                            id = id,
+                            name = ep.endpointName.toString().takeIf { !it.isBlank() } ?: "Bluetooth Device",
+                            type = CallAudioState.ROUTE_BLUETOOTH,
+                            isCurrent = isCurr,
+                            isBluetooth = true,
+                            rawEndpoint = ep
+                        )
+                    )
+                }
+            } else if ((supportedMask and CallAudioState.ROUTE_BLUETOOTH) != 0) {
+                list.add(
+                    AudioDeviceItem(
+                        id = "bluetooth_generic",
+                        name = "Bluetooth Audio",
+                        type = CallAudioState.ROUTE_BLUETOOTH,
+                        isCurrent = currentRoute == CallAudioState.ROUTE_BLUETOOTH,
+                        isBluetooth = true
+                    )
+                )
+            }
+        } else {
+            if ((supportedMask and CallAudioState.ROUTE_BLUETOOTH) != 0) {
+                list.add(
+                    AudioDeviceItem(
+                        id = "bluetooth_legacy",
+                        name = context.getString(R.string.bluetooth),
+                        type = CallAudioState.ROUTE_BLUETOOTH,
+                        isCurrent = currentRoute == CallAudioState.ROUTE_BLUETOOTH,
+                        isBluetooth = true
+                    )
+                )
+            }
+        }
+
+        list
+    }
+
+    val backgroundColor = if (isAmoled) Color(0xFF101010) else MaterialTheme.colorScheme.surface
+    val containerColor = if (isAmoled) Color(0xFF181818) else MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = sheetShape,
+        containerColor = backgroundColor,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .navigationBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = AppShapes.Small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Bluetooth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.select_audio_device),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.bluetooth_devices),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.desc_collapse),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(devices, key = { it.id }) { device ->
+                    val isPreferred = device.isBluetooth && preferredBluetoothId == device.id
+                    val itemBg = if (device.isCurrent) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                    } else {
+                        containerColor
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(cardShape)
+                            .clickable {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                if (device.rawEndpoint != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                    CallAudioRouteCoordinator.Api34EndpointBridge.tryRequestEndpoint(
+                                        CallManager.inCallService ?: return@clickable,
+                                        availableEndpoints,
+                                        CallAudioRouteCoordinator.ENDPOINT_TYPE_BLUETOOTH
+                                    )
+                                } else {
+                                    CallManager.routeAudio(device.type, isUserAction = true)
+                                }
+                                onDismiss()
+                            },
+                        shape = cardShape,
+                        color = itemBg,
+                        border = if (device.isCurrent) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        device.type == CallAudioState.ROUTE_SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
+                                        device.type == CallAudioState.ROUTE_WIRED_HEADSET -> Icons.Default.Headphones
+                                        device.isBluetooth -> Icons.Default.BluetoothConnected
+                                        else -> Icons.Default.PhoneInTalk
+                                    },
+                                    contentDescription = null,
+                                    tint = if (device.isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Column {
+                                    Text(
+                                        text = device.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (device.isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (device.isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (isPreferred) {
+                                        Text(
+                                            text = stringResource(R.string.preferred_device),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (device.isBluetooth) {
+                                IconButton(
+                                    onClick = {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
+                                        preferredBluetoothId = if (isPreferred) "" else device.id
+                                        prefs.edit().putString("preferred_bluetooth_id", preferredBluetoothId).apply()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPreferred) Icons.Default.Star else Icons.Default.StarBorder,
+                                        contentDescription = stringResource(R.string.set_as_preferred),
+                                        tint = if (isPreferred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else if (device.isCurrent) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}

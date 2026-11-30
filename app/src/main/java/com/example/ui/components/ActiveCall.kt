@@ -124,6 +124,7 @@ fun ActiveCallScreen(
     var isMuted by remember { mutableStateOf(false) }
     var isSpeakerOn by remember { mutableStateOf(false) }
     var isBluetoothOn by remember { mutableStateOf(false) }
+    var isBluetoothDevicePickerOpen by remember { mutableStateOf(false) }
     var isOnHold by remember { mutableStateOf(false) }
     var isAddCallDialogOpen by remember { mutableStateOf(false) }
     var isRecording by remember { mutableStateOf(false) }
@@ -547,7 +548,8 @@ fun ActiveCallScreen(
                                     isNoteDialogOpen = true
                                 }
                             },
-                            avatarShapeType = avatarShapeType
+                            avatarShapeType = avatarShapeType,
+                            onLongClickBluetooth = { isBluetoothDevicePickerOpen = true }
                         )
                     }
 
@@ -790,5 +792,10 @@ fun ActiveCallScreen(
                 }
             }
         }
+
+        BluetoothDevicePickerSheet(
+            isOpen = isBluetoothDevicePickerOpen,
+            onDismiss = { isBluetoothDevicePickerOpen = false }
+        )
     }
 }

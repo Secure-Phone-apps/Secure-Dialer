@@ -162,7 +162,11 @@ fun MainScreen(
     DisposableEffect(Unit) {
         try {
             toneGenerator = ToneGenerator(AudioManager.STREAM_DTMF, 80)
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            try {
+                toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
+            } catch (_: Exception) {}
+        }
         onDispose {
             try { toneGenerator?.release() } catch (_: Exception) {}
             toneGenerator = null
@@ -553,7 +557,8 @@ fun MainScreen(
                                     speedDialMap = speedDialMap,
                                     dialpadMatches = dialpadMatches,
                                     onCollapseClick = {},
-                                    viewModel = viewModel
+                                    viewModel = viewModel,
+                                    onPlayDtmf = ::playDtmf
                                 )
                             }
                         }

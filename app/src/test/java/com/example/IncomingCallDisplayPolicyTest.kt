@@ -143,7 +143,7 @@ class IncomingCallDisplayPolicyTest {
         assertTrue(screenOffFullScreen.launchFullScreenUi)
         assertTrue(screenOffFullScreen.wakeScreen)
         assertTrue(screenOffFullScreen.attachFullScreenIntent)
-        assertFalse(screenOffFullScreen.useSilentShadeNotification)
+        assertTrue(screenOffFullScreen.useSilentShadeNotification)
 
         // 4. Screen Interactive but Keyguard Locked + Full Screen: attaches FSI over lockscreen without extra wake lock
         val lockscreenPeekFullScreen = LockScreenCallPolicy.resolveIncomingCallPresentation(
@@ -155,7 +155,7 @@ class IncomingCallDisplayPolicyTest {
         assertTrue(lockscreenPeekFullScreen.launchFullScreenUi)
         assertFalse(lockscreenPeekFullScreen.wakeScreen)
         assertTrue(lockscreenPeekFullScreen.attachFullScreenIntent)
-        assertFalse(lockscreenPeekFullScreen.useSilentShadeNotification)
+        assertTrue(lockscreenPeekFullScreen.useSilentShadeNotification)
 
         // 5. Screen Off + Notification Only: NEVER wakes screen or launches full-screen UI
         val screenOffNotifyOnly = LockScreenCallPolicy.resolveIncomingCallPresentation(

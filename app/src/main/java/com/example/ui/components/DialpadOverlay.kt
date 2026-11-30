@@ -74,7 +74,8 @@ fun DialpadOverlay(
     speedDialMap: Map<Int, String>,
     voicemailNumber: String,
     viewModel: DialerViewModel? = null,
-    onCallWithSim: ((String, String) -> Unit)? = null
+    onCallWithSim: ((String, String) -> Unit)? = null,
+    onPlayDtmf: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isExpressive = LocalM3Expressive.current
@@ -548,7 +549,8 @@ fun DialpadOverlay(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = adaptive.overlayDialButtonHeight),
-                                viewModel = viewModel
+                                viewModel = viewModel,
+                                onPlayDtmf = onPlayDtmf
                             )
                         }
                     }
@@ -710,7 +712,8 @@ fun DialButton(
     speedDialMap: Map<Int, String>,
     voicemailNumber: String,
     modifier: Modifier = Modifier,
-    viewModel: DialerViewModel? = null
+    viewModel: DialerViewModel? = null,
+    onPlayDtmf: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val fontScale = LocalDensity.current.fontScale
@@ -747,6 +750,9 @@ fun DialButton(
                 onClick = {
                     if (viewModel?.vibrateOnClickEnabled?.value != false) {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    }
+                    if (viewModel?.dialpadTonesEnabled?.value != false) {
+                        onPlayDtmf?.invoke(key.first)
                     }
                     if (viewModel != null) {
                         viewModel.insertDialpadDigit(key.first)

@@ -1022,4 +1022,11 @@
     <string name="notif_channel_reminders_desc">Notifications for scheduled callback reminders</string>
     <string name="desc_more_options">More options</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Select Audio Device</string>
+    <string name="bluetooth_devices">Bluetooth Devices</string>
+    <string name="preferred_device">Preferred Device</string>
+    <string name="set_as_preferred">Set as Preferred</string>
+    <string name="earpiece">Earpiece</string>
+    <string name="wired_headset">Wired Headset</string>
+    <string name="no_bluetooth_devices">No Bluetooth audio devices connected</string>
 </resources>
