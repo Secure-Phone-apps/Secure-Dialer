@@ -179,7 +179,9 @@ class IncomingCallDisplayPolicyTest {
         val shadeChannel = nm.getNotificationChannel(MyInCallService.CHANNEL_INCOMING_SHADE)
 
         assertEquals(NotificationManager.IMPORTANCE_HIGH, bannerChannel.importance)
-        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, shadeChannel.importance)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, shadeChannel.importance)
+        assertNull(shadeChannel.sound)
+        assertFalse(shadeChannel.shouldVibrate())
         assertEquals(Notification.VISIBILITY_PUBLIC, shadeChannel.lockscreenVisibility)
 
         controller.destroy()

@@ -165,7 +165,12 @@ internal object CallManagerHelper {
 
     fun isConferenceCall(call: Call?): Boolean {
         if (call == null) return false
-        if (call.children?.isNotEmpty() == true || call.parent != null) return true
+        val hasFamily = try {
+            call.children?.isNotEmpty() == true || call.parent != null
+        } catch (_: Throwable) {
+            false
+        }
+        if (hasFamily) return true
         val details = call.details ?: return false
         val properties = details.callProperties
         val hasConferenceProperty = (properties and Call.Details.PROPERTY_CONFERENCE != 0) ||

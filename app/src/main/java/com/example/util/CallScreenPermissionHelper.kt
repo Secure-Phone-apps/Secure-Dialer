@@ -55,15 +55,38 @@ object CallScreenPermissionHelper {
 
     fun isDefaultDialer(context: Context): Boolean {
         return try {
+            val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+            val telecomDefaultPkg = tm?.defaultDialerPackage
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val rm = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
-                rm?.isRoleHeld(RoleManager.ROLE_DIALER) == true
+                val roleHeld = rm?.isRoleHeld(RoleManager.ROLE_DIALER) == true
+                if (roleHeld) {
+                    telecomDefaultPkg == null || telecomDefaultPkg == context.packageName
+                } else {
+                    telecomDefaultPkg == context.packageName
+                }
             } else {
-                val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
-                tm?.defaultDialerPackage == context.packageName
+                telecomDefaultPkg == context.packageName
             }
         } catch (_: Exception) {
             false
+        }
+    }
+
+    fun getCurrentDefaultDialerPackage(context: Context): String? {
+        return try {
+            val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+            tm?.defaultDialerPackage
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun areNotificationsEnabled(context: Context): Boolean {
+        return try {
+            androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        } catch (_: Exception) {
+            true
         }
     }
 

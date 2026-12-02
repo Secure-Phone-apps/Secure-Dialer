@@ -49,6 +49,8 @@ class MyInCallService : InCallService() {
     private val serviceCallbacks = IdentityHashMap<Call, Call.Callback>()
     private val blockedRejectedCalls: MutableSet<Call> =
         Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap()))
+    private val ringingPresentedCalls: MutableSet<Call> =
+        Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap()))
     private val mainHandler = Handler(Looper.getMainLooper())
     private var ringingStartedAtMs: Long = 0L
 
@@ -141,6 +143,9 @@ class MyInCallService : InCallService() {
     override fun onCreate() {
         super.onCreate()
         InCallNotificationCoordinator.initNotificationChannels(this, nm)
+        try {
+            com.example.data.AppDatabase.warmUpAsync(applicationContext)
+        } catch (_: Throwable) {}
     }
 
     override fun onDestroy() {
@@ -179,83 +184,32 @@ class MyInCallService : InCallService() {
         return START_STICKY
     }
 
-    override fun onCallAdded(call: Call) {
-        super.onCallAdded(call)
-        CallManager.inCallService = this
-        CallManager.addCall(call)
-
-        val wasAutoCancelled = CallManager.isPreCancelledCall(call) || CallManager.isDisconnectRequested(call)
-
-        val callback = object : Call.Callback() {
-            private var wasRinging = (call.compatState() == Call.STATE_RINGING)
-
-            override fun onStateChanged(c: Call, state: Int) {
-                super.onStateChanged(c, state)
-                if (state == Call.STATE_RINGING) wasRinging = true
-                if (blockedRejectedCalls.contains(c) && state != Call.STATE_DISCONNECTED) return
-                if (CallManager.isPreCancelledCall(c) && state != Call.STATE_DISCONNECTED) return
-
-                if (state == Call.STATE_ACTIVE || state == Call.STATE_DISCONNECTING || state == Call.STATE_DISCONNECTED) {
-                    unregisterScreenOffReceiver()
-                    audioCoordinator.stopRinging()
-                    nm.cancel(NOTIFICATION_ID_INCOMING)
-                    FlashLightManager.stopFlashing(this@MyInCallService)
-                }
-
-                val liveNotificationStates = listOf(
-                    Call.STATE_ACTIVE,
-                    Call.STATE_DIALING,
-                    Call.STATE_CONNECTING,
-                    Call.STATE_NEW,
-                    Call.STATE_SELECT_PHONE_ACCOUNT,
-                    Call.STATE_HOLDING
-                )
-                if (state in liveNotificationStates && !CallManager.isDisconnectRequested(c)) {
-                    audioCoordinator.stopRinging()
-                    audioCoordinator.stopCallWaitingTone()
-                    if (CallManager.waitingCall.value === c) {
-                        CallManager.updateWaitingCall(null)
-                    }
-                    showActiveCallNotification(c)
-                }
-
-                if (state == Call.STATE_DISCONNECTED) {
-                    audioCoordinator.stopRinging()
-                    val wasBlocked = blockedRejectedCalls.remove(c)
-                    val remaining = CallManager.calls.value.filter { it !== c && it.compatState() != Call.STATE_DISCONNECTED }
-                    if (remaining.isEmpty()) {
-                        audioCoordinator.releaseAllWakeLocks()
-                        callCoordinator.stopInCallForeground()
-                        nm.cancel(NOTIFICATION_ID_ACTIVE)
-                    }
-                    if (wasRinging && !wasBlocked && !CallManager.isPreCancelledCall(c)) {
-                        val cause = c.details?.disconnectCause?.code
-                        if (cause != DisconnectCause.REJECTED && cause != DisconnectCause.LOCAL) {
-                            val callerNum = c.details?.handle?.schemeSpecificPart ?: ""
-                            val resolvedName = InCallNotificationCoordinator.resolveCallerDisplayName(this@MyInCallService, c, callerNum)
-                            callCoordinator.scheduleMissedCallFallbackIfNeeded(c, callerNum, resolvedName)
-                        }
-                    }
-                    if (CallManager.waitingCall.value === c) {
-                        CallManager.updateWaitingCall(null)
-                    }
-                    serviceCallbacks.remove(c)
-                    try { c.unregisterCallback(this) } catch (_: Exception) {}
-                }
-
-                if (state == Call.STATE_ACTIVE) wasRinging = false
-            }
+    private fun isIncomingInitializingCall(call: Call): Boolean {
+        val state = call.compatState()
+        if (state != Call.STATE_NEW && state != Call.STATE_SELECT_PHONE_ACCOUNT) return false
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            try {
+                if (call.details?.callDirection == Call.Details.DIRECTION_INCOMING) return true
+            } catch (_: Exception) {}
         }
-        serviceCallbacks[call] = callback
-        call.registerCallback(callback)
+        return false
+    }
 
-        if (wasAutoCancelled) return
+    private fun initiateIncomingOrPresent(call: Call) {
+        if (call.compatState() == Call.STATE_DISCONNECTED ||
+            blockedRejectedCalls.contains(call) ||
+            CallManager.isPreCancelledCall(call) ||
+            CallManager.isDisconnectRequested(call)
+        ) {
+            return
+        }
+        if (!ringingPresentedCalls.add(call)) return
 
         val num = call.details?.handle?.schemeSpecificPart ?: ""
         val presentation = call.details?.handlePresentation ?: TelecomManager.PRESENTATION_ALLOWED
         val isEmergency = num.isNotEmpty() && CallManager.isEmergencyNumber(num, this)
 
-        if (call.compatState() == Call.STATE_RINGING && !isEmergency) {
+        if (!isEmergency) {
             callCoordinator.screenIncomingCallAndPresent(
                 call = call,
                 num = num,
@@ -268,55 +222,151 @@ class MyInCallService : InCallService() {
         }
     }
 
+    override fun onCallAdded(call: Call) {
+        super.onCallAdded(call)
+        try {
+            CallManager.inCallService = this
+            CallManager.addCall(call)
+
+            val wasAutoCancelled = CallManager.isPreCancelledCall(call) || CallManager.isDisconnectRequested(call)
+
+            val callback = object : Call.Callback() {
+                private var wasRinging = (call.compatState() == Call.STATE_RINGING)
+
+                override fun onStateChanged(c: Call, state: Int) {
+                    super.onStateChanged(c, state)
+                    try {
+                        if (state == Call.STATE_RINGING) wasRinging = true
+                        if (blockedRejectedCalls.contains(c) && state != Call.STATE_DISCONNECTED) return
+                        if (CallManager.isPreCancelledCall(c) && state != Call.STATE_DISCONNECTED) return
+
+                        if (state == Call.STATE_RINGING) {
+                            initiateIncomingOrPresent(c)
+                        }
+
+                        if (state == Call.STATE_ACTIVE || state == Call.STATE_DISCONNECTING || state == Call.STATE_DISCONNECTED) {
+                            unregisterScreenOffReceiver()
+                            audioCoordinator.stopRinging()
+                            nm.cancel(NOTIFICATION_ID_INCOMING)
+                            FlashLightManager.stopFlashing(this@MyInCallService)
+                        }
+
+                        val liveNotificationStates = listOf(
+                            Call.STATE_ACTIVE,
+                            Call.STATE_DIALING,
+                            Call.STATE_CONNECTING,
+                            Call.STATE_NEW,
+                            Call.STATE_SELECT_PHONE_ACCOUNT,
+                            Call.STATE_HOLDING
+                        )
+                        val skipIncomingPreRing = (state == Call.STATE_NEW || state == Call.STATE_SELECT_PHONE_ACCOUNT) &&
+                            isIncomingInitializingCall(c)
+                        if (state in liveNotificationStates && !skipIncomingPreRing && !CallManager.isDisconnectRequested(c)) {
+                            audioCoordinator.stopRinging()
+                            audioCoordinator.stopCallWaitingTone()
+                            if (CallManager.waitingCall.value === c) {
+                                CallManager.updateWaitingCall(null)
+                            }
+                            showActiveCallNotification(c)
+                        }
+
+                        if (state == Call.STATE_DISCONNECTED) {
+                            audioCoordinator.stopRinging()
+                            val wasBlocked = blockedRejectedCalls.remove(c)
+                            ringingPresentedCalls.remove(c)
+                            val remaining = CallManager.calls.value.filter { it !== c && it.compatState() != Call.STATE_DISCONNECTED }
+                            if (remaining.isEmpty()) {
+                                audioCoordinator.releaseAllWakeLocks()
+                                callCoordinator.stopInCallForeground()
+                                nm.cancel(NOTIFICATION_ID_ACTIVE)
+                            }
+                            if (wasRinging && !wasBlocked && !CallManager.isPreCancelledCall(c)) {
+                                val cause = c.details?.disconnectCause?.code
+                                if (cause != DisconnectCause.REJECTED && cause != DisconnectCause.LOCAL) {
+                                    val callerNum = c.details?.handle?.schemeSpecificPart ?: ""
+                                    val resolvedName = InCallNotificationCoordinator.resolveCallerDisplayName(this@MyInCallService, c, callerNum)
+                                    callCoordinator.scheduleMissedCallFallbackIfNeeded(c, callerNum, resolvedName)
+                                }
+                            }
+                            if (CallManager.waitingCall.value === c) {
+                                CallManager.updateWaitingCall(null)
+                            }
+                            serviceCallbacks.remove(c)
+                            try { c.unregisterCallback(this) } catch (_: Exception) {}
+                        }
+
+                        if (state == Call.STATE_ACTIVE) wasRinging = false
+                    } catch (_: Throwable) {}
+                }
+            }
+            serviceCallbacks[call] = callback
+            call.registerCallback(callback)
+
+            if (wasAutoCancelled) return
+
+            val num = call.details?.handle?.schemeSpecificPart ?: ""
+            if (call.compatState() == Call.STATE_RINGING) {
+                initiateIncomingOrPresent(call)
+            } else if (!isIncomingInitializingCall(call)) {
+                presentAllowedCall(call, num)
+            }
+        } catch (_: Throwable) {}
+    }
+
     private fun presentAllowedCall(call: Call, num: String) {
-        if (call.compatState() == Call.STATE_DISCONNECTED || blockedRejectedCalls.contains(call)) return
-        audioCoordinator.acquireCpuWakeLock()
-        audioCoordinator.registerActiveCallAudioMonitors()
-        val resolvedName = InCallNotificationCoordinator.resolveCallerDisplayName(this, call, num)
-        if (resolvedName.isNotBlank() && resolvedName != num && resolvedName != "Unknown") {
-            CallManager.setCallerName(resolvedName)
-        }
-        DynamicIslandOverlayManager.startCallMonitoring(this)
-        InCallNotificationCoordinator.persistCnapIfPresent(applicationContext, serviceScope, call)
-        handleCallState(call)
+        try {
+            if (call.compatState() == Call.STATE_DISCONNECTED || blockedRejectedCalls.contains(call)) return
+            audioCoordinator.acquireCpuWakeLock()
+            audioCoordinator.registerActiveCallAudioMonitors()
+            val resolvedName = InCallNotificationCoordinator.resolveCallerDisplayName(this, call, num)
+            if (resolvedName.isNotBlank() && resolvedName != num && resolvedName != "Unknown") {
+                CallManager.setCallerName(resolvedName)
+            }
+            DynamicIslandOverlayManager.startCallMonitoring(this)
+            InCallNotificationCoordinator.persistCnapIfPresent(applicationContext, serviceScope, call)
+            handleCallState(call)
+        } catch (_: Throwable) {}
     }
 
     override fun onCallRemoved(call: Call) {
         super.onCallRemoved(call)
-        blockedRejectedCalls.remove(call)
-        audioCoordinator.stopRinging()
-        serviceCallbacks.remove(call)?.let { cb ->
-            try { call.unregisterCallback(cb) } catch (_: Exception) {}
-        }
-        CallManager.removeCall(call)
-        FlashLightManager.stopFlashing(this)
-        nm.cancel(NOTIFICATION_ID_INCOMING)
-
-        val remainingActiveCalls = CallManager.calls.value.filter { it.compatState() != Call.STATE_DISCONNECTED }
-        if (remainingActiveCalls.isEmpty()) {
-            audioCoordinator.unregisterActiveCallAudioMonitors()
-            CallAudioRouteCoordinator.clearStaleBluetoothHal(this)
-            CallAudioRouteCoordinator.clearUserIntent()
-            audioCoordinator.clearAudioRouteAndEndpointCaches()
-            audioCoordinator.releaseAllWakeLocks()
-            callCoordinator.stopInCallForeground()
-            DynamicIslandOverlayManager.stopCallMonitoring()
-            nm.cancel(NOTIFICATION_ID_ACTIVE)
-
-            if (CallAudioRecorder.isRecording.value) {
-                try {
-                    CallAudioRecorder.stopRecording()
-                    CallAudioHelper.restoreAudioState(this, this)
-                } catch (_: Exception) {}
+        try {
+            blockedRejectedCalls.remove(call)
+            ringingPresentedCalls.remove(call)
+            audioCoordinator.stopRinging()
+            serviceCallbacks.remove(call)?.let { cb ->
+                try { call.unregisterCallback(cb) } catch (_: Exception) {}
             }
-        } else {
-            val nextCall = remainingActiveCalls.firstOrNull()
-            if (nextCall != null && !CallManager.isPreCancelledCall(nextCall)) {
-                showActiveCallNotification(nextCall)
-            } else {
+            CallManager.removeCall(call)
+            FlashLightManager.stopFlashing(this)
+            nm.cancel(NOTIFICATION_ID_INCOMING)
+
+            val remainingActiveCalls = CallManager.calls.value.filter { it.compatState() != Call.STATE_DISCONNECTED }
+            if (remainingActiveCalls.isEmpty()) {
+                audioCoordinator.unregisterActiveCallAudioMonitors()
+                CallAudioRouteCoordinator.clearStaleBluetoothHal(this)
+                CallAudioRouteCoordinator.clearUserIntent()
+                audioCoordinator.clearAudioRouteAndEndpointCaches()
+                audioCoordinator.releaseAllWakeLocks()
+                callCoordinator.stopInCallForeground()
+                DynamicIslandOverlayManager.stopCallMonitoring()
                 nm.cancel(NOTIFICATION_ID_ACTIVE)
+
+                if (CallAudioRecorder.isRecording.value) {
+                    try {
+                        CallAudioRecorder.stopRecording()
+                        CallAudioHelper.restoreAudioState(this, this)
+                    } catch (_: Exception) {}
+                }
+            } else {
+                val nextCall = remainingActiveCalls.firstOrNull()
+                if (nextCall != null && !CallManager.isPreCancelledCall(nextCall)) {
+                    showActiveCallNotification(nextCall)
+                } else {
+                    nm.cancel(NOTIFICATION_ID_ACTIVE)
+                }
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     override fun onAvailableCallEndpointsChanged(availableEndpoints: MutableList<CallEndpoint>) {
@@ -408,8 +458,8 @@ class MyInCallService : InCallService() {
         call: Call,
         isCallWaiting: Boolean = false,
         decision: IncomingCallPresentationDecision = IncomingCallPresentationDecision(false, false, false, false)
-    ) {
-        InCallNotificationCoordinator.showIncomingCallNotification(
+    ): Boolean {
+        return InCallNotificationCoordinator.showIncomingCallNotification(
             service = this,
             nm = nm,
             call = call,
@@ -437,7 +487,7 @@ class MyInCallService : InCallService() {
 
     companion object {
         const val CHANNEL_INCOMING = "incoming_call_channel_v4"
-        const val CHANNEL_INCOMING_SHADE = "incoming_call_shade_channel_v1"
+        const val CHANNEL_INCOMING_SHADE = "incoming_call_shade_channel_v2"
         const val CHANNEL_ACTIVE = "active_call_channel"
         const val CHANNEL_MISSED = "missed_call_channel"
 

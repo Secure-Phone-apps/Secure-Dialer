@@ -42,8 +42,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -57,6 +60,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -89,12 +96,27 @@ fun DefaultDialerGuideDialog(
     val context = LocalContext.current
     val isAmoled = LocalAmoledMode.current
     val showRestrictedUnlockStep = CallScreenPermissionHelper.needsRestrictedSettingsUnlockStep()
+    val initiallyDefaultDialer = remember { CallScreenPermissionHelper.isDefaultDialer(context) }
+    var isCallScreeningHeld by remember {
+        mutableStateOf(CallScreenPermissionHelper.isCallScreeningRoleHeld(context))
+    }
+    var areAlertsReady by remember {
+        mutableStateOf(
+            CallScreenPermissionHelper.areNotificationsEnabled(context) &&
+                CallScreenPermissionHelper.canUseFullScreenIntent(context)
+        )
+    }
+    var systemDefaultPkg by remember {
+        mutableStateOf(CallScreenPermissionHelper.getCurrentDefaultDialerPackage(context))
+    }
 
     val roleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { _ ->
         val updatedDefault = CallScreenPermissionHelper.isDefaultDialer(context)
         viewModel?.isDefaultDialer?.value = updatedDefault
+        systemDefaultPkg = CallScreenPermissionHelper.getCurrentDefaultDialerPackage(context)
+        isCallScreeningHeld = CallScreenPermissionHelper.isCallScreeningRoleHeld(context)
         if (updatedDefault) {
             onBecameDefaultDialer?.invoke()
             onDismiss()
@@ -107,13 +129,23 @@ fun DefaultDialerGuideDialog(
         }
     }
 
+    val screeningLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+        isCallScreeningHeld = CallScreenPermissionHelper.isCallScreeningRoleHeld(context)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 val updatedDefault = CallScreenPermissionHelper.isDefaultDialer(context)
                 viewModel?.isDefaultDialer?.value = updatedDefault
-                if (updatedDefault) {
+                isCallScreeningHeld = CallScreenPermissionHelper.isCallScreeningRoleHeld(context)
+                areAlertsReady = CallScreenPermissionHelper.areNotificationsEnabled(context) &&
+                    CallScreenPermissionHelper.canUseFullScreenIntent(context)
+                systemDefaultPkg = CallScreenPermissionHelper.getCurrentDefaultDialerPackage(context)
+                if (!initiallyDefaultDialer && updatedDefault) {
                     onBecameDefaultDialer?.invoke()
                     onDismiss()
                 }
@@ -357,6 +389,112 @@ fun DefaultDialerGuideDialog(
                                     text = stringResource(R.string.btn_open_default_apps),
                                     fontWeight = FontWeight.SemiBold
                                 )
+                            }
+                        }
+                        if (!systemDefaultPkg.isNullOrBlank() && systemDefaultPkg != context.packageName) {
+                            Text(
+                                text = stringResource(
+                                    R.string.default_dialer_system_mismatch_note,
+                                    systemDefaultPkg!!
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                // Step 3: Caller ID & Spam role + Incoming Call Alert readiness
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("guide_step3_call_screening_card"),
+                    shape = AppShapes.Card,
+                    colors = CardDefaults.cardColors(containerColor = stepCardBg),
+                    border = cardBorder
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isCallScreeningHeld) Icons.Default.CheckCircle else Icons.Default.VerifiedUser,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.default_dialer_step3_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.default_dialer_step3_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                    CallScreenPermissionHelper.requestCallScreeningRole(context, screeningLauncher)
+                                },
+                                enabled = !isCallScreeningHeld,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("guide_set_call_screening_button"),
+                                shape = AppShapes.Button,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (isCallScreeningHeld) R.string.btn_call_screening_active
+                                        else R.string.btn_set_call_screening
+                                    ),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+
+                            if (!areAlertsReady) {
+                                OutlinedButton(
+                                    onClick = {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        if (!CallScreenPermissionHelper.areNotificationsEnabled(context)) {
+                                            CallScreenPermissionHelper.openChannelNotificationSettings(context)
+                                        } else {
+                                            CallScreenPermissionHelper.requestFullScreenIntentPermission(context)
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("guide_enable_incoming_alerts_button"),
+                                    shape = AppShapes.Button,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.NotificationsActive,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.btn_enable_incoming_alerts),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
                     }

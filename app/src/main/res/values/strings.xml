@@ -1043,4 +1043,10 @@
     <string name="btn_call_via_system_dialer">Call via System Dialer</string>
     <string name="btn_android_13_guide">Setup Guide</string>
     <string name="default_dialer_outgoing_number_label">Outgoing call to %1$s</string>
+    <string name="default_dialer_step3_title">3. Caller ID &amp; Incoming Call Alerts</string>
+    <string name="default_dialer_step3_desc">Assign Caller ID &amp; spam to Secure Dialer so Google Dialer stops screening incoming calls, and keep incoming alerts allowed.</string>
+    <string name="btn_set_call_screening">Set Caller ID &amp; Spam</string>
+    <string name="btn_call_screening_active">Caller ID &amp; Spam Active</string>
+    <string name="btn_enable_incoming_alerts">Enable Incoming Alerts</string>
+    <string name="default_dialer_system_mismatch_note">System currently routes calls to %1$s. Tap Default Apps and re-select Secure Dialer.</string>
 </resources>

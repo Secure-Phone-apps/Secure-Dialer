@@ -39,13 +39,15 @@ internal class InCallServiceCallCoordinator(
     private val audioCoordinator: InCallServiceAudioCoordinator
 ) {
     private var isForegroundServiceRunning = false
+    private var activeForegroundNotificationId: Int? = null
 
     @Synchronized
-    fun startInCallForeground(
+    private fun startForegroundInternal(
+        notificationId: Int,
         notification: Notification,
-        requireMicrophone: Boolean = CallAudioRecorder.isRecording.value
-    ) {
-        try {
+        requireMicrophone: Boolean
+    ): Boolean {
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val isRecording = requireMicrophone || CallAudioRecorder.isRecording.value
                 val hasMicPermission = ContextCompat.checkSelfPermission(
@@ -58,21 +60,53 @@ internal class InCallServiceCallCoordinator(
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
                 }
                 try {
-                    service.startForeground(MyInCallService.NOTIFICATION_ID_ACTIVE, notification, fgsType)
+                    service.startForeground(notificationId, notification, fgsType)
                 } catch (_: SecurityException) {
                     service.startForeground(
-                        MyInCallService.NOTIFICATION_ID_ACTIVE,
+                        notificationId,
                         notification,
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
                     )
                 }
             } else {
-                service.startForeground(MyInCallService.NOTIFICATION_ID_ACTIVE, notification)
+                service.startForeground(notificationId, notification)
             }
             isForegroundServiceRunning = true
+            activeForegroundNotificationId = notificationId
+            true
         } catch (_: Exception) {
-            nm.notify(MyInCallService.NOTIFICATION_ID_ACTIVE, notification)
+            try {
+                nm.notify(notificationId, notification)
+            } catch (_: Throwable) {}
+            false
         }
+    }
+
+    @Synchronized
+    fun startIncomingForeground(notification: Notification): Boolean {
+        if (activeForegroundNotificationId == MyInCallService.NOTIFICATION_ID_ACTIVE) {
+            try { nm.cancel(MyInCallService.NOTIFICATION_ID_ACTIVE) } catch (_: Exception) {}
+        }
+        return startForegroundInternal(
+            notificationId = MyInCallService.NOTIFICATION_ID_INCOMING,
+            notification = notification,
+            requireMicrophone = false
+        )
+    }
+
+    @Synchronized
+    fun startInCallForeground(
+        notification: Notification,
+        requireMicrophone: Boolean = CallAudioRecorder.isRecording.value
+    ) {
+        if (activeForegroundNotificationId == MyInCallService.NOTIFICATION_ID_INCOMING) {
+            try { nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING) } catch (_: Exception) {}
+        }
+        startForegroundInternal(
+            notificationId = MyInCallService.NOTIFICATION_ID_ACTIVE,
+            notification = notification,
+            requireMicrophone = requireMicrophone
+        )
     }
 
     @Synchronized
@@ -86,6 +120,7 @@ internal class InCallServiceCallCoordinator(
                     service.stopForeground(true)
                 }
                 isForegroundServiceRunning = false
+                activeForegroundNotificationId = null
             }
         } catch (_: Exception) {}
     }
@@ -233,7 +268,7 @@ internal class InCallServiceCallCoordinator(
     ) {
         serviceScope.launch {
             val shouldBlock = try {
-                withTimeoutOrNull(350L) {
+                withTimeoutOrNull(250L) {
                     AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(service.applicationContext)
                     val dao = AppDatabase.getDatabase(service.applicationContext).dialerDao()
                     BlockedNumberContractManager.shouldBlockIncomingCall(
@@ -244,7 +279,16 @@ internal class InCallServiceCallCoordinator(
                     )
                 } ?: false
             } catch (_: Exception) {
-                false
+                try {
+                    BlockedNumberContractManager.shouldBlockIncomingCall(
+                        context = service.applicationContext,
+                        number = num,
+                        dao = null,
+                        presentation = presentation
+                    )
+                } catch (_: Exception) {
+                    false
+                }
             }
 
             withContext(Dispatchers.Main) {
@@ -274,7 +318,7 @@ internal class InCallServiceCallCoordinator(
         registerScreenOff: () -> Unit,
         unregisterScreenOff: () -> Unit,
         onRingingStarted: (Long) -> Unit,
-        showIncomingNotification: (Call, Boolean, IncomingCallPresentationDecision) -> Unit
+        showIncomingNotification: (Call, Boolean, IncomingCallPresentationDecision) -> Boolean
     ) {
         registerScreenOff()
         val liveStates = listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING, Call.STATE_DIALING, Call.STATE_CONNECTING)
@@ -327,9 +371,36 @@ internal class InCallServiceCallCoordinator(
         onRingingStarted(android.os.SystemClock.elapsedRealtime())
         FlashLightManager.startFlashing(service)
         audioCoordinator.startRinging()
-        showIncomingNotification(call, false, decision)
 
-        if (decision.launchFullScreenUi) {
+        val incomingNotification = InCallNotificationCoordinator.buildIncomingCallNotification(
+            service = service,
+            call = call,
+            isCallWaiting = false,
+            decision = decision
+        )
+        val foregroundPromoted = startIncomingForeground(incomingNotification)
+        val notificationPosted = if (foregroundPromoted) {
+            try { nm.notify(MyInCallService.NOTIFICATION_ID_INCOMING, incomingNotification) } catch (_: Throwable) {}
+            true
+        } else {
+            showIncomingNotification(call, false, decision)
+        }
+
+        val notificationsEnabled = try {
+            androidx.core.app.NotificationManagerCompat.from(service).areNotificationsEnabled()
+        } catch (_: Throwable) {
+            true
+        }
+        val fsiDeniedOnAndroid14Plus = decision.attachFullScreenIntent &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            !CallScreenPermissionHelper.canUseFullScreenIntent(service)
+
+        val shouldLaunchActivity = decision.launchFullScreenUi ||
+            !notificationPosted ||
+            !notificationsEnabled ||
+            fsiDeniedOnAndroid14Plus
+
+        if (shouldLaunchActivity) {
             val launched = launchCallScreen(answerOnLaunch = false)
             if (!launched && !decision.attachFullScreenIntent) {
                 showIncomingNotification(
