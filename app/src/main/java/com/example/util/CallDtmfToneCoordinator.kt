@@ -62,7 +62,7 @@ class CallDtmfToneCoordinator(
     fun playDtmf(key: Char, currentCall: Call?) {
         val call = currentCall ?: return
         dtmfJob?.cancel()
-        if (call.state == Call.STATE_ACTIVE) {
+        if (call.compatState() == Call.STATE_ACTIVE) {
             try {
                 call.playDtmfTone(key)
                 isDtmfPlaying = true

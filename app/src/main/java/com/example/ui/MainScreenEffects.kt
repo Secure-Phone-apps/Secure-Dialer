@@ -1,0 +1,186 @@
+/*
+ * Copyright (C) 2026 MovStore
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package com.example.ui
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.telecom.Call
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.core.content.ContextCompat
+import com.example.CallManager
+import com.example.getContactNameFromNumber
+import com.example.getSavedCnapName
+import com.example.ui.viewmodel.DialerViewModel
+import kotlinx.coroutines.delay
+
+internal fun buildOnboardingPermissionsList(sdkInt: Int = Build.VERSION.SDK_INT): Array<String> {
+    val perms = mutableListOf(
+        Manifest.permission.READ_CONTACTS,
+        Manifest.permission.WRITE_CONTACTS,
+        Manifest.permission.READ_CALL_LOG,
+        Manifest.permission.WRITE_CALL_LOG,
+        Manifest.permission.CALL_PHONE,
+        Manifest.permission.READ_PHONE_STATE
+    )
+    if (sdkInt >= Build.VERSION_CODES.S) {
+        perms.add(Manifest.permission.BLUETOOTH_CONNECT)
+    }
+    if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
+        perms.add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    return perms.toTypedArray()
+}
+
+@Composable
+internal fun MainScreenLifecycleEffects(
+    context: Context,
+    viewModel: DialerViewModel,
+    focusManager: FocusManager,
+    keyboardController: SoftwareKeyboardController?,
+    selectedTab: Int,
+    isSettingsVisible: Boolean,
+    onHideSettings: () -> Unit,
+    isCallActive: Boolean,
+    onSetCallActive: (Boolean) -> Unit,
+    onResetCallMinimized: () -> Unit,
+    systemActiveCall: Call?,
+    systemCallState: Int,
+    systemCallerNumber: String,
+    systemCallerCnapName: String,
+    onUpdateCallingContact: (name: String, number: String) -> Unit,
+    onToneGeneratorChanged: (ToneGenerator?) -> Unit,
+    onInitialPermissionsEvaluated: (
+        contactsGranted: Boolean,
+        callLogGranted: Boolean,
+        notificationsGranted: Boolean
+    ) -> Unit
+) {
+    LaunchedEffect(selectedTab) {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    LaunchedEffect(isSettingsVisible) {
+        if (isSettingsVisible) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+
+    LaunchedEffect(isCallActive, viewModel.isFakeCallActive.value) {
+        if (isCallActive || viewModel.isFakeCallActive.value) {
+            onHideSettings()
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+
+    LaunchedEffect(isCallActive) {
+        if (!isCallActive) {
+            onResetCallMinimized()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        var created: ToneGenerator? = null
+        try {
+            created = ToneGenerator(AudioManager.STREAM_DTMF, 80)
+        } catch (_: Exception) {
+            try {
+                created = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
+            } catch (_: Exception) {}
+        }
+        onToneGeneratorChanged(created)
+        onDispose {
+            try { created?.release() } catch (_: Exception) {}
+            onToneGeneratorChanged(null)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val contactsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        val callLogGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
+        val notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        onInitialPermissionsEvaluated(contactsGranted, callLogGranted, notificationsGranted)
+
+        if (contactsGranted || callLogGranted) {
+            viewModel.startDataSyncAndObservation()
+        }
+    }
+
+    LaunchedEffect(systemActiveCall, systemCallState, systemCallerNumber, systemCallerCnapName, isCallActive) {
+        if (systemActiveCall != null) {
+            onSetCallActive(true)
+            if (systemCallState == Call.STATE_RINGING) {
+                onResetCallMinimized()
+            }
+            if (systemCallerNumber.isNotEmpty()) {
+                val contactName = getContactNameFromNumber(context, systemCallerNumber)
+                val resolvedName = when {
+                    contactName != null -> contactName
+                    systemCallerCnapName.isNotEmpty() -> systemCallerCnapName
+                    else -> getSavedCnapName(context, systemCallerNumber) ?: systemCallerNumber
+                }
+                onUpdateCallingContact(resolvedName, systemCallerNumber)
+                CallManager.setCallerName(resolvedName)
+            }
+        } else if (isCallActive) {
+            if (CallManager.hasPendingOutgoingCancel()) {
+                onSetCallActive(false)
+                return@LaunchedEffect
+            }
+            if (CallManager.isInPreAttachPlacementWindow()) {
+                // Telecom is attaching the outgoing call asynchronously; avoid closing UI prematurely
+                // while still bounding wait if the OEM/system never attaches a Call object.
+                val startWaitMs = System.currentTimeMillis()
+                while (CallManager.currentCall.value == null &&
+                    !CallManager.hasPendingOutgoingCancel() &&
+                    (System.currentTimeMillis() - startWaitMs) < 3500L
+                ) {
+                    delay(120)
+                }
+                if (CallManager.currentCall.value == null) {
+                    onSetCallActive(false)
+                }
+            } else {
+                delay(400)
+                onSetCallActive(false)
+                // Auto-switch to Recents tab so the user immediately sees the latest completed call
+                viewModel.selectTabBySlotKey("RECENTS")
+                // Staggered sync to guarantee newly written OS baseband call log entry is captured
+                viewModel.syncData(force = true)
+                delay(500)
+                viewModel.syncData(force = true)
+                delay(1200)
+                viewModel.syncData(force = true)
+            }
+        }
+    }
+}

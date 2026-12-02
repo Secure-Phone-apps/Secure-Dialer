@@ -17,6 +17,7 @@ import com.example.R
 import com.example.getContactNameFromNumber
 import com.example.getSavedCnapName
 import com.example.util.BlockedNumberContractManager
+import com.example.util.CallScreenPermissionHelper
 import com.example.util.MultiSimManager
 import com.example.util.UssdManager
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,24 @@ internal fun playMainDialpadDtmf(toneGenerator: ToneGenerator?, key: String) {
     }
 }
 
+internal enum class OutgoingCallUiDecision {
+    SECURE_DIALER_IN_APP,
+    WARN_NOT_DEFAULT_DIALER,
+    SYSTEM_DIALER_PASSTHROUGH
+}
+
+internal fun resolveOutgoingCallUiDecision(
+    isDefaultDialer: Boolean,
+    isEmergency: Boolean,
+    bypassDefaultDialerWarning: Boolean
+): OutgoingCallUiDecision {
+    return when {
+        isDefaultDialer -> OutgoingCallUiDecision.SECURE_DIALER_IN_APP
+        !isEmergency && !bypassDefaultDialerWarning -> OutgoingCallUiDecision.WARN_NOT_DEFAULT_DIALER
+        else -> OutgoingCallUiDecision.SYSTEM_DIALER_PASSTHROUGH
+    }
+}
+
 internal fun initiateMainScreenCall(
     context: Context,
     coroutineScope: CoroutineScope,
@@ -59,7 +78,10 @@ internal fun initiateMainScreenCall(
     onShowSimSelect: (resolvedName: String, number: String) -> Unit,
     onUpdatePendingCallName: (String) -> Unit,
     onActivateCallUi: (resolvedName: String, number: String) -> Unit,
-    onUpdateActiveCallName: (String) -> Unit
+    onUpdateActiveCallName: (String) -> Unit,
+    isDefaultDialer: Boolean = CallScreenPermissionHelper.isDefaultDialer(context),
+    bypassDefaultDialerWarning: Boolean = false,
+    onWarnNotDefaultDialer: ((resolvedName: String, number: String, resolvedSimChoice: String?) -> Unit)? = null
 ) {
     focusManager.clearFocus()
     keyboardController?.hide()
@@ -121,17 +143,38 @@ internal fun initiateMainScreenCall(
                 }
             }
         }
-    } else {
-        onActivateCallUi(resolvedName, number)
-        CallManager.setCallerName(resolvedName)
-        CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
+        return
+    }
 
-        if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
-            coroutineScope.launch {
-                val savedCnap = getSavedCnapName(context, number)
-                if (!savedCnap.isNullOrBlank()) {
-                    onUpdateActiveCallName(savedCnap)
-                    CallManager.setCallerName(savedCnap)
+    when (resolveOutgoingCallUiDecision(isDefaultDialer, isEmergency, bypassDefaultDialerWarning)) {
+        OutgoingCallUiDecision.WARN_NOT_DEFAULT_DIALER -> {
+            if (onWarnNotDefaultDialer != null) {
+                onWarnNotDefaultDialer(resolvedName, number, simChoice ?: targetSim)
+                return
+            }
+            // If no warning handler was supplied, place honestly via system dialer without masking
+            CallManager.setCallerName(resolvedName)
+            CallManager.placeCall(context, number, targetSim)
+        }
+        OutgoingCallUiDecision.SYSTEM_DIALER_PASSTHROUGH -> {
+            // Do NOT mask the call inside Secure Dialer's ActiveCallScreen when ROLE_DIALER is not held;
+            // Telecom hands the active UI to the system default Phone app.
+            onHideDialpad()
+            CallManager.setCallerName(resolvedName)
+            CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
+        }
+        OutgoingCallUiDecision.SECURE_DIALER_IN_APP -> {
+            onActivateCallUi(resolvedName, number)
+            CallManager.setCallerName(resolvedName)
+            CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
+
+            if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+                coroutineScope.launch {
+                    val savedCnap = getSavedCnapName(context, number)
+                    if (!savedCnap.isNullOrBlank()) {
+                        onUpdateActiveCallName(savedCnap)
+                        CallManager.setCallerName(savedCnap)
+                    }
                 }
             }
         }

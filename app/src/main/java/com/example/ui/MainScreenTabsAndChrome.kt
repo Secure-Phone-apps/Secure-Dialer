@@ -1,0 +1,229 @@
+/*
+ * Copyright (C) 2026 MovStore
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package com.example.ui
+
+import android.content.Context
+import android.telecom.CallAudioState
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.example.CallManager
+import com.example.R
+import com.example.model.Contact
+import com.example.ui.components.ContactsTabContent
+import com.example.ui.components.DialpadTabContent
+import com.example.ui.components.MinimizedCallBanner
+import com.example.ui.components.RecentsTabContent
+import com.example.ui.theme.AppShapes
+import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BiometricReLockGuard
+
+@Composable
+internal fun MainScreenProminentDisclosureDialog(
+    onDismiss: () -> Unit,
+    onContinue: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.permissions_dialog_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Text(
+                stringResource(R.string.permissions_dialog_desc),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    BiometricReLockGuard.beginExternalFlow()
+                    onContinue()
+                },
+                shape = AppShapes.Button
+            ) {
+                Text(stringResource(R.string.btn_continue))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
+                Text(stringResource(R.string.btn_not_now))
+            }
+        },
+        shape = AppShapes.Dialog
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun MainScreenTabContentPager(
+    context: Context,
+    viewModel: DialerViewModel,
+    pagerState: PagerState,
+    tabSlots: List<String>,
+    currentSlotKey: String,
+    currentPagerSlot: String,
+    isRowSwipeEnabled: Boolean,
+    hasCallLogPermission: Boolean,
+    hasContactsPermission: Boolean,
+    isLoadingPermissions: Boolean,
+    dialpadInput: String,
+    onPlayDtmf: (String) -> Unit,
+    onRequestPermission: () -> Unit,
+    onInitiateCall: (name: String, number: String, label: String, simChoice: String?) -> Unit,
+    onAddContactClick: () -> Unit,
+    onEditContact: (Contact) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        val currentSlot = tabSlots.getOrElse(pagerState.currentPage) { "RECENTS" }
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1,
+            userScrollEnabled = !isRowSwipeEnabled || currentSlot != "RECENTS"
+        ) { page ->
+            when (tabSlots.getOrElse(page) { "RECENTS" }) {
+                "RECENTS" -> {
+                    val allCallHistory by viewModel.allCallHistoryFlow.collectAsStateWithLifecycle()
+                    RecentsTabContent(
+                        viewModel = viewModel,
+                        callRecords = allCallHistory,
+                        onCallClick = { onInitiateCall(it.name, it.number, it.label, null) },
+                        onDeleteRecord = { id -> viewModel.deleteCallLog(id) },
+                        hasPermission = hasCallLogPermission,
+                        isLoading = isLoadingPermissions,
+                        onRequestPermission = onRequestPermission,
+                        isTabActive = (currentSlotKey == "RECENTS" && currentPagerSlot == "RECENTS")
+                    )
+                }
+                "CONTACTS" -> {
+                    val contactsPaged = viewModel.contactsPaged.collectAsLazyPagingItems()
+                    val favoriteContacts by viewModel.favoriteContacts.collectAsStateWithLifecycle()
+                    ContactsTabContent(
+                        viewModel = viewModel,
+                        contactsPaged = contactsPaged,
+                        favoriteContacts = favoriteContacts,
+                        onCallClick = { onInitiateCall(it.name, it.number, it.label, null) },
+                        onAddContactClick = onAddContactClick,
+                        onToggleFavorite = { contact -> viewModel.toggleFavorite(contact, !contact.favorite) },
+                        hasPermission = hasContactsPermission,
+                        isLoading = isLoadingPermissions,
+                        onRequestPermission = onRequestPermission,
+                        onEditContact = onEditContact,
+                        onDeleteContact = { contact ->
+                            viewModel.deleteContact(contact) { deleted ->
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.toast_deleted_contacts, deleted),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                }
+                "DIALPAD" -> {
+                    val dialpadTonesEnabled by viewModel.dialpadTonesEnabled
+                    val voicemailNumber by viewModel.voicemailNumber
+                    val speedDialEntities by viewModel.speedDialFlow.collectAsStateWithLifecycle()
+                    val speedDialMap = remember(speedDialEntities) { speedDialEntities.associate { it.key to it.number } }
+                    val dialpadMatches by viewModel.dialpadMatches.collectAsStateWithLifecycle()
+
+                    DialpadTabContent(
+                        inputValue = dialpadInput,
+                        onValueChange = {
+                            if (it.length > dialpadInput.length) {
+                                if (dialpadTonesEnabled) onPlayDtmf(it.last().toString())
+                            }
+                            viewModel.onDialpadInputChange(it)
+                        },
+                        onCallClick = {
+                            if (it.isNotEmpty()) {
+                                onInitiateCall("Unknown", it, "Mobile", null)
+                                viewModel.onDialpadInputChange("")
+                            }
+                        },
+                        onCallWithSim = { num, sim ->
+                            if (num.isNotEmpty()) {
+                                onInitiateCall("Unknown", num, "Mobile", sim)
+                                viewModel.onDialpadInputChange("")
+                            }
+                        },
+                        onSpeedDialCall = { onInitiateCall("Speed Dial", it, "Mobile", null) },
+                        voicemailNumber = voicemailNumber,
+                        speedDialMap = speedDialMap,
+                        dialpadMatches = dialpadMatches,
+                        onCollapseClick = {},
+                        viewModel = viewModel,
+                        onPlayDtmf = onPlayDtmf
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MainScreenMinimizedCallBanner(
+    viewModel: DialerViewModel,
+    callingContactName: String,
+    callingContactNumber: String,
+    systemCallState: Int,
+    systemAudioState: CallAudioState?,
+    onExpand: () -> Unit,
+    onHangUpClearActive: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDynamicIsland = viewModel.isDynamicIslandEnabled.value
+    val speakerOnly = viewModel.isDynamicIslandSpeakerOnly.value
+    val isSpeakerOn = systemAudioState?.route == CallAudioState.ROUTE_SPEAKER
+
+    if (!isDynamicIsland || (speakerOnly && !isSpeakerOn)) {
+        Box(modifier = modifier.widthIn(max = 640.dp)) {
+            MinimizedCallBanner(
+                contactName = callingContactName,
+                contactNumber = callingContactNumber,
+                callState = systemCallState,
+                onExpand = onExpand,
+                onHangUp = {
+                    CallManager.disconnect()
+                    if (CallManager.currentCall.value == null && CallManager.calls.value.isEmpty()) {
+                        onHangUpClearActive()
+                    }
+                }
+            )
+        }
+    }
+}

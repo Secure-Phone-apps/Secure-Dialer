@@ -51,6 +51,7 @@ internal object OutgoingCallPlacementCoordinator {
             } catch (_: Exception) {}
         }
 
+        @Suppress("DEPRECATION")
         return try {
             PhoneNumberUtils.isEmergencyNumber(trimmed)
         } catch (_: Exception) {
@@ -82,7 +83,7 @@ internal object OutgoingCallPlacementCoordinator {
         onSimSlotResolved(targetSlot)
         SimCallTracker.recordOutgoingCall(context, number, targetSlot)
 
-        currentCall?.takeIf { it.state == Call.STATE_ACTIVE }?.hold()
+        currentCall?.takeIf { it.compatState() == Call.STATE_ACTIVE }?.hold()
 
         val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val hideId = prefs.getBoolean("is_hide_caller_id_enabled", false)
@@ -148,7 +149,7 @@ internal object OutgoingCallPlacementCoordinator {
         textMessage: String,
         currentCall: Call?
     ) {
-        if (currentCall != null && currentCall.state == Call.STATE_RINGING) {
+        if (currentCall != null && currentCall.compatState() == Call.STATE_RINGING) {
             try {
                 currentCall.reject(true, textMessage)
                 Toast.makeText(context, context.getString(R.string.sms_sent), Toast.LENGTH_SHORT).show()

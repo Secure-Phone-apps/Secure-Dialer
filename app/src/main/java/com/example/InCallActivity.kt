@@ -37,6 +37,7 @@ import com.example.ui.components.ActiveCallScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.util.CallAudioRecorder
 import com.example.util.LockScreenCallPolicy
+import com.example.util.compatState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -194,14 +195,14 @@ class InCallActivity : ComponentActivity() {
 
             // Close InCallActivity smoothly once all Telecom calls are disconnected
             LaunchedEffect(currentCall, allCalls, callState) {
-                val hasActiveCalls = currentCall != null || allCalls.any { it.state != Call.STATE_DISCONNECTED }
+                val hasActiveCalls = currentCall != null || allCalls.any { it.compatState() != Call.STATE_DISCONNECTED }
                 if (!hasActiveCalls && !CallManager.isInPreAttachPlacementWindow()) {
                     if (CallManager.hasPendingOutgoingCancel()) {
                         finishCallScreen()
                     } else {
                         delay(420)
                         val stillEmpty = CallManager.currentCall.value == null &&
-                            CallManager.calls.value.none { it.state != Call.STATE_DISCONNECTED }
+                            CallManager.calls.value.none { it.compatState() != Call.STATE_DISCONNECTED }
                         if (stillEmpty) {
                             finishCallScreen()
                         }
@@ -439,7 +440,7 @@ class InCallActivity : ComponentActivity() {
 
     private fun shouldTurnScreenOnForCurrentCall(): Boolean {
         val isRinging = CallManager.callState.value == Call.STATE_RINGING ||
-            CallManager.calls.value.any { it.state == Call.STATE_RINGING } ||
+            CallManager.calls.value.any { it.compatState() == Call.STATE_RINGING } ||
             intent?.action == MyInCallService.ACTION_INCOMING_CALL
         if (!isRinging) return false
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -496,17 +497,17 @@ class InCallActivity : ComponentActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val isVolumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
                 event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
-            val isRinging = CallManager.currentCall.value?.state == Call.STATE_RINGING ||
-                CallManager.calls.value.any { it.state == Call.STATE_RINGING } ||
-                CallManager.waitingCall.value?.state == Call.STATE_RINGING
+            val isRinging = CallManager.currentCall.value?.compatState() == Call.STATE_RINGING ||
+                CallManager.calls.value.any { it.compatState() == Call.STATE_RINGING } ||
+                CallManager.waitingCall.value?.compatState() == Call.STATE_RINGING
 
             if (isVolumeKey && isRinging) {
                 CallManager.silenceRinger(this)
                 return true
             }
 
-            val isActiveCall = CallManager.currentCall.value?.state == Call.STATE_ACTIVE ||
-                CallManager.calls.value.any { it.state == Call.STATE_ACTIVE }
+            val isActiveCall = CallManager.currentCall.value?.compatState() == Call.STATE_ACTIVE ||
+                CallManager.calls.value.any { it.compatState() == Call.STATE_ACTIVE }
             if (isVolumeKey && isActiveCall) {
                 val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 val direction = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) {

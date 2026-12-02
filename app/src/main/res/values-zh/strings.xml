@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">已安排回电提醒的通知</string>
     <string name="desc_more_options">更多选项</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">选择音频设备</string>
+    <string name="bluetooth_devices">蓝牙设备</string>
+    <string name="preferred_device">首选设备</string>
+    <string name="set_as_preferred">设为首选</string>
+    <string name="earpiece">听筒</string>
+    <string name="wired_headset">有线耳机</string>
+    <string name="no_bluetooth_devices">未连接蓝牙音频设备</string>
+    <string name="default_dialer_outgoing_notice_title">未设为默认电话应用</string>
+    <string name="default_dialer_outgoing_notice_desc">在将 Secure Dialer 设为默认电话应用之前，来电和通话界面将继续由系统/Google 电话应用接管。</string>
+    <string name="default_dialer_guide_title">将 Secure Dialer 设为默认电话应用</string>
+    <string name="default_dialer_guide_subtitle">需要此设置才能在 Secure Dialer 内接听来电、拦截骚扰及使用通话控制。</string>
+    <string name="default_dialer_step1_title">1. 允许受限设置 (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">若通过 APK 安装：打开“应用信息”，点击右上角 (⋮) 菜单并选择“允许受限设置”。</string>
+    <string name="default_dialer_step2_title">2. 设为默认电话应用</string>
+    <string name="default_dialer_step2_desc">返回后点击下方“设为默认”（或前往 默认应用 → 电话应用 → Secure Dialer）。</string>
+    <string name="default_dialer_still_blocked_toast">若被 Android 锁定，请先完成第 1 步（应用信息 → ⋮ → 允许受限设置）。</string>
+    <string name="btn_allow_restricted_settings">应用信息</string>
+    <string name="btn_open_default_apps">默认应用</string>
+    <string name="btn_call_via_system_dialer">通过系统拨号呼叫</string>
+    <string name="btn_android_13_guide">设置指南</string>
+    <string name="default_dialer_outgoing_number_label">正在外呼至 %1$s</string>
 </resources>

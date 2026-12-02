@@ -5,12 +5,21 @@
 
 package com.example.ui.viewmodel
 
+import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.example.ContactNameFormat
 import com.example.DialerRepository
 import com.example.addQuickResponse
 import com.example.getQuickResponses
 import com.example.model.AppSetting
+import com.example.model.CallRecord
+import com.example.model.CallType
+import com.example.saveCallNote
+import com.example.updateCallRecordingNote
+import com.example.util.WhatsAppHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -146,5 +155,97 @@ internal object DialerPreferenceActionHelper {
                 "Sorry, I'm busy. Can I call you back?"
             ).forEach { repository.addQuickResponse(it) }
         }
+    }
+
+    fun shouldShowBatteryWarning(mode: String, snoozeUntilMs: Long, nowMs: Long): Boolean = when (mode) {
+        DialerViewModel.BATTERY_WARNING_DISABLED -> false
+        DialerViewModel.BATTERY_WARNING_SNOOZED -> nowMs >= snoozeUntilMs
+        else -> true
+    }
+
+    fun handleExternalNumber(vm: DialerViewModel, number: String) {
+        if (number.isNotBlank()) {
+            vm.pendingExternalNumber.value = number
+            vm.onDialpadInputChange(number)
+            vm.selectTabBySlotKey("DIALPAD")
+        }
+    }
+
+    fun flushPendingExternalNumber(vm: DialerViewModel) {
+        val pending = vm.pendingExternalNumber.value
+        if (!pending.isNullOrBlank()) {
+            vm.onDialpadInputChange(pending)
+            vm.selectTabBySlotKey("DIALPAD")
+            vm.pendingExternalNumber.value = null
+        }
+    }
+
+    fun applyDialpadInputString(
+        textFieldState: MutableState<TextFieldValue>,
+        dialpadInputState: MutableState<String>,
+        newInput: String,
+        onFlowUpdate: (String) -> Unit
+    ) {
+        if (textFieldState.value.text != newInput) {
+            textFieldState.value = TextFieldValue(text = newInput, selection = TextRange(newInput.length))
+        }
+        dialpadInputState.value = newInput
+        onFlowUpdate(newInput)
+    }
+
+    fun saveLastOutgoingNumber(
+        lastDialedState: MutableState<String>,
+        prefs: SharedPreferences,
+        number: String
+    ) {
+        if (number.isNotBlank()) {
+            lastDialedState.value = number
+            prefs.edit().putString("last_dialed_number", number).apply()
+        }
+    }
+
+    fun resolveLastOutgoingNumber(lastDialed: String, history: List<CallRecord>): String =
+        lastDialed.ifBlank { history.firstOrNull { it.type == CallType.OUTGOING }?.number ?: "" }
+
+    fun savePostCallRecordingNote(
+        vm: DialerViewModel,
+        repository: DialerRepository,
+        scope: CoroutineScope,
+        id: Int,
+        number: String,
+        note: String
+    ) {
+        scope.launch {
+            if (id > 0) repository.updateCallRecordingNote(id, note)
+            if (note.isNotBlank() && number.isNotBlank()) repository.saveCallNote(number, note)
+            vm.pendingPostCallRecordingNote.value = null
+        }
+    }
+
+    fun logManualCallAndSync(
+        repository: DialerRepository,
+        scope: CoroutineScope,
+        name: String,
+        number: String,
+        type: CallType,
+        durationSeconds: Long,
+        simSlot: Int,
+        onSynced: () -> Unit
+    ) {
+        scope.launch {
+            repository.insertManualCallRecord(name, number, type, durationSeconds, simSlot)
+            onSynced()
+        }
+    }
+
+    fun updatePreferredWhatsAppPackage(
+        context: Context,
+        state: MutableState<String>,
+        settingsCoordinator: DialerSettingsCoordinator,
+        pkgKey: String
+    ) {
+        WhatsAppHelper.setPreferredPackageKey(context, pkgKey)
+        state.value = pkgKey
+        settingsCoordinator.updateSettingString("preferred_whatsapp_package", pkgKey)
     }
 }

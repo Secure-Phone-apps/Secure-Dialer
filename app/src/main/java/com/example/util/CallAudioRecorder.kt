@@ -49,8 +49,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 enum class RecordingCompressionProfile(
     val key: String,
-    @StringRes val titleRes: Int,
-    @StringRes val descriptionRes: Int,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descriptionRes: Int,
     val bitRate: Int,
     val sampleRate: Int,
     val estMbPerHour: Double

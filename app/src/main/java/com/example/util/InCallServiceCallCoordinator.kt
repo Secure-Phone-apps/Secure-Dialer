@@ -1,0 +1,346 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example.util
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.PowerManager
+import android.telecom.Call
+import android.telecom.CallAudioState
+import android.telecom.InCallService
+import android.telecom.TelecomManager
+import androidx.core.content.ContextCompat
+import com.example.CallManager
+import com.example.InCallActivity
+import com.example.MyInCallService
+import com.example.data.AppDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+internal class InCallServiceCallCoordinator(
+    private val service: MyInCallService,
+    private val nm: NotificationManager,
+    private val serviceScope: CoroutineScope,
+    private val audioCoordinator: InCallServiceAudioCoordinator
+) {
+    private var isForegroundServiceRunning = false
+
+    @Synchronized
+    fun startInCallForeground(
+        notification: Notification,
+        requireMicrophone: Boolean = CallAudioRecorder.isRecording.value
+    ) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val isRecording = requireMicrophone || CallAudioRecorder.isRecording.value
+                val hasMicPermission = ContextCompat.checkSelfPermission(
+                    service,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                val fgsType = if (isRecording && hasMicPermission) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                } else {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                }
+                try {
+                    service.startForeground(MyInCallService.NOTIFICATION_ID_ACTIVE, notification, fgsType)
+                } catch (_: SecurityException) {
+                    service.startForeground(
+                        MyInCallService.NOTIFICATION_ID_ACTIVE,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+                    )
+                }
+            } else {
+                service.startForeground(MyInCallService.NOTIFICATION_ID_ACTIVE, notification)
+            }
+            isForegroundServiceRunning = true
+        } catch (_: Exception) {
+            nm.notify(MyInCallService.NOTIFICATION_ID_ACTIVE, notification)
+        }
+    }
+
+    @Synchronized
+    fun stopInCallForeground() {
+        try {
+            if (isForegroundServiceRunning) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    service.stopForeground(true)
+                }
+                isForegroundServiceRunning = false
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun launchCallScreen(
+        answerOnLaunch: Boolean,
+        answerWaitingOnLaunch: Boolean = false
+    ): Boolean {
+        return try {
+            val intent = Intent(service, InCallActivity::class.java).apply {
+                action = when {
+                    answerWaitingOnLaunch -> MyInCallService.ACTION_ANSWER_WAITING
+                    answerOnLaunch -> MyInCallService.ACTION_ANSWER
+                    else -> MyInCallService.ACTION_INCOMING_CALL
+                }
+                setPackage(service.packageName)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                putExtra(MyInCallService.EXTRA_SHOW_CALL, true)
+                if (answerOnLaunch) putExtra(MyInCallService.EXTRA_ANSWER, true)
+                if (answerWaitingOnLaunch) putExtra(MyInCallService.EXTRA_ANSWER_WAITING, true)
+            }
+            service.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun handleStartAction(
+        action: String?,
+        showActiveNotification: (Call) -> Unit,
+        toggleRecordingFromNotification: () -> Unit
+    ) {
+        when (action) {
+            MyInCallService.ACTION_HANG_UP, MyInCallService.ACTION_DECLINE -> {
+                audioCoordinator.stopRinging()
+                FlashLightManager.stopFlashing(service)
+                nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+                CallManager.disconnect()
+
+                val hasPendingTelecomCalls = try {
+                    service.calls.any { it.compatState() != Call.STATE_DISCONNECTED } ||
+                        CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
+                } catch (_: Exception) {
+                    CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
+                }
+
+                if (!hasPendingTelecomCalls) {
+                    audioCoordinator.releaseAllWakeLocks()
+                    stopInCallForeground()
+                    nm.cancel(MyInCallService.NOTIFICATION_ID_ACTIVE)
+                } else {
+                    serviceScope.launch {
+                        delay(6000)
+                        val stillAlive = try {
+                            service.calls.any { it.compatState() != Call.STATE_DISCONNECTED }
+                        } catch (_: Exception) {
+                            false
+                        }
+                        if (!stillAlive) {
+                            audioCoordinator.releaseAllWakeLocks()
+                            stopInCallForeground()
+                            nm.cancel(MyInCallService.NOTIFICATION_ID_ACTIVE)
+                        }
+                    }
+                }
+            }
+            MyInCallService.ACTION_DECLINE_WAITING -> {
+                audioCoordinator.stopCallWaitingTone()
+                CallManager.rejectWaitingCall()
+                nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+            }
+            MyInCallService.ACTION_ANSWER_WAITING -> {
+                audioCoordinator.stopCallWaitingTone()
+                nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+                if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(service)) {
+                    launchCallScreen(answerOnLaunch = false, answerWaitingOnLaunch = true)
+                } else {
+                    CallManager.answerWaitingCall(holdCurrent = true)
+                    launchCallScreen(answerOnLaunch = false)
+                }
+            }
+            MyInCallService.ACTION_ANSWER -> {
+                audioCoordinator.stopRinging()
+                if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(service)) {
+                    launchCallScreen(answerOnLaunch = true)
+                } else {
+                    CallManager.answer()
+                    launchCallScreen(answerOnLaunch = false)
+                }
+            }
+            MyInCallService.ACTION_TOGGLE_MUTE -> {
+                val isMuted = CallManager.audioState.value?.isMuted ?: false
+                CallManager.setMuted(!isMuted)
+                refreshIfActive(showActiveNotification)
+            }
+            MyInCallService.ACTION_TOGGLE_SPEAKER -> {
+                val isSpeaker = (CallManager.audioState.value?.route ?: CallAudioState.ROUTE_EARPIECE) == CallAudioState.ROUTE_SPEAKER
+                CallManager.setSpeaker(!isSpeaker)
+                refreshIfActive(showActiveNotification)
+            }
+            MyInCallService.ACTION_TOGGLE_RECORD -> toggleRecordingFromNotification()
+        }
+    }
+
+    private fun refreshIfActive(showActiveNotification: (Call) -> Unit) {
+        val activeCall = CallManager.currentCall.value
+        val activeStates = listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_HOLDING)
+        if (activeCall != null && activeCall.compatState() in activeStates) {
+            showActiveNotification(activeCall)
+        } else {
+            nm.cancel(MyInCallService.NOTIFICATION_ID_ACTIVE)
+        }
+    }
+
+    fun scheduleMissedCallFallbackIfNeeded(call: Call, callerNum: String, resolvedName: String) {
+        val disconnectedAtMs = System.currentTimeMillis()
+        serviceScope.launch {
+            delay(450L)
+            val prefs = DirectBootPrefs.getPrefs(service.applicationContext, "dialer_prefs")
+            val lastTelecomBroadcastMs = prefs.getLong(
+                MissedCallNotificationReceiver.PREF_LAST_TELECOM_MISSED_BROADCAST_MS,
+                0L
+            )
+            if (lastTelecomBroadcastMs < disconnectedAtMs - 500L) {
+                MissedCallNotificationReceiver.postMissedCallNotification(
+                    context = service.applicationContext,
+                    nm = nm,
+                    count = 1,
+                    rawNumber = callerNum,
+                    displayName = resolvedName
+                )
+            }
+        }
+    }
+
+    fun screenIncomingCallAndPresent(
+        call: Call,
+        num: String,
+        presentation: Int,
+        blockedRejectedCalls: MutableSet<Call>,
+        onPresentAllowed: (Call, String) -> Unit
+    ) {
+        serviceScope.launch {
+            val shouldBlock = try {
+                withTimeoutOrNull(350L) {
+                    AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(service.applicationContext)
+                    val dao = AppDatabase.getDatabase(service.applicationContext).dialerDao()
+                    BlockedNumberContractManager.shouldBlockIncomingCall(
+                        context = service.applicationContext,
+                        number = num,
+                        dao = dao,
+                        presentation = presentation
+                    )
+                } ?: false
+            } catch (_: Exception) {
+                false
+            }
+
+            withContext(Dispatchers.Main) {
+                if (call.compatState() == Call.STATE_DISCONNECTED || CallManager.isPreCancelledCall(call)) {
+                    return@withContext
+                }
+                if (shouldBlock) {
+                    blockedRejectedCalls.add(call)
+                    audioCoordinator.stopRinging()
+                    FlashLightManager.stopFlashing(service)
+                    nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+                    try {
+                        call.reject(false, null)
+                    } catch (_: Exception) {
+                        try { call.disconnect() } catch (_: Exception) {}
+                    }
+                    return@withContext
+                }
+                onPresentAllowed(call, num)
+            }
+        }
+    }
+
+    fun handleRingingState(
+        call: Call,
+        blockedRejectedCalls: MutableSet<Call>,
+        registerScreenOff: () -> Unit,
+        unregisterScreenOff: () -> Unit,
+        onRingingStarted: (Long) -> Unit,
+        showIncomingNotification: (Call, Boolean, IncomingCallPresentationDecision) -> Unit
+    ) {
+        registerScreenOff()
+        val liveStates = listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING, Call.STATE_DIALING, Call.STATE_CONNECTING)
+        val activeCalls = CallManager.calls.value.filter { it != call && it.compatState() in liveStates }
+        val current = CallManager.currentCall.value
+        val isCurrentlyOnCall = activeCalls.isNotEmpty() || (current != null && current != call && current.compatState() in liveStates)
+
+        val isSameCallerAsActive = activeCalls.any {
+            PhoneFormatHelper.isSameCallOrCaller(call, it, CallManager.callerNumber.value, CallManager.callerName.value, service)
+        } || (current != null && current != call && PhoneFormatHelper.isSameCallOrCaller(call, current, CallManager.callerNumber.value, CallManager.callerName.value, service))
+
+        if (isCurrentlyOnCall) {
+            val incomingNum = call.details?.handle?.schemeSpecificPart ?: ""
+            val isEmergency = incomingNum.isNotEmpty() && CallManager.isEmergencyNumber(incomingNum, service)
+            val isCallWaitingEnabled = CallManagerHelper.isCallWaitingEnabled(service)
+            if (isSameCallerAsActive || (!isCallWaitingEnabled && !isEmergency)) {
+                CallManager.updateWaitingCall(null)
+                audioCoordinator.stopCallWaitingTone()
+                unregisterScreenOff()
+                if (!isCallWaitingEnabled && !isEmergency) {
+                    blockedRejectedCalls.add(call)
+                    try {
+                        call.reject(false, null)
+                    } catch (_: Exception) {
+                        try { call.disconnect() } catch (_: Exception) {}
+                    }
+                }
+            } else {
+                CallManager.updateWaitingCall(call)
+                audioCoordinator.playCallWaitingTone()
+                showIncomingNotification(
+                    call,
+                    true,
+                    IncomingCallPresentationDecision(false, false, false, false)
+                )
+            }
+            return
+        }
+
+        val pm = service.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val km = service.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        val isScreenInteractive = pm?.isInteractive ?: false
+        val isKeyguardLocked = km?.isKeyguardLocked ?: false
+        val decision = LockScreenCallPolicy.resolveIncomingCallPresentation(
+            context = service,
+            isScreenInteractive = isScreenInteractive,
+            isKeyguardLocked = isKeyguardLocked
+        )
+
+        onRingingStarted(android.os.SystemClock.elapsedRealtime())
+        FlashLightManager.startFlashing(service)
+        audioCoordinator.startRinging()
+        showIncomingNotification(call, false, decision)
+
+        if (decision.launchFullScreenUi) {
+            val launched = launchCallScreen(answerOnLaunch = false)
+            if (!launched && !decision.attachFullScreenIntent) {
+                showIncomingNotification(
+                    call,
+                    false,
+                    decision.copy(attachFullScreenIntent = true, useSilentShadeNotification = false)
+                )
+            }
+        }
+        if (decision.wakeScreen) {
+            audioCoordinator.acquireScreenWakeLock()
+        }
+    }
+}

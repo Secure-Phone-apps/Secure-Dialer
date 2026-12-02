@@ -24,6 +24,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.telecom.Call
 import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
 import android.telecom.InCallService
 import com.example.CallManager
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,11 @@ class InCallServiceAudioCoordinator(
     private var isAudioMonitorsRegistered = false
     private var screenWakeLock: PowerManager.WakeLock? = null
     private var cpuWakeLock: PowerManager.WakeLock? = null
+
+    private var lastAudioRoute = CallAudioState.ROUTE_EARPIECE
+    private val cachedApi34Endpoints = ArrayList<Any>()
+    private var cachedApi34CurrentEndpoint: Any? = null
+    private var cachedApi34Muted: Boolean? = null
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
@@ -78,8 +84,118 @@ class InCallServiceAudioCoordinator(
         }
     }
 
+    fun clearAudioRouteAndEndpointCaches() {
+        lastAudioRoute = CallAudioState.ROUTE_EARPIECE
+        cachedApi34Endpoints.clear()
+        cachedApi34CurrentEndpoint = null
+        cachedApi34Muted = null
+    }
+
+    fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            cachedApi34Endpoints.clear()
+            cachedApi34Endpoints.addAll(availableEndpoints)
+            CallManager.updateAvailableEndpoints(cachedApi34Endpoints.toList())
+        }
+    }
+
+    fun onCallEndpointChanged(
+        callEndpoint: CallEndpoint,
+        onShowActiveNotification: (Call) -> Unit,
+        onCancelActiveNotification: () -> Unit
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            cachedApi34CurrentEndpoint = callEndpoint
+            val typedList = cachedApi34Endpoints.filterIsInstance<CallEndpoint>()
+            val synthesized = CallAudioRouteCoordinator.Api34EndpointBridge.synthesizeCallAudioState(
+                previousState = CallManager.audioState.value,
+                currentEndpoint = callEndpoint,
+                availableEndpoints = typedList,
+                mutedOverride = cachedApi34Muted
+            )
+            processUpdatedCallAudioState(synthesized, onShowActiveNotification, onCancelActiveNotification)
+        }
+    }
+
+    fun onMuteStateChanged(
+        isMuted: Boolean,
+        onShowActiveNotification: (Call) -> Unit,
+        onCancelActiveNotification: () -> Unit
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            cachedApi34Muted = isMuted
+            val typedList = cachedApi34Endpoints.filterIsInstance<CallEndpoint>()
+            val currentEndpoint = cachedApi34CurrentEndpoint as? CallEndpoint
+            val synthesized = CallAudioRouteCoordinator.Api34EndpointBridge.synthesizeMuteStateChange(
+                previousState = CallManager.audioState.value,
+                currentEndpoint = currentEndpoint,
+                availableEndpoints = typedList,
+                isMuted = isMuted
+            )
+            processUpdatedCallAudioState(synthesized, onShowActiveNotification, onCancelActiveNotification)
+        }
+    }
+
+    fun processUpdatedCallAudioState(
+        audioState: CallAudioState?,
+        onShowActiveNotification: (Call) -> Unit,
+        onCancelActiveNotification: () -> Unit
+    ) {
+        val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
+        val supportedMask = audioState?.supportedRouteMask ?: 0
+
+        if (lastAudioRoute == CallAudioState.ROUTE_BLUETOOTH && currentRoute != CallAudioState.ROUTE_BLUETOOTH) {
+            CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+        }
+
+        val recoveryRoute = CallAudioRouteCoordinator.selectRecoveryRoute(
+            previousRoute = lastAudioRoute,
+            currentRoute = currentRoute,
+            supportedRouteMask = supportedMask
+        )
+        if (recoveryRoute != null) {
+            CallAudioRouteCoordinator.routeAudio(
+                inCallService = inCallService,
+                targetRoute = recoveryRoute,
+                availableEndpoints = CallManager.getAvailableEndpointsSnapshot(),
+                isUserAction = false
+            )
+            scope.launch {
+                delay(250)
+                try {
+                    val stateNow = CallManager.audioState.value
+                    val hasLiveCall = CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
+                    if (hasLiveCall && stateNow != null && stateNow.route != recoveryRoute &&
+                        stateNow.route != CallAudioState.ROUTE_BLUETOOTH &&
+                        stateNow.route != CallAudioState.ROUTE_WIRED_HEADSET &&
+                        stateNow.route != CallAudioState.ROUTE_SPEAKER
+                    ) {
+                        withContext(Dispatchers.Main) {
+                            CallAudioRouteCoordinator.routeAudio(
+                                inCallService = inCallService,
+                                targetRoute = recoveryRoute,
+                                availableEndpoints = CallManager.getAvailableEndpointsSnapshot(),
+                                isUserAction = false
+                            )
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+        lastAudioRoute = currentRoute
+
+        CallManager.updateAudioState(audioState)
+        val activeCall = CallManager.currentCall.value
+        val activeStates = listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_HOLDING)
+        if (activeCall != null && activeCall.compatState() in activeStates) {
+            onShowActiveNotification(activeCall)
+        } else {
+            onCancelActiveNotification()
+        }
+    }
+
     private fun handleHardwareAudioDisconnect(isBluetooth: Boolean) {
-        if (CallManager.calls.value.none { it.state != Call.STATE_DISCONNECTED }) return
+        if (CallManager.calls.value.none { it.compatState() != Call.STATE_DISCONNECTED }) return
         if (isBluetooth) {
             CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
         }
@@ -95,7 +211,7 @@ class InCallServiceAudioCoordinator(
         scope.launch {
             delay(200)
             val nowState = CallManager.audioState.value
-            val hasLiveCall = CallManager.calls.value.any { it.state != Call.STATE_DISCONNECTED }
+            val hasLiveCall = CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
             if (hasLiveCall && nowState != null && nowState.route == expectedRoute) {
                 withContext(Dispatchers.Main) {
                     CallAudioRouteCoordinator.routeAudio(
@@ -198,13 +314,20 @@ class InCallServiceAudioCoordinator(
                     }
                 }
                 val pattern = longArrayOf(0, 1000, 1000, 1000)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val effect = VibrationEffect.createWaveform(pattern, 0)
+                    val vibAttrs = android.os.VibrationAttributes.Builder()
+                        .setUsage(android.os.VibrationAttributes.USAGE_RINGTONE)
+                        .build()
+                    vibrator?.vibrate(effect, vibAttrs)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     val effect = VibrationEffect.createWaveform(pattern, 0)
                     val audioAttrs = AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .setLegacyStreamType(AudioManager.STREAM_RING)
                         .build()
+                    @Suppress("DEPRECATION")
                     vibrator?.vibrate(effect, audioAttrs)
                 } else {
                     @Suppress("DEPRECATION")

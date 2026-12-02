@@ -19,49 +19,28 @@ package com.example.ui.components
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
-import android.media.MediaPlayer
-import android.media.PlaybackParams
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.model.CallRecording
-import com.example.ui.theme.AppShapes
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallAudioRecorder
-import com.example.util.RecordingCompressionProfile
-import com.example.util.RecordingVaultCrypto
 import com.example.util.RichHapticEngine
 import com.example.util.VaultBiometricAuthHelper
 import com.example.util.launchWithReLockBypass
-import kotlinx.coroutines.delay
 import java.io.File
-import com.example.ui.theme.SquircleShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,13 +56,11 @@ fun CallRecordingsSettings(
     val isAlwaysRecordEnabled by viewModel.isAutoRecordCallsEnabled
     val selectedProfile by viewModel.recordingCompressionProfile
     var isVaultUnlocked by remember { mutableStateOf(!isVaultLockEnabled) }
-
-    var playingId by remember { mutableIntStateOf(-1) }
-    var currentPosMs by remember { mutableIntStateOf(0) }
-    var durationMs by remember { mutableIntStateOf(1) }
-    var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
-    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var mediaDataSource by remember { mutableStateOf<android.media.MediaDataSource?>(null) }
+    val playbackController = rememberCallRecordingsPlaybackController(
+        context = context,
+        isVaultLockEnabled = isVaultLockEnabled,
+        onLockVault = { isVaultUnlocked = false }
+    )
     var noteEditingRecording by remember { mutableStateOf<CallRecording?>(null) }
     var shareSheetRecording by remember { mutableStateOf<CallRecording?>(null) }
     var pendingSingleExportPath by remember { mutableStateOf<String?>(null) }
@@ -139,31 +116,6 @@ fun CallRecordingsSettings(
         }
     }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, isVaultLockEnabled) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && isVaultLockEnabled) {
-                isVaultUnlocked = false
-                try { mediaPlayer?.stop() } catch (_: Exception) {}
-                mediaPlayer?.release()
-                mediaPlayer = null
-                try { mediaDataSource?.close() } catch (_: Exception) {}
-                mediaDataSource = null
-                playingId = -1
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mediaPlayer?.release()
-            mediaPlayer = null
-            try { mediaDataSource?.close() } catch (_: Exception) {}
-            mediaDataSource = null
-            if (isVaultLockEnabled) {
-                isVaultUnlocked = false
-            }
-        }
-    }
 
     shareSheetRecording?.let { rec ->
         RecordingShareBottomSheet(
@@ -208,280 +160,55 @@ fun CallRecordingsSettings(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Notice Card
-        Surface(
-            shape = SquircleShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp).padding(top = 2.dp)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.recording_details),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_call_recording_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
-                    )
-                    Text(
-                        text = stringResource(R.string.recordings_oem_hardware_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                        lineHeight = 16.sp
-                    )
-                }
-            }
-        }
+        CallRecordingsNoticeCard()
 
-        // Auto-tune Speaker Volume Option
         val autoTuneVolume by viewModel.autoTuneRecordingVolume
-        Surface(
-            shape = SquircleShape(12.dp),
-            color = cardBgColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_auto_tune_volume),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_auto_tune_volume_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
-                    )
-                }
-                SquircleSwitch(
-                    checked = autoTuneVolume,
-                    onCheckedChange = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        viewModel.updateAutoTuneRecordingVolume(it)
-                    }
-                )
-            }
-        }
+        CallRecordingsToggleCard(
+            context = context,
+            title = stringResource(R.string.settings_auto_tune_volume),
+            subtitle = stringResource(R.string.settings_auto_tune_volume_sub),
+            checked = autoTuneVolume,
+            cardBgColor = cardBgColor,
+            onCheckedChange = { viewModel.updateAutoTuneRecordingVolume(it) }
+        )
 
-        // Always ON / Auto Call Recording Switch Card
-        Surface(
-            shape = SquircleShape(12.dp),
-            color = cardBgColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_recordings_always_on),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_recordings_always_on_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
-                    )
-                }
-                SquircleSwitch(
-                    checked = isAlwaysRecordEnabled,
-                    onCheckedChange = { enabled ->
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        viewModel.updateAutoRecordCallsEnabled(enabled)
-                    }
-                )
-            }
-        }
+        CallRecordingsToggleCard(
+            context = context,
+            title = stringResource(R.string.settings_recordings_always_on),
+            subtitle = stringResource(R.string.settings_recordings_always_on_sub),
+            checked = isAlwaysRecordEnabled,
+            cardBgColor = cardBgColor,
+            onCheckedChange = { viewModel.updateAutoRecordCallsEnabled(it) }
+        )
 
-        // Recording Audio Chime Option
         val recordingChime by viewModel.recordingChimeEnabled
-        Surface(
-            shape = SquircleShape(12.dp),
-            color = cardBgColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_recording_chime),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_recording_chime_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
-                    )
-                }
-                SquircleSwitch(
-                    checked = recordingChime,
-                    onCheckedChange = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        viewModel.updateRecordingChimeEnabled(it)
-                    }
-                )
-            }
-        }
+        CallRecordingsToggleCard(
+            context = context,
+            title = stringResource(R.string.settings_recording_chime),
+            subtitle = stringResource(R.string.settings_recording_chime_sub),
+            checked = recordingChime,
+            cardBgColor = cardBgColor,
+            onCheckedChange = { viewModel.updateRecordingChimeEnabled(it) }
+        )
 
-        // Lock Recordings with Biometrics Switch Card
-        Surface(
-            shape = SquircleShape(12.dp),
-            color = cardBgColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_recordings_biometric_lock),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_recordings_biometric_lock_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
-                    )
-                }
-                SquircleSwitch(
-                    checked = isVaultLockEnabled,
-                    modifier = Modifier.testTag("recordings_vault_biometric_switch"),
-                    onCheckedChange = { enabled ->
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
-                        val isDeviceSecure = keyguardManager?.isDeviceSecure == true
-                        if (enabled) {
-                            if (!isDeviceSecure) {
-                                Toast.makeText(context, context.getString(R.string.vault_locked_desc), Toast.LENGTH_LONG).show()
-                            } else {
-                                viewModel.updateRecordingsBiometricLockEnabled(true)
-                                isVaultUnlocked = true
-                            }
-                        } else {
-                            if (!isDeviceSecure) {
-                                viewModel.updateRecordingsBiometricLockEnabled(false)
-                                isVaultUnlocked = true
-                            } else if (activity != null) {
-                                VaultBiometricAuthHelper.authenticate(
-                                    activity = activity,
-                                    title = context.getString(R.string.biometric_disable_title),
-                                    subtitle = context.getString(R.string.vault_locked_desc),
-                                    onSuccess = {
-                                        viewModel.updateRecordingsBiometricLockEnabled(false)
-                                        isVaultUnlocked = true
-                                    },
-                                    onError = { err ->
-                                        Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
-                                    }
-                                )
-                            } else {
-                                Toast.makeText(context, context.getString(R.string.vault_locked_desc), Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                )
-            }
-        }
+        CallRecordingsVaultBiometricCard(
+            context = context,
+            activity = activity,
+            isVaultLockEnabled = isVaultLockEnabled,
+            cardBgColor = cardBgColor,
+            onUpdateBiometricLock = { viewModel.updateRecordingsBiometricLockEnabled(it) },
+            onVaultUnlocked = { isVaultUnlocked = true }
+        )
 
-        // Auto-Export to Downloads Switch Card
-        Surface(
-            shape = SquircleShape(12.dp),
-            color = cardBgColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_recordings_auto_export),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_recordings_auto_export_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
-                    )
-                }
-                SquircleSwitch(
-                    checked = isAutoExportEnabled,
-                    onCheckedChange = { enabled ->
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        viewModel.updateAutoExportRecordingsEnabled(enabled)
-                    }
-                )
-            }
-        }
+        CallRecordingsToggleCard(
+            context = context,
+            title = stringResource(R.string.settings_recordings_auto_export),
+            subtitle = stringResource(R.string.settings_recordings_auto_export_sub),
+            checked = isAutoExportEnabled,
+            cardBgColor = cardBgColor,
+            modifier = Modifier.padding(bottom = 4.dp),
+            onCheckedChange = { viewModel.updateAutoExportRecordingsEnabled(it) }
+        )
 
         // Audio Compression Profile Card (Modularized)
         CallRecordingsCompressionCard(
@@ -493,75 +220,11 @@ fun CallRecordingsSettings(
         )
 
         if (isVaultLockEnabled && !isVaultUnlocked) {
-            // Locked Vault Guard View
-            Surface(
-                shape = SquircleShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = AppShapes.Avatar,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = stringResource(R.string.vault_locked_title),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = stringResource(R.string.vault_locked_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_locked_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Button(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            if (activity != null) {
-                                VaultBiometricAuthHelper.authenticate(
-                                    activity = activity,
-                                    title = context.getString(R.string.vault_locked_title),
-                                    subtitle = context.getString(R.string.vault_locked_desc),
-                                    onSuccess = { isVaultUnlocked = true }
-                                )
-                            } else {
-                                isVaultUnlocked = true
-                            }
-                        },
-                        shape = AppShapes.Keypad
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Fingerprint,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.btn_unlock_vault))
-                    }
-                }
-            }
+            CallRecordingsVaultLockedGuardCard(
+                context = context,
+                activity = activity,
+                onVaultUnlocked = { isVaultUnlocked = true }
+            )
         } else {
             // Storage & Auto-Recovery Card (Modularized)
             val totalDiskFiles = remember(recordings) {
@@ -620,79 +283,17 @@ fun CallRecordingsSettings(
                 )
             } else {
                 recordings.forEach { rec ->
-                    val isPlaying = playingId == rec.id
+                    val isPlaying = playbackController.playingId == rec.id
                     CompactRecordingRow(
                         recording = rec,
                         isPlaying = isPlaying,
-                        currentPosMs = currentPosMs,
-                        durationMs = durationMs,
-                        playbackSpeed = playbackSpeed,
+                        currentPosMs = playbackController.currentPosMs,
+                        durationMs = playbackController.durationMs,
+                        playbackSpeed = playbackController.playbackSpeed,
                         cardBgColor = cardBgColor,
-                        onPlayToggle = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            if (isPlaying) {
-                                try { mediaPlayer?.stop() } catch (_: Exception) {}
-                                mediaPlayer?.release()
-                                mediaPlayer = null
-                                try { mediaDataSource?.close() } catch (_: Exception) {}
-                                mediaDataSource = null
-                                playingId = -1
-                            } else {
-                                mediaPlayer?.release()
-                                try { mediaDataSource?.close() } catch (_: Exception) {}
-                                mediaDataSource = null
-                                val file = File(rec.filePath)
-                                if (!file.exists() || file.length() == 0L) {
-                                    Toast.makeText(context, context.getString(R.string.toast_recording_playback_error), Toast.LENGTH_SHORT).show()
-                                    return@CompactRecordingRow
-                                }
-                                var mp: MediaPlayer? = null
-                                var dataSource: android.media.MediaDataSource? = null
-                                try {
-                                    dataSource = RecordingVaultCrypto.createMediaDataSource(context, file)
-                                    mp = MediaPlayer().apply {
-                                        if (dataSource != null) {
-                                            setDataSource(dataSource)
-                                        } else {
-                                            setDataSource(rec.filePath)
-                                        }
-                                        prepare()
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && playbackSpeed != 1.0f) {
-                                            try {
-                                                playbackParams = playbackParams.setSpeed(playbackSpeed)
-                                            } catch (_: Exception) {}
-                                        }
-                                        start()
-                                        setOnCompletionListener {
-                                            playingId = -1
-                                            currentPosMs = 0
-                                        }
-                                    }
-                                    mediaDataSource = dataSource
-                                    mediaPlayer = mp
-                                    durationMs = mp.duration.coerceAtLeast(1)
-                                    playingId = rec.id
-                                } catch (_: Exception) {
-                                    // FIXED: Immediate release prevents native C++ audio track leak on corrupt files
-                                    mp?.release()
-                                    try { dataSource?.close() } catch (_: Exception) {}
-                                    Toast.makeText(context, context.getString(R.string.toast_recording_playback_error), Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        onSpeedChange = { speed ->
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            playbackSpeed = speed
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                try {
-                                    mediaPlayer?.playbackParams = mediaPlayer?.playbackParams?.setSpeed(speed)
-                                        ?: PlaybackParams().apply { this.speed = speed }
-                                } catch (_: Exception) {}
-                            }
-                        },
-                        onEditNote = {
-                            noteEditingRecording = rec
-                        },
+                        onPlayToggle = { playbackController.togglePlay(rec) },
+                        onSpeedChange = { speed -> playbackController.updateSpeed(speed) },
+                        onEditNote = { noteEditingRecording = rec },
                         onExport = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             shareSheetRecording = rec
@@ -704,27 +305,13 @@ fun CallRecordingsSettings(
                         onDelete = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                             if (isPlaying) {
-                                try { mediaPlayer?.stop() } catch (_: Exception) {}
-                                mediaPlayer?.release()
-                                mediaPlayer = null
-                                try { mediaDataSource?.close() } catch (_: Exception) {}
-                                mediaDataSource = null
-                                playingId = -1
+                                playbackController.stopAndRelease()
                             }
                             viewModel.deleteCallRecording(rec.id)
                             try { File(rec.filePath).delete() } catch (_: Exception) {}
                             Toast.makeText(context, context.getString(R.string.toast_deleted_recording), Toast.LENGTH_SHORT).show()
                         }
                     )
-
-                    if (isPlaying) {
-                        LaunchedEffect(playingId) {
-                            while (playingId == rec.id && mediaPlayer?.isPlaying == true) {
-                                currentPosMs = mediaPlayer?.currentPosition ?: 0
-                                delay(150)
-                            }
-                        }
-                    }
                 }
             }
         }

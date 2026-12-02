@@ -20,24 +20,16 @@ package com.example.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.ContactAccount
@@ -46,10 +38,9 @@ import com.example.model.LabeledEmail
 import com.example.model.LabeledNumber
 import com.example.model.PRIVATE_VAULT_ACCOUNT_NAME
 import com.example.model.PRIVATE_VAULT_ACCOUNT_TYPE
+import com.example.ui.theme.SquircleShape
 import com.example.util.RichHapticEngine
 import java.util.UUID
-import com.example.ui.theme.AppShapes
-import com.example.ui.theme.SquircleShape
 
 data class PhoneInputState(
     val id: String = UUID.randomUUID().toString(),
@@ -119,41 +110,17 @@ fun AddContactDialog(
     }
 
     val defaultSaveAccount = remember(accountsToPick, defaultAccountName, selectedAccountFilter, privateVaultAccount, phoneAccount, phoneStorageLabel) {
-        val isPrivateSelected = selectedAccountFilter == PRIVATE_VAULT_ACCOUNT_NAME
-        val isPrivateDefault = defaultAccountName == PRIVATE_VAULT_ACCOUNT_NAME
-
-        val isLocalSelected = selectedAccountFilter.equals("Phone", ignoreCase = true) ||
-                selectedAccountFilter.equals("Phone storage", ignoreCase = true) ||
-                selectedAccountFilter.equals(phoneStorageLabel, ignoreCase = true) ||
-                selectedAccountFilter.contains("local", ignoreCase = true)
-
-        val isLocalDefault = defaultAccountName.isBlank() ||
-                defaultAccountName.equals("Phone", ignoreCase = true) ||
-                defaultAccountName.equals("Phone storage", ignoreCase = true) ||
-                defaultAccountName.equals(phoneStorageLabel, ignoreCase = true) ||
-                defaultAccountName.contains("local", ignoreCase = true)
-
-        when {
-            isPrivateSelected -> privateVaultAccount
-            selectedAccountFilter.isNotBlank() && !isLocalSelected -> {
-                accountsToPick.firstOrNull { it.name == selectedAccountFilter }
-                    ?: accountsToPick.firstOrNull { it.type == "com.google" }
-                    ?: phoneAccount
-            }
-            selectedAccountFilter.isNotBlank() && isLocalSelected -> phoneAccount
-            isPrivateDefault -> privateVaultAccount
-            defaultAccountName.isNotBlank() && !isLocalDefault -> {
-                accountsToPick.firstOrNull { it.name == defaultAccountName }
-                    ?: accountsToPick.firstOrNull { it.type == "com.google" }
-                    ?: phoneAccount
-            }
-            isLocalDefault -> phoneAccount
-            else -> accountsToPick.firstOrNull { it.type == "com.google" } ?: phoneAccount
-        }
+        resolveDefaultContactSaveAccount(
+            accountsToPick = accountsToPick,
+            defaultAccountName = defaultAccountName,
+            selectedAccountFilter = selectedAccountFilter,
+            privateVaultAccount = privateVaultAccount,
+            phoneAccount = phoneAccount,
+            phoneStorageLabel = phoneStorageLabel
+        )
     }
 
     var selectedAccount by remember(defaultSaveAccount) { mutableStateOf<ContactAccount?>(defaultSaveAccount) }
-    var accountMenuExpanded by remember { mutableStateOf(false) }
 
     var showEmailField by remember { mutableStateOf(initialEmails.isNotEmpty() || initialEmail.isNotBlank()) }
     var showAddressField by remember { mutableStateOf(initialAddresses.isNotEmpty() || addressInput.isNotBlank()) }
@@ -207,7 +174,6 @@ fun AddContactDialog(
         disabledIndicatorColor = Color.Transparent
     )
 
-    val isPrivateVaultSelected = selectedAccount?.type == PRIVATE_VAULT_ACCOUNT_TYPE
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -227,106 +193,14 @@ fun AddContactDialog(
             ) {
                 if (accountsToPick.isNotEmpty()) {
                     item {
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Surface(
-                                onClick = {
-                                    if (!isEditing) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        accountMenuExpanded = true
-                                    }
-                                },
-                                enabled = !isEditing,
-                                modifier = Modifier.fillMaxWidth().testTag("dialog_account_selector"),
-                                shape = fieldShape,
-                                color = if (isPrivateVaultSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPrivateVaultSelected) Icons.Default.Lock else Icons.Outlined.AccountCircle,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                        Column {
-                                            Text(
-                                                text = stringResource(R.string.contact_source_label),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = selectedAccount?.displayName ?: stringResource(R.string.contact_source_phone),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Medium,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                    if (!isEditing) {
-                                        Icon(
-                                            imageVector = Icons.Default.ArrowDropDown,
-                                            contentDescription = stringResource(R.string.contact_source_select),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-
-                            DropdownMenu(
-                                expanded = accountMenuExpanded,
-                                onDismissRequest = { accountMenuExpanded = false }
-                            ) {
-                                accountsToPick.forEach { account ->
-                                    val isVault = account.type == PRIVATE_VAULT_ACCOUNT_TYPE
-                                    DropdownMenuItem(
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = if (isVault) Icons.Default.Lock else Icons.Outlined.AccountCircle,
-                                                contentDescription = null,
-                                                tint = if (isVault) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        },
-                                        text = {
-                                            Text(
-                                                text = account.displayName,
-                                                fontWeight = if (account.name == selectedAccount?.name) FontWeight.Bold else FontWeight.Normal
-                                            )
-                                        },
-                                        onClick = {
-                                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                            selectedAccount = account
-                                            accountMenuExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (isPrivateVaultSelected) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(R.string.contact_source_private_vault_desc),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
+                        AddContactAccountSelectorCard(
+                            context = context,
+                            accountsToPick = accountsToPick,
+                            selectedAccount = selectedAccount,
+                            isEditing = isEditing,
+                            fieldShape = fieldShape,
+                            onSelectAccount = { selectedAccount = it }
+                        )
                     }
                 }
 
@@ -357,66 +231,20 @@ fun AddContactDialog(
                     }
                 }
 
-                // FIXED: itemsIndexed with unique key eliminates stale state on item removal
                 itemsIndexed(phoneInputs, key = { _, item -> item.id }) { index, phoneItem ->
-                    var labelMenuExpanded by remember { mutableStateOf(false) }
-
-                    TextField(
-                        value = phoneItem.rawNumber,
-                        onValueChange = { phoneInputs[index] = phoneItem.copy(rawNumber = it) },
-                        label = { Text(stringResource(R.string.label_phone_number)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        colors = expressiveFieldColors,
-                        shape = fieldShape,
-                        modifier = Modifier.fillMaxWidth().testTag("dialog_phone_input_$index"),
-                        leadingIcon = {
-                            Box {
-                                TextButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        labelMenuExpanded = true
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                    shape = AppShapes.Button
-                                ) {
-                                    Text(localizeContactLabel(phoneItem.label), style = MaterialTheme.typography.labelSmall)
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
-                                }
-                                DropdownMenu(
-                                    expanded = labelMenuExpanded,
-                                    onDismissRequest = { labelMenuExpanded = false }
-                                ) {
-                                    listOf("Mobile", "Work", "Home", "Main", "Other").forEach { lbl ->
-                                        DropdownMenuItem(
-                                            text = { Text(localizeContactLabel(lbl)) },
-                                            onClick = {
-                                                phoneInputs[index] = phoneItem.copy(label = lbl)
-                                                labelMenuExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                        trailingIcon = {
-                            SquircleIconButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    if (phoneInputs.size > 1) {
-                                        phoneInputs.removeAt(index)
-                                    } else {
-                                        phoneInputs[0] = phoneItem.copy(rawNumber = "")
-                                    }
-                                },
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = stringResource(R.string.btn_delete),
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                    AddContactPhoneInputRow(
+                        context = context,
+                        index = index,
+                        phoneItem = phoneItem,
+                        fieldShape = fieldShape,
+                        expressiveFieldColors = expressiveFieldColors,
+                        onNumberChange = { phoneInputs[index] = phoneItem.copy(rawNumber = it) },
+                        onLabelChange = { phoneInputs[index] = phoneItem.copy(label = it) },
+                        onRemoveOrClear = {
+                            if (phoneInputs.size > 1) {
+                                phoneInputs.removeAt(index)
+                            } else {
+                                phoneInputs[0] = phoneItem.copy(rawNumber = "")
                             }
                         }
                     )
@@ -443,65 +271,20 @@ fun AddContactDialog(
 
                 if (showEmailField) {
                     itemsIndexed(emailInputs, key = { _, item -> item.id }) { index, emailItem ->
-                        var labelMenuExpanded by remember { mutableStateOf(false) }
-
-                        TextField(
-                            value = emailItem.email,
-                            onValueChange = { emailInputs[index] = emailItem.copy(email = it) },
-                            label = { Text(stringResource(R.string.label_email)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            colors = expressiveFieldColors,
-                            shape = fieldShape,
-                            modifier = Modifier.fillMaxWidth().testTag("dialog_email_input_$index"),
-                            leadingIcon = {
-                                Box {
-                                    TextButton(
-                                        onClick = {
-                                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                            labelMenuExpanded = true
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                        shape = AppShapes.Button
-                                    ) {
-                                        Text(localizeContactLabel(emailItem.label), style = MaterialTheme.typography.labelSmall)
-                                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    }
-                                    DropdownMenu(
-                                        expanded = labelMenuExpanded,
-                                        onDismissRequest = { labelMenuExpanded = false }
-                                    ) {
-                                        listOf("Home", "Work", "Other").forEach { lbl ->
-                                            DropdownMenuItem(
-                                                text = { Text(localizeContactLabel(lbl)) },
-                                                onClick = {
-                                                    emailInputs[index] = emailItem.copy(label = lbl)
-                                                    labelMenuExpanded = false
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            trailingIcon = {
-                                SquircleIconButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        if (emailInputs.size > 1) {
-                                            emailInputs.removeAt(index)
-                                        } else {
-                                            emailInputs.clear()
-                                            showEmailField = false
-                                        }
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.btn_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                        AddContactEmailInputRow(
+                            context = context,
+                            index = index,
+                            emailItem = emailItem,
+                            fieldShape = fieldShape,
+                            expressiveFieldColors = expressiveFieldColors,
+                            onEmailChange = { emailInputs[index] = emailItem.copy(email = it) },
+                            onLabelChange = { emailInputs[index] = emailItem.copy(label = it) },
+                            onRemove = {
+                                if (emailInputs.size > 1) {
+                                    emailInputs.removeAt(index)
+                                } else {
+                                    emailInputs.clear()
+                                    showEmailField = false
                                 }
                             }
                         )
@@ -510,31 +293,15 @@ fun AddContactDialog(
 
                 if (showAddressField) {
                     item {
-                        TextField(
-                            value = addressInput,
-                            onValueChange = { addressInput = it },
-                            label = { Text(stringResource(R.string.label_address)) },
-                            singleLine = false,
-                            maxLines = 2,
-                            modifier = Modifier.fillMaxWidth().testTag("dialog_address_input"),
-                            shape = fieldShape,
-                            colors = expressiveFieldColors,
-                            trailingIcon = {
-                                SquircleIconButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        addressInput = ""
-                                        showAddressField = false
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.btn_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                        AddContactAddressInputRow(
+                            context = context,
+                            addressInput = addressInput,
+                            fieldShape = fieldShape,
+                            expressiveFieldColors = expressiveFieldColors,
+                            onAddressChange = { addressInput = it },
+                            onClearAndHide = {
+                                addressInput = ""
+                                showAddressField = false
                             }
                         )
                     }
@@ -542,128 +309,41 @@ fun AddContactDialog(
 
                 if (showNoteField) {
                     item {
-                        TextField(
-                            value = noteInput,
-                            onValueChange = { noteInput = it },
-                            label = { Text(stringResource(R.string.label_notes)) },
-                            singleLine = false,
-                            minLines = 2,
-                            maxLines = 5,
-                            modifier = Modifier.fillMaxWidth().testTag("dialog_note_input"),
-                            shape = fieldShape,
-                            colors = expressiveFieldColors,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Description,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            trailingIcon = {
-                                SquircleIconButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        noteInput = ""
-                                        showNoteField = false
-                                    },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.btn_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                        AddContactNoteInputRow(
+                            context = context,
+                            noteInput = noteInput,
+                            fieldShape = fieldShape,
+                            expressiveFieldColors = expressiveFieldColors,
+                            onNoteChange = { noteInput = it },
+                            onClearAndHide = {
+                                noteInput = ""
+                                showNoteField = false
                             }
                         )
                     }
                 }
 
                 item {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (!showEmailField || emailInputs.isEmpty()) {
-                            FilledTonalButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    if (emailInputs.isEmpty()) {
-                                        emailInputs.add(EmailInputState(email = "", label = "Home"))
-                                    }
-                                    showEmailField = true
-                                },
-                                shape = buttonShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.label_email), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            }
-                        } else {
-                            FilledTonalButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    AddContactOptionalFieldsChipsRow(
+                        context = context,
+                        buttonShape = buttonShape,
+                        showEmailField = showEmailField,
+                        hasEmails = emailInputs.isNotEmpty(),
+                        showAddressField = showAddressField,
+                        showNoteField = showNoteField,
+                        onAddOrShowEmail = {
+                            if (!showEmailField || emailInputs.isEmpty()) {
+                                if (emailInputs.isEmpty()) {
                                     emailInputs.add(EmailInputState(email = "", label = "Home"))
-                                },
-                                shape = buttonShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.label_email), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                }
+                                showEmailField = true
+                            } else {
+                                emailInputs.add(EmailInputState(email = "", label = "Home"))
                             }
-                        }
-
-                        if (!showAddressField) {
-                            FilledTonalButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    showAddressField = true
-                                },
-                                shape = buttonShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.label_address), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        if (!showNoteField) {
-                            FilledTonalButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    showNoteField = true
-                                },
-                                modifier = Modifier.testTag("dialog_add_notes_btn"),
-                                shape = buttonShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.add_notes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
+                        },
+                        onShowAddress = { showAddressField = true },
+                        onShowNote = { showNoteField = true }
+                    )
                 }
             }
         },

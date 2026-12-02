@@ -49,6 +49,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowRoleManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -68,10 +69,12 @@ class BatteryWarningAndGuideTest {
             AppDatabase.getDatabase(app).clearAllTables()
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val roleManager = app.getSystemService(Context.ROLE_SERVICE) as? RoleManager
-            if (roleManager != null) {
-                Shadows.shadowOf(roleManager).addHeldRole(RoleManager.ROLE_DIALER)
-            }
+            Shadows.shadowOf(app.getSystemService(Context.ROLE_SERVICE) as RoleManager)
+            ShadowRoleManager.addRoleHolder(
+                RoleManager.ROLE_DIALER,
+                app.packageName,
+                android.os.Process.myUserHandle()
+            )
         }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
     }

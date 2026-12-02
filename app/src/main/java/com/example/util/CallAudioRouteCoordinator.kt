@@ -210,6 +210,7 @@ object CallAudioRouteCoordinator {
             val ctx = com.example.CallManager.appContext
             val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             if (am != null) {
+                @Suppress("DEPRECATION")
                 try {
                     if (targetRoute == CallAudioState.ROUTE_SPEAKER) {
                         am.isSpeakerphoneOn = true

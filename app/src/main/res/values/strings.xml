@@ -1029,4 +1029,18 @@
     <string name="earpiece">Earpiece</string>
     <string name="wired_headset">Wired Headset</string>
     <string name="no_bluetooth_devices">No Bluetooth audio devices connected</string>
+    <string name="default_dialer_outgoing_notice_title">Not Set as Default Phone App</string>
+    <string name="default_dialer_outgoing_notice_desc">Incoming and active calls will continue opening in Google/System Dialer until Secure Dialer is set as your Default Phone App.</string>
+    <string name="default_dialer_guide_title">Set Secure Dialer as Default Phone App</string>
+    <string name="default_dialer_guide_subtitle">Needed so incoming calls, call screening, and in-call controls run inside Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. Allow Restricted Settings (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">For APK / sideloaded installs: open App Info, tap the top-right (⋮) menu, and select \"Allow restricted settings\".</string>
+    <string name="default_dialer_step2_title">2. Set Default Phone App</string>
+    <string name="default_dialer_step2_desc">Return here and tap \"Set Default\" below (or open Default Apps → Phone App → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">If locked by Android, follow Step 1 (App Info → ⋮ → Allow restricted settings) first.</string>
+    <string name="btn_allow_restricted_settings">Open App Info</string>
+    <string name="btn_open_default_apps">Default Apps</string>
+    <string name="btn_call_via_system_dialer">Call via System Dialer</string>
+    <string name="btn_android_13_guide">Setup Guide</string>
+    <string name="default_dialer_outgoing_number_label">Outgoing call to %1$s</string>
 </resources>

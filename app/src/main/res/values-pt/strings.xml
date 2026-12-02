@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">Notificações para lembretes de retorno agendados</string>
     <string name="desc_more_options">Mais opções</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Selecionar dispositivo de áudio</string>
+    <string name="bluetooth_devices">Dispositivos Bluetooth</string>
+    <string name="preferred_device">Dispositivo preferido</string>
+    <string name="set_as_preferred">Definir como preferido</string>
+    <string name="earpiece">Auricular</string>
+    <string name="wired_headset">Fone com fio</string>
+    <string name="no_bluetooth_devices">Nenhum dispositivo de áudio Bluetooth conectado</string>
+    <string name="default_dialer_outgoing_notice_title">Não definido como padrão</string>
+    <string name="default_dialer_outgoing_notice_desc">Chamadas recebidas e ativas continuarão abrindo no discador do sistema até que o Secure Dialer seja definido como padrão.</string>
+    <string name="default_dialer_guide_title">Definir Secure Dialer como padrão</string>
+    <string name="default_dialer_guide_subtitle">Necessário para atender chamadas e usar controles de chamada dentro do Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. Permitir configurações restritas (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">Para instalação via APK: abra Info do app, toque no menu (⋮) no topo direito e selecione \"Permitir configurações restritas\".</string>
+    <string name="default_dialer_step2_title">2. Selecionar app de Telefone padrão</string>
+    <string name="default_dialer_step2_desc">Volte e toque em \"Definir padrão\" abaixo (ou Apps padrão → App de telefone → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">Se bloqueado pelo Android, conclua o Passo 1 (Info do app → ⋮ → Permitir configurações restritas) primeiro.</string>
+    <string name="btn_allow_restricted_settings">Info do app</string>
+    <string name="btn_open_default_apps">Apps padrão</string>
+    <string name="btn_call_via_system_dialer">Ligar pelo sistema</string>
+    <string name="btn_android_13_guide">Guia</string>
+    <string name="default_dialer_outgoing_number_label">Chamada para %1$s</string>
 </resources>

@@ -294,7 +294,7 @@ internal object InCallNotificationCoordinator {
             .addAction(android.R.drawable.stat_sys_speakerphone, speakerTitle, speakerPendingIntent)
 
         val activeStart = CallManager.activeStartTimestamp.value
-        if (call.state == Call.STATE_ACTIVE && activeStart > 0L) {
+        if (call.compatState() == Call.STATE_ACTIVE && activeStart > 0L) {
             builder.setWhen(activeStart)
                 .setShowWhen(true)
                 .setUsesChronometer(true)

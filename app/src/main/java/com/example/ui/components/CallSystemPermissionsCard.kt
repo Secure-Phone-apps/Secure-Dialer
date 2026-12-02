@@ -56,7 +56,8 @@ import com.example.util.RichHapticEngine
 fun CallSystemPermissionsCard(
     viewModel: DialerViewModel,
     modifier: Modifier = Modifier,
-    onLearnMoreBattery: (() -> Unit)? = null
+    onLearnMoreBattery: (() -> Unit)? = null,
+    onOpenDefaultDialerGuide: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val adaptive = LocalAdaptiveLayout.current
@@ -71,6 +72,15 @@ fun CallSystemPermissionsCard(
         mutableStateOf(CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context))
     }
     var checkNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var showInternalDefaultDialerGuide by remember { mutableStateOf(false) }
+
+    val openGuide = {
+        if (onOpenDefaultDialerGuide != null) {
+            onOpenDefaultDialerGuide()
+        } else {
+            showInternalDefaultDialerGuide = true
+        }
+    }
 
     // Native Activity Result Launcher guarantees system role prompt opens & updates state immediately
     val defaultDialerLauncher = rememberLauncherForActivityResult(
@@ -78,6 +88,9 @@ fun CallSystemPermissionsCard(
     ) { _ ->
         val updatedDefault = CallScreenPermissionHelper.isDefaultDialer(context)
         viewModel.isDefaultDialer.value = updatedDefault
+        if (!updatedDefault) {
+            openGuide()
+        }
     }
 
     // Re-check permissions when returning from system settings
@@ -156,6 +169,13 @@ fun CallSystemPermissionsCard(
 
     val fontScale = LocalDensity.current.fontScale
 
+    if (showInternalDefaultDialerGuide) {
+        DefaultDialerGuideDialog(
+            viewModel = viewModel,
+            onDismiss = { showInternalDefaultDialerGuide = false }
+        )
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -172,7 +192,7 @@ fun CallSystemPermissionsCard(
         border = cardBorder,
         shape = AppShapes.current.cardShape
     ) {
-        val stackActionButton = isShowingBatteryBanner || adaptive.isVeryNarrowWidth || adaptive.maxWidth < 360.dp || fontScale >= 1.25f
+        val stackActionButton = needsDefaultDialer || isShowingBatteryBanner || adaptive.isVeryNarrowWidth || adaptive.maxWidth < 360.dp || fontScale >= 1.25f
 
         Column(
             modifier = Modifier
@@ -325,11 +345,32 @@ fun CallSystemPermissionsCard(
                     }
                 }
             } else if (stackActionButton) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (needsDefaultDialer) {
+                        TextButton(
+                            onClick = {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                openGuide()
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("permissions_default_dialer_guide_button"),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = AppShapes.Button
+                        ) {
+                            Text(
+                                text = stringResource(R.string.btn_android_13_guide),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
                     Button(
                         onClick = { executeAction() },
                         modifier = Modifier

@@ -7,14 +7,16 @@ package com.example.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 
 val UnifiedSquircleMaterialShapes = Shapes(
     extraSmall = AppShapes.Small,
@@ -81,715 +83,61 @@ fun getBlockedCallColor(): Color {
     return if (isDark) Color(0xFFFFB74D) else Color(0xFFC2410C)
 }
 
-fun parseHexColor(hex: String, fallback: Color = Color(0xFF68A500)): Color {
-    return try {
-        val clean = hex.removePrefix("#").trim()
-        val colorInt = when (clean.length) {
-            6 -> android.graphics.Color.parseColor("#FF$clean")
-            8 -> android.graphics.Color.parseColor("#$clean")
-            else -> return fallback
-        }
-        Color(colorInt)
-    } catch (_: Exception) {
-        fallback
-    }
-}
-
-fun getCustomSeedColorScheme(hex: String, darkTheme: Boolean): ColorScheme {
-    val seed = parseHexColor(hex)
-    val onSeed = if (seed.luminance() > 0.179f) Color(0xFF090D16) else Color.White
-    return if (darkTheme) {
-        darkColorScheme(
-            primary = seed,
-            onPrimary = onSeed,
-            primaryContainer = seed.copy(alpha = 0.35f),
-            onPrimaryContainer = Color.White,
-            secondary = seed.copy(alpha = 0.85f),
-            onSecondary = onSeed,
-            secondaryContainer = seed.copy(alpha = 0.25f),
-            onSecondaryContainer = Color.White,
-            tertiary = seed.copy(alpha = 0.90f),
-            onTertiary = onSeed,
-            tertiaryContainer = seed.copy(alpha = 0.30f),
-            onTertiaryContainer = Color.White,
-            background = Color(0xFF000000),
-            surface = Color(0xFF0C0D0E),
-            surfaceVariant = seed.copy(alpha = 0.18f),
-            onSurface = Color(0xFFF1F5F9),
-            outline = seed.copy(alpha = 0.60f)
-        )
-    } else {
-        lightColorScheme(
-            primary = seed,
-            onPrimary = onSeed,
-            primaryContainer = seed.copy(alpha = 0.20f),
-            onPrimaryContainer = Color.Black,
-            secondary = seed,
-            onSecondary = onSeed,
-            secondaryContainer = seed.copy(alpha = 0.15f),
-            onSecondaryContainer = Color.Black,
-            tertiary = seed,
-            onTertiary = onSeed,
-            tertiaryContainer = seed.copy(alpha = 0.18f),
-            onTertiaryContainer = Color.Black,
-            background = Color(0xFFFFFFFF),
-            surface = Color(0xFFFAFAFA),
-            surfaceVariant = seed.copy(alpha = 0.12f),
-            onSurface = Color(0xFF0F172A),
-            outline = seed.copy(alpha = 0.50f)
-        )
-    }
-}
-
-fun getColorSchemeForTheme(
-    themeColor: String,
-    darkTheme: Boolean,
-    customColorHex: String = "#68A500"
-): ColorScheme {
-    if (themeColor == "custom") {
-        return getCustomSeedColorScheme(customColorHex, darkTheme)
-    }
-
-    return when (themeColor) {
-        "burgundy_plum" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFFDA4AF),
-                    onPrimary = Color(0xFF5F0017),
-                    primaryContainer = Color(0xFF800020),
-                    onPrimaryContainer = Color(0xFFFFD9E2),
-                    secondary = Color(0xFFE35D7A),
-                    onSecondary = Color(0xFF490011),
-                    secondaryContainer = Color(0xFF6E0D25),
-                    onSecondaryContainer = Color(0xFFFFD9E2),
-                    tertiary = Color(0xFFF89BB0),
-                    onTertiary = Color(0xFF5F0017),
-                    tertiaryContainer = Color(0xFF800020),
-                    onTertiaryContainer = Color(0xFFFFD9E2),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF180509),
-                    surfaceVariant = Color(0xFF2E0911),
-                    onSurface = Color(0xFFFFF0F1),
-                    outline = Color(0xFF800020)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF880D1E),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFFFF1F2),
-                    onPrimaryContainer = Color(0xFF4C0519),
-                    secondary = Color(0xFF9F1239),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFFFE4E6),
-                    onSecondaryContainer = Color(0xFF4C0519),
-                    tertiary = Color(0xFF4C0519),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFFFE4E6),
-                    onTertiaryContainer = Color(0xFF4C0519),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFFFF1F2),
-                    onSurface = Color(0xFF1C1917),
-                    outline = Color(0xFFFB7185)
-                )
-            }
-        }
-        "oceanic_sapphire" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFF60A5FA),
-                    onPrimary = Color(0xFF172554),
-                    primaryContainer = Color(0xFF1E3A8A),
-                    onPrimaryContainer = Color(0xFFDBEAFE),
-                    secondary = Color(0xFF3B82F6),
-                    onSecondary = Color(0xFF172554),
-                    secondaryContainer = Color(0xFF1E40AF),
-                    onSecondaryContainer = Color(0xFFDBEAFE),
-                    tertiary = Color(0xFF93C5FD),
-                    onTertiary = Color(0xFF172554),
-                    tertiaryContainer = Color(0xFF1E3A8A),
-                    onTertiaryContainer = Color(0xFFDBEAFE),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF030D1B),
-                    surfaceVariant = Color(0xFF0B1931),
-                    onSurface = Color(0xFFEFF6FF),
-                    outline = Color(0xFF3B82F6)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF1E3A8A),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFEFF6FF),
-                    onPrimaryContainer = Color(0xFF172554),
-                    secondary = Color(0xFF1D4ED8),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFDBEAFE),
-                    onSecondaryContainer = Color(0xFF1E3A8A),
-                    tertiary = Color(0xFF1E40AF),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFDBEAFE),
-                    onTertiaryContainer = Color(0xFF172554),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFEFF6FF),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFF93C5FD)
-                )
-            }
-        }
-        "burnt_terracotta" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFF97316),
-                    onPrimary = Color(0xFF431407),
-                    primaryContainer = Color(0xFF7C2D12),
-                    onPrimaryContainer = Color(0xFFFFEDD5),
-                    secondary = Color(0xFFEA580C),
-                    onSecondary = Color(0xFF431407),
-                    secondaryContainer = Color(0xFF9A3412),
-                    onSecondaryContainer = Color(0xFFFFE4D6),
-                    tertiary = Color(0xFFFDBA74),
-                    onTertiary = Color(0xFF431407),
-                    tertiaryContainer = Color(0xFF7C2D12),
-                    onTertiaryContainer = Color(0xFFFFEDD5),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF150A05),
-                    surfaceVariant = Color(0xFF2C140A),
-                    onSurface = Color(0xFFFFF7ED),
-                    outline = Color(0xFFEA580C)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFFC2410C),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFFFF7ED),
-                    onPrimaryContainer = Color(0xFF431407),
-                    secondary = Color(0xFFB33B00),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFFFEDD5),
-                    onSecondaryContainer = Color(0xFF431407),
-                    tertiary = Color(0xFF9A3412),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFFFEDD5),
-                    onTertiaryContainer = Color(0xFF431407),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFFFF7ED),
-                    onSurface = Color(0xFF1C1917),
-                    outline = Color(0xFFFDBA74)
-                )
-            }
-        }
-        "sleek_slate" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFF94A3B8),
-                    onPrimary = Color(0xFF0F172A),
-                    primaryContainer = Color(0xFF1E293B),
-                    onPrimaryContainer = Color(0xFFF1F5F9),
-                    secondary = Color(0xFF64748B),
-                    onSecondary = Color(0xFF0F172A),
-                    secondaryContainer = Color(0xFF334155),
-                    onSecondaryContainer = Color(0xFFE2E8F0),
-                    tertiary = Color(0xFFCBD5E1),
-                    onTertiary = Color(0xFF0F172A),
-                    tertiaryContainer = Color(0xFF1E293B),
-                    onTertiaryContainer = Color(0xFFF1F5F9),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF0A0F1D),
-                    surfaceVariant = Color(0xFF192337),
-                    onSurface = Color(0xFFF8FAFC),
-                    outline = Color(0xFF475569)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF475569),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFF1F5F9),
-                    onPrimaryContainer = Color(0xFF0F172A),
-                    secondary = Color(0xFF64748B),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFE2E8F0),
-                    onSecondaryContainer = Color(0xFF1E293B),
-                    tertiary = Color(0xFF334155),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFE2E8F0),
-                    onTertiaryContainer = Color(0xFF0F172A),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFF1F5F9),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFFCBD5E1)
-                )
-            }
-        }
-        "emerald_green" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFF34D399),
-                    onPrimary = Color(0xFF003822),
-                    primaryContainer = Color(0xFF065F46),
-                    onPrimaryContainer = Color(0xFFD1FAE5),
-                    secondary = Color(0xFF10B981),
-                    onSecondary = Color(0xFF002214),
-                    secondaryContainer = Color(0xFF047857),
-                    onSecondaryContainer = Color(0xFFA7F3D0),
-                    tertiary = Color(0xFF6EE7B7),
-                    onTertiary = Color(0xFF003822),
-                    tertiaryContainer = Color(0xFF065F46),
-                    onTertiaryContainer = Color(0xFFD1FAE5),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF021B12),
-                    surfaceVariant = Color(0xFF0B3324),
-                    onSurface = Color(0xFFECFDF5),
-                    outline = Color(0xFF059669)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF047857),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFD1FAE5),
-                    onPrimaryContainer = Color(0xFF003822),
-                    secondary = Color(0xFF065F46),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFECFDF5),
-                    onSecondaryContainer = Color(0xFF065F46),
-                    tertiary = Color(0xFF064E3B),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFD1FAE5),
-                    onTertiaryContainer = Color(0xFF003822),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFECFDF5),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFF34D399)
-                )
-            }
-        }
-        "sky_cyan" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFF38BDF8),
-                    onPrimary = Color(0xFF00365A),
-                    primaryContainer = Color(0xFF0369A1),
-                    onPrimaryContainer = Color(0xFFE0F2FE),
-                    secondary = Color(0xFF0284C7),
-                    onSecondary = Color(0xFF002540),
-                    secondaryContainer = Color(0xFF075985),
-                    onSecondaryContainer = Color(0xFFBAE6FD),
-                    tertiary = Color(0xFF7DD3FC),
-                    onTertiary = Color(0xFF00365A),
-                    tertiaryContainer = Color(0xFF0369A1),
-                    onTertiaryContainer = Color(0xFFE0F2FE),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF031A28),
-                    surfaceVariant = Color(0xFF0A2E44),
-                    onSurface = Color(0xFFF0F9FF),
-                    outline = Color(0xFF0284C7)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF0369A1),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFE0F2FE),
-                    onPrimaryContainer = Color(0xFF00365A),
-                    secondary = Color(0xFF075985),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFF0F9FF),
-                    onSecondaryContainer = Color(0xFF075985),
-                    tertiary = Color(0xFF0C4A6E),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFE0F2FE),
-                    onTertiaryContainer = Color(0xFF00365A),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFF0F9FF),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFF38BDF8)
-                )
-            }
-        }
-        "violet_bloom" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFA78BFA),
-                    onPrimary = Color(0xFF2E1065),
-                    primaryContainer = Color(0xFF5B21B6),
-                    onPrimaryContainer = Color(0xFFEDE9FE),
-                    secondary = Color(0xFF7C3AED),
-                    onSecondary = Color(0xFF1E0059),
-                    secondaryContainer = Color(0xFF4C1D95),
-                    onSecondaryContainer = Color(0xFFDDD6FE),
-                    tertiary = Color(0xFFC084FC),
-                    onTertiary = Color(0xFF2E1065),
-                    tertiaryContainer = Color(0xFF5B21B6),
-                    onTertiaryContainer = Color(0xFFEDE9FE),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF130924),
-                    surfaceVariant = Color(0xFF231240),
-                    onSurface = Color(0xFFF5F3FF),
-                    outline = Color(0xFF7C3AED)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF7C3AED),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFEDE9FE),
-                    onPrimaryContainer = Color(0xFF2E1065),
-                    secondary = Color(0xFF6D28D9),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFF5F3FF),
-                    onSecondaryContainer = Color(0xFF4C1D95),
-                    tertiary = Color(0xFF5B21B6),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFEDE9FE),
-                    onTertiaryContainer = Color(0xFF2E1065),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFF5F3FF),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFFA78BFA)
-                )
-            }
-        }
-        "teal_breeze" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFF2DD4BF),
-                    onPrimary = Color(0xFF003731),
-                    primaryContainer = Color(0xFF115E59),
-                    onPrimaryContainer = Color(0xFFCCFBF1),
-                    secondary = Color(0xFF14B8A6),
-                    onSecondary = Color(0xFF00251A),
-                    secondaryContainer = Color(0xFF004D40),
-                    onSecondaryContainer = Color(0xFF99F6E4),
-                    tertiary = Color(0xFF5EEAD4),
-                    onTertiary = Color(0xFF003731),
-                    tertiaryContainer = Color(0xFF115E59),
-                    onTertiaryContainer = Color(0xFFCCFBF1),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF041C19),
-                    surfaceVariant = Color(0xFF0D332F),
-                    onSurface = Color(0xFFE6FFFA),
-                    outline = Color(0xFF0F766E)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF00695C),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFCCFBF1),
-                    onPrimaryContainer = Color(0xFF003731),
-                    secondary = Color(0xFF0F766E),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFE6FFFA),
-                    onSecondaryContainer = Color(0xFF004D40),
-                    tertiary = Color(0xFF115E59),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFCCFBF1),
-                    onTertiaryContainer = Color(0xFF003731),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFF0FDFA),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFF2DD4BF)
-                )
-            }
-        }
-        "electric_indigo" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFF818CF8),
-                    onPrimary = Color(0xFF1A237E),
-                    primaryContainer = Color(0xFF312E81),
-                    onPrimaryContainer = Color(0xFFE0E7FF),
-                    secondary = Color(0xFF6366F1),
-                    onSecondary = Color(0xFF0D1344),
-                    secondaryContainer = Color(0xFF1E1B4B),
-                    onSecondaryContainer = Color(0xFFC7D2FE),
-                    tertiary = Color(0xFFA5B4FC),
-                    onTertiary = Color(0xFF1A237E),
-                    tertiaryContainer = Color(0xFF312E81),
-                    onTertiaryContainer = Color(0xFFE0E7FF),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF0B0D1B),
-                    surfaceVariant = Color(0xFF1E2139),
-                    onSurface = Color(0xFFEEF2FF),
-                    outline = Color(0xFF4F46E5)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF3F51B5),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFE0E7FF),
-                    onPrimaryContainer = Color(0xFF1A237E),
-                    secondary = Color(0xFF4F46E5),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFEEF2FF),
-                    onSecondaryContainer = Color(0xFF312E81),
-                    tertiary = Color(0xFF3730A3),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFE0E7FF),
-                    onTertiaryContainer = Color(0xFF1A237E),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFEEF2FF),
-                    onSurface = Color(0xFF0F172A),
-                    outline = Color(0xFF818CF8)
-                )
-            }
-        }
-        "sunset_gold" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFFBBF24),
-                    onPrimary = Color(0xFF451A03),
-                    primaryContainer = Color(0xFF7C2D12),
-                    onPrimaryContainer = Color(0xFFFFEDD5),
-                    secondary = Color(0xFFF59E0B),
-                    onSecondary = Color(0xFF3E1100),
-                    secondaryContainer = Color(0xFFBF360C),
-                    onSecondaryContainer = Color(0xFFFEF3C7),
-                    tertiary = Color(0xFFFDBA74),
-                    onTertiary = Color(0xFF431407),
-                    tertiaryContainer = Color(0xFF7C2D12),
-                    onTertiaryContainer = Color(0xFFFFEDD5),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF1A0A03),
-                    surfaceVariant = Color(0xFF311508),
-                    onSurface = Color(0xFFFFF7ED),
-                    outline = Color(0xFFEA580C)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFFB33B00),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFFFEDD5),
-                    onPrimaryContainer = Color(0xFF431407),
-                    secondary = Color(0xFF92400E),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFFEF3C7),
-                    onSecondaryContainer = Color(0xFF7C2D12),
-                    tertiary = Color(0xFF7C2D12),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFFFEDD5),
-                    onTertiaryContainer = Color(0xFF431407),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFFFF7ED),
-                    onSurface = Color(0xFF1C1917),
-                    outline = Color(0xFFF97316)
-                )
-            }
-        }
-        "rose_magenta" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFFB7185),
-                    onPrimary = Color(0xFF4C0519),
-                    primaryContainer = Color(0xFF881337),
-                    onPrimaryContainer = Color(0xFFFFE4E6),
-                    secondary = Color(0xFFF43F5E),
-                    onSecondary = Color(0xFF3B001F),
-                    secondaryContainer = Color(0xFF880E4F),
-                    onSecondaryContainer = Color(0xFFFECDD3),
-                    tertiary = Color(0xFFFDA4AF),
-                    onTertiary = Color(0xFF4C0519),
-                    tertiaryContainer = Color(0xFF881337),
-                    onTertiaryContainer = Color(0xFFFFE4E6),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF1C030B),
-                    surfaceVariant = Color(0xFF330716),
-                    onSurface = Color(0xFFFFF1F2),
-                    outline = Color(0xFFE11D48)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFFC2185B),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFFFE4E6),
-                    onPrimaryContainer = Color(0xFF4C0519),
-                    secondary = Color(0xFFE11D48),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFFFF1F2),
-                    onSecondaryContainer = Color(0xFF881337),
-                    tertiary = Color(0xFF9F1239),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFFFE4E6),
-                    onTertiaryContainer = Color(0xFF4C0519),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFFFF1F2),
-                    onSurface = Color(0xFF1C1917),
-                    outline = Color(0xFFF43F5E)
-                )
-            }
-        }
-        "amoled_black" -> {
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFFAFAFA),
-                    onPrimary = Color(0xFF000000),
-                    primaryContainer = Color(0xFF27272A),
-                    onPrimaryContainer = Color(0xFFFAFAFA),
-                    secondary = Color(0xFFA1A1AA),
-                    onSecondary = Color(0xFF000000),
-                    secondaryContainer = Color(0xFF18181B),
-                    onSecondaryContainer = Color(0xFFFAFAFA),
-                    tertiary = Color(0xFFD4D4D8),
-                    onTertiary = Color(0xFF000000),
-                    tertiaryContainer = Color(0xFF27272A),
-                    onTertiaryContainer = Color(0xFFFAFAFA),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF000000),
-                    surfaceVariant = Color(0xFF18181B),
-                    onSurface = Color(0xFFFAFAFA),
-                    outline = Color(0xFF52525B)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF18181B),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFE4E4E7),
-                    onPrimaryContainer = Color(0xFF09090B),
-                    secondary = Color(0xFF3F3F46),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFF4F4F5),
-                    onSecondaryContainer = Color(0xFF18181B),
-                    tertiary = Color(0xFF27272A),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFE4E4E7),
-                    onTertiaryContainer = Color(0xFF09090B),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFF4F4F5),
-                    onSurface = Color(0xFF09090B),
-                    outline = Color(0xFFA1A1AA)
-                )
-            }
-        }
-        else -> { // expressive_lime (#68A500)
-            if (darkTheme) {
-                darkColorScheme(
-                    primary = Color(0xFFA3E635),
-                    onPrimary = Color(0xFF1A3300),
-                    primaryContainer = Color(0xFF365314),
-                    onPrimaryContainer = Color(0xFFECFCCB),
-                    secondary = Color(0xFF84CC16),
-                    onSecondary = Color(0xFF112300),
-                    secondaryContainer = Color(0xFF2B5300),
-                    onSecondaryContainer = Color(0xFFF7FEE7),
-                    tertiary = Color(0xFFBEF264),
-                    onTertiary = Color(0xFF1A3300),
-                    tertiaryContainer = Color(0xFF365314),
-                    onTertiaryContainer = Color(0xFFECFCCB),
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF0D1204),
-                    surfaceVariant = Color(0xFF1A2E05),
-                    onSurface = Color(0xFFECFCCB),
-                    outline = Color(0xFF4D7C0F)
-                )
-            } else {
-                lightColorScheme(
-                    primary = Color(0xFF3F6B00),
-                    onPrimary = Color(0xFFFFFFFF),
-                    primaryContainer = Color(0xFFECFCCB),
-                    onPrimaryContainer = Color(0xFF1A3300),
-                    secondary = Color(0xFF4D7C0F),
-                    onSecondary = Color(0xFFFFFFFF),
-                    secondaryContainer = Color(0xFFF7FEE7),
-                    onSecondaryContainer = Color(0xFF365314),
-                    tertiary = Color(0xFF365314),
-                    onTertiary = Color(0xFFFFFFFF),
-                    tertiaryContainer = Color(0xFFECFCCB),
-                    onTertiaryContainer = Color(0xFF1A3300),
-                    background = Color(0xFFFFFFFF),
-                    surface = Color(0xFFFAFAFA),
-                    surfaceVariant = Color(0xFFF7FEE7),
-                    onSurface = Color(0xFF1A2E05),
-                    outline = Color(0xFFA3E635)
-                )
-            }
-        }
-    }
-}
-
 val LocalM3Expressive = staticCompositionLocalOf { true }
 val LocalAmoledMode = staticCompositionLocalOf { false }
 
-fun getExpressiveColorScheme(colorScheme: ColorScheme, darkTheme: Boolean): ColorScheme {
-    return if (darkTheme) {
-        colorScheme.copy(
-            primaryContainer = colorScheme.primary.copy(alpha = 0.35f),
-            onPrimaryContainer = Color.White,
-            secondaryContainer = colorScheme.secondary.copy(alpha = 0.30f),
-            onSecondaryContainer = Color.White,
-            surfaceVariant = colorScheme.primary.copy(alpha = 0.18f),
-            tertiaryContainer = colorScheme.tertiary.copy(alpha = 0.30f)
-        )
-    } else {
-        colorScheme.copy(
-            primaryContainer = colorScheme.primary.copy(alpha = 0.22f),
-            secondaryContainer = colorScheme.secondary.copy(alpha = 0.22f),
-            surfaceVariant = colorScheme.primary.copy(alpha = 0.12f),
-            tertiaryContainer = colorScheme.tertiary.copy(alpha = 0.20f)
-        )
-    }
-}
-
 @Composable
 fun MyApplicationTheme(
-  darkTheme: Boolean = isSystemInDarkTheme(),
-  dynamicColor: Boolean = false,
-  themeColor: String = "expressive_lime",
-  customColorHex: String = "#68A500",
-  isAmoledMode: Boolean = false,
-  isM3Expressive: Boolean = true,
-  content: @Composable () -> Unit,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
+    themeColor: String = "expressive_lime",
+    customColorHex: String = "#68A500",
+    isAmoledMode: Boolean = false,
+    isM3Expressive: Boolean = true,
+    content: @Composable () -> Unit,
 ) {
-  var colorScheme =
-    when {
-      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-        val context = LocalContext.current
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      }
-
-      else -> getColorSchemeForTheme(themeColor, darkTheme, customColorHex)
+    var colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        else -> getColorSchemeForTheme(themeColor, darkTheme, customColorHex)
     }
 
-  if (isM3Expressive) {
-      colorScheme = getExpressiveColorScheme(colorScheme, darkTheme)
-  }
+    if (isM3Expressive) {
+        colorScheme = getExpressiveColorScheme(colorScheme, darkTheme)
+    }
 
-  val effectiveAmoled = darkTheme && isAmoledMode
-  if (effectiveAmoled) {
-      colorScheme = colorScheme.copy(
-          background = Color(0xFF000000),
-          surface = Color(0xFF000000),
-          surfaceVariant = Color(0xFF141416),
-          surfaceTint = Color.Transparent,
-          outline = Color(0xFF2E2E2E),
-          outlineVariant = Color(0xFF1C1C1C),
-          surfaceContainerLowest = Color(0xFF000000),
-          surfaceContainerLow = Color(0xFF000000),
-          surfaceContainer = Color(0xFF08080A),
-          surfaceContainerHigh = Color(0xFF101012),
-          surfaceContainerHighest = Color(0xFF18181A),
-          onBackground = Color(0xFFFFFFFF),
-          onSurface = Color(0xFFFFFFFF),
-          onSurfaceVariant = Color(0xFFD4D4D8)
-      )
-  }
+    val effectiveAmoled = darkTheme && isAmoledMode
+    if (effectiveAmoled) {
+        colorScheme = colorScheme.copy(
+            background = Color(0xFF000000),
+            surface = Color(0xFF000000),
+            surfaceVariant = Color(0xFF141416),
+            surfaceTint = Color.Transparent,
+            outline = Color(0xFF2E2E2E),
+            outlineVariant = Color(0xFF1C1C1C),
+            surfaceContainerLowest = Color(0xFF000000),
+            surfaceContainerLow = Color(0xFF000000),
+            surfaceContainer = Color(0xFF08080A),
+            surfaceContainerHigh = Color(0xFF101012),
+            surfaceContainerHighest = Color(0xFF18181A),
+            onBackground = Color(0xFFFFFFFF),
+            onSurface = Color(0xFFFFFFFF),
+            onSurfaceVariant = Color(0xFFD4D4D8)
+        )
+    }
 
-  CompositionLocalProvider(
-      LocalM3Expressive provides isM3Expressive,
-      LocalAmoledMode provides effectiveAmoled,
-      LocalUnifiedShapes provides calculateUnifiedShapes(ShapeStyle.SQUIRCLE)
-  ) {
-      MaterialTheme(
-          colorScheme = colorScheme,
-          shapes = UnifiedSquircleMaterialShapes,
-          typography = if (isM3Expressive) ExpressiveTypography else Typography,
-          content = content
-      )
-  }
+    CompositionLocalProvider(
+        LocalM3Expressive provides isM3Expressive,
+        LocalAmoledMode provides effectiveAmoled,
+        LocalUnifiedShapes provides calculateUnifiedShapes(ShapeStyle.SQUIRCLE)
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            shapes = UnifiedSquircleMaterialShapes,
+            typography = if (isM3Expressive) ExpressiveTypography else Typography,
+            content = content
+        )
+    }
 }

@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">Notifications pour les rappels d’appel programmés</string>
     <string name="desc_more_options">Plus d’options</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Sélectionner un appareil audio</string>
+    <string name="bluetooth_devices">Appareils Bluetooth</string>
+    <string name="preferred_device">Appareil préféré</string>
+    <string name="set_as_preferred">Définir comme préféré</string>
+    <string name="earpiece">Écouteur</string>
+    <string name="wired_headset">Casque filaire</string>
+    <string name="no_bluetooth_devices">Aucun appareil audio Bluetooth connecté</string>
+    <string name="default_dialer_outgoing_notice_title">Non défini par défaut</string>
+    <string name="default_dialer_outgoing_notice_desc">Les appels entrants et en cours continueront de s\'ouvrir dans le téléphone système tant que Secure Dialer n\'est pas défini par défaut.</string>
+    <string name="default_dialer_guide_title">Définir Secure Dialer par défaut</string>
+    <string name="default_dialer_guide_subtitle">Requis pour recevoir et gérer les appels directement dans Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. Autoriser paramètres restreints (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">Pour les APK : ouvrez Infos sur l\'appli, touchez le menu (⋮) en haut à droite puis \"Autoriser les paramètres restreints\".</string>
+    <string name="default_dialer_step2_title">2. Choisir l\'appli Téléphone par défaut</string>
+    <string name="default_dialer_step2_desc">Revenez ici et touchez \"Définir par défaut\" (ou Applis par défaut → Téléphone → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">Si bloqué par Android, faites d\'abord l\'étape 1 (Infos appli → ⋮ → Paramètres restreints).</string>
+    <string name="btn_allow_restricted_settings">Infos appli</string>
+    <string name="btn_open_default_apps">Applis défaut</string>
+    <string name="btn_call_via_system_dialer">Appeler via le système</string>
+    <string name="btn_android_13_guide">Guide</string>
+    <string name="default_dialer_outgoing_number_label">Appel sortant vers %1$s</string>
 </resources>

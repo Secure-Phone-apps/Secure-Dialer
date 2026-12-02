@@ -5,30 +5,23 @@
 
 package com.example.ui.components
 
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
 import android.widget.Toast
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,7 +31,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,24 +38,19 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalTextInputService
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.ContactCache
 import com.example.R
-import com.example.model.*
+import com.example.model.DialpadMatch
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
-import com.example.util.T9HighlightHelper
-import com.example.ui.theme.AppShapes
 
 val DIALPAD_KEYS = listOf(
     Triple("1", "", 1),
@@ -133,156 +120,16 @@ fun DialpadTabContent(
         val useScrollForKeypad = adaptive.useTwoPaneDialpad || maxHeight < 520.dp || fontScale >= 1.45f
 
         val t9MatchesSection: @Composable (Modifier) -> Unit = { sectionModifier ->
-            if (inputValue.isNotEmpty()) {
-                Box(
-                    modifier = sectionModifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    if (dialpadMatches.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(R.string.dialpad_no_matches),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(
-                                4.dp,
-                                if (adaptive.useTwoPaneDialpad) Alignment.Top else Alignment.Bottom
-                            )
-                        ) {
-                        itemsIndexed(
-                            items = dialpadMatches,
-                            key = { index, match -> if (match.number.isNotBlank()) "${match.number}_$index" else "match_$index" },
-                            contentType = { _, _ -> "dialpad_match" }
-                        ) { _, match ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onCallClick(match.number) },
-                                colors = CardDefaults.cardColors(containerColor = dialKeyColor),
-                                shape = keyShape
-                            ) {
-                                ListItem(
-                                    headlineContent = {
-                                        val primaryColor = MaterialTheme.colorScheme.primary
-                                        val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-                                        val highlightedName = remember(match.name, inputValue, primaryColor, onSurfaceColor) {
-                                            T9HighlightHelper.highlightName(
-                                                displayName = match.name,
-                                                query = inputValue,
-                                                highlightColor = primaryColor,
-                                                defaultColor = onSurfaceColor,
-                                                highlightFontWeight = FontWeight.SemiBold,
-                                                defaultFontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                        Text(text = highlightedName, style = MaterialTheme.typography.bodyLarge)
-                                    },
-                                    supportingContent = {
-                                        val primaryColor = MaterialTheme.colorScheme.primary
-                                        val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        val highlightedNumber = remember(match.number, inputValue, primaryColor, onSurfaceVariantColor) {
-                                            T9HighlightHelper.highlightNumber(
-                                                number = match.number,
-                                                query = inputValue,
-                                                highlightColor = primaryColor,
-                                                defaultColor = onSurfaceVariantColor,
-                                                highlightFontWeight = FontWeight.SemiBold,
-                                                defaultFontWeight = FontWeight.Normal
-                                            )
-                                        }
-                                        val labelPrefix = localizeContactLabel(match.label)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = "$labelPrefix • ",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = highlightedNumber,
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                    },
-                                    leadingContent = {
-                                        Surface(
-                                            modifier = Modifier.size(40.dp),
-                                            shape = AppShapes.Avatar,
-                                            color = match.avatarBg.copy(alpha = 0.85f)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                if (match.photoUri.isNotEmpty()) {
-                                                    AsyncImage(
-                                                        model = ImageRequest.Builder(LocalContext.current)
-                                                            .data(match.photoUri)
-                                                            .size(128, 128)
-                                                            .crossfade(false)
-                                                            .build(),
-                                                        contentDescription = match.name,
-                                                        modifier = Modifier.fillMaxSize(),
-                                                        contentScale = ContentScale.Crop
-                                                    )
-                                                } else {
-                                                    val isSaved = match.name.isNotBlank() && match.name != match.number && match.name != "Unknown"
-                                                    if (isSaved) {
-                                                        Text(
-                                                            text = match.avatarText.ifEmpty { getInitials(match.name) },
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            color = match.avatarTextColor,
-                                                            fontWeight = FontWeight.SemiBold
-                                                        )
-                                                    } else {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Person,
-                                                            contentDescription = null,
-                                                            tint = match.avatarTextColor,
-                                                            modifier = Modifier.size(22.dp)
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    },
-                                    trailingContent = {
-                                        SquircleIconButton(
-                                            onClick = {
-                                                if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                                }
-                                                onCallClick(match.number)
-                                            }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Call,
-                                                contentDescription = stringResource(R.string.action_call),
-                                                tint = getCallGreenColor(),
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
-                                    },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                                )
-                            }
-                        }
-                    }
-                }
-                }
-            } else if (adaptive.useTwoPaneDialpad) {
-                Box(
-                    modifier = sectionModifier.padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyStateIllustration(
-                        title = stringResource(R.string.tab_dialpad),
-                        subtitle = stringResource(R.string.dialpad_enter_number)
-                    )
-                }
-            } else {
-                Spacer(modifier = sectionModifier)
-            }
+            DialpadMatchesSection(
+                inputValue = inputValue,
+                dialpadMatches = dialpadMatches,
+                useTwoPaneDialpad = adaptive.useTwoPaneDialpad,
+                dialKeyColor = dialKeyColor,
+                keyShape = keyShape,
+                onCallClick = onCallClick,
+                viewModel = viewModel,
+                modifier = sectionModifier
+            )
         }
 
         val dialpadKeypadControlsSection: @Composable (Modifier) -> Unit = { controlsModifier ->
@@ -293,246 +140,15 @@ fun DialpadTabContent(
             ) {
                 // Action Chips for Unsaved Number (Minimum 48dp accessible height + multi-row wrap on compact screens)
                 if (isUnsavedNumber && inputValue.isNotBlank()) {
-                    val useFlowChips = adaptive.isVeryNarrowWidth || fontScale >= 1.3f
-                    if (useFlowChips) {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Surface(
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    }
-                                    viewModel?.openAddContactWithNumber(inputValue)
-                                },
-                                shape = chipShape,
-                                color = dialKeyColor,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dialpad_create_contact_chip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PersonAdd,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dialpad_create_contact),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                                    }
-                                    viewModel?.addToExistingPendingNumber?.value = inputValue
-                                    viewModel?.isAddToExistingSheetVisible?.value = true
-                                },
-                                shape = chipShape,
-                                color = dialKeyColor,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dialpad_add_to_existing_chip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.GroupAdd,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dialpad_add_to_existing),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    }
-                                    com.example.util.WhatsAppHelper.openWhatsAppChat(context, inputValue)
-                                },
-                                shape = chipShape,
-                                color = Color(0xFF25D366).copy(alpha = 0.18f),
-                                contentColor = getWhatsAppAccentColor(),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dialpad_whatsapp_chip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val whatsappLabel = stringResource(R.string.label_whatsapp)
-                                    val whatsappColor = getWhatsAppAccentColor()
-                                    Icon(
-                                        imageVector = Icons.Default.Chat,
-                                        contentDescription = whatsappLabel,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = whatsappColor
-                                    )
-                                    Text(
-                                        text = whatsappLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    }
-                                    viewModel?.openAddContactWithNumber(inputValue)
-                                },
-                                shape = chipShape,
-                                color = dialKeyColor,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dialpad_create_contact_chip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PersonAdd,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dialpad_create_contact),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                                    }
-                                    viewModel?.addToExistingPendingNumber?.value = inputValue
-                                    viewModel?.isAddToExistingSheetVisible?.value = true
-                                },
-                                shape = chipShape,
-                                color = dialKeyColor,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dialpad_add_to_existing_chip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.GroupAdd,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dialpad_add_to_existing),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    }
-                                    com.example.util.WhatsAppHelper.openWhatsAppChat(context, inputValue)
-                                },
-                                shape = chipShape,
-                                color = Color(0xFF25D366).copy(alpha = 0.18f),
-                                contentColor = getWhatsAppAccentColor(),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("dialpad_whatsapp_chip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val whatsappLabel = stringResource(R.string.label_whatsapp)
-                                    val whatsappColor = getWhatsAppAccentColor()
-                                    Icon(
-                                        imageVector = Icons.Default.Chat,
-                                        contentDescription = whatsappLabel,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = whatsappColor
-                                    )
-                                    Text(
-                                        text = whatsappLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    DialpadUnsavedNumberActions(
+                        inputValue = inputValue,
+                        dialKeyColor = dialKeyColor,
+                        tagPrefix = "dialpad",
+                        useFlowChips = adaptive.isVeryNarrowWidth || fontScale >= 1.3f,
+                        horizontalPadding = 8.dp,
+                        viewModel = viewModel,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
                 }
 
         val countryIso = remember(context) { com.example.util.PhoneFormatHelper.getCountryIso(context) }
@@ -617,49 +233,14 @@ fun DialpadTabContent(
                 )
             }
 
-            DropdownMenu(
+            DialpadClipboardDropdownMenu(
                 expanded = expandedClipboardMenu,
-                onDismissRequest = { expandedClipboardMenu = false }
-            ) {
-                val hasClipboardText = clipboardManager?.hasPrimaryClip() == true
-                if (hasClipboardText) {
-                    val clipText = clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
-                    val filteredDigits = clipText.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
-                    if (filteredDigits.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("${stringResource(R.string.dialpad_paste)}: $filteredDigits") },
-                            onClick = {
-                                if (viewModel != null) viewModel.insertDialpadDigit(filteredDigits)
-                                else onValueChange(filteredDigits)
-                                expandedClipboardMenu = false
-                            }
-                        )
-                    }
-                }
-                if (inputValue.isNotEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.dialpad_copy)) },
-                        onClick = {
-                            try {
-                                val clip = ClipData.newPlainText("phone_number", inputValue)
-                                clipboardManager?.setPrimaryClip(clip)
-                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                    Toast.makeText(context, context.getString(R.string.number_copied), Toast.LENGTH_SHORT).show()
-                                }
-                            } catch (_: Exception) {}
-                            expandedClipboardMenu = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.dialpad_clear)) },
-                        onClick = {
-                            if (viewModel != null) viewModel.clearDialpad()
-                            else onValueChange("")
-                            expandedClipboardMenu = false
-                        }
-                    )
-                }
-            }
+                onDismiss = { expandedClipboardMenu = false },
+                clipboardManager = clipboardManager,
+                inputValue = inputValue,
+                viewModel = viewModel,
+                onValueChange = onValueChange
+            )
         }
     }
 

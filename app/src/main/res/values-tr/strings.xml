@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">Planlanmış geri arama hatırlatıcıları için bildirimler</string>
     <string name="desc_more_options">Diğer seçenekler</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Ses Cihazı Seç</string>
+    <string name="bluetooth_devices">Bluetooth Cihazları</string>
+    <string name="preferred_device">Tercih Edilen Cihaz</string>
+    <string name="set_as_preferred">Tercih Edilen Yap</string>
+    <string name="earpiece">Ahize</string>
+    <string name="wired_headset">Kablolu Kulaklık</string>
+    <string name="no_bluetooth_devices">Bağlı Bluetooth ses cihazı yok</string>
+    <string name="default_dialer_outgoing_notice_title">Varsayılan Telefon Uygulaması Değil</string>
+    <string name="default_dialer_outgoing_notice_desc">Secure Dialer varsayılan telefon uygulaması yapılıncaya kadar gelen ve aktif aramalar sistem telefon uygulamasında açılır.</string>
+    <string name="default_dialer_guide_title">Varsayılan Telefon Uygulaması Yap</string>
+    <string name="default_dialer_guide_subtitle">Gelen aramaların ve arama içi denetimlerin Secure Dialer içinde çalışması için gereklidir.</string>
+    <string name="default_dialer_step1_title">1. Kısıtlı Ayarlara İzin Ver (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">APK kurulumları için: Uygulama Bilgisi ekranını açın, sağ üstteki (⋮) menüden \"Kısıtlı ayarlara izin ver\" seçeneğini seçin.</string>
+    <string name="default_dialer_step2_title">2. Varsayılan Telefon Uygulamasını Seç</string>
+    <string name="default_dialer_step2_desc">Geri dönüp aşağıdaki \"Varsayılan Yap\" düğmesine dokunun (veya Varsayılan Uygulamalar → Telefon → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">Android tarafından engelleniyorsa önce 1. Adımı (Uygulama Bilgisi → ⋮ → Kısıtlı ayarlara izin ver) tamamlayın.</string>
+    <string name="btn_allow_restricted_settings">Uygulama Bilgisi</string>
+    <string name="btn_open_default_apps">Varsayılanlar</string>
+    <string name="btn_call_via_system_dialer">Sistemle Ara</string>
+    <string name="btn_android_13_guide">Kurulum Rehberi</string>
+    <string name="default_dialer_outgoing_number_label">%1$s için giden arama</string>
 </resources>

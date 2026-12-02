@@ -18,11 +18,8 @@
 package com.example.ui
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,7 +33,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,41 +42,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.CallManager
-import com.example.R
-import com.example.getContactNameFromNumber
-import com.example.getSavedCnapName
 import com.example.ui.components.*
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.computeAdaptiveLayoutMetrics
 import com.example.ui.viewmodel.DialerViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.example.ui.theme.AppShapes
-
-internal fun buildOnboardingPermissionsList(sdkInt: Int = Build.VERSION.SDK_INT): Array<String> {
-    val perms = mutableListOf(
-        Manifest.permission.READ_CONTACTS,
-        Manifest.permission.WRITE_CONTACTS,
-        Manifest.permission.READ_CALL_LOG,
-        Manifest.permission.WRITE_CALL_LOG,
-        Manifest.permission.CALL_PHONE,
-        Manifest.permission.READ_PHONE_STATE
-    )
-    if (sdkInt >= Build.VERSION_CODES.S) {
-        perms.add(Manifest.permission.BLUETOOTH_CONNECT)
-    }
-    if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
-        perms.add(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    return perms.toTypedArray()
-}
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -110,32 +78,6 @@ fun MainScreen(
     val postCallData by CallManager.postCallData.collectAsStateWithLifecycle()
     val ussdDialogData by com.example.util.UssdManager.ussdDialogData.collectAsStateWithLifecycle()
 
-    LaunchedEffect(selectedTab) {
-        focusManager.clearFocus()
-        keyboardController?.hide()
-    }
-
-    LaunchedEffect(isSettingsVisible) {
-        if (isSettingsVisible) {
-            focusManager.clearFocus()
-            keyboardController?.hide()
-        }
-    }
-
-    LaunchedEffect(isCallActive, viewModel.isFakeCallActive.value) {
-        if (isCallActive || viewModel.isFakeCallActive.value) {
-            isSettingsVisible = false
-            focusManager.clearFocus()
-            keyboardController?.hide()
-        }
-    }
-
-    LaunchedEffect(isCallActive) {
-        if (!isCallActive) {
-            isCallMinimized = false
-        }
-    }
-
     var callingContactName by viewModel.callingContactName
     var callingContactNumber by viewModel.callingContactNumber
     var isAddContactDialogVisible by viewModel.isAddContactDialogVisible
@@ -159,19 +101,6 @@ fun MainScreen(
     val isInCallUiVisible by CallManager.isInCallUiVisible.collectAsStateWithLifecycle()
 
     var toneGenerator by remember { mutableStateOf<ToneGenerator?>(null) }
-    DisposableEffect(Unit) {
-        try {
-            toneGenerator = ToneGenerator(AudioManager.STREAM_DTMF, 80)
-        } catch (_: Exception) {
-            try {
-                toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
-            } catch (_: Exception) {}
-        }
-        onDispose {
-            try { toneGenerator?.release() } catch (_: Exception) {}
-            toneGenerator = null
-        }
-    }
 
     fun playDtmf(key: String) = playMainDialpadDtmf(toneGenerator, key)
 
@@ -191,85 +120,52 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        val contactsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-        val callLogGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
-
-        hasContactsPermission = contactsGranted
-        hasCallLogPermission = callLogGranted
-        hasNotificationPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-        isLoadingPermissions = false
-
-        if (contactsGranted || callLogGranted) {
-            viewModel.startDataSyncAndObservation()
-        }
-
-        if (!contactsGranted || !callLogGranted) {
-            showProminentDisclosure = true
-        }
-    }
-
-    LaunchedEffect(systemActiveCall, systemCallState, systemCallerNumber, systemCallerCnapName, isCallActive) {
-        if (systemActiveCall != null) {
-            isCallActive = true
-            if (systemCallState == android.telecom.Call.STATE_RINGING) {
-                isCallMinimized = false
-            }
-            if (systemCallerNumber.isNotEmpty()) {
-                callingContactNumber = systemCallerNumber
-                val contactName = getContactNameFromNumber(context, systemCallerNumber)
-                if (contactName != null) {
-                    callingContactName = contactName
-                } else if (systemCallerCnapName.isNotEmpty()) {
-                    callingContactName = systemCallerCnapName
-                } else {
-                    val savedCnap = getSavedCnapName(context, systemCallerNumber)
-                    callingContactName = savedCnap ?: systemCallerNumber
-                }
-                CallManager.setCallerName(callingContactName)
-            }
-        } else if (isCallActive) {
-            if (CallManager.hasPendingOutgoingCancel()) {
-                isCallActive = false
-                return@LaunchedEffect
-            }
-            if (CallManager.isInPreAttachPlacementWindow()) {
-                // Telecom is attaching the outgoing call asynchronously; avoid closing UI prematurely
-                // while still bounding wait if the OEM/system never attaches a Call object.
-                val startWaitMs = System.currentTimeMillis()
-                while (CallManager.currentCall.value == null &&
-                    !CallManager.hasPendingOutgoingCancel() &&
-                    (System.currentTimeMillis() - startWaitMs) < 3500L
-                ) {
-                    delay(120)
-                }
-                if (CallManager.currentCall.value == null) {
-                    isCallActive = false
-                }
-            } else {
-                delay(400)
-                isCallActive = false
-                // Auto-switch to Recents tab so the user immediately sees the latest completed call
-                viewModel.selectTabBySlotKey("RECENTS")
-                // Staggered sync to guarantee newly written OS baseband call log entry is captured
-                viewModel.syncData(force = true)
-                delay(500)
-                viewModel.syncData(force = true)
-                delay(1200)
-                viewModel.syncData(force = true)
+    MainScreenLifecycleEffects(
+        context = context,
+        viewModel = viewModel,
+        focusManager = focusManager,
+        keyboardController = keyboardController,
+        selectedTab = selectedTab,
+        isSettingsVisible = isSettingsVisible,
+        onHideSettings = { isSettingsVisible = false },
+        isCallActive = isCallActive,
+        onSetCallActive = { isCallActive = it },
+        onResetCallMinimized = { isCallMinimized = false },
+        systemActiveCall = systemActiveCall,
+        systemCallState = systemCallState,
+        systemCallerNumber = systemCallerNumber,
+        systemCallerCnapName = systemCallerCnapName,
+        onUpdateCallingContact = { resolvedName, resolvedNumber ->
+            callingContactName = resolvedName
+            callingContactNumber = resolvedNumber
+        },
+        onToneGeneratorChanged = { toneGenerator = it },
+        onInitialPermissionsEvaluated = { contactsGranted, callLogGranted, notificationsGranted ->
+            hasContactsPermission = contactsGranted
+            hasCallLogPermission = callLogGranted
+            hasNotificationPermission = notificationsGranted
+            isLoadingPermissions = false
+            if (!contactsGranted || !callLogGranted) {
+                showProminentDisclosure = true
             }
         }
-    }
+    )
 
     var showSimSelectDialog by remember { mutableStateOf(false) }
     var pendingCallNumber by remember { mutableStateOf("") }
     var pendingCallName by remember { mutableStateOf("") }
+    var showDefaultDialerGuide by remember { mutableStateOf(false) }
+    var pendingDefaultDialerCall by remember { mutableStateOf<Triple<String, String, String?>?>(null) }
 
-    fun initiateCall(name: String, number: String, label: String = "Mobile", simChoice: String? = null) {
+    val effectiveIsDefaultDialer = isDefaultDialer || viewModel.isDefaultDialer.value
+
+    fun initiateCall(
+        name: String,
+        number: String,
+        label: String = "Mobile",
+        simChoice: String? = null,
+        bypassDefaultDialerWarning: Boolean = false
+    ) {
         initiateMainScreenCall(
             context = context,
             coroutineScope = coroutineScope,
@@ -292,7 +188,13 @@ fun MainScreen(
                 callingContactNumber = num
                 isCallActive = true
             },
-            onUpdateActiveCallName = { callingContactName = it }
+            onUpdateActiveCallName = { callingContactName = it },
+            isDefaultDialer = effectiveIsDefaultDialer,
+            bypassDefaultDialerWarning = bypassDefaultDialerWarning,
+            onWarnNotDefaultDialer = { resolvedName, num, resolvedSim ->
+                pendingDefaultDialerCall = Triple(resolvedName, num, resolvedSim)
+                showDefaultDialerGuide = true
+            }
         )
     }
 
@@ -322,9 +224,13 @@ fun MainScreen(
         val hasActiveChildBackHandler = isSettingsVisible || (currentSlotKey == "RECENTS" && isCallHistoryDetailsOpen)
         BackHandler(
             enabled = !hasActiveChildBackHandler &&
-                (isDialpadVisible || searchQuery.isNotEmpty() || selectedTab != defaultTabIndex || showProminentDisclosure)
+                (showDefaultDialerGuide || isDialpadVisible || searchQuery.isNotEmpty() || selectedTab != defaultTabIndex || showProminentDisclosure)
         ) {
             when {
+                showDefaultDialerGuide -> {
+                    showDefaultDialerGuide = false
+                    pendingDefaultDialerCall = null
+                }
                 showProminentDisclosure -> showProminentDisclosure = false
                 isDialpadVisible -> isDialpadVisible = false
                 searchQuery.isNotEmpty() -> viewModel.searchQuery.value = ""
@@ -351,33 +257,12 @@ fun MainScreen(
             CompositionLocalProvider(LocalAdaptiveLayout provides adaptiveMetrics) {
                 Box(modifier = Modifier.fillMaxSize()) {
             if (showProminentDisclosure) {
-                AlertDialog(
-                    onDismissRequest = { showProminentDisclosure = false },
-                    title = { Text(stringResource(R.string.permissions_dialog_title), fontWeight = FontWeight.Bold) },
-                    text = {
-                        Text(
-                            stringResource(R.string.permissions_dialog_desc),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = {
-                                showProminentDisclosure = false
-                                com.example.util.BiometricReLockGuard.beginExternalFlow()
-                                permissionLauncher.launch(buildOnboardingPermissionsList())
-                            },
-                            shape = AppShapes.Button
-                        ) {
-                            Text(stringResource(R.string.btn_continue))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showProminentDisclosure = false }, shape = AppShapes.Button) {
-                            Text(stringResource(R.string.btn_not_now))
-                        }
-                    },
-                    shape = AppShapes.Dialog
+                MainScreenProminentDisclosureDialog(
+                    onDismiss = { showProminentDisclosure = false },
+                    onContinue = {
+                        showProminentDisclosure = false
+                        permissionLauncher.launch(buildOnboardingPermissionsList())
+                    }
                 )
             }
 
@@ -390,6 +275,42 @@ fun MainScreen(
                     onSimSelected = { simLabel ->
                         showSimSelectDialog = false
                         initiateCall(pendingCallName, pendingCallNumber, simChoice = simLabel)
+                    }
+                )
+            }
+
+            if (showDefaultDialerGuide) {
+                val pending = pendingDefaultDialerCall
+                DefaultDialerGuideDialog(
+                    viewModel = viewModel,
+                    pendingOutgoingNumber = pending?.second,
+                    onDismiss = {
+                        showDefaultDialerGuide = false
+                        pendingDefaultDialerCall = null
+                    },
+                    onProceedSystemDialerCall = if (pending != null) {
+                        {
+                            initiateCall(
+                                name = pending.first,
+                                number = pending.second,
+                                simChoice = pending.third,
+                                bypassDefaultDialerWarning = true
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onBecameDefaultDialer = if (pending != null) {
+                        {
+                            viewModel.isDefaultDialer.value = true
+                            initiateCall(
+                                name = pending.first,
+                                number = pending.second,
+                                simChoice = pending.third
+                            )
+                        }
+                    } else {
+                        null
                     }
                 )
             }
@@ -433,7 +354,13 @@ fun MainScreen(
                             .widthIn(max = adaptiveMetrics.contentMaxWidth)
                             .align(Alignment.CenterHorizontally)
                     ) {
-                        CallSystemPermissionsCard(viewModel = viewModel)
+                        CallSystemPermissionsCard(
+                            viewModel = viewModel,
+                            onOpenDefaultDialerGuide = {
+                                pendingDefaultDialerCall = null
+                                showDefaultDialerGuide = true
+                            }
+                        )
                     }
 
                     // Anchor search bar visibility to selectedTab target to prevent height changes mid-animation
@@ -472,124 +399,45 @@ fun MainScreen(
                         }
                     }
 
-                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                        val currentSlot = tabSlots.getOrElse(pagerState.currentPage) { "RECENTS" }
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            beyondViewportPageCount = 1,
-                            userScrollEnabled = !isRowSwipeEnabled || currentSlot != "RECENTS"
-                        ) { page ->
-                        when (tabSlots.getOrElse(page) { "RECENTS" }) {
-                            "RECENTS" -> {
-                                val allCallHistory by viewModel.allCallHistoryFlow.collectAsStateWithLifecycle()
-                                RecentsTabContent(
-                                    viewModel = viewModel,
-                                    callRecords = allCallHistory,
-                                    onCallClick = { initiateCall(it.name, it.number, it.label) },
-                                    onDeleteRecord = { id -> viewModel.deleteCallLog(id) },
-                                    hasPermission = hasCallLogPermission,
-                                    isLoading = isLoadingPermissions,
-                                    onRequestPermission = { showProminentDisclosure = true },
-                                    isTabActive = (currentSlotKey == "RECENTS" && currentPagerSlot == "RECENTS")
-                                )
-                            }
-                            "CONTACTS" -> {
-                                val contactsPaged = viewModel.contactsPaged.collectAsLazyPagingItems()
-                                val favoriteContacts by viewModel.favoriteContacts.collectAsStateWithLifecycle()
-                                ContactsTabContent(
-                                    viewModel = viewModel,
-                                    contactsPaged = contactsPaged,
-                                    favoriteContacts = favoriteContacts,
-                                    onCallClick = { initiateCall(it.name, it.number, it.label) },
-                                    onAddContactClick = { isAddContactDialogVisible = true },
-                                    onToggleFavorite = { contact -> viewModel.toggleFavorite(contact, !contact.favorite) },
-                                    hasPermission = hasContactsPermission,
-                                    isLoading = isLoadingPermissions,
-                                    onRequestPermission = { showProminentDisclosure = true },
-                                    onEditContact = {
-                                        oldContactToEdit = it
-                                        editContactName = it.name
-                                        editContactNumber = it.number
-                                        editContactLabel = it.label
-                                        isEditContactDialogVisible = true
-                                    },
-                                    onDeleteContact = { contact ->
-                                        viewModel.deleteContact(contact) { deleted ->
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.toast_deleted_contacts, deleted),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                                )
-                            }
-                            "DIALPAD" -> {
-                                val dialpadTonesEnabled by viewModel.dialpadTonesEnabled
-                                val voicemailNumber by viewModel.voicemailNumber
-                                val speedDialEntities by viewModel.speedDialFlow.collectAsStateWithLifecycle()
-                                val speedDialMap = remember(speedDialEntities) { speedDialEntities.associate { it.key to it.number } }
-                                val dialpadMatches by viewModel.dialpadMatches.collectAsStateWithLifecycle()
-
-                                DialpadTabContent(
-                                    inputValue = dialpadInput,
-                                    onValueChange = {
-                                        if (it.length > dialpadInput.length) {
-                                            if (dialpadTonesEnabled) playDtmf(it.last().toString())
-                                        }
-                                        viewModel.onDialpadInputChange(it)
-                                    },
-                                    onCallClick = {
-                                        if (it.isNotEmpty()) {
-                                            initiateCall("Unknown", it)
-                                            viewModel.onDialpadInputChange("")
-                                        }
-                                    },
-                                    onCallWithSim = { num, sim ->
-                                        if (num.isNotEmpty()) {
-                                            initiateCall("Unknown", num, simChoice = sim)
-                                            viewModel.onDialpadInputChange("")
-                                        }
-                                    },
-                                    onSpeedDialCall = { initiateCall("Speed Dial", it) },
-                                    voicemailNumber = voicemailNumber,
-                                    speedDialMap = speedDialMap,
-                                    dialpadMatches = dialpadMatches,
-                                    onCollapseClick = {},
-                                    viewModel = viewModel,
-                                    onPlayDtmf = ::playDtmf
-                                )
-                            }
-                        }
-                    }
-                }
+                    MainScreenTabContentPager(
+                        context = context,
+                        viewModel = viewModel,
+                        pagerState = pagerState,
+                        tabSlots = tabSlots,
+                        currentSlotKey = currentSlotKey,
+                        currentPagerSlot = currentPagerSlot,
+                        isRowSwipeEnabled = isRowSwipeEnabled,
+                        hasCallLogPermission = hasCallLogPermission,
+                        hasContactsPermission = hasContactsPermission,
+                        isLoadingPermissions = isLoadingPermissions,
+                        dialpadInput = dialpadInput,
+                        onPlayDtmf = ::playDtmf,
+                        onRequestPermission = { showProminentDisclosure = true },
+                        onInitiateCall = { name, number, label, sim ->
+                            initiateCall(name, number, label = label, simChoice = sim)
+                        },
+                        onAddContactClick = { isAddContactDialogVisible = true },
+                        onEditContact = {
+                            oldContactToEdit = it
+                            editContactName = it.name
+                            editContactNumber = it.number
+                            editContactLabel = it.label
+                            isEditContactDialogVisible = true
+                        },
+                        modifier = Modifier.fillMaxWidth().weight(1f)
+                    )
 
                     if (isCallActive && isCallMinimized) {
-                        val isDynamicIsland = viewModel.isDynamicIslandEnabled.value
-                        val speakerOnly = viewModel.isDynamicIslandSpeakerOnly.value
-                        val isSpeakerOn = systemAudioState?.route == android.telecom.CallAudioState.ROUTE_SPEAKER
-
-                        if (!isDynamicIsland || (speakerOnly && !isSpeakerOn)) {
-                            Box(
-                                modifier = Modifier
-                                    .widthIn(max = 640.dp)
-                                    .align(Alignment.CenterHorizontally)
-                            ) {
-                                MinimizedCallBanner(
-                                    contactName = callingContactName,
-                                    contactNumber = callingContactNumber,
-                                    callState = systemCallState,
-                                    onExpand = { isCallMinimized = false },
-                                    onHangUp = {
-                                        CallManager.disconnect()
-                                        if (CallManager.currentCall.value == null && CallManager.calls.value.isEmpty()) {
-                                            isCallActive = false
-                                        }
-                                    }
-                                )
-                            }
-                        }
+                        MainScreenMinimizedCallBanner(
+                            viewModel = viewModel,
+                            callingContactName = callingContactName,
+                            callingContactNumber = callingContactNumber,
+                            systemCallState = systemCallState,
+                            systemAudioState = systemAudioState,
+                            onExpand = { isCallMinimized = false },
+                            onHangUpClearActive = { isCallActive = false },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
                     }
 
                     if (!adaptiveMetrics.useNavigationRail && !isKeyboardOpen) {

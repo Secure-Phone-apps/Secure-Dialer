@@ -1,0 +1,193 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example.ui.components
+
+import android.content.Context
+import android.os.PowerManager
+import android.telecom.Call
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.CallManager
+import com.example.R
+import com.example.model.Contact
+import com.example.util.CallGestureSensorManager
+import com.example.util.PhoneFormatHelper
+import com.example.util.compatState
+
+@Composable
+internal fun InCallProximityAndGestureEffects(
+    context: Context,
+    shouldActivateProximity: Boolean,
+    currentCallState: Int,
+    onNearChanged: (Boolean) -> Unit
+) {
+    val powerManager = remember(context) {
+        context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    }
+    val isProximitySupported = remember(powerManager) {
+        powerManager?.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK) == true
+    }
+
+    DisposableEffect(shouldActivateProximity, powerManager) {
+        var wakeLock: PowerManager.WakeLock? = null
+        if (shouldActivateProximity && isProximitySupported && powerManager != null) {
+            try {
+                wakeLock = powerManager.newWakeLock(
+                    PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
+                    "SecureDialer:InCallProximityWakeLock"
+                )
+                wakeLock.acquire(12 * 60 * 60 * 1000L)
+            } catch (_: Exception) {}
+        }
+        onDispose {
+            try {
+                if (wakeLock?.isHeld == true) wakeLock?.release()
+            } catch (_: Exception) {}
+        }
+    }
+
+    val latestCallState by rememberUpdatedState(currentCallState)
+
+    DisposableEffect(Unit) {
+        val gestureManager = CallGestureSensorManager(
+            context = context,
+            onProximityChanged = onNearChanged,
+            onFlipFaceDown = {
+                if (latestCallState == Call.STATE_RINGING) {
+                    CallManager.silenceRinger(context)
+                }
+            }
+        )
+        gestureManager.startListening()
+        onDispose { gestureManager.stopListening() }
+    }
+}
+
+@Composable
+internal fun BoxScope.InCallPocketLockOverlay(
+    isVisible: Boolean,
+    isPocketProtectionEnabled: Boolean
+) {
+    if (!isVisible) return
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        if (isPocketProtectionEnabled) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = stringResource(R.string.pocket_lock_active),
+                    tint = Color.White.copy(alpha = 0.6f),
+                    modifier = Modifier.size(64.dp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.pocket_lock_active),
+                    color = Color.White.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.pocket_lock_desc),
+                    color = Color.White.copy(alpha = 0.5f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+internal fun computeInCallParticipants(
+    isFake: Boolean,
+    fakeParticipants: List<Pair<String, String>>,
+    allCalls: List<Call>,
+    currentCall: Call?,
+    contactName: String,
+    contactNumber: String,
+    contacts: List<Contact>,
+    context: Context
+): List<Pair<String, String>> {
+    if (isFake) return fakeParticipants
+    val activeList = allCalls.filter { it.compatState() != Call.STATE_DISCONNECTED }
+    val conferenceCall = activeList.find {
+        it.children.isNotEmpty() || it.details?.hasProperty(Call.Details.PROPERTY_CONFERENCE) == true
+    }
+    return if (conferenceCall != null && conferenceCall.children.isNotEmpty()) {
+        conferenceCall.children.map { child ->
+            val num = child.details?.handle?.schemeSpecificPart ?: ""
+            val name = contacts.find { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name ?: num
+            Pair(name, num)
+        }
+    } else {
+        val num = currentCall?.details?.handle?.schemeSpecificPart ?: contactNumber
+        val name = contacts.find { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name
+            ?: contactName.ifEmpty { num }
+        listOf(Pair(name, num))
+    }
+}
+
+internal fun isDistinctWaitingCall(
+    waitingCall: Call?,
+    currentCall: Call?,
+    contactNumber: String,
+    contactName: String,
+    context: Context
+): Boolean {
+    return waitingCall != null &&
+        waitingCall.compatState() == Call.STATE_RINGING &&
+        waitingCall != currentCall &&
+        !PhoneFormatHelper.isSameCaller(
+            PhoneFormatHelper.extractPhoneNumber(waitingCall),
+            contactNumber,
+            context
+        ) &&
+        !PhoneFormatHelper.isSameCallOrCaller(
+            waitingCall,
+            currentCall,
+            contactNumber,
+            contactName,
+            context
+        )
+}

@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">Notificaciones de recordatorios de devolución de llamada</string>
     <string name="desc_more_options">Más opciones</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Seleccionar dispositivo de audio</string>
+    <string name="bluetooth_devices">Dispositivos Bluetooth</string>
+    <string name="preferred_device">Dispositivo preferido</string>
+    <string name="set_as_preferred">Establecer como preferido</string>
+    <string name="earpiece">Auricular</string>
+    <string name="wired_headset">Auriculares con cable</string>
+    <string name="no_bluetooth_devices">No hay dispositivos de audio Bluetooth conectados</string>
+    <string name="default_dialer_outgoing_notice_title">No es la app de teléfono predeterminada</string>
+    <string name="default_dialer_outgoing_notice_desc">Las llamadas entrantes y activas seguirán abriéndose en el marcador del sistema hasta que configures Secure Dialer como predeterminado.</string>
+    <string name="default_dialer_guide_title">Configurar Secure Dialer como predeterminado</string>
+    <string name="default_dialer_guide_subtitle">Necesario para que las llamadas entrantes y los controles se abran en Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. Permitir ajustes restringidos (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">Para instalaciones APK: abre Info. de la app, toca el menú (⋮) arriba a la derecha y elige \"Permitir ajustes restringidos\".</string>
+    <string name="default_dialer_step2_title">2. Elegir app de teléfono predeterminada</string>
+    <string name="default_dialer_step2_desc">Vuelve y toca \"Predeterminar\" abajo (o Apps predeterminadas → App de teléfono → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">Si Android lo bloquea, completa primero el Paso 1 (Info. de la app → ⋮ → Permitir ajustes restringidos).</string>
+    <string name="btn_allow_restricted_settings">Info. de app</string>
+    <string name="btn_open_default_apps">Apps pred.</string>
+    <string name="btn_call_via_system_dialer">Llamar con app del sistema</string>
+    <string name="btn_android_13_guide">Guía</string>
+    <string name="default_dialer_outgoing_number_label">Llamada saliente a %1$s</string>
 </resources>

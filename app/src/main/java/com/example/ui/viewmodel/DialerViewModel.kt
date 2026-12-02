@@ -21,18 +21,30 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import androidx.compose.runtime.*
-import androidx.compose.ui.text.TextRange
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.lifecycle.*
-import androidx.paging.*
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.example.*
+import com.example.data.BackupRestoreManager
 import com.example.model.*
+import com.example.util.BlockedNumberContractManager
+import com.example.util.DirectBootPrefs
+import com.example.util.IncomingCallDisplayMode
+import com.example.util.LockScreenCallPolicy
 import com.example.util.RecordingCompressionProfile
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class DialerViewModel(application: Application) : AndroidViewModel(application) {
@@ -47,22 +59,19 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private val repository = DialerRepository.getInstance(application)
-    private val prefs = com.example.util.DirectBootPrefs.getPrefs(repository.context, "dialer_prefs")
+    private val prefs = DirectBootPrefs.getPrefs(repository.context, "dialer_prefs")
+
+    private fun boolPref(key: String, default: Boolean) = mutableStateOf(prefs.getBoolean(key, default))
+    private fun strPref(key: String, default: String) = mutableStateOf(prefs.getString(key, default) ?: default)
 
     val customSimLabels = mutableStateMapOf<Int, String>()
-
     fun updateSimCustomLabel(subscriptionId: Int, label: String) =
         DialerPreferenceActionHelper.updateSimCustomLabel(prefs, customSimLabels, subscriptionId, label)
 
     var pendingSettingsTab = mutableIntStateOf(0)
     var pendingSettingsHighlight = mutableStateOf<String?>(null)
-
-    var batteryWarningMode = mutableStateOf(
-        prefs.getString(PREF_BATTERY_WARNING_MODE, BATTERY_WARNING_ENABLED) ?: BATTERY_WARNING_ENABLED
-    )
-    var batteryWarningSnoozeUntilMs = mutableLongStateOf(
-        prefs.getLong(PREF_BATTERY_WARNING_SNOOZE_UNTIL, 0L)
-    )
+    var batteryWarningMode = strPref(PREF_BATTERY_WARNING_MODE, BATTERY_WARNING_ENABLED)
+    var batteryWarningSnoozeUntilMs = mutableLongStateOf(prefs.getLong(PREF_BATTERY_WARNING_SNOOZE_UNTIL, 0L))
 
     fun openSettingsToTab(tab: Int, highlightTitle: String? = null) {
         pendingSettingsHighlight.value = highlightTitle
@@ -70,22 +79,14 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         isSettingsVisible.value = true
     }
 
-    fun shouldShowBatteryWarning(nowMs: Long = System.currentTimeMillis()): Boolean {
-        return when (batteryWarningMode.value) {
-            BATTERY_WARNING_DISABLED -> false
-            BATTERY_WARNING_SNOOZED -> nowMs >= batteryWarningSnoozeUntilMs.longValue
-            else -> true
-        }
-    }
+    fun shouldShowBatteryWarning(nowMs: Long = System.currentTimeMillis()): Boolean =
+        DialerPreferenceActionHelper.shouldShowBatteryWarning(batteryWarningMode.value, batteryWarningSnoozeUntilMs.longValue, nowMs)
 
-    fun setBatteryWarningEnabled(enabled: Boolean) {
-        val nextMode = if (enabled) BATTERY_WARNING_ENABLED else BATTERY_WARNING_DISABLED
-        setBatteryWarningPreference(nextMode, 0L)
-    }
+    fun setBatteryWarningEnabled(enabled: Boolean) =
+        setBatteryWarningPreference(if (enabled) BATTERY_WARNING_ENABLED else BATTERY_WARNING_DISABLED, 0L)
 
-    fun snoozeBatteryWarning(durationMs: Long, nowMs: Long = System.currentTimeMillis()) {
+    fun snoozeBatteryWarning(durationMs: Long, nowMs: Long = System.currentTimeMillis()) =
         setBatteryWarningPreference(BATTERY_WARNING_SNOOZED, nowMs + durationMs)
-    }
 
     @Volatile
     private var batteryWarningEditedByUser = false
@@ -94,13 +95,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         batteryWarningEditedByUser = true
         batteryWarningMode.value = mode
         batteryWarningSnoozeUntilMs.longValue = snoozeUntilMs
-        DialerPreferenceActionHelper.persistBatteryWarningPreference(
-            repository = repository,
-            prefs = prefs,
-            scope = viewModelScope,
-            mode = mode,
-            snoozeUntilMs = snoozeUntilMs
-        )
+        DialerPreferenceActionHelper.persistBatteryWarningPreference(repository, prefs, viewModelScope, mode, snoozeUntilMs)
     }
 
     private val recordingsCoordinator = DialerRecordingsCoordinator(
@@ -119,30 +114,19 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         repository = repository,
         scope = viewModelScope,
         onDataChanged = { syncData() },
-        onBackupRestored = {
-            viewModelScope.launch {
-                hydrateSettingsFromRoom()
-            }
-        }
+        onBackupRestored = { viewModelScope.launch { hydrateSettingsFromRoom() } }
     )
 
-    private val settingsCoordinator = DialerSettingsCoordinator(
-        repository = repository,
-        prefs = prefs,
-        scope = viewModelScope
-    )
+    private val settingsCoordinator = DialerSettingsCoordinator(repository, prefs, viewModelScope)
 
-    // Search Query
     var searchQuery = mutableStateOf("")
     private val _searchQueryFlow = MutableStateFlow("")
-
-    // Account Source Filter & Default Contact Account
     private val initialAccountFilter = prefs.getString("selected_account_filter", "") ?: ""
     var selectedAccountFilter = mutableStateOf(initialAccountFilter)
     private val _selectedAccountFilterFlow = MutableStateFlow(initialAccountFilter)
     var availableAccounts = mutableStateListOf<ContactAccount>()
-    var defaultContactAccountName = mutableStateOf(prefs.getString("default_contact_account_name", "") ?: "")
-    var defaultContactAccountType = mutableStateOf(prefs.getString("default_contact_account_type", "") ?: "")
+    var defaultContactAccountName = strPref("default_contact_account_name", "")
+    var defaultContactAccountType = strPref("default_contact_account_type", "")
 
     private val contactsCoordinator = DialerContactsCoordinator(
         repository = repository,
@@ -152,11 +136,8 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         defaultAccountType = { defaultContactAccountType.value }
     )
 
-    // Dialpad Input Flow
     private val _dialpadInputFlow = MutableStateFlow("")
     var dialpadTextFieldValue = mutableStateOf(TextFieldValue(""))
-
-    // Details Screen state
     var isCallHistoryDetailsOpen = mutableStateOf(false)
 
     fun onSearchQueryChange(newQuery: String) {
@@ -173,13 +154,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateDefaultContactAccount(accountName: String, accountType: String) {
         defaultContactAccountName.value = accountName
         defaultContactAccountType.value = accountType
-        DialerPreferenceActionHelper.persistDefaultContactAccount(
-            repository = repository,
-            prefs = prefs,
-            scope = viewModelScope,
-            accountName = accountName,
-            accountType = accountType
-        )
+        DialerPreferenceActionHelper.persistDefaultContactAccount(repository, prefs, viewModelScope, accountName, accountType)
     }
 
     fun onDialpadTextFieldValueChange(newValue: TextFieldValue) {
@@ -189,33 +164,15 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         _dialpadInputFlow.value = sanitizedValue.text
     }
 
-    fun onDialpadInputChange(newInput: String) {
-        val currentTfv = dialpadTextFieldValue.value
-        if (currentTfv.text != newInput) {
-            dialpadTextFieldValue.value = TextFieldValue(text = newInput, selection = TextRange(newInput.length))
+    fun onDialpadInputChange(newInput: String) =
+        DialerPreferenceActionHelper.applyDialpadInputString(dialpadTextFieldValue, dialpadInput, newInput) {
+            _dialpadInputFlow.value = it
         }
-        dialpadInput.value = newInput
-        _dialpadInputFlow.value = newInput
-    }
 
     var pendingExternalNumber = mutableStateOf<String?>(null)
 
-    fun handleExternalNumber(number: String) {
-        if (number.isNotBlank()) {
-            pendingExternalNumber.value = number
-            onDialpadInputChange(number)
-            selectTabBySlotKey("DIALPAD")
-        }
-    }
-
-    fun flushPendingExternalNumber() {
-        val pending = pendingExternalNumber.value
-        if (!pending.isNullOrBlank()) {
-            onDialpadInputChange(pending)
-            selectTabBySlotKey("DIALPAD")
-            pendingExternalNumber.value = null
-        }
-    }
+    fun handleExternalNumber(number: String) = DialerPreferenceActionHelper.handleExternalNumber(this, number)
+    fun flushPendingExternalNumber() = DialerPreferenceActionHelper.flushPendingExternalNumber(this)
 
     fun insertDialpadDigit(digit: String) =
         onDialpadTextFieldValueChange(DialerDialpadDialogCoordinator.computeInsertDigit(dialpadTextFieldValue.value, digit))
@@ -225,42 +182,18 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
             ?.let { onDialpadTextFieldValueChange(it) }
     }
 
-    fun clearDialpad() {
-        onDialpadTextFieldValueChange(TextFieldValue(""))
-    }
+    fun clearDialpad() = onDialpadTextFieldValueChange(TextFieldValue(""))
 
-    // PERF FIX: Replaces 100,000 nested iterations with instantaneous O(1) in-memory cache lookup
-    fun isNumberUnsaved(number: String): Boolean {
-        if (number.isBlank()) return false
-        return ContactCache.getContact(number) == null
-    }
+    fun isNumberUnsaved(number: String): Boolean = number.isNotBlank() && ContactCache.getContact(number) == null
 
-    fun openAddContactWithNumber(number: String) =
-        DialerDialpadDialogCoordinator.openAddContactWithNumber(this, number)
-
+    fun openAddContactWithNumber(number: String) = DialerDialpadDialogCoordinator.openAddContactWithNumber(this, number)
     fun openAddToExistingContactWithNumber(number: String, contact: Contact) =
         DialerDialpadDialogCoordinator.openAddToExistingContactWithNumber(this, number, contact)
 
-    fun openEditContactForCallRecord(
-        number: String,
-        fallbackName: String = "",
-        matchedContactHint: Contact? = null
-    ) = DialerDialpadDialogCoordinator.openEditContactForCallRecord(
-        vm = this,
-        repository = repository,
-        scope = viewModelScope,
-        number = number,
-        fallbackName = fallbackName,
-        matchedContactHint = matchedContactHint
-    )
+    fun openEditContactForCallRecord(number: String, fallbackName: String = "", matchedContactHint: Contact? = null) =
+        DialerDialpadDialogCoordinator.openEditContactForCallRecord(this, repository, viewModelScope, number, fallbackName, matchedContactHint)
 
-    val contactNameFormat = mutableStateOf(
-        try {
-            ContactNameFormat.valueOf(prefs.getString("contact_name_format", ContactNameFormat.FIRST_NAME_FIRST.name) ?: ContactNameFormat.FIRST_NAME_FIRST.name)
-        } catch (_: Exception) {
-            ContactNameFormat.FIRST_NAME_FIRST
-        }
-    )
+    val contactNameFormat = mutableStateOf(DialerViewModelHelpers.initialContactNameFormat(prefs))
     private val _contactNameFormatFlow = MutableStateFlow(contactNameFormat.value)
 
     fun setContactNameFormat(format: ContactNameFormat) {
@@ -269,109 +202,69 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         DialerPreferenceActionHelper.persistContactNameFormat(repository, prefs, viewModelScope, format)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    val contactsPaged: Flow<PagingData<Contact>> = combine(
-        _searchQueryFlow.debounce(100), 
-        _selectedAccountFilterFlow,
-        _contactNameFormatFlow
-    ) { query, account, format ->
-        Triple(query, account, format == ContactNameFormat.LAST_NAME_FIRST)
-    }.flatMapLatest { (query, account, isLastNameFirst) ->
-        repository.getContactsPaged(query, account, isLastNameFirst)
-    }.cachedIn(viewModelScope)
-
+    val contactsPaged: Flow<PagingData<Contact>> = DialerViewModelHelpers.createContactsPagedFlow(
+        repository, viewModelScope, _searchQueryFlow, _selectedAccountFilterFlow, _contactNameFormatFlow
+    )
     val callHistoryPaged: Flow<PagingData<CallRecord>> = repository.getCallHistoryPaged().cachedIn(viewModelScope)
+    val favoriteContacts: StateFlow<List<Contact>> =
+        DialerViewModelHelpers.createFavoriteContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
+    val allContactsFlow: StateFlow<List<Contact>> =
+        DialerViewModelHelpers.createAllContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
+    val privateContactsCountFlow: StateFlow<Int> =
+        repository.getPrivateContactsCountFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    val allCallHistoryFlow: StateFlow<List<CallRecord>> =
+        repository.getAllCallHistoryFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val dialpadMatches: StateFlow<List<DialpadMatch>> = DialerViewModelHelpers.createDialpadMatchesFlow(
+        viewModelScope, allContactsFlow, allCallHistoryFlow, _dialpadInputFlow, _contactNameFormatFlow
+    )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val favoriteContacts: StateFlow<List<Contact>> = _contactNameFormatFlow.flatMapLatest { format ->
-        repository.getFavoriteContacts(format == ContactNameFormat.LAST_NAME_FIRST)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val allContactsFlow: StateFlow<List<Contact>> = _contactNameFormatFlow.flatMapLatest { format ->
-        repository.getAllContactsFlow(format == ContactNameFormat.LAST_NAME_FIRST)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val privateContactsCountFlow: StateFlow<Int> = repository.getPrivateContactsCountFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-
-    val allCallHistoryFlow: StateFlow<List<CallRecord>> = repository.getAllCallHistoryFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    @OptIn(FlowPreview::class)
-    val dialpadMatches: StateFlow<List<DialpadMatch>> = combine(
-        allContactsFlow,
-        allCallHistoryFlow,
-        _dialpadInputFlow.debounce(100),
-        _contactNameFormatFlow
-    ) { contacts, recents, query, nameFormat ->
-        DialerDialpadMatchEngine.computeMatches(contacts, recents, query, nameFormat)
-    }.flowOn(Dispatchers.Default)
-     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    // UI State
+    // UI & Preference State
     var isDialpadVisible = mutableStateOf(false)
     var dialpadInput = mutableStateOf("")
     var isSettingsVisible = mutableStateOf(false)
-    var isDarkTheme = mutableStateOf(prefs.getBoolean("is_dark_theme", true))
-    var isAmoledMode = mutableStateOf(prefs.getBoolean("is_amoled_mode", false))
-    var customColorHex = mutableStateOf(prefs.getString("custom_color_hex", "#68A500") ?: "#68A500")
-    var isM3Expressive = mutableStateOf(prefs.getBoolean("is_m3_expressive", true))
-    var avatarShapeType = mutableStateOf(prefs.getString("avatar_shape_type", "squircle") ?: "squircle")
-    var themeColor = mutableStateOf(prefs.getString("theme_color", "expressive_lime") ?: "expressive_lime")
-    var useDynamicColor = mutableStateOf(prefs.getBoolean("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S))
+    var isDarkTheme = boolPref("is_dark_theme", true)
+    var isAmoledMode = boolPref("is_amoled_mode", false)
+    var customColorHex = strPref("custom_color_hex", "#68A500")
+    var isM3Expressive = boolPref("is_m3_expressive", true)
+    var avatarShapeType = strPref("avatar_shape_type", "squircle")
+    var themeColor = strPref("theme_color", "expressive_lime")
+    var useDynamicColor = boolPref("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
     var defaultTab = mutableIntStateOf(prefs.getInt("default_tab", 0).coerceIn(0, 2))
-    var callWaitingEnabled = mutableStateOf(prefs.getBoolean("call_waiting_enabled", true))
-    var recordingEnabled = mutableStateOf(prefs.getBoolean("recording_enabled", false))
-    var autoTuneRecordingVolume = mutableStateOf(prefs.getBoolean("auto_tune_recording_volume", true))
-    var recordingChimeEnabled = mutableStateOf(prefs.getBoolean("recording_chime_enabled", false))
-    var isAutoRecordCallsEnabled = mutableStateOf(prefs.getBoolean("is_auto_record_calls_enabled", false))
-    var isDynamicIslandEnabled = mutableStateOf(prefs.getBoolean("is_dynamic_island_enabled", true))
-    var isDynamicIslandSpeakerOnly = mutableStateOf(prefs.getBoolean("is_dynamic_island_speaker_only", false))
-    var isBiometricLockEnabled = mutableStateOf(prefs.getBoolean("is_biometric_lock_enabled", false))
-    var isRequireUnlockToAnswerEnabled = mutableStateOf(
-        prefs.getBoolean(com.example.util.LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, false)
-    )
-    var incomingCallScreenOnMode = mutableStateOf(
-        com.example.util.LockScreenCallPolicy.getIncomingDisplayModeScreenOn(getApplication()).key
-    )
-    var incomingCallScreenOffMode = mutableStateOf(
-        com.example.util.LockScreenCallPolicy.getIncomingDisplayModeScreenOff(getApplication()).key
-    )
-    var isRecordingsBiometricLockEnabled = mutableStateOf(prefs.getBoolean("is_recordings_biometric_lock_enabled", false))
-    var isAutoExportRecordingsEnabled = mutableStateOf(prefs.getBoolean("is_auto_export_recordings_enabled", false))
+    var callWaitingEnabled = boolPref("call_waiting_enabled", true)
+    var recordingEnabled = boolPref("recording_enabled", false)
+    var autoTuneRecordingVolume = boolPref("auto_tune_recording_volume", true)
+    var recordingChimeEnabled = boolPref("recording_chime_enabled", false)
+    var isAutoRecordCallsEnabled = boolPref("is_auto_record_calls_enabled", false)
+    var isDynamicIslandEnabled = boolPref("is_dynamic_island_enabled", true)
+    var isDynamicIslandSpeakerOnly = boolPref("is_dynamic_island_speaker_only", false)
+    var isBiometricLockEnabled = boolPref("is_biometric_lock_enabled", false)
+    var isRequireUnlockToAnswerEnabled = boolPref(LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, false)
+    var incomingCallScreenOnMode = mutableStateOf(LockScreenCallPolicy.getIncomingDisplayModeScreenOn(getApplication()).key)
+    var incomingCallScreenOffMode = mutableStateOf(LockScreenCallPolicy.getIncomingDisplayModeScreenOff(getApplication()).key)
+    var isRecordingsBiometricLockEnabled = boolPref("is_recordings_biometric_lock_enabled", false)
+    var isAutoExportRecordingsEnabled = boolPref("is_auto_export_recordings_enabled", false)
     var recordingCompressionProfile = mutableStateOf(
-        RecordingCompressionProfile.fromKey(
-            prefs.getString("recording_compression_profile", RecordingCompressionProfile.BALANCED.key)
-        )
+        RecordingCompressionProfile.fromKey(prefs.getString("recording_compression_profile", RecordingCompressionProfile.BALANCED.key))
     )
-    var isPocketProtectionEnabled = mutableStateOf(prefs.getBoolean("is_pocket_protection_enabled", false))
-    var defaultStartupTabKey = mutableStateOf(prefs.getString("default_startup_tab_key", "RECENTS") ?: "RECENTS")
-    var selectedTab = mutableIntStateOf(
-        listOf(
-            prefs.getString("tab_slot_left", "RECENTS") ?: "RECENTS",
-            prefs.getString("tab_slot_middle", "CONTACTS") ?: "CONTACTS",
-            prefs.getString("tab_slot_right", "DIALPAD") ?: "DIALPAD"
-        ).indexOf(prefs.getString("default_startup_tab_key", "RECENTS") ?: "RECENTS").coerceAtLeast(0)
-    )
-    var flashAlertsEnabled = mutableStateOf(prefs.getBoolean("flash_alerts_enabled", false))
-    var isCallbackRemindersEnabled = mutableStateOf(prefs.getBoolean("is_callback_reminders_enabled", true))
-    var isCallNotesEnabled = mutableStateOf(prefs.getBoolean("is_call_notes_enabled", true))
-    var isFakeCallSimulatorEnabled = mutableStateOf(prefs.getBoolean("is_fake_call_simulator_enabled", true))
-    var isPostCallActionsEnabled = mutableStateOf(prefs.getBoolean("is_post_call_actions_enabled", true))
+    var isPocketProtectionEnabled = boolPref("is_pocket_protection_enabled", false)
+    var defaultStartupTabKey = strPref("default_startup_tab_key", "RECENTS")
+    var selectedTab = mutableIntStateOf(DialerViewModelHelpers.initialSelectedTabIndex(prefs))
+    var flashAlertsEnabled = boolPref("flash_alerts_enabled", false)
+    var isCallbackRemindersEnabled = boolPref("is_callback_reminders_enabled", true)
+    var isCallNotesEnabled = boolPref("is_call_notes_enabled", true)
+    var isFakeCallSimulatorEnabled = boolPref("is_fake_call_simulator_enabled", true)
+    var isPostCallActionsEnabled = boolPref("is_post_call_actions_enabled", true)
     var postCallDismissDurationSeconds = mutableIntStateOf(prefs.getInt("post_call_dismiss_duration_seconds", 5))
-    var preferredWhatsAppPackage = mutableStateOf(prefs.getString("preferred_whatsapp_package", "ASK") ?: "ASK")
+    var preferredWhatsAppPackage = strPref("preferred_whatsapp_package", "ASK")
     var pendingPostCallRecordingNote = mutableStateOf<CallRecording?>(null)
-
-    // Dashboard & Tab Layout & Swipe Preferences
-    var dashboardMode = mutableStateOf(prefs.getString("dashboard_mode", "FULL") ?: "FULL")
-    var isCallLogDashboardEnabled = mutableStateOf(prefs.getBoolean("is_call_log_dashboard_enabled", true))
-    var isCallLogFiltersEnabled = mutableStateOf(prefs.getBoolean("is_call_log_filters_enabled", true))
-    var tabSlotLeft = mutableStateOf(prefs.getString("tab_slot_left", "RECENTS") ?: "RECENTS")
-    var tabSlotMiddle = mutableStateOf(prefs.getString("tab_slot_middle", "CONTACTS") ?: "CONTACTS")
-    var tabSlotRight = mutableStateOf(prefs.getString("tab_slot_right", "DIALPAD") ?: "DIALPAD")
-    var isRowSwipeEnabled = mutableStateOf(prefs.getBoolean("is_row_swipe_enabled", true))
-    var lastDialedNumber = mutableStateOf(prefs.getString("last_dialed_number", "") ?: "")
+    var dashboardMode = strPref("dashboard_mode", "FULL")
+    var isCallLogDashboardEnabled = boolPref("is_call_log_dashboard_enabled", true)
+    var isCallLogFiltersEnabled = boolPref("is_call_log_filters_enabled", true)
+    var tabSlotLeft = strPref("tab_slot_left", "RECENTS")
+    var tabSlotMiddle = strPref("tab_slot_middle", "CONTACTS")
+    var tabSlotRight = strPref("tab_slot_right", "DIALPAD")
+    var isRowSwipeEnabled = boolPref("is_row_swipe_enabled", true)
+    var lastDialedNumber = strPref("last_dialed_number", "")
 
     var isCallActive = mutableStateOf(false)
     var isCallMinimized = mutableStateOf(false)
@@ -380,13 +273,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var callingContactNumber = mutableStateOf("")
     var isDefaultDialer = mutableStateOf(false)
 
-    private val simulationCoordinator = DialerSimulationCoordinator(
-        scope = viewModelScope,
-        callingContactName = callingContactName,
-        callingContactNumber = callingContactNumber
-    )
-
-    // Fake Call Simulation State
+    private val simulationCoordinator = DialerSimulationCoordinator(viewModelScope, callingContactName, callingContactNumber)
     val isFakeCallActive get() = simulationCoordinator.isFakeCallActive
     val fakeCallerName get() = simulationCoordinator.fakeCallerName
     val fakeCallerNumber get() = simulationCoordinator.fakeCallerNumber
@@ -396,24 +283,18 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var fakeCallStartTimestamp: Long
         get() = simulationCoordinator.fakeCallStartTimestamp
         set(value) { simulationCoordinator.fakeCallStartTimestamp = value }
-
-    // Simulated Multi-Call & Call Waiting State
     val simulatedWaitingCallName get() = simulationCoordinator.simulatedWaitingCallName
     val simulatedWaitingCallNumber get() = simulationCoordinator.simulatedWaitingCallNumber
     val simulatedHeldCallName get() = simulationCoordinator.simulatedHeldCallName
     val simulatedHeldCallNumber get() = simulationCoordinator.simulatedHeldCallNumber
 
-    var dialpadTonesEnabled = mutableStateOf(prefs.getBoolean("dialpad_tones_enabled", true))
-    var vibrateOnClickEnabled = mutableStateOf(prefs.getBoolean("vibrate_on_click_enabled", true))
-    var flipToSilenceEnabled = mutableStateOf(prefs.getBoolean("flip_to_silence_enabled", false))
-    var isHideCallerIdEnabled = mutableStateOf(prefs.getBoolean("is_hide_caller_id_enabled", false))
-    var isBlockUnknownPrivateEnabled = mutableStateOf(
-        prefs.getBoolean(com.example.util.BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, false)
-    )
-    var clirPrefix = mutableStateOf(prefs.getString("clir_prefix", "#31#") ?: "#31#")
-
-    // DUAL SIM FIX: Default to "Ask" on first launch so user is never locked out of SIM 2
-    var preferredSim = mutableStateOf(prefs.getString("preferred_sim", "Ask") ?: "Ask")
+    var dialpadTonesEnabled = boolPref("dialpad_tones_enabled", true)
+    var vibrateOnClickEnabled = boolPref("vibrate_on_click_enabled", true)
+    var flipToSilenceEnabled = boolPref("flip_to_silence_enabled", false)
+    var isHideCallerIdEnabled = boolPref("is_hide_caller_id_enabled", false)
+    var isBlockUnknownPrivateEnabled = boolPref(BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, false)
+    var clirPrefix = strPref("clir_prefix", "#31#")
+    var preferredSim = strPref("preferred_sim", "Ask")
     var voicemailNumber = mutableStateOf("+1 (555) 011-9988")
 
     val blockedNumbers = mutableStateListOf<String>()
@@ -426,53 +307,21 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var hasRecordAudioPermission = mutableStateOf(false)
     var isLoadingPermissions = mutableStateOf(true)
 
-    // Settings Flow observation
-    val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    val speedDialFlow: StateFlow<List<SpeedDial>> = repository.getSpeedDial()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    val quickResponsesFlow: StateFlow<List<QuickResponse>> = repository.getQuickResponses()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    val recordingsFlow: StateFlow<List<CallRecording>> = repository.getAllCallRecordings()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val notesFlow: StateFlow<List<CallNote>> = repository.getAllCallNotes()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val spamFlow: StateFlow<List<SpamNumber>> = repository.getAllSpamNumbers()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val remindersFlow: StateFlow<List<CallReminder>> = repository.getAllReminders()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val speedDialFlow: StateFlow<List<SpeedDial>> = repository.getSpeedDial().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val quickResponsesFlow: StateFlow<List<QuickResponse>> = repository.getQuickResponses().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val recordingsFlow: StateFlow<List<CallRecording>> = repository.getAllCallRecordings().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val notesFlow: StateFlow<List<CallNote>> = repository.getAllCallNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val spamFlow: StateFlow<List<SpamNumber>> = repository.getAllSpamNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val remindersFlow: StateFlow<List<CallReminder>> = repository.getAllReminders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        DialerPreferenceActionHelper.loadCustomSimLabels(prefs, customSimLabels)
-        viewModelScope.launch {
-            CallManager.completedRecordings.collect { recorded ->
-                if (isCallNotesEnabled.value &&
-                    pendingPostCallRecordingNote.value?.filePath != recorded.filePath
-                ) {
-                    pendingPostCallRecordingNote.value = recorded
-                }
-            }
-        }
-        viewModelScope.launch {
-            hydrateSettingsFromRoom()
-            DialerPreferenceActionHelper.ensureDefaultQuickResponses(repository)
-            try {
-                syncRecordingsFromDisk(repository.context)
-            } catch (_: Exception) {}
-        }
+        DialerViewModelHelpers.initializeViewModel(this, repository, prefs, customSimLabels, viewModelScope)
     }
 
     suspend fun hydrateSettingsFromRoom() {
         DialerSettingsHydrator.hydrateFromRoom(
-            vm = this,
-            repository = repository,
-            prefs = prefs,
+            vm = this, repository = repository, prefs = prefs,
             batteryWarningEditedByUser = { batteryWarningEditedByUser },
             onContactNameFormatHydrated = { _contactNameFormatFlow.value = it },
             onAccountFilterHydrated = { _selectedAccountFilterFlow.value = it }
@@ -498,14 +347,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateUseDynamicColor(dynamic: Boolean) { useDynamicColor.value = dynamic; settingsCoordinator.updateUseDynamicColor(dynamic) }
     fun updateThemeColor(color: String) { themeColor.value = color; settingsCoordinator.updateThemeColor(color) }
 
-    fun updateDefaultTab(tab: Int) {
-        updateDefaultStartupTabKey(listOf("RECENTS", "CONTACTS", "DIALPAD").getOrElse(tab) { "RECENTS" })
-    }
+    fun updateDefaultTab(tab: Int) = updateDefaultStartupTabKey(listOf("RECENTS", "CONTACTS", "DIALPAD").getOrElse(tab) { "RECENTS" })
 
     fun updateDefaultStartupTabKey(key: String) {
         setStr(defaultStartupTabKey, "default_startup_tab_key", key)
-        val slots = listOf(tabSlotLeft.value, tabSlotMiddle.value, tabSlotRight.value)
-        selectedTab.intValue = slots.indexOf(key).coerceAtLeast(0)
+        selectedTab.intValue = listOf(tabSlotLeft.value, tabSlotMiddle.value, tabSlotRight.value).indexOf(key).coerceAtLeast(0)
     }
 
     fun selectTabBySlotKey(key: String) {
@@ -518,25 +364,14 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateFlipToSilenceEnabled(enabled: Boolean) = setBool(flipToSilenceEnabled, "flip_to_silence_enabled", enabled)
     fun updateCallWaitingEnabled(enabled: Boolean) = setBool(callWaitingEnabled, "call_waiting_enabled", enabled)
     fun updateHideCallerIdEnabled(enabled: Boolean) = setBool(isHideCallerIdEnabled, "is_hide_caller_id_enabled", enabled)
-
-    fun updateClirPrefix(prefix: String) {
-        setStr(clirPrefix, "clir_prefix", prefix.trim().ifBlank { "#31#" })
-    }
-
+    fun updateClirPrefix(prefix: String) = setStr(clirPrefix, "clir_prefix", prefix.trim().ifBlank { "#31#" })
     fun updateRecordingEnabled(enabled: Boolean) = setBool(recordingEnabled, "recording_enabled", enabled)
     fun updateAutoTuneRecordingVolume(enabled: Boolean) = setBool(autoTuneRecordingVolume, "auto_tune_recording_volume", enabled)
     fun updateRecordingChimeEnabled(enabled: Boolean) = setBool(recordingChimeEnabled, "recording_chime_enabled", enabled)
     fun updateBiometricLockEnabled(enabled: Boolean) = setBool(isBiometricLockEnabled, "is_biometric_lock_enabled", enabled)
-
-    fun updateRequireUnlockToAnswerEnabled(enabled: Boolean) =
-        setBool(isRequireUnlockToAnswerEnabled, com.example.util.LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
-
-    fun updateIncomingCallScreenOnMode(mode: com.example.util.IncomingCallDisplayMode) =
-        setStr(incomingCallScreenOnMode, com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
-
-    fun updateIncomingCallScreenOffMode(mode: com.example.util.IncomingCallDisplayMode) =
-        setStr(incomingCallScreenOffMode, com.example.util.LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
-
+    fun updateRequireUnlockToAnswerEnabled(enabled: Boolean) = setBool(isRequireUnlockToAnswerEnabled, LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
+    fun updateIncomingCallScreenOnMode(mode: IncomingCallDisplayMode) = setStr(incomingCallScreenOnMode, LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
+    fun updateIncomingCallScreenOffMode(mode: IncomingCallDisplayMode) = setStr(incomingCallScreenOffMode, LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
     fun updateRecordingsBiometricLockEnabled(enabled: Boolean) = setBool(isRecordingsBiometricLockEnabled, "is_recordings_biometric_lock_enabled", enabled)
     fun updateAutoRecordCallsEnabled(enabled: Boolean) = setBool(isAutoRecordCallsEnabled, "is_auto_record_calls_enabled", enabled)
     fun updateDynamicIslandEnabled(enabled: Boolean) = setBool(isDynamicIslandEnabled, "is_dynamic_island_enabled", enabled)
@@ -559,112 +394,52 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         settingsCoordinator.updateSettingInt("post_call_dismiss_duration_seconds", seconds)
     }
 
-    fun updatePreferredWhatsAppPackage(pkgKey: String) {
-        com.example.util.WhatsAppHelper.setPreferredPackageKey(getApplication<Application>(), pkgKey)
-        setStr(preferredWhatsAppPackage, "preferred_whatsapp_package", pkgKey)
-    }
+    fun updatePreferredWhatsAppPackage(pkgKey: String) =
+        DialerPreferenceActionHelper.updatePreferredWhatsAppPackage(getApplication<Application>(), preferredWhatsAppPackage, settingsCoordinator, pkgKey)
 
     fun updateDashboardMode(mode: String) = setStr(dashboardMode, "dashboard_mode", mode)
     fun updateCallLogDashboardEnabled(enabled: Boolean) = setBool(isCallLogDashboardEnabled, "is_call_log_dashboard_enabled", enabled)
     fun updateCallLogFiltersEnabled(enabled: Boolean) = setBool(isCallLogFiltersEnabled, "is_call_log_filters_enabled", enabled)
 
-    private fun swapTabSlot(slotIndex: Int, screen: String) =
-        DialerPreferenceActionHelper.swapTabSlot(this, settingsCoordinator, slotIndex, screen)
-
+    private fun swapTabSlot(slotIndex: Int, screen: String) = DialerPreferenceActionHelper.swapTabSlot(this, settingsCoordinator, slotIndex, screen)
     fun updateTabSlotLeft(screen: String) = swapTabSlot(0, screen)
     fun updateTabSlotMiddle(screen: String) = swapTabSlot(1, screen)
     fun updateTabSlotRight(screen: String) = swapTabSlot(2, screen)
-
     fun updateRowSwipeEnabled(enabled: Boolean) { isRowSwipeEnabled.value = enabled; settingsCoordinator.updateRowSwipeEnabled(enabled) }
+    fun updateFlashAlertsEnabled(enabled: Boolean) = setBool(flashAlertsEnabled, "flash_alerts_enabled", enabled)
+    fun updateBlockUnknownPrivateEnabled(enabled: Boolean) = setBool(isBlockUnknownPrivateEnabled, BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, enabled)
 
-    fun saveLastOutgoingNumber(number: String) {
-        if (number.isNotBlank()) {
-            lastDialedNumber.value = number
-            prefs.edit().putString("last_dialed_number", number).apply()
-        }
-    }
+    fun saveLastOutgoingNumber(number: String) =
+        DialerPreferenceActionHelper.saveLastOutgoingNumber(lastDialedNumber, prefs, number)
 
-    fun getLastOutgoingNumber(): String {
-        if (lastDialedNumber.value.isNotBlank()) {
-            return lastDialedNumber.value
-        }
-        val lastOutgoing = allCallHistoryFlow.value.firstOrNull { it.type == CallType.OUTGOING }
-        return lastOutgoing?.number ?: ""
-    }
+    fun getLastOutgoingNumber(): String =
+        DialerPreferenceActionHelper.resolveLastOutgoingNumber(lastDialedNumber.value, allCallHistoryFlow.value)
 
-    fun updateVoicemailNumber(num: String) {
-        voicemailNumber.value = num
-        settingsCoordinator.updateVoicemailNumber(num)
-    }
-
+    fun updateVoicemailNumber(num: String) { voicemailNumber.value = num; settingsCoordinator.updateVoicemailNumber(num) }
     fun addBlockedNumber(num: String) = spamAndBackupCoordinator.addBlockedNumber(num)
     fun removeBlockedNumber(num: String) = spamAndBackupCoordinator.removeBlockedNumber(num)
-
-    fun updateBlockUnknownPrivateEnabled(enabled: Boolean) {
-        isBlockUnknownPrivateEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean(
-            com.example.util.BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE,
-            enabled
-        )
-    }
-
-    fun writeTextToUri(uri: Uri, content: String, onResult: (Boolean) -> Unit) =
-        spamAndBackupCoordinator.writeTextToUri(uri, content, onResult)
-
-    fun readTextFromUri(uri: Uri, onResult: (String?) -> Unit) =
-        spamAndBackupCoordinator.readTextFromUri(uri, onResult)
-
-    fun exportBlockedNumbers(onResult: (String) -> Unit) =
-        spamAndBackupCoordinator.exportBlockedNumbers(onResult)
-
-    fun importBlockedNumbers(rawData: String, onResult: (Int) -> Unit) =
-        spamAndBackupCoordinator.importBlockedNumbers(rawData, onResult)
-
-    fun exportBackup(password: String = "", onResult: (String) -> Unit) =
-        spamAndBackupCoordinator.exportBackup(password, onResult)
-
-    fun exportBackup(passwordChars: CharArray, onResult: (String) -> Unit) =
-        spamAndBackupCoordinator.exportBackup(passwordChars, onResult)
-
-    fun importBackup(rawData: String, password: String = "", onResult: (Boolean) -> Unit) =
-        spamAndBackupCoordinator.importBackup(rawData, password, onResult)
-
-    fun importBackup(rawData: String, passwordChars: CharArray, onResult: (Boolean) -> Unit) =
-        spamAndBackupCoordinator.importBackup(rawData, passwordChars, onResult)
-
-    fun exportContactsVcf(
-        contactsOverride: List<Contact>? = null,
-        onResult: (String) -> Unit
-    ) = spamAndBackupCoordinator.exportContactsVcf(contactsOverride, onResult)
-
-    fun importContactsVcf(rawData: String, onResult: (Boolean) -> Unit) =
-        spamAndBackupCoordinator.importContactsVcf(rawData, onResult)
-
+    fun writeTextToUri(uri: Uri, content: String, onResult: (Boolean) -> Unit) = spamAndBackupCoordinator.writeTextToUri(uri, content, onResult)
+    fun readTextFromUri(uri: Uri, onResult: (String?) -> Unit) = spamAndBackupCoordinator.readTextFromUri(uri, onResult)
+    fun exportBlockedNumbers(onResult: (String) -> Unit) = spamAndBackupCoordinator.exportBlockedNumbers(onResult)
+    fun importBlockedNumbers(rawData: String, onResult: (Int) -> Unit) = spamAndBackupCoordinator.importBlockedNumbers(rawData, onResult)
+    fun exportBackup(password: String = "", onResult: (String) -> Unit) = spamAndBackupCoordinator.exportBackup(password, onResult)
+    fun exportBackup(passwordChars: CharArray, onResult: (String) -> Unit) = spamAndBackupCoordinator.exportBackup(passwordChars, onResult)
+    fun importBackup(rawData: String, password: String = "", onResult: (Boolean) -> Unit) = spamAndBackupCoordinator.importBackup(rawData, password, onResult)
+    fun importBackup(rawData: String, passwordChars: CharArray, onResult: (Boolean) -> Unit) = spamAndBackupCoordinator.importBackup(rawData, passwordChars, onResult)
+    fun exportContactsVcf(contactsOverride: List<Contact>? = null, onResult: (String) -> Unit) = spamAndBackupCoordinator.exportContactsVcf(contactsOverride, onResult)
+    fun importContactsVcf(rawData: String, onResult: (Boolean) -> Unit) = spamAndBackupCoordinator.importContactsVcf(rawData, onResult)
     fun importContactsVcfDetailed(
         rawData: String,
         saveToPrivateVault: Boolean,
         accountName: String = "",
         accountType: String = "",
-        onResult: (com.example.data.BackupRestoreManager.VcfImportResult) -> Unit
-    ) = spamAndBackupCoordinator.importContactsVcfDetailed(
-        rawData = rawData,
-        saveToPrivateVault = saveToPrivateVault,
-        accountName = accountName,
-        accountType = accountType,
-        onResult = onResult
-    )
+        onResult: (BackupRestoreManager.VcfImportResult) -> Unit
+    ) = spamAndBackupCoordinator.importContactsVcfDetailed(rawData, saveToPrivateVault, accountName, accountType, onResult)
 
-    fun saveSpeedDial(key: Int, num: String, name: String) =
-        spamAndBackupCoordinator.saveSpeedDial(key, num, name)
-
-    fun deleteSpeedDial(key: Int) =
-        spamAndBackupCoordinator.deleteSpeedDial(key)
-
-    fun addQuickResponse(msg: String) =
-        spamAndBackupCoordinator.addQuickResponse(msg)
-
-    fun deleteQuickResponse(resp: QuickResponse) =
-        spamAndBackupCoordinator.deleteQuickResponse(resp)
+    fun saveSpeedDial(key: Int, num: String, name: String) = spamAndBackupCoordinator.saveSpeedDial(key, num, name)
+    fun deleteSpeedDial(key: Int) = spamAndBackupCoordinator.deleteSpeedDial(key)
+    fun addQuickResponse(msg: String) = spamAndBackupCoordinator.addQuickResponse(msg)
+    fun deleteQuickResponse(resp: QuickResponse) = spamAndBackupCoordinator.deleteQuickResponse(resp)
 
     // Helper Dialog State
     var isAddContactDialogVisible = mutableStateOf(false)
@@ -682,59 +457,22 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var editContactEmail = mutableStateOf("")
 
     fun startDataSyncAndObservation() = contactsCoordinator.startDataSyncAndObservation()
-
     fun refreshAvailableAccounts() = contactsCoordinator.refreshAvailableAccounts()
-
     fun syncData(force: Boolean = true) = contactsCoordinator.syncData(force)
 
-    fun addContact(
-        name: String,
-        number: String,
-        label: String,
-        email: String = "",
-        accountName: String = "",
-        accountType: String = ""
-    ) = contactsCoordinator.addContact(name, number, label, email, accountName, accountType)
+    fun addContact(name: String, number: String, label: String, email: String = "", accountName: String = "", accountType: String = "") =
+        contactsCoordinator.addContact(name, number, label, email, accountName, accountType)
 
     fun addContactWithDetails(
-        name: String,
-        numbers: List<LabeledNumber>,
-        emails: List<LabeledEmail> = emptyList(),
-        addresses: List<LabeledAddress> = emptyList(),
-        accountName: String = "",
-        accountType: String = "",
-        note: String = "",
-        saveToPrivateVault: Boolean = false
-    ) = contactsCoordinator.addContactWithDetails(
-        name = name,
-        numbers = numbers,
-        emails = emails,
-        addresses = addresses,
-        accountName = accountName,
-        accountType = accountType,
-        note = note,
-        saveToPrivateVault = saveToPrivateVault
-    )
+        name: String, numbers: List<LabeledNumber>, emails: List<LabeledEmail> = emptyList(),
+        addresses: List<LabeledAddress> = emptyList(), accountName: String = "", accountType: String = "",
+        note: String = "", saveToPrivateVault: Boolean = false
+    ) = contactsCoordinator.addContactWithDetails(name, numbers, emails, addresses, accountName, accountType, note, saveToPrivateVault)
 
     fun updateContactWithDetails(
-        oldContact: Contact,
-        name: String,
-        numbers: List<LabeledNumber>,
-        emails: List<LabeledEmail> = emptyList(),
-        addresses: List<LabeledAddress> = emptyList(),
-        accountName: String = "",
-        accountType: String = "",
-        note: String? = null
-    ) = contactsCoordinator.updateContactWithDetails(
-        oldContact = oldContact,
-        name = name,
-        numbers = numbers,
-        emails = emails,
-        addresses = addresses,
-        accountName = accountName,
-        accountType = accountType,
-        note = note
-    )
+        oldContact: Contact, name: String, numbers: List<LabeledNumber>, emails: List<LabeledEmail> = emptyList(),
+        addresses: List<LabeledAddress> = emptyList(), accountName: String = "", accountType: String = "", note: String? = null
+    ) = contactsCoordinator.updateContactWithDetails(oldContact, name, numbers, emails, addresses, accountName, accountType, note)
 
     fun saveCallNote(number: String, note: String) = spamAndBackupCoordinator.saveCallNote(number, note)
     suspend fun getCallNote(number: String): CallNote? = spamAndBackupCoordinator.getCallNote(number)
@@ -748,128 +486,56 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun saveCallRecording(recording: CallRecording) =
         recordingsCoordinator.saveCallRecording(recording, isAutoExportRecordingsEnabled.value, isCallNotesEnabled.value)
 
-    fun dismissPostCallRecordingNote() {
-        pendingPostCallRecordingNote.value = null
-    }
+    fun dismissPostCallRecordingNote() { pendingPostCallRecordingNote.value = null }
 
-    fun savePostCallRecordingNote(id: Int, number: String, note: String) {
-        viewModelScope.launch {
-            if (id > 0) repository.updateCallRecordingNote(id, note)
-            if (note.isNotBlank() && number.isNotBlank()) repository.saveCallNote(number, note)
-            pendingPostCallRecordingNote.value = null
-        }
-    }
+    fun savePostCallRecordingNote(id: Int, number: String, note: String) =
+        DialerPreferenceActionHelper.savePostCallRecordingNote(this, repository, viewModelScope, id, number, note)
 
     fun deleteCallRecording(id: Int) = recordingsCoordinator.deleteCallRecording(id)
     fun updateCallRecordingNote(id: Int, note: String) = recordingsCoordinator.updateCallRecordingNote(id, note)
+    fun syncRecordingsFromDisk(context: Context, onComplete: ((Int) -> Unit)? = null) = recordingsCoordinator.syncRecordingsFromDisk(context, onComplete)
+    fun recoverRecordingsFromDisk(context: Context, onComplete: ((Int) -> Unit)? = null) = recordingsCoordinator.recoverRecordingsFromDisk(context, onComplete)
+    fun exportRecordingToDownloads(context: Context, filePath: String): Boolean = recordingsCoordinator.exportRecordingToDownloads(context, filePath)
+    fun exportAllRecordingsToDownloads(context: Context): Int = recordingsCoordinator.exportAllRecordingsToDownloads(context)
+    fun exportAllRecordingsToDownloadsAsync(context: Context, onComplete: (Int) -> Unit) = recordingsCoordinator.exportAllRecordingsToDownloadsAsync(context, onComplete)
+    fun cleanupCorruptOrEmptyRecordings(context: Context): Int = recordingsCoordinator.cleanupCorruptOrEmptyRecordings(context)
+    fun cleanupCorruptOrEmptyRecordingsAsync(context: Context, onComplete: (Int) -> Unit) = recordingsCoordinator.cleanupCorruptOrEmptyRecordingsAsync(context, onComplete)
 
-    fun syncRecordingsFromDisk(context: Context, onComplete: ((Int) -> Unit)? = null) =
-        recordingsCoordinator.syncRecordingsFromDisk(context, onComplete)
-
-    fun recoverRecordingsFromDisk(context: Context, onComplete: ((Int) -> Unit)? = null) =
-        recordingsCoordinator.recoverRecordingsFromDisk(context, onComplete)
-
-    fun exportRecordingToDownloads(context: Context, filePath: String): Boolean =
-        recordingsCoordinator.exportRecordingToDownloads(context, filePath)
-
-    fun exportAllRecordingsToDownloads(context: Context): Int =
-        recordingsCoordinator.exportAllRecordingsToDownloads(context)
-
-    fun exportAllRecordingsToDownloadsAsync(context: Context, onComplete: (Int) -> Unit) =
-        recordingsCoordinator.exportAllRecordingsToDownloadsAsync(context, onComplete)
-
-    fun cleanupCorruptOrEmptyRecordings(context: Context): Int =
-        recordingsCoordinator.cleanupCorruptOrEmptyRecordings(context)
-
-    fun cleanupCorruptOrEmptyRecordingsAsync(context: Context, onComplete: (Int) -> Unit) =
-        recordingsCoordinator.cleanupCorruptOrEmptyRecordingsAsync(context, onComplete)
-
-    fun deleteContact(contact: Contact, onComplete: (Int) -> Unit = {}) =
-        contactsCoordinator.deleteContacts(listOf(contact), onComplete)
-
-    fun deleteContacts(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) =
-        contactsCoordinator.deleteContacts(contacts, onComplete)
-
-    fun moveContactsToPrivateVault(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) =
-        contactsCoordinator.moveContactsToPrivateVault(contacts, onComplete)
-
-    fun exportPrivateContactToSystem(contact: Contact, onComplete: () -> Unit = {}) =
-        contactsCoordinator.exportPrivateContactToSystem(contact, onComplete)
-
+    fun deleteContact(contact: Contact, onComplete: (Int) -> Unit = {}) = contactsCoordinator.deleteContacts(listOf(contact), onComplete)
+    fun deleteContacts(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) = contactsCoordinator.deleteContacts(contacts, onComplete)
+    fun moveContactsToPrivateVault(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) = contactsCoordinator.moveContactsToPrivateVault(contacts, onComplete)
+    fun exportPrivateContactToSystem(contact: Contact, onComplete: () -> Unit = {}) = contactsCoordinator.exportPrivateContactToSystem(contact, onComplete)
     fun deleteContact(number: String) = contactsCoordinator.deleteContact(number)
-
     fun deleteCallLog(id: Int) = contactsCoordinator.deleteCallLog(id)
-
     fun clearAllCallLogs() = contactsCoordinator.clearAllCallLogs()
+    fun toggleFavorite(contact: Contact, isFavorite: Boolean) = contactsCoordinator.toggleFavorite(contact, isFavorite)
+    fun toggleFavorite(number: String, isFavorite: Boolean) = contactsCoordinator.toggleFavorite(number, isFavorite)
+    suspend fun getCallHistoryByNumber(number: String): List<CallRecord> = contactsCoordinator.getCallHistoryByNumber(number)
 
-    fun toggleFavorite(contact: Contact, isFavorite: Boolean) =
-        contactsCoordinator.toggleFavorite(contact, isFavorite)
-
-    fun toggleFavorite(number: String, isFavorite: Boolean) =
-        contactsCoordinator.toggleFavorite(number, isFavorite)
-
-    suspend fun getCallHistoryByNumber(number: String): List<CallRecord> =
-        contactsCoordinator.getCallHistoryByNumber(number)
-
-    fun updateFlashAlertsEnabled(enabled: Boolean) {
-        flashAlertsEnabled.value = enabled
-        settingsCoordinator.updateSettingBoolean("flash_alerts_enabled", enabled)
-    }
-
-    fun addSpamNumber(number: String, label: String = "Spam") =
-        spamAndBackupCoordinator.addSpamNumber(number, label)
-
-    fun deleteSpamNumber(spam: SpamNumber) =
-        spamAndBackupCoordinator.deleteSpamNumber(spam)
-
-    fun clearAllSpam() =
-        spamAndBackupCoordinator.clearAllSpam()
-
-    fun importSpamNumbersFromCsv(csvContent: String, onResult: (Int) -> Unit) =
-        spamAndBackupCoordinator.importSpamNumbersFromCsv(csvContent, onResult)
-
-    fun exportSpamNumbersToCsv(onResult: (String) -> Unit) =
-        spamAndBackupCoordinator.exportSpamNumbersToCsv(onResult)
-
+    fun addSpamNumber(number: String, label: String = "Spam") = spamAndBackupCoordinator.addSpamNumber(number, label)
+    fun deleteSpamNumber(spam: SpamNumber) = spamAndBackupCoordinator.deleteSpamNumber(spam)
+    fun clearAllSpam() = spamAndBackupCoordinator.clearAllSpam()
+    fun importSpamNumbersFromCsv(csvContent: String, onResult: (Int) -> Unit) = spamAndBackupCoordinator.importSpamNumbersFromCsv(csvContent, onResult)
+    fun exportSpamNumbersToCsv(onResult: (String) -> Unit) = spamAndBackupCoordinator.exportSpamNumbersToCsv(onResult)
     fun addReminder(number: String, name: String, triggerTime: Long, note: String = "", onResult: (Long) -> Unit = {}) =
         spamAndBackupCoordinator.addReminder(number, name, triggerTime, note, onResult)
+    fun updateReminder(reminder: CallReminder) = spamAndBackupCoordinator.updateReminder(reminder)
+    fun deleteReminder(reminder: CallReminder) = spamAndBackupCoordinator.deleteReminder(reminder)
+    fun deleteReminderById(id: Int) = spamAndBackupCoordinator.deleteReminderById(id)
 
-    fun updateReminder(reminder: CallReminder) =
-        spamAndBackupCoordinator.updateReminder(reminder)
+    fun logCall(name: String, number: String, type: CallType, durationSeconds: Long, simSlot: Int = 1) =
+        DialerPreferenceActionHelper.logManualCallAndSync(repository, viewModelScope, name, number, type, durationSeconds, simSlot) { syncData() }
 
-    fun deleteReminder(reminder: CallReminder) =
-        spamAndBackupCoordinator.deleteReminder(reminder)
-
-    fun deleteReminderById(id: Int) =
-        spamAndBackupCoordinator.deleteReminderById(id)
-
-    fun logCall(name: String, number: String, type: CallType, durationSeconds: Long, simSlot: Int = 1) {
-        viewModelScope.launch {
-            repository.insertManualCallRecord(name, number, type, durationSeconds, simSlot)
-            syncData()
-        }
-    }
-
-    fun logFakeCall(name: String, number: String, type: CallType, durationSeconds: Long, simSlot: Int = 1) {
+    fun logFakeCall(name: String, number: String, type: CallType, durationSeconds: Long, simSlot: Int = 1) =
         logCall(name, number, type, durationSeconds, simSlot)
-    }
 
-    fun triggerSimulatedCallWaiting(
-        name: String = "Alice Cooper",
-        number: String = "+1 (555) 987-6543",
-        delayMillis: Long = 3000L,
-        context: Context
-    ) = simulationCoordinator.triggerSimulatedCallWaiting(name, number, delayMillis, context)
+    fun triggerSimulatedCallWaiting(name: String = "Alice Cooper", number: String = "+1 (555) 987-6543", delayMillis: Long = 3000L, context: Context) =
+        simulationCoordinator.triggerSimulatedCallWaiting(name, number, delayMillis, context)
 
-    fun answerSimulatedWaitingCall(holdCurrent: Boolean) =
-        simulationCoordinator.answerSimulatedWaitingCall(holdCurrent)
-
+    fun answerSimulatedWaitingCall(holdCurrent: Boolean) = simulationCoordinator.answerSimulatedWaitingCall(holdCurrent)
     fun rejectSimulatedWaitingCall() = simulationCoordinator.rejectSimulatedWaitingCall()
-
     fun swapSimulatedCalls() = simulationCoordinator.swapSimulatedCalls()
-
     fun mergeSimulatedCalls() = simulationCoordinator.mergeSimulatedCalls()
-
     fun clearSimulatedMultiCallState() = simulationCoordinator.clearSimulatedMultiCallState()
 
     override fun onCleared() {

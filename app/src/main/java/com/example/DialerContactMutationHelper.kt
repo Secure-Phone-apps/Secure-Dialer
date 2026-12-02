@@ -1,0 +1,154 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.example
+
+import android.content.Context
+import android.provider.ContactsContract
+import androidx.room.withTransaction
+import com.example.data.AppDatabase
+import com.example.data.DialerDao
+import com.example.model.*
+
+internal object DialerContactMutationHelper {
+
+    suspend fun updateContactWithDetails(
+        context: Context,
+        dao: DialerDao,
+        oldContact: Contact,
+        name: String,
+        numbers: List<LabeledNumber>,
+        emails: List<LabeledEmail>,
+        addresses: List<LabeledAddress>,
+        accountName: String,
+        accountType: String,
+        note: String?,
+        onAddFallback: suspend (saveToPrivateVault: Boolean) -> Unit,
+        onMoveToPrivateVault: suspend (List<Contact>) -> Int,
+        onToggleFavorite: suspend (String, Boolean) -> Unit,
+        onSyncContacts: suspend () -> Unit
+    ) {
+        val targetIsPrivate = accountType == PRIVATE_VAULT_ACCOUNT_TYPE || accountName == PRIVATE_VAULT_ACCOUNT_NAME
+        if (oldContact.isPrivateVault && (targetIsPrivate || accountType.isBlank())) {
+            val localId = if (oldContact.id < 0L) -oldContact.id else oldContact.id
+            val updated = DialerContactProviderHelper.buildPrivateContactEntity(
+                id = localId,
+                name = name,
+                numbers = numbers,
+                emails = emails,
+                addresses = addresses,
+                note = note ?: oldContact.note,
+                favorite = oldContact.favorite,
+                photoUri = oldContact.photoUri
+            )
+            dao.insertPrivateContact(updated)
+            return
+        }
+
+        if (!oldContact.isPrivateVault && targetIsPrivate) {
+            onMoveToPrivateVault(
+                listOf(
+                    oldContact.copy(
+                        name = name,
+                        numbers = numbers,
+                        emails = emails,
+                        addresses = addresses,
+                        note = note ?: oldContact.note
+                    )
+                )
+            )
+            return
+        }
+
+        val rawId = DialerContactProviderHelper.resolveEditableRawContactId(context, oldContact)
+        if (rawId == null || rawId <= 0L) {
+            onAddFallback(targetIsPrivate)
+            if (oldContact.favorite) {
+                val primaryNum = numbers.firstOrNull()?.number ?: oldContact.number
+                if (primaryNum.isNotBlank()) onToggleFavorite(primaryNum, true)
+            }
+            if (oldContact.isPrivateVault && !targetIsPrivate) {
+                dao.deletePrivateContactById(-oldContact.id)
+            }
+            return
+        }
+
+        val (givenName, familyName) = DialerContactProviderHelper.splitFullNameParts(name)
+        val ops = DialerContactProviderHelper.buildUpdateContactOps(
+            rawContactId = rawId,
+            existingNameDataId = DialerContactProviderHelper.findStructuredNameDataId(context, rawId),
+            displayName = name.trim(),
+            givenName = givenName,
+            familyName = familyName,
+            numbers = numbers,
+            emails = emails,
+            addresses = addresses,
+            note = note
+        )
+
+        try {
+            context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
+        } catch (_: Exception) {}
+        onSyncContacts()
+    }
+
+    suspend fun deleteContacts(
+        context: Context,
+        dao: DialerDao,
+        contacts: List<Contact>,
+        onRecordDeleted: (Set<Long>, Set<Long>) -> Unit,
+        onSyncContacts: suspend () -> Unit
+    ): Int {
+        if (contacts.isEmpty()) return 0
+
+        val privateIds = contacts.filter { it.isPrivateVault && it.id < 0L }.map { -it.id }.distinct()
+        val systemContacts = contacts.filter { !it.isPrivateVault }
+
+        if (privateIds.isNotEmpty()) {
+            privateIds.chunked(500).forEach { chunk ->
+                dao.deletePrivateContactsByIds(chunk)
+            }
+        }
+
+        if (systemContacts.isNotEmpty()) {
+            DialerContactProviderHelper.deleteSystemContactsCleanly(
+                context = context,
+                dao = dao,
+                systemContacts = systemContacts,
+                onRecordDeleted = onRecordDeleted,
+                onSyncContacts = onSyncContacts
+            )
+        }
+
+        return contacts.size
+    }
+
+    suspend fun moveContactsToPrivateVault(
+        context: Context,
+        db: AppDatabase,
+        dao: DialerDao,
+        contacts: List<Contact>,
+        onRecordDeleted: (Set<Long>, Set<Long>) -> Unit,
+        onSyncContacts: suspend () -> Unit
+    ): Int {
+        val candidates = contacts.filter { !it.isPrivateVault }
+        if (candidates.isEmpty()) return 0
+
+        val privateEntities = candidates.map { it.toPrivateContact(preserveLocalId = false) }
+        val insertedIds = db.withTransaction {
+            dao.insertPrivateContacts(privateEntities)
+        }
+        if (insertedIds.size != candidates.size) return 0
+
+        DialerContactProviderHelper.deleteSystemContactsCleanly(
+            context = context,
+            dao = dao,
+            systemContacts = candidates,
+            onRecordDeleted = onRecordDeleted,
+            onSyncContacts = onSyncContacts
+        )
+        return candidates.size
+    }
+}

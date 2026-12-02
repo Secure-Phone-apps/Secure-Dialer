@@ -17,55 +17,50 @@
 
 package com.example.ui.components
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.media.AudioManager
-import android.os.Build
-import android.os.PowerManager
 import android.telecom.Call
 import android.telecom.CallAudioState
-import android.telephony.PhoneNumberUtils
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.surfaceColorAtElevation
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.CallManager
 import com.example.R
-import com.example.model.CallRecording
 import com.example.model.Contact
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.computeAdaptiveLayoutMetrics
-import com.example.util.CallAudioHelper
 import com.example.util.CallAudioRecorder
-import com.example.util.CallGestureSensorManager
-import com.example.util.FakeCallVoicePlayer
-import com.example.util.PhoneFormatHelper
-import com.example.util.RecordingFeedbackHelper
 import com.example.util.RichHapticEngine
-import com.example.util.launchWithReLockBypass
-import kotlinx.coroutines.delay
+import com.example.util.compatState
 
 @Composable
 fun ActiveCallScreen(
@@ -114,12 +109,12 @@ fun ActiveCallScreen(
 
     val context = LocalContext.current
     val activeStartTimestamp by CallManager.activeStartTimestamp.collectAsStateWithLifecycle()
-
     val audioState by CallManager.audioState.collectAsStateWithLifecycle()
     val waitingCall by CallManager.waitingCall.collectAsStateWithLifecycle()
     val allCalls by CallManager.calls.collectAsStateWithLifecycle()
     val currentCall by CallManager.currentCall.collectAsStateWithLifecycle()
     val recorderIsActive by CallAudioRecorder.isRecording.collectAsStateWithLifecycle()
+    val isConferenceActiveFlow by CallManager.isConferenceActive.collectAsStateWithLifecycle()
 
     var isMuted by remember { mutableStateOf(false) }
     var isSpeakerOn by remember { mutableStateOf(false) }
@@ -131,7 +126,6 @@ fun ActiveCallScreen(
     var recordingStartTime by remember { mutableLongStateOf(0L) }
     var fakeActiveStartTimestamp by remember { mutableLongStateOf(0L) }
 
-    // FIXED: Sync mute, bluetooth, and speaker routes with system audio updates (e.g. notifications / watch)
     LaunchedEffect(audioState) {
         audioState?.let {
             isBluetoothOn = (it.route == CallAudioState.ROUTE_BLUETOOTH)
@@ -140,7 +134,6 @@ fun ActiveCallScreen(
         }
     }
 
-    // FIXED: Sync hold status with real carrier network state
     val currentCallState = if (isFake) {
         if (fakeState == "ACTIVE") Call.STATE_ACTIVE else Call.STATE_RINGING
     } else {
@@ -161,173 +154,67 @@ fun ActiveCallScreen(
         }
     }
 
-    val currentIsRecording by rememberUpdatedState(isRecording)
-    val currentOnSaveRecording by rememberUpdatedState(onSaveRecording)
-    val currentIsFake by rememberUpdatedState(isFake)
-    val currentIsFakeActive by rememberUpdatedState(isFake && fakeState != "DISCONNECTED")
-
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        if (isGranted) {
-            Toast.makeText(context, context.getString(R.string.toast_mic_permission_granted), Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(context, context.getString(R.string.toast_mic_permission_required), Toast.LENGTH_SHORT).show()
-        }
+        val msg = if (isGranted) R.string.toast_mic_permission_granted else R.string.toast_mic_permission_required
+        Toast.makeText(context, context.getString(msg), Toast.LENGTH_SHORT).show()
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            val shouldCleanup = CallManager.shouldCleanupAudioOnUiDispose(
-                hasLiveSystemCall = CallManager.hasLiveSystemCall(),
-                isFakeCall = currentIsFake,
-                isFakeActive = currentIsFakeActive
-            )
-            if (!shouldCleanup) return@onDispose
-
-            FakeCallVoicePlayer.stop(context)
-            if (currentIsRecording || CallAudioRecorder.isRecording.value) {
-                val result = CallAudioRecorder.stopRecording()
-                CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
-                val file = result.file
-                if (file != null && file.exists() && file.length() > 0L) {
-                    currentOnSaveRecording(result.durationSeconds.coerceAtLeast(1L), file.absolutePath)
-                }
-            } else {
-                CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
-            }
-        }
-    }
-
-    LaunchedEffect(isFake, fakeState) {
-        if (isFake && fakeState == "ACTIVE") {
-            fakeActiveStartTimestamp = System.currentTimeMillis()
-            FakeCallVoicePlayer.playVoice(
-                context = context,
-                voiceType = fakeVoiceType,
-                customAudioUri = fakeAudioUri,
-                isSpeakerOn = isSpeakerOn
-            )
-            if (alwaysRecordEnabled && !CallAudioRecorder.isRecording.value) {
-                val hasAudioPerm = ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.RECORD_AUDIO
-                ) == PackageManager.PERMISSION_GRANTED
-                if (hasAudioPerm) {
-                    CallManager.ensureMicrophoneForegroundForRecording()
-                    RecordingFeedbackHelper.triggerRecordingStartFeedback(context, recordingChimeEnabled)
-                    CallAudioRecorder.startRecording(context, contactNumber)
-                    CallManager.refreshActiveCallNotification()
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(isSpeakerOn, isFake, fakeState) {
-        if (isFake && fakeState == "ACTIVE") {
-            FakeCallVoicePlayer.setSpeaker(context, isSpeakerOn)
-        }
-    }
-
-    LaunchedEffect(isMuted, isFake, fakeState) {
-        if (isFake && fakeState == "ACTIVE") {
-            FakeCallVoicePlayer.setMute(isMuted)
-        }
-    }
+    InCallAudioAndRecordingLifecycleEffects(
+        context = context,
+        isRecording = isRecording,
+        isFake = isFake,
+        fakeState = fakeState,
+        fakeVoiceType = fakeVoiceType,
+        fakeAudioUri = fakeAudioUri,
+        isSpeakerOn = isSpeakerOn,
+        isMuted = isMuted,
+        alwaysRecordEnabled = alwaysRecordEnabled,
+        recordingChimeEnabled = recordingChimeEnabled,
+        contactNumber = contactNumber,
+        onSaveRecording = onSaveRecording,
+        onFakeActiveStarted = { fakeActiveStartTimestamp = it }
+    )
 
     val isAmoled = LocalAmoledMode.current
     val surfaceColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
-    val heldCall = remember(allCalls) { allCalls.firstOrNull { it.state == Call.STATE_HOLDING } }
+    val heldCall = remember(allCalls) { allCalls.firstOrNull { it.compatState() == Call.STATE_HOLDING } }
 
     var isQuickDeclineMenuOpen by remember { mutableStateOf(false) }
     var isInCallDialpadOpen by remember { mutableStateOf(false) }
     var isNoteDialogOpen by remember { mutableStateOf(false) }
-
     var fakeParticipants by remember(contactName, contactNumber) {
         mutableStateOf(listOf(Pair(contactName, contactNumber)))
     }
 
     val participants = remember(isFake, currentCall, allCalls, contactName, contactNumber, contacts, fakeParticipants) {
-        if (isFake) {
-            fakeParticipants
-        } else {
-            val activeList = allCalls.filter { it.state != Call.STATE_DISCONNECTED }
-            val conferenceCall = activeList.find {
-                it.children.isNotEmpty() || it.details?.hasProperty(Call.Details.PROPERTY_CONFERENCE) == true
-            }
-            if (conferenceCall != null && conferenceCall.children.isNotEmpty()) {
-                conferenceCall.children.map { child ->
-                    val num = child.details?.handle?.schemeSpecificPart ?: ""
-                    val name = contacts.find { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name ?: num
-                    Pair(name, num)
-                }
-            } else {
-                val num = currentCall?.details?.handle?.schemeSpecificPart ?: contactNumber
-                val name = contacts.find { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name ?: contactName.ifEmpty { num }
-                listOf(Pair(name, num))
-            }
-        }
+        computeInCallParticipants(isFake, fakeParticipants, allCalls, currentCall, contactName, contactNumber, contacts, context)
     }
 
-    val isConferenceActiveFlow by CallManager.isConferenceActive.collectAsStateWithLifecycle()
     val isConference = remember(isFake, fakeParticipants, currentCall, allCalls, isConferenceActiveFlow) {
         if (isFake) {
             fakeParticipants.size > 1
         } else {
             isConferenceActiveFlow || CallManager.isConference(currentCall) || allCalls.any {
-                it.state != Call.STATE_DISCONNECTED && CallManager.isConference(it)
+                it.compatState() != Call.STATE_DISCONNECTED && CallManager.isConference(it)
             }
         }
     }
 
     var isNear by remember { mutableStateOf(false) }
-    val powerManager = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
-    val isProximitySupported = remember(powerManager) {
-        powerManager?.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK) == true
-    }
-
-    val isHeadsetOn = remember(audioState) {
-        audioState?.route == CallAudioState.ROUTE_WIRED_HEADSET
-    }
+    val isHeadsetOn = remember(audioState) { audioState?.route == CallAudioState.ROUTE_WIRED_HEADSET }
     val isEarpieceActive = (audioState?.route == CallAudioState.ROUTE_EARPIECE) ||
-            (audioState == null && !isSpeakerOn && !isBluetoothOn && !isHeadsetOn)
-
+        (audioState == null && !isSpeakerOn && !isBluetoothOn && !isHeadsetOn)
     val shouldActivateProximity = isEarpieceActive && !isSpeakerOn && !isBluetoothOn && !isHeadsetOn &&
-            (currentCallState in listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_RINGING))
+        (currentCallState in listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_RINGING))
 
-    DisposableEffect(shouldActivateProximity, powerManager) {
-        var wakeLock: PowerManager.WakeLock? = null
-        if (shouldActivateProximity && isProximitySupported && powerManager != null) {
-            try {
-                wakeLock = powerManager.newWakeLock(
-                    PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
-                    "SecureDialer:InCallProximityWakeLock"
-                )
-                wakeLock.acquire(12 * 60 * 60 * 1000L)
-            } catch (_: Exception) {}
-        }
-        onDispose {
-            try {
-                if (wakeLock?.isHeld == true) wakeLock?.release()
-            } catch (_: Exception) {}
-        }
-    }
-
-    val latestCallState by rememberUpdatedState(currentCallState)
-
-    DisposableEffect(Unit) {
-        val gestureManager = CallGestureSensorManager(
-            context = context,
-            onProximityChanged = { near -> isNear = near },
-            onFlipFaceDown = {
-                if (latestCallState == Call.STATE_RINGING) {
-                    CallManager.silenceRinger(context)
-                }
-            }
-        )
-        gestureManager.startListening()
-        onDispose { gestureManager.stopListening() }
-    }
+    InCallProximityAndGestureEffects(
+        context = context,
+        shouldActivateProximity = shouldActivateProximity,
+        currentCallState = currentCallState,
+        onNearChanged = { isNear = it }
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Surface(
@@ -344,22 +231,7 @@ fun ActiveCallScreen(
                     computeAdaptiveLayoutMetrics(maxWidth, maxHeight, fontScale)
                 }
 
-                val isWaitingCallValid = waitingCall != null &&
-                        waitingCall?.state == Call.STATE_RINGING &&
-                        waitingCall != currentCall &&
-                        !PhoneFormatHelper.isSameCaller(
-                            PhoneFormatHelper.extractPhoneNumber(waitingCall),
-                            contactNumber,
-                            context
-                        ) &&
-                        !PhoneFormatHelper.isSameCallOrCaller(
-                            waitingCall,
-                            currentCall,
-                            contactNumber,
-                            contactName,
-                            context
-                        )
-
+                val isWaitingCallValid = isDistinctWaitingCall(waitingCall, currentCall, contactNumber, contactName, context)
                 LaunchedEffect(waitingCall, isWaitingCallValid) {
                     if (waitingCall != null && !isWaitingCallValid) {
                         CallManager.updateWaitingCall(null)
@@ -367,72 +239,23 @@ fun ActiveCallScreen(
                 }
 
                 val onToggleRecordingAction: () -> Unit = {
-                    if (isRecording || CallAudioRecorder.isRecording.value) {
-                        RecordingFeedbackHelper.triggerRecordingStopFeedback(context, recordingChimeEnabled)
-                        val result = CallAudioRecorder.stopRecording()
-                        CallManager.refreshActiveCallNotification()
-                        if (autoTuneVolume) {
-                            CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
+                    executeInCallRecordingToggle(
+                        context = context,
+                        isCurrentlyRecording = isRecording,
+                        recordingChimeEnabled = recordingChimeEnabled,
+                        autoTuneVolume = autoTuneVolume,
+                        isSpeakerOn = isSpeakerOn,
+                        audioState = audioState,
+                        contactNumber = contactNumber,
+                        isDeviceLocked = isDeviceLocked,
+                        onRequestUnlock = onRequestUnlock,
+                        recordAudioPermissionLauncher = recordAudioPermissionLauncher,
+                        onSaveRecording = onSaveRecording,
+                        onUpdateRecordingState = { active, startMs ->
+                            isRecording = active
+                            recordingStartTime = startMs
                         }
-                        val file = result.file
-                        if (file != null && file.exists() && file.length() > 0L) {
-                            onSaveRecording(result.durationSeconds.coerceAtLeast(1L), file.absolutePath)
-                            Toast.makeText(context, context.getString(R.string.recording_saved), Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, context.getString(R.string.toast_recording_failed_empty), Toast.LENGTH_SHORT).show()
-                        }
-                        isRecording = false
-                    } else {
-                        val hasAudioPermission = ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.RECORD_AUDIO
-                        ) == PackageManager.PERMISSION_GRANTED
-
-                        if (!hasAudioPermission) {
-                            if (isDeviceLocked && onRequestUnlock != null) {
-                                Toast.makeText(context, context.getString(R.string.lockscreen_unlock_for_action), Toast.LENGTH_SHORT).show()
-                                onRequestUnlock {
-                                    recordAudioPermissionLauncher.launchWithReLockBypass(Manifest.permission.RECORD_AUDIO)
-                                }
-                            } else {
-                                Toast.makeText(context, context.getString(R.string.toast_mic_permission_required), Toast.LENGTH_SHORT).show()
-                                recordAudioPermissionLauncher.launchWithReLockBypass(Manifest.permission.RECORD_AUDIO)
-                            }
-                        } else {
-                            CallManager.ensureMicrophoneForegroundForRecording()
-                            RecordingFeedbackHelper.triggerRecordingStartFeedback(context, recordingChimeEnabled)
-                            val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
-                            val isHeadset = currentRoute == CallAudioState.ROUTE_BLUETOOTH || currentRoute == CallAudioState.ROUTE_WIRED_HEADSET
-
-                            if (autoTuneVolume && !isHeadset) {
-                                CallAudioHelper.prepareSpeakerForRecording(
-                                    context = context,
-                                    inCallService = CallManager.inCallService,
-                                    currentAudioState = audioState
-                                )
-                            }
-                            val started = CallAudioRecorder.startRecording(context, contactNumber)
-                            CallManager.refreshActiveCallNotification()
-                            if (started) {
-                                recordingStartTime = System.currentTimeMillis()
-                                isRecording = true
-                                if (isHeadset) {
-                                    Toast.makeText(context, context.getString(R.string.headset_recording_warning), Toast.LENGTH_LONG).show()
-                                } else if (autoTuneVolume) {
-                                    Toast.makeText(context, context.getString(R.string.toast_recording_started_autotune), Toast.LENGTH_SHORT).show()
-                                } else if (!isSpeakerOn) {
-                                    Toast.makeText(context, context.getString(R.string.toast_recording_started_speaker_tip), Toast.LENGTH_LONG).show()
-                                } else {
-                                    Toast.makeText(context, context.getString(R.string.recording_started), Toast.LENGTH_SHORT).show()
-                                }
-                            } else {
-                                if (autoTuneVolume && !isHeadset) {
-                                    CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
-                                }
-                                Toast.makeText(context, context.getString(R.string.toast_recording_cannot_start_mic), Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    }
+                    )
                 }
 
                 CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {
@@ -567,139 +390,26 @@ fun ActiveCallScreen(
                         )
                     }
 
-                    if (adaptive.useTwoPaneInCall) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 24.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .widthIn(max = 460.dp)
-                                    .fillMaxHeight(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .verticalScroll(rememberScrollState()),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    renderHeader()
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    renderWaitingBanner()
-                                    InCallAvatarDisplay(
-                                        participants = participants,
-                                        contactName = contactName,
-                                        contactNumber = contactNumber,
-                                        contacts = contacts,
-                                        avatarShapeType = avatarShapeType,
-                                        isConference = isConference
-                                    )
-                                }
-                                renderBottomBar()
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .widthIn(max = 460.dp)
-                                    .fillMaxHeight(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .verticalScroll(rememberScrollState()),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    if (isIncoming && isQuickDeclineMenuOpen) {
-                                        InCallQuickDeclineSheet(
-                                            contactNumber = contactNumber,
-                                            quickResponses = quickResponses,
-                                            onClose = { isQuickDeclineMenuOpen = false },
-                                            onQuickDecline = onQuickDecline
-                                        )
-                                    } else if (isInCallDialpadOpen) {
-                                        InCallKeypad(
-                                            onClose = { isInCallDialpadOpen = false },
-                                            avatarShapeType = avatarShapeType
-                                        )
-                                    } else {
-                                        renderControlGrid()
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        val horizontalPad = if (adaptive.isVeryNarrowWidth) 12.dp else 24.dp
-                        val verticalPad = if (adaptive.isTightVerticalSpace) 6.dp else 12.dp
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .widthIn(max = 560.dp)
-                                    .fillMaxSize()
-                                    .padding(horizontal = horizontalPad, vertical = verticalPad),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .verticalScroll(rememberScrollState()),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    renderHeader()
-
-                                    Spacer(modifier = Modifier.weight(1f, fill = false))
-
-                                    renderWaitingBanner()
-
-                                    if (isIncoming && isQuickDeclineMenuOpen) {
-                                        InCallQuickDeclineSheet(
-                                            contactNumber = contactNumber,
-                                            quickResponses = quickResponses,
-                                            onClose = { isQuickDeclineMenuOpen = false },
-                                            onQuickDecline = onQuickDecline
-                                        )
-                                    } else if (isInCallDialpadOpen) {
-                                        InCallKeypad(
-                                            onClose = { isInCallDialpadOpen = false },
-                                            avatarShapeType = avatarShapeType
-                                        )
-                                    } else {
-                                        InCallAvatarDisplay(
-                                            participants = participants,
-                                            contactName = contactName,
-                                            contactNumber = contactNumber,
-                                            contacts = contacts,
-                                            avatarShapeType = avatarShapeType,
-                                            isConference = isConference
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.weight(1f, fill = false))
-
-                                    if (!isInCallDialpadOpen) {
-                                        renderControlGrid()
-                                    }
-                                }
-
-                                renderBottomBar()
-                            }
-                        }
-                    }
+                    InCallScreenAdaptiveBody(
+                        adaptive = adaptive,
+                        isIncoming = isIncoming,
+                        isQuickDeclineMenuOpen = isQuickDeclineMenuOpen,
+                        isInCallDialpadOpen = isInCallDialpadOpen,
+                        contactName = contactName,
+                        contactNumber = contactNumber,
+                        quickResponses = quickResponses,
+                        participants = participants,
+                        contacts = contacts,
+                        avatarShapeType = avatarShapeType,
+                        isConference = isConference,
+                        onCloseQuickDecline = { isQuickDeclineMenuOpen = false },
+                        onQuickDecline = onQuickDecline,
+                        onCloseDialpad = { isInCallDialpadOpen = false },
+                        renderHeader = renderHeader,
+                        renderWaitingBanner = renderWaitingBanner,
+                        renderControlGrid = renderControlGrid,
+                        renderBottomBar = renderBottomBar
+                    )
 
                     if (isAddCallDialogOpen) {
                         InCallAddCallDialog(
@@ -749,49 +459,10 @@ fun ActiveCallScreen(
             }
         }
 
-        if (isNear && shouldActivateProximity) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black)
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                event.changes.forEach { it.consume() }
-                            }
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                if (isPocketProtectionEnabled) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = stringResource(R.string.pocket_lock_active),
-                            tint = Color.White.copy(alpha = 0.6f),
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.pocket_lock_active),
-                            color = Color.White.copy(alpha = 0.7f),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.pocket_lock_desc),
-                            color = Color.White.copy(alpha = 0.5f),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
-        }
+        InCallPocketLockOverlay(
+            isVisible = isNear && shouldActivateProximity,
+            isPocketProtectionEnabled = isPocketProtectionEnabled
+        )
 
         BluetoothDevicePickerSheet(
             isOpen = isBluetoothDevicePickerOpen,

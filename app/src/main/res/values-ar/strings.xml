@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">إشعارات لتذكيرات معاودة الاتصال المجدولة</string>
     <string name="desc_more_options">المزيد من الخيارات</string>
     <string name="label_whatsapp">واتساب</string>
+    <string name="select_audio_device">تحديد جهاز الصوت</string>
+    <string name="bluetooth_devices">أجهزة البلوتوث</string>
+    <string name="preferred_device">الجهاز المفضل</string>
+    <string name="set_as_preferred">تعيين كمفضل</string>
+    <string name="earpiece">سماعة الهاتف</string>
+    <string name="wired_headset">سماعة سلكية</string>
+    <string name="no_bluetooth_devices">لا توجد أجهزة صوت بلوتوث متصلة</string>
+    <string name="default_dialer_outgoing_notice_title">غير معين كتطبيق الهاتف الافتراضي</string>
+    <string name="default_dialer_outgoing_notice_desc">ستستمر المكالمات الواردة والنشطة في الفتح عبر تطبيق الاتصال للنظام حتى تعيّن Secure Dialer كتطبيق الهاتف الافتراضي.</string>
+    <string name="default_dialer_guide_title">تعيين Secure Dialer كتطبيق الهاتف الافتراضي</string>
+    <string name="default_dialer_guide_subtitle">مطلوب لتشغيل المكالمات الواردة وفحص المكالمات وأزرار الاتصال داخل Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. السماح بالإعدادات المقيدة (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">لتثبيتات APK الخارجية: افتح معلومات التطبيق، واضغط على قائمة (⋮) بالأعلى، ثم اختر \"السماح بالإعدادات المقيدة\".</string>
+    <string name="default_dialer_step2_title">2. تعيين تطبيق الهاتف الافتراضي</string>
+    <string name="default_dialer_step2_desc">عد إلى هنا واضغط على \"تعيين كافتراضي\" أدناه (أو التطبيقات الافتراضية ← تطبيق الهاتف ← Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">إذا كان مقفلاً بواسطة Android، اتبع الخطوة 1 (معلومات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة) أولاً.</string>
+    <string name="btn_allow_restricted_settings">معلومات التطبيق</string>
+    <string name="btn_open_default_apps">التطبيقات الافتراضية</string>
+    <string name="btn_call_via_system_dialer">اتصال عبر هاتف النظام</string>
+    <string name="btn_android_13_guide">دليل الإعداد</string>
+    <string name="default_dialer_outgoing_number_label">مكالمة صادرة إلى %1$s</string>
 </resources>

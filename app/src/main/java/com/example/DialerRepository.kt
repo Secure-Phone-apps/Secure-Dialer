@@ -23,14 +23,12 @@ import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.annotation.VisibleForTesting
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.room.withTransaction
 import com.example.data.AppDatabase
 import com.example.model.*
 import kotlinx.coroutines.CoroutineScope
@@ -321,71 +319,33 @@ class DialerRepository private constructor(rawContext: Context) {
         accountType: String = "",
         note: String? = null
     ) = withContext(Dispatchers.IO) {
-        val targetIsPrivate = accountType == PRIVATE_VAULT_ACCOUNT_TYPE || accountName == PRIVATE_VAULT_ACCOUNT_NAME
-        if (oldContact.isPrivateVault && (targetIsPrivate || accountType.isBlank())) {
-            val localId = if (oldContact.id < 0L) -oldContact.id else oldContact.id
-            val updated = DialerContactProviderHelper.buildPrivateContactEntity(
-                id = localId,
-                name = name,
-                numbers = numbers,
-                emails = emails,
-                addresses = addresses,
-                note = note ?: oldContact.note,
-                favorite = oldContact.favorite,
-                photoUri = oldContact.photoUri
-            )
-            dao.insertPrivateContact(updated)
-            return@withContext
-        }
-
-        if (!oldContact.isPrivateVault && targetIsPrivate) {
-            moveContactsToPrivateVault(listOf(oldContact.copy(
-                name = name,
-                numbers = numbers,
-                emails = emails,
-                addresses = addresses,
-                note = note ?: oldContact.note
-            )))
-            return@withContext
-        }
-
-        val rawId = DialerContactProviderHelper.resolveEditableRawContactId(context, oldContact)
-        if (rawId == null || rawId <= 0L) {
-            addContactWithDetails(
-                name = name,
-                numbers = numbers,
-                emails = emails,
-                addresses = addresses,
-                accountName = accountName,
-                accountType = accountType,
-                note = note ?: oldContact.note,
-                saveToPrivateVault = targetIsPrivate
-            )
-            if (oldContact.favorite) {
-                val primaryNum = numbers.firstOrNull()?.number ?: oldContact.number
-                if (primaryNum.isNotBlank()) toggleFavorite(primaryNum, true)
-            }
-            if (oldContact.isPrivateVault && !targetIsPrivate) {
-                dao.deletePrivateContactById(-oldContact.id)
-            }
-            return@withContext
-        }
-
-        val (givenName, familyName) = splitFullNameParts(name)
-        val ops = buildUpdateContactOps(
-            rawContactId = rawId,
-            existingNameDataId = DialerContactProviderHelper.findStructuredNameDataId(context, rawId),
-            displayName = name.trim(),
-            givenName = givenName,
-            familyName = familyName,
+        DialerContactMutationHelper.updateContactWithDetails(
+            context = context,
+            dao = dao,
+            oldContact = oldContact,
+            name = name,
             numbers = numbers,
             emails = emails,
             addresses = addresses,
-            note = note
+            accountName = accountName,
+            accountType = accountType,
+            note = note,
+            onAddFallback = { savePrivate ->
+                addContactWithDetails(
+                    name = name,
+                    numbers = numbers,
+                    emails = emails,
+                    addresses = addresses,
+                    accountName = accountName,
+                    accountType = accountType,
+                    note = note ?: oldContact.note,
+                    saveToPrivateVault = savePrivate
+                )
+            },
+            onMoveToPrivateVault = { moveContactsToPrivateVault(it) },
+            onToggleFavorite = { num, fav -> toggleFavorite(num, fav) },
+            onSyncContacts = { syncContacts(true) }
         )
-
-        try { context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops) } catch (_: Exception) {}
-        syncContacts(true)
     }
 
     internal fun buildUpdateContactOps(
@@ -448,48 +408,24 @@ class DialerRepository private constructor(rawContext: Context) {
     }
 
     suspend fun deleteContacts(contacts: List<Contact>): Int = withContext(Dispatchers.IO) {
-        if (contacts.isEmpty()) return@withContext 0
-
-        val privateIds = contacts.filter { it.isPrivateVault && it.id < 0L }.map { -it.id }.distinct()
-        val systemContacts = contacts.filter { !it.isPrivateVault }
-
-        if (privateIds.isNotEmpty()) {
-            privateIds.chunked(500).forEach { chunk ->
-                dao.deletePrivateContactsByIds(chunk)
-            }
-        }
-
-        if (systemContacts.isNotEmpty()) {
-            DialerContactProviderHelper.deleteSystemContactsCleanly(
-                context = context,
-                dao = dao,
-                systemContacts = systemContacts,
-                onRecordDeleted = { cIds, rIds -> recordRecentlyDeleted(cIds, rIds) },
-                onSyncContacts = { syncContacts(true) }
-            )
-        }
-
-        contacts.size
-    }
-
-    suspend fun moveContactsToPrivateVault(contacts: List<Contact>): Int = withContext(Dispatchers.IO) {
-        val candidates = contacts.filter { !it.isPrivateVault }
-        if (candidates.isEmpty()) return@withContext 0
-
-        val privateEntities = candidates.map { it.toPrivateContact(preserveLocalId = false) }
-        val insertedIds = db.withTransaction {
-            dao.insertPrivateContacts(privateEntities)
-        }
-        if (insertedIds.size != candidates.size) return@withContext 0
-
-        DialerContactProviderHelper.deleteSystemContactsCleanly(
+        DialerContactMutationHelper.deleteContacts(
             context = context,
             dao = dao,
-            systemContacts = candidates,
+            contacts = contacts,
             onRecordDeleted = { cIds, rIds -> recordRecentlyDeleted(cIds, rIds) },
             onSyncContacts = { syncContacts(true) }
         )
-        candidates.size
+    }
+
+    suspend fun moveContactsToPrivateVault(contacts: List<Contact>): Int = withContext(Dispatchers.IO) {
+        DialerContactMutationHelper.moveContactsToPrivateVault(
+            context = context,
+            db = db,
+            dao = dao,
+            contacts = contacts,
+            onRecordDeleted = { cIds, rIds -> recordRecentlyDeleted(cIds, rIds) },
+            onSyncContacts = { syncContacts(true) }
+        )
     }
 
     suspend fun exportPrivateContactToSystem(
@@ -576,104 +512,5 @@ class DialerRepository private constructor(rawContext: Context) {
         simSlot: Int = 1
     ) = withContext(Dispatchers.IO) {
         DialerSyncCoordinator.insertManualCallRecord(context, dao, name, number, type, durationSeconds, simSlot)
-    }
-}
-
-internal const val CHANNEL_CONTACTS = "contacts"
-internal const val CHANNEL_CALL_LOG = "call_log"
-
-internal fun routeChangedUriToChannels(uri: Uri?): List<String> {
-    if (uri == null) return listOf(CHANNEL_CONTACTS, CHANNEL_CALL_LOG)
-    val authority = uri.authority.orEmpty()
-    val str = uri.toString()
-    return when {
-        authority.equals(CallLog.AUTHORITY, ignoreCase = true) ||
-            str.startsWith(CallLog.Calls.CONTENT_URI.toString(), ignoreCase = true) -> listOf(CHANNEL_CALL_LOG)
-        authority.equals(ContactsContract.AUTHORITY, ignoreCase = true) ||
-            str.startsWith(ContactsContract.Contacts.CONTENT_URI.toString(), ignoreCase = true) -> listOf(CHANNEL_CONTACTS)
-        else -> listOf(CHANNEL_CONTACTS, CHANNEL_CALL_LOG)
-    }
-}
-
-internal interface ObserverThrottleScheduler {
-    fun postDelayed(delayMs: Long, action: Runnable): Any
-    fun cancel(token: Any)
-}
-
-internal class ObserverThrottleController(
-    private val scheduler: ObserverThrottleScheduler,
-    private val nowMsProvider: () -> Long = { SystemClock.elapsedRealtime() },
-    private val debounceMs: Long = 450L,
-    private val maxWaitMs: Long = 2_000L,
-    private val minIntervalMs: Long = 1_000L
-) {
-    private data class ChannelState(
-        val callback: () -> Unit,
-        var pendingToken: Any? = null,
-        var pendingRunnable: Runnable? = null,
-        var firstPendingAtMs: Long? = null,
-        var lastFlushedAtMs: Long = 0L
-    )
-
-    private val lock = Any()
-    private val channels = HashMap<String, ChannelState>()
-    @Volatile
-    private var cancelled = false
-
-    fun registerChannel(channel: String, callback: () -> Unit) {
-        synchronized(lock) {
-            cancelled = false
-            channels[channel] = ChannelState(callback = callback)
-        }
-    }
-
-    fun onSignal(channel: String) {
-        synchronized(lock) {
-            if (cancelled) return
-            val state = channels[channel] ?: return
-            val nowMs = nowMsProvider()
-
-            val firstPending = state.firstPendingAtMs ?: nowMs.also { state.firstPendingAtMs = it }
-            val earliestAllowedAt = if (state.lastFlushedAtMs == 0L) {
-                nowMs
-            } else {
-                state.lastFlushedAtMs + minIntervalMs
-            }
-            val maxAllowedAt = firstPending + maxWaitMs
-            val targetAt = maxOf(earliestAllowedAt, minOf(nowMs + debounceMs, maxAllowedAt))
-            val delayMs = (targetAt - nowMs).coerceAtLeast(0L)
-
-            state.pendingToken?.let { scheduler.cancel(it) }
-            lateinit var runnable: Runnable
-            runnable = Runnable {
-                val callbackToInvoke: (() -> Unit)? = synchronized(lock) {
-                    if (cancelled || state.pendingRunnable !== runnable) {
-                        null
-                    } else {
-                        state.pendingToken = null
-                        state.pendingRunnable = null
-                        state.firstPendingAtMs = null
-                        state.lastFlushedAtMs = nowMsProvider()
-                        state.callback
-                    }
-                }
-                callbackToInvoke?.invoke()
-            }
-            state.pendingRunnable = runnable
-            state.pendingToken = scheduler.postDelayed(delayMs, runnable)
-        }
-    }
-
-    fun cancelAll() {
-        synchronized(lock) {
-            cancelled = true
-            channels.values.forEach { state ->
-                state.pendingToken?.let { scheduler.cancel(it) }
-                state.pendingToken = null
-                state.pendingRunnable = null
-                state.firstPendingAtMs = null
-            }
-            channels.clear()
-        }
     }
 }

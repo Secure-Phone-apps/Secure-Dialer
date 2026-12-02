@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">Powiadomienia o zaplanowanych przypomnieniach oddzwonienia</string>
     <string name="desc_more_options">Więcej opcji</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Wybierz urządzenie audio</string>
+    <string name="bluetooth_devices">Urządzenia Bluetooth</string>
+    <string name="preferred_device">Preferowane urządzenie</string>
+    <string name="set_as_preferred">Ustaw jako preferowane</string>
+    <string name="earpiece">Słuchawka telefonu</string>
+    <string name="wired_headset">Zestaw przewodowy</string>
+    <string name="no_bluetooth_devices">Brak połączonych urządzeń audio Bluetooth</string>
+    <string name="default_dialer_outgoing_notice_title">Nie ustawiono jako domyślnej</string>
+    <string name="default_dialer_outgoing_notice_desc">Połączenia przychodzące i aktywne będą otwierane w systemowej aplikacji Telefon, dopóki nie ustawisz Secure Dialer jako domyślnej.</string>
+    <string name="default_dialer_guide_title">Ustaw Secure Dialer jako domyślną</string>
+    <string name="default_dialer_guide_subtitle">Wymagane, aby odbierać połączenia i korzystać z ekranu rozmowy w Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. Dopuść ustawienia ograniczone (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">Dla plików APK: otwórz Informacje o aplikacji, dotknij menu (⋮) w prawym górnym rogu i wybierz \"Dopuść ustawienia ograniczone\".</string>
+    <string name="default_dialer_step2_title">2. Wybierz domyślną aplikację Telefon</string>
+    <string name="default_dialer_step2_desc">Wróć i dotknij \"Ustaw domyślną\" poniżej (lub Domyślne aplikacje → Telefon → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">Jeśli zablokowane, wykonaj najpierw Krok 1 (Info o aplikacji → ⋮ → Dopuść ustawienia ograniczone).</string>
+    <string name="btn_allow_restricted_settings">Info o aplikacji</string>
+    <string name="btn_open_default_apps">Domyślne</string>
+    <string name="btn_call_via_system_dialer">Zadzwoń przez system</string>
+    <string name="btn_android_13_guide">Instrukcja</string>
+    <string name="default_dialer_outgoing_number_label">Połączenie wychodzące do %1$s</string>
 </resources>

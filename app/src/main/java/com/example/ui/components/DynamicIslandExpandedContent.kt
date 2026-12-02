@@ -17,32 +17,22 @@
 
 package com.example.ui.components
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
 import android.telecom.Call
 import android.telecom.CallAudioState
-import android.widget.Toast
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,76 +40,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.CallManager
 import com.example.R
-import com.example.data.AppDatabase
-import com.example.model.CallRecording
 import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
-import com.example.ui.theme.MotionTokens
-import com.example.util.CallAudioHelper
-import com.example.util.CallAudioRecorder
-import com.example.util.RecordingFeedbackHelper
 import com.example.util.RichHapticEngine
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-
-@Composable
-fun DynamicIslandActionButton(
-    icon: ImageVector,
-    label: String,
-    isActive: Boolean,
-    activeColor: Color,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
-        animationSpec = MotionTokens.tactileSurfaceSpring(),
-        label = "dynamic_island_action_scale"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Surface(
-            shape = AppShapes.Keypad,
-            color = if (isActive) activeColor else Color(0xFF26262D),
-            contentColor = if (isActive) Color.Black else Color.White,
-            modifier = Modifier
-                .size(44.dp)
-                .scale(scale)
-                .clip(AppShapes.Keypad)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple()
-                ) { onClick() }
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(20.dp),
-                    tint = if (isActive) Color.Black else Color.White
-                )
-            }
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.sp,
-            color = if (isActive) activeColor else Color.White.copy(alpha = 0.7f)
-        )
-    }
-}
 
 @Composable
 fun DynamicIslandExpandedCard(
@@ -355,110 +282,12 @@ fun DynamicIslandExpandedCard(
             }
 
             if (callState == Call.STATE_RINGING) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // 1. Decline Action Button
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Surface(
-                            shape = AppShapes.FullSquircle,
-                            color = Color(0xFFFF1744),
-                            contentColor = Color.White,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(AppShapes.FullSquircle)
-                                .clickable {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
-                                    onHangUp()
-                                }
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.CallEnd,
-                                    contentDescription = stringResource(R.string.btn_decline),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.btn_decline),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-
-                    // 2. Open Full Screen Button
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Surface(
-                            shape = AppShapes.FullSquircle,
-                            color = Color.White.copy(alpha = 0.15f),
-                            contentColor = Color.White,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(AppShapes.FullSquircle)
-                                .clickable {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                                    onExpandToFullScreen()
-                                }
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.OpenInFull,
-                                    contentDescription = stringResource(R.string.dynamic_island_full_screen),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.dynamic_island_full_screen),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-
-                    // 3. Answer Action Button
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Surface(
-                            shape = AppShapes.FullSquircle,
-                            color = Color(0xFF00E676),
-                            contentColor = Color.White,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(AppShapes.FullSquircle)
-                                .clickable {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    (onAnswer ?: { CallManager.answer() }).invoke()
-                                }
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Call,
-                                    contentDescription = stringResource(R.string.btn_answer),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.btn_answer),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                    }
-                }
+                DynamicIslandRingingControlsRow(
+                    context = context,
+                    onExpandToFullScreen = onExpandToFullScreen,
+                    onHangUp = onHangUp,
+                    onAnswer = onAnswer
+                )
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -479,7 +308,7 @@ fun DynamicIslandExpandedCard(
 
                     // 2. Speaker Action Button
                     DynamicIslandActionButton(
-                        icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.VolumeDown,
+                        icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown,
                         label = stringResource(R.string.speaker),
                         isActive = isSpeakerOn,
                         activeColor = Color(0xFF00E5FF),
@@ -496,60 +325,14 @@ fun DynamicIslandExpandedCard(
                         isActive = isRecording,
                         activeColor = Color(0xFFFF5252),
                         onClick = {
-                            val prefs = com.example.util.DirectBootPrefs.getPrefs(context, "dialer_prefs")
-                            val chimeEnabled = prefs.getBoolean("recording_chime_enabled", false)
-                            val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
-
-                            if (isRecording) {
-                                RecordingFeedbackHelper.triggerRecordingStopFeedback(context, chimeEnabled)
-                                val result = CallAudioRecorder.stopRecording(context)
-                                if (autoTune) {
-                                    CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
-                                }
-                                val file = result.file
-                                if (file != null && file.exists() && file.length() > 0L) {
-                                    val dur = result.durationSeconds.coerceAtLeast(1L)
-                                    val num = callerNumber.ifEmpty { "Unknown" }
-                                    val rec = CallRecording(
-                                        number = num,
-                                        name = callerName,
-                                        timestamp = CallAudioRecorder.formatRecordingTimestamp(context),
-                                        duration = dur,
-                                        filePath = file.absolutePath
-                                    )
-                                    coroutineScope.launch(Dispatchers.IO) {
-                                        try {
-                                            val db = AppDatabase.getDatabase(context)
-                                            if (db.dialerDao().getCallRecordingByPath(rec.filePath) == null) {
-                                                db.dialerDao().insertCallRecording(rec)
-                                            }
-                                            val isAutoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: false
-                                            if (isAutoExport) {
-                                                CallAudioRecorder.exportRecordingToPublicDownloads(context, file)
-                                            }
-                                        } catch (_: Exception) {}
-                                    }
-                                }
-                            } else {
-                                val hasAudioPermission = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.RECORD_AUDIO
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (!hasAudioPermission) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.toast_mic_permission_required),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    RecordingFeedbackHelper.triggerRecordingStartFeedback(context, chimeEnabled)
-                                    if (autoTune) {
-                                        CallAudioHelper.prepareSpeakerForRecording(context, CallManager.inCallService, audioState)
-                                    }
-                                    val num = callerNumber.ifEmpty { "Unknown" }
-                                    CallAudioRecorder.startRecording(context, num)
-                                }
-                            }
+                            handleDynamicIslandRecordingToggle(
+                                context = context,
+                                coroutineScope = coroutineScope,
+                                isRecording = isRecording,
+                                callerNumber = callerNumber,
+                                callerName = callerName,
+                                audioState = audioState
+                            )
                         }
                     )
 

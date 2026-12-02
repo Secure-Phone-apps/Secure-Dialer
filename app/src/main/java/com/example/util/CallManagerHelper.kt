@@ -6,6 +6,7 @@
 package com.example.util
 
 import android.content.Context
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -21,6 +22,31 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
+
+internal data class ImmediateCallerSnapshot(
+    val number: String,
+    val name: String,
+    val photoUri: String,
+    val label: String,
+    val resolvedSimSlot: Int?
+)
+
+/**
+ * Reads call state via [Call.Details.getState] on Android 12+ (API 31+) where [Call.getState]
+ * is deprecated, falling back cleanly when [Call.getDetails] is null or on Android 9–11.
+ */
+internal fun Call.compatState(): Int {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        try {
+            val detailsState = details?.state
+            if (detailsState != null && detailsState != Call.STATE_NEW) {
+                return detailsState
+            }
+        } catch (_: Exception) {}
+    }
+    @Suppress("DEPRECATION")
+    return state
+}
 
 internal object CallManagerHelper {
 
@@ -58,6 +84,85 @@ internal object CallManagerHelper {
         }
     }
 
+    fun resolveImmediateCallerSnapshot(call: Call, ctx: Context?): ImmediateCallerSnapshot {
+        val number = call.details?.handle?.schemeSpecificPart ?: ""
+        val cnap = call.details?.callerDisplayName ?: ""
+
+        val cachedContact = if (number.isNotEmpty()) ContactCache.getContact(number) else null
+        val (name, photo, label) = when {
+            cachedContact != null && cachedContact.name.isNotBlank() ->
+                Triple(cachedContact.name, cachedContact.photoUri, cachedContact.label)
+            cnap.isNotBlank() -> Triple(cnap, "", "")
+            else -> Triple((if (number.isNotEmpty()) ContactCache.getCnapName(number) else null) ?: "", "", "")
+        }
+
+        val accountHandle = call.details?.accountHandle
+        var resolvedSlot: Int? = null
+        if (accountHandle != null && ctx != null) {
+            try {
+                val activeSims = MultiSimManager.getActiveSimAccounts(ctx)
+                val slot = MultiSimManager.inferSlotFromPhoneAccountHandle(accountHandle, ctx, activeSims)
+                if (slot != null && slot in 1..2) resolvedSlot = slot
+            } catch (_: Exception) {}
+        }
+
+        return ImmediateCallerSnapshot(
+            number = number,
+            name = name,
+            photoUri = photo,
+            label = label,
+            resolvedSimSlot = resolvedSlot
+        )
+    }
+
+    fun shouldAcceptCallAsWaiting(
+        call: Call,
+        currentCall: Call?,
+        allCalls: List<Call>,
+        callerNumber: String,
+        callerName: String,
+        appContext: Context?,
+        isEmergencyFn: (String, Context?) -> Boolean
+    ): Boolean {
+        if (call.compatState() != Call.STATE_RINGING) return false
+        val liveStates = listOf(
+            Call.STATE_ACTIVE,
+            Call.STATE_HOLDING,
+            Call.STATE_DIALING,
+            Call.STATE_CONNECTING,
+            Call.STATE_NEW,
+            Call.STATE_SELECT_PHONE_ACCOUNT
+        )
+        val otherLiveCalls = allCalls.filter { it !== call && it.compatState() in liveStates }
+        val hasActiveCall = otherLiveCalls.isNotEmpty() ||
+            (currentCall != null && currentCall !== call && currentCall.compatState() in liveStates)
+        if (!hasActiveCall) return false
+
+        val isSameCallerAsActive = otherLiveCalls.any {
+            PhoneFormatHelper.isSameCallOrCaller(call, it, callerNumber, callerName, appContext)
+        } || (currentCall != null && currentCall !== call && PhoneFormatHelper.isSameCallOrCaller(call, currentCall, callerNumber, callerName, appContext))
+
+        if (isSameCallerAsActive) return false
+        val num = call.details?.handle?.schemeSpecificPart ?: ""
+        val isEmergency = num.isNotEmpty() && isEmergencyFn(num, appContext)
+        return isEmergency || isCallWaitingEnabled(appContext)
+    }
+
+    fun mergeActiveOrFallbackCalls(calls: List<Call>, currentCall: Call?) {
+        val live = calls.filter { it.compatState() != Call.STATE_DISCONNECTED }
+        val active = live.find { it.compatState() == Call.STATE_ACTIVE }
+        val held = live.find { it.compatState() == Call.STATE_HOLDING }
+
+        if (active != null && held != null) {
+            try { active.conference(held) } catch (_: Exception) { held.conference(active) }
+        } else {
+            val other = live.firstOrNull { it != currentCall }
+            if (currentCall != null && other != null) {
+                try { currentCall.conference(other) } catch (_: Exception) {}
+            }
+        }
+    }
+
     fun isConferenceCall(call: Call?): Boolean {
         if (call == null) return false
         if (call.children?.isNotEmpty() == true || call.parent != null) return true
@@ -75,7 +180,12 @@ internal object CallManagerHelper {
         val extras = details.extras
         if (extras != null) {
             if (extras.getBoolean("android.telecom.extra.IS_CONFERENCE", false)) return true
-            val participants = extras.getParcelableArrayList<android.net.Uri>("android.telecom.extra.CONFERENCE_PARTICIPANTS")
+            val participants = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                extras.getParcelableArrayList("android.telecom.extra.CONFERENCE_PARTICIPANTS", android.net.Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                extras.getParcelableArrayList<android.net.Uri>("android.telecom.extra.CONFERENCE_PARTICIPANTS")
+            }
             if (participants != null && participants.size > 1) return true
         }
         return false
@@ -83,9 +193,9 @@ internal object CallManagerHelper {
 
     fun selectPreferredActiveCall(activeCalls: List<Call>): Call? {
         return activeCalls.find { it.children?.isNotEmpty() == true || isConferenceCall(it) }
-            ?: activeCalls.find { it.state == Call.STATE_ACTIVE }
+            ?: activeCalls.find { it.compatState() == Call.STATE_ACTIVE }
             ?: activeCalls.find {
-                it.state in listOf(
+                it.compatState() in listOf(
                     Call.STATE_DIALING,
                     Call.STATE_CONNECTING,
                     Call.STATE_NEW,
@@ -93,8 +203,8 @@ internal object CallManagerHelper {
                     Call.STATE_RINGING
                 )
             }
-            ?: activeCalls.find { it.state == Call.STATE_HOLDING }
-            ?: activeCalls.find { it.state == Call.STATE_DISCONNECTING }
+            ?: activeCalls.find { it.compatState() == Call.STATE_HOLDING }
+            ?: activeCalls.find { it.compatState() == Call.STATE_DISCONNECTING }
             ?: activeCalls.firstOrNull()
     }
 
@@ -106,13 +216,13 @@ internal object CallManagerHelper {
         callerName: String,
         appContext: Context?
     ): Boolean {
-        if (waiting.state != Call.STATE_RINGING) return false
+        if (waiting.compatState() != Call.STATE_RINGING) return false
         if (current == null || current == waiting) return false
         val liveStates = listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING, Call.STATE_DIALING, Call.STATE_CONNECTING)
-        if (current.state !in liveStates) return false
+        if (current.compatState() !in liveStates) return false
         if (PhoneFormatHelper.isSameCallOrCaller(waiting, current, callerNumber, callerName, appContext)) return false
         val isSameAsAnyActive = allCalls.any {
-            it != waiting && it.state in liveStates &&
+            it != waiting && it.compatState() in liveStates &&
                 PhoneFormatHelper.isSameCallOrCaller(waiting, it, callerNumber, callerName, appContext)
         }
         return !isSameAsAnyActive

@@ -139,6 +139,7 @@ object PhoneFormatHelper {
         if (clean1.equals(clean2, ignoreCase = true)) return true
 
         // 1. Android native PhoneNumberUtils comparison
+        @Suppress("DEPRECATION")
         try {
             if (context != null) {
                 if (PhoneNumberUtils.compare(context, clean1, clean2)) return true

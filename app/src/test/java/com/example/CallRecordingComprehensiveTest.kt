@@ -306,7 +306,7 @@ class CallRecordingComprehensiveTest {
 
     @Test
     fun `testVaultBiometricAuthHelperGracefulFallback`() {
-        val activity = Robolectric.setupActivity(android.app.Activity::class.java)
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
         var successCalled = false
 
         com.example.util.VaultBiometricAuthHelper.authenticate(

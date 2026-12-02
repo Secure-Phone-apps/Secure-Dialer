@@ -38,14 +38,15 @@
 -keepclassmembers class * extends androidx.room.RoomDatabase {
     public <init>();
 }
+-keep class * extends androidx.room.migration.Migration { *; }
 -keep class androidx.room.paging.** { *; }
 -keep class androidx.sqlite.db.** { *; }
 -dontwarn androidx.room.**
 -dontwarn androidx.sqlite.**
 
 # SQLCipher Hardware Crypto Bindings (sqlcipher-android 4.20.0)
--keep class net.zetetic.database.sqlcipher.** { *; }
--keepclassmembers class net.zetetic.database.sqlcipher.** { *; }
+-keep class net.zetetic.database.** { *; }
+-keepclassmembers class net.zetetic.database.** { *; }
 -keep class * extends net.zetetic.database.sqlcipher.SQLiteOpenHelper { *; }
 -keep class net.zetetic.database.sqlcipher.SQLiteDatabase {
     native <methods>;
@@ -53,7 +54,7 @@
 -keepclasseswithmembernames class * {
     native <methods>;
 }
--dontwarn net.zetetic.database.sqlcipher.**
+-dontwarn net.zetetic.database.**
 
 # =========================================================
 # 3. EXTERNAL LIBRARIES (Coil)
@@ -80,9 +81,13 @@
 -keep public class * extends android.app.Activity
 -keep public class * extends android.content.BroadcastReceiver
 -keep public class * extends android.content.ContentProvider
--keep public class * extends android.telecom.InCallService
--keep public class * extends android.telecom.CallScreeningService
--keep public class * extends android.telecom.ConnectionService
+-keep public class * extends android.telecom.InCallService { *; }
+-keep public class * extends android.telecom.CallScreeningService { *; }
+-keep public class * extends android.telecom.ConnectionService { *; }
+-keep class * extends android.telecom.Call$Callback { *; }
+-keep class * implements android.os.OutcomeReceiver { *; }
+-dontwarn android.telecom.CallEndpoint
+-dontwarn android.telecom.CallEndpointException
 
 # =========================================================
 # 6. KOTLIN COROUTINES & FLOW

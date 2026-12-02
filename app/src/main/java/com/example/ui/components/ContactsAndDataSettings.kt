@@ -21,36 +21,26 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import com.example.ContactNameFormat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.BackupRestoreManager
 import com.example.model.PRIVATE_VAULT_ACCOUNT_NAME
-import com.example.model.PRIVATE_VAULT_ACCOUNT_TYPE
 import com.example.ui.viewmodel.DialerViewModel
-import com.example.util.RichHapticEngine
 import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.example.ui.theme.AppShapes
 
 @Composable
 fun ContactsAndDataSettings(
@@ -357,378 +347,68 @@ fun ContactsAndDataSettings(
         }
     }
 
-    // Dialogs
     if (showExportPasswordDialog) {
-        AlertDialog(
-            onDismissRequest = {
+        ExportBackupPasswordDialog(
+            passwordInput = exportPasswordInput,
+            onPasswordChange = { exportPasswordInput = it },
+            onDismiss = {
                 exportPasswordInput = ""
                 showExportPasswordDialog = false
             },
-            title = { Text(stringResource(R.string.backup_export_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.backup_export_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = exportPasswordInput,
-                        onValueChange = { exportPasswordInput = it },
-                        label = { Text(stringResource(R.string.backup_password_label)) },
-                        placeholder = { Text(stringResource(R.string.optional_note_label)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.small
-                    )
+            onConfirmSave = { chars ->
+                exportPasswordInput = ""
+                showExportPasswordDialog = false
+                viewModel.exportBackup(chars) { data ->
+                    pendingBackupData = data
+                    saveBackupFileLauncher.launchWithReLockBypass("dialer_backup_$timestamp.json")
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                        val chars = exportPasswordInput.toCharArray()
-                        exportPasswordInput = ""
-                        showExportPasswordDialog = false
-                        viewModel.exportBackup(chars) { data ->
-                            pendingBackupData = data
-                            saveBackupFileLauncher.launchWithReLockBypass("dialer_backup_$timestamp.json")
-                        }
-                    },
-                    shape = AppShapes.Button
-                ) {
-                    Text(stringResource(R.string.btn_save))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        exportPasswordInput = ""
-                        showExportPasswordDialog = false
-                    },
-                    shape = AppShapes.Button
-                ) {
-                    Text(stringResource(R.string.btn_cancel))
-                }
-            },
-            shape = AppShapes.Dialog
+            }
         )
     }
 
     if (showContactsToDisplayDialog) {
-        AlertDialog(
-            onDismissRequest = { showContactsToDisplayDialog = false },
-            title = { Text(stringResource(R.string.settings_contacts_to_display)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    val accounts = viewModel.availableAccounts
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.onAccountFilterChange("")
-                                showContactsToDisplayDialog = false
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SquircleRadioButton(
-                            selected = viewModel.selectedAccountFilter.value.isBlank(),
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.onAccountFilterChange("")
-                                showContactsToDisplayDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.account_filter_all))
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.onAccountFilterChange(PRIVATE_VAULT_ACCOUNT_NAME)
-                                showContactsToDisplayDialog = false
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SquircleRadioButton(
-                            selected = viewModel.selectedAccountFilter.value == PRIVATE_VAULT_ACCOUNT_NAME,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.onAccountFilterChange(PRIVATE_VAULT_ACCOUNT_NAME)
-                                showContactsToDisplayDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.contact_source_private_vault))
-                    }
-                    accounts.forEach { acc ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    viewModel.onAccountFilterChange(acc.name)
-                                    showContactsToDisplayDialog = false
-                                }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SquircleRadioButton(
-                                selected = viewModel.selectedAccountFilter.value == acc.name,
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    viewModel.onAccountFilterChange(acc.name)
-                                    showContactsToDisplayDialog = false
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(acc.displayName)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showContactsToDisplayDialog = false }, shape = AppShapes.Button) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-            shape = AppShapes.Dialog
+        ContactsToDisplayDialog(
+            viewModel = viewModel,
+            onDismiss = { showContactsToDisplayDialog = false }
         )
     }
 
     if (showDefaultAccountDialog) {
-        AlertDialog(
-            onDismissRequest = { showDefaultAccountDialog = false },
-            title = { Text(stringResource(R.string.settings_default_account_for_new)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    val accounts = viewModel.availableAccounts
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.updateDefaultContactAccount("", "")
-                                showDefaultAccountDialog = false
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SquircleRadioButton(
-                            selected = viewModel.defaultContactAccountName.value.isBlank(),
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.updateDefaultContactAccount("", "")
-                                showDefaultAccountDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.contact_source_phone))
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.updateDefaultContactAccount(PRIVATE_VAULT_ACCOUNT_NAME, PRIVATE_VAULT_ACCOUNT_TYPE)
-                                showDefaultAccountDialog = false
-                            }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SquircleRadioButton(
-                            selected = viewModel.defaultContactAccountName.value == PRIVATE_VAULT_ACCOUNT_NAME,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.updateDefaultContactAccount(PRIVATE_VAULT_ACCOUNT_NAME, PRIVATE_VAULT_ACCOUNT_TYPE)
-                                showDefaultAccountDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.contact_source_private_vault))
-                    }
-                    accounts.forEach { acc ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    viewModel.updateDefaultContactAccount(acc.name, acc.type)
-                                    showDefaultAccountDialog = false
-                                }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SquircleRadioButton(
-                                selected = viewModel.defaultContactAccountName.value == acc.name,
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    viewModel.updateDefaultContactAccount(acc.name, acc.type)
-                                    showDefaultAccountDialog = false
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(acc.displayName)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDefaultAccountDialog = false }, shape = AppShapes.Button) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-            shape = AppShapes.Dialog
+        DefaultAccountDialog(
+            viewModel = viewModel,
+            onDismiss = { showDefaultAccountDialog = false }
         )
     }
 
     if (showNameFormatDialog) {
-        val currentFormat = viewModel.contactNameFormat.value
-        AlertDialog(
-            onDismissRequest = { showNameFormatDialog = false },
-            title = { Text(stringResource(R.string.settings_name_format_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.setContactNameFormat(ContactNameFormat.FIRST_NAME_FIRST)
-                                showNameFormatDialog = false
-                            }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SquircleRadioButton(
-                            selected = currentFormat == ContactNameFormat.FIRST_NAME_FIRST,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.setContactNameFormat(ContactNameFormat.FIRST_NAME_FIRST)
-                                showNameFormatDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.name_format_first_name_first))
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.setContactNameFormat(ContactNameFormat.LAST_NAME_FIRST)
-                                showNameFormatDialog = false
-                            }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SquircleRadioButton(
-                            selected = currentFormat == ContactNameFormat.LAST_NAME_FIRST,
-                            onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.setContactNameFormat(ContactNameFormat.LAST_NAME_FIRST)
-                                showNameFormatDialog = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.name_format_last_name_first))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showNameFormatDialog = false }, shape = AppShapes.Button) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-            shape = AppShapes.Dialog
+        NameFormatDialog(
+            viewModel = viewModel,
+            onDismiss = { showNameFormatDialog = false }
         )
     }
 
-    if (showPasswordPromptDialog && pendingEncryptedRestoreContent != null) {
-        AlertDialog(
-            onDismissRequest = {
+    val encryptedRestoreContent = pendingEncryptedRestoreContent
+    if (showPasswordPromptDialog && encryptedRestoreContent != null) {
+        RestorePasswordPromptDialog(
+            passwordInput = restorePasswordInput,
+            onPasswordChange = { restorePasswordInput = it },
+            onDismiss = {
                 restorePasswordInput = ""
                 showPasswordPromptDialog = false
                 pendingEncryptedRestoreContent = null
             },
-            title = { Text(stringResource(R.string.backup_password_label)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.backup_restore_desc),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = restorePasswordInput,
-                        onValueChange = { restorePasswordInput = it },
-                        label = { Text(stringResource(R.string.backup_password_label)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.small
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val content = pendingEncryptedRestoreContent ?: ""
-                        val chars = restorePasswordInput.toCharArray()
-                        restorePasswordInput = ""
-                        viewModel.importBackup(content, chars) { success ->
-                            if (success) {
-                                Toast.makeText(context, context.getString(R.string.backup_restored_success_toast), Toast.LENGTH_LONG).show()
-                                showPasswordPromptDialog = false
-                                pendingEncryptedRestoreContent = null
-                            } else {
-                                Toast.makeText(context, context.getString(R.string.backup_restore_failed_toast), Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    },
-                    shape = AppShapes.Button
-                ) {
-                    Text(stringResource(R.string.backup_restore_btn))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        restorePasswordInput = ""
+            onConfirmRestore = { chars ->
+                restorePasswordInput = ""
+                viewModel.importBackup(encryptedRestoreContent, chars) { success ->
+                    if (success) {
+                        Toast.makeText(context, context.getString(R.string.backup_restored_success_toast), Toast.LENGTH_LONG).show()
                         showPasswordPromptDialog = false
                         pendingEncryptedRestoreContent = null
-                    },
-                    shape = AppShapes.Button
-                ) {
-                    Text(stringResource(R.string.close))
+                    } else {
+                        Toast.makeText(context, context.getString(R.string.backup_restore_failed_toast), Toast.LENGTH_LONG).show()
+                    }
                 }
-            },
-            shape = AppShapes.Dialog
+            }
         )
     }
 
@@ -740,142 +420,4 @@ fun ContactsAndDataSettings(
             onDismiss = { pendingVcfImportContent = null }
         )
     }
-}
-
-@Composable
-internal fun VcfImportDestinationDialog(
-    viewModel: DialerViewModel,
-    rawVcf: String,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Default.UploadFile,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = { Text(stringResource(R.string.vcf_import_dest_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.vcf_import_dest_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Surface(
-                    onClick = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                        onDismiss()
-                        viewModel.importContactsVcfDetailed(
-                            rawData = rawVcf,
-                            saveToPrivateVault = true
-                        ) { res ->
-                            Toast.makeText(
-                                context,
-                                if (res.importedCount > 0) {
-                                    context.getString(R.string.vcf_imported_summary, res.importedCount)
-                                } else {
-                                    context.getString(R.string.file_read_failed)
-                                },
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                    modifier = Modifier.fillMaxWidth().testTag("vcf_import_dest_private_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_private),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_private_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    onClick = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                        onDismiss()
-                        val defName = viewModel.defaultContactAccountName.value.takeUnless { it == PRIVATE_VAULT_ACCOUNT_NAME } ?: ""
-                        val defType = viewModel.defaultContactAccountType.value.takeUnless { it == PRIVATE_VAULT_ACCOUNT_TYPE } ?: ""
-                        viewModel.importContactsVcfDetailed(
-                            rawData = rawVcf,
-                            saveToPrivateVault = false,
-                            accountName = defName,
-                            accountType = defType
-                        ) { res ->
-                            Toast.makeText(
-                                context,
-                                if (res.importedCount > 0) {
-                                    context.getString(R.string.vcf_imported_summary, res.importedCount)
-                                } else {
-                                    context.getString(R.string.file_read_failed)
-                                },
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth().testTag("vcf_import_dest_system_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Contacts,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_system),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_system_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
-                Text(stringResource(R.string.btn_cancel))
-            }
-        },
-        shape = AppShapes.Dialog
-    )
 }

@@ -958,4 +958,25 @@
     <string name="notif_channel_reminders_desc">Benachrichtigungen für geplante Rückruferinnerungen</string>
     <string name="desc_more_options">Weitere Optionen</string>
     <string name="label_whatsapp">WhatsApp</string>
+    <string name="select_audio_device">Audiogerät auswählen</string>
+    <string name="bluetooth_devices">Bluetooth-Geräte</string>
+    <string name="preferred_device">Bevorzugtes Gerät</string>
+    <string name="set_as_preferred">Als bevorzugt festlegen</string>
+    <string name="earpiece">Hörmuschel</string>
+    <string name="wired_headset">Kabelgebundenes Headset</string>
+    <string name="no_bluetooth_devices">Keine Bluetooth-Audiogeräte verbunden</string>
+    <string name="default_dialer_outgoing_notice_title">Nicht als Standard-Telefon-App festgelegt</string>
+    <string name="default_dialer_outgoing_notice_desc">Eingehende und aktive Anrufe werden weiterhin in der System-Telefon-App geöffnet, bis Secure Dialer als Standard festgelegt ist.</string>
+    <string name="default_dialer_guide_title">Secure Dialer als Standard festlegen</string>
+    <string name="default_dialer_guide_subtitle">Erforderlich für eingehende Anrufe, Anrufschutz und Steuerung in Secure Dialer.</string>
+    <string name="default_dialer_step1_title">1. Eingeschränkte Einstellungen zulassen (Android 13–17)</string>
+    <string name="default_dialer_step1_desc">Bei APK-Installation: App-Info öffnen, oben rechts auf (⋮) tippen und \"Eingeschränkte Einstellungen zulassen\" wählen.</string>
+    <string name="default_dialer_step2_title">2. Standard-Telefon-App wählen</string>
+    <string name="default_dialer_step2_desc">Zurückkehren und unten auf \"Als Standard\" tippen (oder Standard-Apps → Telefon-App → Secure Dialer).</string>
+    <string name="default_dialer_still_blocked_toast">Falls von Android blockiert, zuerst Schritt 1 (App-Info → ⋮ → Eingeschränkte Einstellungen zulassen) ausführen.</string>
+    <string name="btn_allow_restricted_settings">App-Info</string>
+    <string name="btn_open_default_apps">Standard-Apps</string>
+    <string name="btn_call_via_system_dialer">Über System-App anrufen</string>
+    <string name="btn_android_13_guide">Anleitung</string>
+    <string name="default_dialer_outgoing_number_label">Ausgehender Anruf an %1$s</string>
 </resources>

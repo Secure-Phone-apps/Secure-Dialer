@@ -24,7 +24,7 @@ interface TelecomCallHandle {
  */
 class PlatformTelecomCallHandle(val call: Call) : TelecomCallHandle {
     override val identityKey: Any get() = call
-    override val state: Int get() = call.state
+    override val state: Int get() = call.compatState()
 
     override fun disconnectCall() {
         call.disconnect()
