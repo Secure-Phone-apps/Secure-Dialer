@@ -26,7 +26,6 @@ internal object CallManagerCallbackHelper {
         onUpdateCallState: (Int) -> Unit,
         getActiveStartTimestamp: () -> Long,
         onSetActiveStartTimestamp: (Long) -> Unit,
-        onAutoStartRecording: () -> Unit,
         onNotifyCallsChanged: () -> Unit,
         onCapturePostCallData: (Call) -> Unit,
         onRemoveCall: (Call) -> Unit,
@@ -65,7 +64,6 @@ internal object CallManagerCallbackHelper {
                         val connect = call.details?.connectTimeMillis ?: 0L
                         onSetActiveStartTimestamp(if (connect > 0L) connect else System.currentTimeMillis())
                     }
-                    onAutoStartRecording()
                 }
             }
 

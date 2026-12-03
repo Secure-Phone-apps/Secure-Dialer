@@ -42,7 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ContactCache
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.RichHapticEngine
 import com.example.ui.theme.SquircleShape
 
@@ -129,7 +129,7 @@ fun CallNotesSettings(
                             ?: note.number
                     }
                     val dateStr = remember(note.lastUpdated) {
-                        CallAudioRecorder.formatFullDateTime(context, note.lastUpdated)
+                        DateTimeFormatHelper.formatFullDateTime(context, note.lastUpdated)
                     }
 
                     Card(

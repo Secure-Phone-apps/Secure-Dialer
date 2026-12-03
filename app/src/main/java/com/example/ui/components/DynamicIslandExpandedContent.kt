@@ -28,7 +28,6 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,7 +59,6 @@ fun DynamicIslandExpandedCard(
     simSlot: Int,
     isSpeakerOn: Boolean,
     isMuted: Boolean,
-    isRecording: Boolean,
     audioState: CallAudioState?,
     onExpandToFullScreen: () -> Unit,
     onHangUp: () -> Unit,
@@ -69,7 +67,6 @@ fun DynamicIslandExpandedCard(
     onMinimize: () -> Unit
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
 
     Surface(
         shape = AppShapes.Dialog,
@@ -201,21 +198,6 @@ fun DynamicIslandExpandedCard(
                                     )
                                 }
                             }
-                            if (isRecording) {
-                                Surface(
-                                    shape = AppShapes.Small,
-                                    color = Color(0xFFFF5252).copy(alpha = 0.25f)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.label_rec_badge),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFFF5252),
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                    )
-                                }
-                            }
                             if (isMuted) {
                                 Surface(
                                     shape = AppShapes.Small,
@@ -318,25 +300,7 @@ fun DynamicIslandExpandedCard(
                         }
                     )
 
-                    // 3. Call Recording Button
-                    DynamicIslandActionButton(
-                        icon = if (isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
-                        label = if (isRecording) stringResource(R.string.recording) else stringResource(R.string.record),
-                        isActive = isRecording,
-                        activeColor = Color(0xFFFF5252),
-                        onClick = {
-                            handleDynamicIslandRecordingToggle(
-                                context = context,
-                                coroutineScope = coroutineScope,
-                                isRecording = isRecording,
-                                callerNumber = callerNumber,
-                                callerName = callerName,
-                                audioState = audioState
-                            )
-                        }
-                    )
-
-                    // 4. End Call Button
+                    // 3. End Call Button
                     Surface(
                         shape = AppShapes.Keypad,
                         color = Color(0xFFFF1744),

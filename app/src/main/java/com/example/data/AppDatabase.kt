@@ -42,11 +42,10 @@ import java.io.File
         QuickResponse::class,
         AppSetting::class,
         CallNote::class,
-        CallRecording::class,
         SpamNumber::class,
         CallReminder::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -66,6 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_8_9: Migration get() = DatabaseMigrations.MIGRATION_8_9
         val MIGRATION_9_10: Migration get() = DatabaseMigrations.MIGRATION_9_10
         val MIGRATION_10_11: Migration get() = DatabaseMigrations.MIGRATION_10_11
+        val MIGRATION_11_12: Migration get() = DatabaseMigrations.MIGRATION_11_12
         val ALL_MIGRATIONS: Array<Migration> get() = DatabaseMigrations.ALL_MIGRATIONS
 
         @Volatile

@@ -16,7 +16,6 @@
 
     <!-- Audio, Bluetooth & Hardware Controls -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     
@@ -38,15 +37,9 @@
     <!-- Foreground Service permissions for Android 14+ (API 34+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- Battery Optimization Exemption for Indefinite Ongoing Calls -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-
-    <!-- Android 9 (API 28) Public Downloads Export Only; Scoped MediaStore is used on API 29+ -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
 
     <!-- Allow installation on devices without native telephony (tablets, Chromebooks, Wi-Fi calling) -->
     <uses-feature
@@ -174,7 +167,7 @@
         <service
             android:name=".MyInCallService"
             android:permission="android.permission.BIND_INCALL_SERVICE"
-            android:foregroundServiceType="phoneCall|microphone"
+            android:foregroundServiceType="phoneCall"
             android:directBootAware="true"
             android:exported="true">
             <meta-data
@@ -235,7 +228,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- FileProvider for Sharing Recordings and Export Files -->
+        <!-- FileProvider for Sharing Export Files -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

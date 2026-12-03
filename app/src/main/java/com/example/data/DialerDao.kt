@@ -338,26 +338,6 @@ interface DialerDao {
     @Query("DELETE FROM call_notes WHERE number = :number")
     suspend fun deleteCallNotesForNumber(number: String)
 
-    // ================= CALL RECORDINGS =================
-
-    @Query("SELECT * FROM call_recordings ORDER BY id DESC")
-    fun getAllCallRecordingsFlow(): Flow<List<CallRecording>>
-
-    @Query("SELECT * FROM call_recordings ORDER BY id DESC")
-    suspend fun getAllCallRecordingsList(): List<CallRecording>
-
-    @Query("SELECT * FROM call_recordings WHERE filePath = :path LIMIT 1")
-    suspend fun getCallRecordingByPath(path: String): CallRecording?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCallRecording(recording: CallRecording): Long
-
-    @Query("UPDATE call_recordings SET note = :note WHERE id = :id")
-    suspend fun updateCallRecordingNote(id: Int, note: String)
-
-    @Query("DELETE FROM call_recordings WHERE id = :id")
-    suspend fun deleteCallRecording(id: Int)
-
     // ================= SPAM NUMBERS =================
 
     @Query("SELECT * FROM spam_numbers ORDER BY number ASC")

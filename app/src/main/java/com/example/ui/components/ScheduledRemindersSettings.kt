@@ -57,7 +57,7 @@ import com.example.R
 import com.example.model.CallReminder
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BiometricReLockGuard
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.launchWithReLockBypass
 import com.example.util.RichHapticEngine
 import com.example.ui.theme.AppShapes
@@ -204,7 +204,7 @@ fun ScheduledRemindersSettings(
                                     )
                                 }
                                 Text(
-                                    text = stringResource(R.string.scheduled_prefix, CallAudioRecorder.formatFullDateTime(context, reminder.reminderTime)),
+                                    text = stringResource(R.string.scheduled_prefix, DateTimeFormatHelper.formatFullDateTime(context, reminder.reminderTime)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
@@ -280,7 +280,7 @@ fun ScheduledRemindersSettings(
                                     )
                                 }
                                 Text(
-                                    text = stringResource(R.string.triggered_prefix, CallAudioRecorder.formatFullDateTime(context, reminder.reminderTime)),
+                                    text = stringResource(R.string.triggered_prefix, DateTimeFormatHelper.formatFullDateTime(context, reminder.reminderTime)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,

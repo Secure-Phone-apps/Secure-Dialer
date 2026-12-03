@@ -17,13 +17,8 @@
 
 package com.example.ui.components
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
 import android.telecom.Call
 import android.telecom.CallAudioState
-import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -56,22 +51,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.CallManager
 import com.example.R
-import com.example.data.AppDatabase
-import com.example.model.CallRecording
-import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MotionTokens
-import com.example.util.CallAudioHelper
-import com.example.util.CallAudioRecorder
-import com.example.util.RecordingFeedbackHelper
 import com.example.util.RichHapticEngine
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import kotlin.math.roundToInt
 
 @Composable
@@ -142,8 +126,6 @@ fun DynamicIslandPill(
 
     val activeStartTimestamp by CallManager.activeStartTimestamp.collectAsStateWithLifecycle()
     var tickTrigger by remember { mutableLongStateOf(0L) }
-
-    val isRecording by CallAudioRecorder.isRecording.collectAsStateWithLifecycle()
 
     LaunchedEffect(callState) {
         if (callState == Call.STATE_ACTIVE) {
@@ -489,7 +471,6 @@ fun DynamicIslandPill(
                         simSlot = simSlot,
                         isSpeakerOn = isSpeakerOn,
                         isMuted = isMuted,
-                        isRecording = isRecording,
                         audioState = audioState,
                         onExpandToFullScreen = onExpandToFullScreen,
                         onHangUp = onHangUp,

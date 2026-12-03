@@ -26,7 +26,7 @@ import com.example.model.CallRecord
 import com.example.model.CallType
 import com.example.model.getInitials
 import com.example.ui.theme.*
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.MultiSimManager
 import com.example.util.SimCallTracker
 import kotlinx.coroutines.Dispatchers
@@ -224,7 +224,7 @@ suspend fun DialerRepository.fetchSystemCallLogs(): List<CallRecord> = withConte
                         name = name,
                         number = finalNum,
                         label = contactLabel,
-                        timestamp = CallAudioRecorder.formatShortDateTime(context, dateVal),
+                        timestamp = DateTimeFormatHelper.formatShortDateTime(context, dateVal),
                         type = type,
                         avatarText = getInitials(name),
                         avatarBgValue = pair.first.value.toLong(),

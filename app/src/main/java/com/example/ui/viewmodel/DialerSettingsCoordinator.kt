@@ -8,8 +8,6 @@ package com.example.ui.viewmodel
 import android.content.SharedPreferences
 import com.example.*
 import com.example.model.AppSetting
-import com.example.util.CallAudioRecorder
-import com.example.util.RecordingCompressionProfile
 import com.example.util.RichHapticEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -86,11 +84,6 @@ class DialerSettingsCoordinator(
     fun updateVibrateOnClickEnabled(enabled: Boolean) {
         RichHapticEngine.setHapticsEnabled(enabled)
         updateSettingBoolean("vibrate_on_click_enabled", enabled)
-    }
-
-    fun updateRecordingCompressionProfile(profile: RecordingCompressionProfile) {
-        CallAudioRecorder.setCompressionProfile(repository.context, profile)
-        updateSettingString("recording_compression_profile", profile.key)
     }
 
     fun updatePreferredSim(sim: String) {

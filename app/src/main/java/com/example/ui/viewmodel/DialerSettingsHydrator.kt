@@ -12,10 +12,8 @@ import com.example.getPreferredSim
 import com.example.getVoicemailNumber
 import com.example.model.AppSetting
 import com.example.util.BlockedNumberContractManager
-import com.example.util.CallAudioRecorder
 import com.example.util.IncomingCallDisplayMode
 import com.example.util.LockScreenCallPolicy
-import com.example.util.RecordingCompressionProfile
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
 
@@ -84,12 +82,6 @@ internal object DialerSettingsHydrator {
                 val slots = listOf(vm.tabSlotLeft.value, vm.tabSlotMiddle.value, vm.tabSlotRight.value)
                 vm.selectedTab.intValue = slots.indexOf(key).coerceAtLeast(0)
             }
-            settings["recording_compression_profile"]?.let { saved ->
-                val profile = RecordingCompressionProfile.fromKey(saved)
-                vm.recordingCompressionProfile.value = profile
-                CallAudioRecorder.setCompressionProfile(repository.context, profile)
-                editor.putString("recording_compression_profile", profile.key)
-            }
             settings["contact_name_format"]?.let { saved ->
                 runCatching { ContactNameFormat.valueOf(saved) }.getOrNull()?.let { format ->
                     vm.contactNameFormat.value = format
@@ -125,22 +117,6 @@ internal object DialerSettingsHydrator {
                 vm.callWaitingEnabled.value = it
                 editor.putBoolean("call_waiting_enabled", it)
             }
-            settings["recording_enabled"]?.toBooleanStrictOrNull()?.let {
-                vm.recordingEnabled.value = it
-                editor.putBoolean("recording_enabled", it)
-            }
-            settings["auto_tune_recording_volume"]?.toBooleanStrictOrNull()?.let {
-                vm.autoTuneRecordingVolume.value = it
-                editor.putBoolean("auto_tune_recording_volume", it)
-            }
-            settings["recording_chime_enabled"]?.toBooleanStrictOrNull()?.let {
-                vm.recordingChimeEnabled.value = it
-                editor.putBoolean("recording_chime_enabled", it)
-            }
-            settings["is_auto_record_calls_enabled"]?.toBooleanStrictOrNull()?.let {
-                vm.isAutoRecordCallsEnabled.value = it
-                editor.putBoolean("is_auto_record_calls_enabled", it)
-            }
             settings["is_dynamic_island_enabled"]?.toBooleanStrictOrNull()?.let {
                 vm.isDynamicIslandEnabled.value = it
                 editor.putBoolean("is_dynamic_island_enabled", it)
@@ -166,14 +142,6 @@ internal object DialerSettingsHydrator {
                 val normalized = IncomingCallDisplayMode.fromScreenOffKey(saved).key
                 vm.incomingCallScreenOffMode.value = normalized
                 editor.putString(LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF, normalized)
-            }
-            settings["is_recordings_biometric_lock_enabled"]?.toBooleanStrictOrNull()?.let {
-                vm.isRecordingsBiometricLockEnabled.value = it
-                editor.putBoolean("is_recordings_biometric_lock_enabled", it)
-            }
-            settings["is_auto_export_recordings_enabled"]?.toBooleanStrictOrNull()?.let {
-                vm.isAutoExportRecordingsEnabled.value = it
-                editor.putBoolean("is_auto_export_recordings_enabled", it)
             }
             settings["is_pocket_protection_enabled"]?.toBooleanStrictOrNull()?.let {
                 vm.isPocketProtectionEnabled.value = it

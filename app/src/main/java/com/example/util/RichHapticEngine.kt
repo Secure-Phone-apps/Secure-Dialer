@@ -40,9 +40,7 @@ object RichHapticEngine {
         HEAVY_CLICK,      // Long press / firm key action
         SUCCESS,          // Positive action confirmation (call answer / place / save)
         WARNING,          // Destructive action / call end / mute / hold
-        DOUBLE_TICK,      // Notification or state change
-        RECORDING_START,  // Crisp, tactile confirmation pulse when recording begins
-        RECORDING_STOP    // Soft release tap when recording stops
+        DOUBLE_TICK       // Notification or state change
     }
 
     internal const val MIN_KEY_TICK_INTERVAL_MS = 18L
@@ -99,9 +97,7 @@ object RichHapticEngine {
             HapticStyle.HEAVY_CLICK,
             HapticStyle.SUCCESS,
             HapticStyle.WARNING,
-            HapticStyle.DOUBLE_TICK,
-            HapticStyle.RECORDING_START,
-            HapticStyle.RECORDING_STOP -> {
+            HapticStyle.DOUBLE_TICK -> {
                 lastHighPriorityStyle == style &&
                     (nowMs - lastHighPriorityMs) in 0 until MIN_PRIORITY_INTERVAL_MS
             }
@@ -115,9 +111,7 @@ object RichHapticEngine {
             HapticStyle.HEAVY_CLICK,
             HapticStyle.SUCCESS,
             HapticStyle.WARNING,
-            HapticStyle.DOUBLE_TICK,
-            HapticStyle.RECORDING_START,
-            HapticStyle.RECORDING_STOP -> {
+            HapticStyle.DOUBLE_TICK -> {
                 lastHighPriorityMs = nowMs
                 lastHighPriorityStyle = style
             }
@@ -150,8 +144,6 @@ object RichHapticEngine {
                     HapticStyle.SUCCESS -> VibrationEffect.EFFECT_CLICK
                     HapticStyle.WARNING -> VibrationEffect.EFFECT_DOUBLE_CLICK
                     HapticStyle.DOUBLE_TICK -> VibrationEffect.EFFECT_DOUBLE_CLICK
-                    HapticStyle.RECORDING_START -> VibrationEffect.EFFECT_HEAVY_CLICK
-                    HapticStyle.RECORDING_STOP -> VibrationEffect.EFFECT_TICK
                 }
 
                 try {
@@ -247,36 +239,6 @@ object RichHapticEngine {
                         .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.75f, 40)
                         .compose()
                 }
-                HapticStyle.RECORDING_START -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                        vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE)
-                    ) {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, 0.85f)
-                            .compose()
-                    } else if (vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)) {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.95f)
-                            .compose()
-                    } else {
-                        null
-                    }
-                }
-                HapticStyle.RECORDING_STOP -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                        vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL)
-                    ) {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL, 0.65f)
-                            .compose()
-                    } else if (vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)) {
-                        VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.6f)
-                            .compose()
-                    } else {
-                        null
-                    }
-                }
             }
         } catch (_: Exception) {
             null
@@ -286,11 +248,9 @@ object RichHapticEngine {
     internal fun getFallbackDuration(style: HapticStyle): Long {
         return when (style) {
             HapticStyle.KEY_TICK -> 10L
-            HapticStyle.RECORDING_STOP -> 12L
             HapticStyle.CLICK -> 18L
             HapticStyle.DOUBLE_TICK -> 20L
             HapticStyle.SUCCESS -> 24L
-            HapticStyle.RECORDING_START -> 30L
             HapticStyle.HEAVY_CLICK -> 34L
             HapticStyle.WARNING -> 48L
         }
@@ -299,11 +259,9 @@ object RichHapticEngine {
     internal fun getFallbackAmplitude(style: HapticStyle): Int {
         return when (style) {
             HapticStyle.KEY_TICK -> 55
-            HapticStyle.RECORDING_STOP -> 65
             HapticStyle.DOUBLE_TICK -> 130
             HapticStyle.CLICK -> 140
             HapticStyle.SUCCESS -> 175
-            HapticStyle.RECORDING_START -> 190
             HapticStyle.HEAVY_CLICK -> 200
             HapticStyle.WARNING -> 215
         }

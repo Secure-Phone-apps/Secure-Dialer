@@ -29,7 +29,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -56,12 +55,6 @@ class MainActivity : ComponentActivity() {
     private var suppressAutoAuthUntilStop = false
     private var isAppStopped = false
     private var isLaunchedForCall = false
-
-    val recordAudioPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        viewModel.hasRecordAudioPermission.value = isGranted
-    }
 
 
     override fun attachBaseContext(newBase: Context) {
@@ -237,10 +230,6 @@ class MainActivity : ComponentActivity() {
         CallManager.setAppInForeground(true)
         BiometricReLockGuard.onActivityResume()
         updateDefaultDialerStatus(this)
-        viewModel.hasRecordAudioPermission.value = ContextCompat.checkSelfPermission(
-            this,
-            android.Manifest.permission.RECORD_AUDIO
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CALL_LOG) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             viewModel.syncData(force = false)
         }

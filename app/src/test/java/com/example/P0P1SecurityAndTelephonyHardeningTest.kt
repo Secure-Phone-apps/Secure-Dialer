@@ -30,14 +30,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
-import com.example.ui.components.CallRecordingsSettings
 import com.example.ui.components.openSystemAppLanguageSettings
 import com.example.ui.components.openSystemCallerIdSettings
 import com.example.ui.components.openSystemPhoneAccountSettings
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BiometricReLockGuard
-import com.example.util.CallAudioRecorder
 import com.example.util.CallManagerHelper
 import com.example.util.InCallNotificationCoordinator
 import com.example.util.LockScreenCallPolicy
@@ -71,7 +69,6 @@ class P0P1SecurityAndTelephonyHardeningTest {
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
         BiometricReLockGuard.clear()
-        CallAudioRecorder.stopRecording()
         LockScreenCallPolicy.setRequireUnlockToAnswerEnabled(app, false)
         app.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
             .edit()
@@ -83,7 +80,6 @@ class P0P1SecurityAndTelephonyHardeningTest {
     @After
     fun tearDown() {
         BiometricReLockGuard.clear()
-        CallAudioRecorder.stopRecording()
         resetCallManager()
     }
 
@@ -126,47 +122,6 @@ class P0P1SecurityAndTelephonyHardeningTest {
         return call
     }
 
-    // 1. Recording Vault biometric disable requires auth on secure devices
-    @Test
-    fun vaultBiometricDisable_requiresAuthenticationWhenDeviceIsSecure() {
-        val km = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        Shadows.shadowOf(km).setIsDeviceSecure(true)
-
-        val viewModel = DialerViewModel(app)
-        viewModel.updateRecordingsBiometricLockEnabled(true)
-        assertTrue(viewModel.isRecordingsBiometricLockEnabled.value)
-
-        composeRule.setContent {
-            MyApplicationTheme(darkTheme = true) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    CallRecordingsSettings(
-                        viewModel = viewModel,
-                        cardBgColor = Color(0xFF1E1E1E)
-                    )
-                }
-            }
-        }
-
-        // Toggle attempt on a secure device without completing biometric auth must NOT disable lock
-        composeRule.onNodeWithTag("recordings_vault_biometric_switch")
-            .performScrollTo()
-            .performClick()
-        composeRule.waitForIdle()
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(
-            "Recording Vault lock must remain enabled if biometric verification did not succeed",
-            viewModel.isRecordingsBiometricLockEnabled.value
-        )
-
-        // When device has no secure lockscreen configured, user must be able to disable cleanly
-        Shadows.shadowOf(km).setIsDeviceSecure(false)
-        composeRule.onNodeWithTag("recordings_vault_biometric_switch")
-            .performScrollTo()
-            .performClick()
-        composeRule.waitForIdle()
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        assertFalse(viewModel.isRecordingsBiometricLockEnabled.value)
-    }
 
     // 2. BiometricReLockGuard is armed across AppearanceSettings & CallingAccountsSettings external flows
     @Test
@@ -313,43 +268,6 @@ class P0P1SecurityAndTelephonyHardeningTest {
         }
     }
 
-    // 6. Elevate Mic FGS BEFORE recording flips active
-    @Test
-    fun elevateForegroundForMicrophone_promotesMicFgsTypeBeforeRecordingStarts() {
-        Shadows.shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        val controller = Robolectric.buildService(MyInCallService::class.java).create()
-        val service = controller.get()
-        try {
-            CallManager.inCallService = service
-            val activeCall = createFakeTelecomCall(Call.STATE_ACTIVE, "+15550888", "rec_call")
-            CallManager.addCall(activeCall)
-            assertFalse(CallAudioRecorder.isRecording.value)
-
-            val elevated = CallManager.ensureMicrophoneForegroundForRecording()
-            assertTrue("Mic FGS elevation must succeed for live call before startRecording", elevated)
-
-            val shadowService = Shadows.shadowOf(service)
-            val fgType = service.foregroundServiceType
-            assertTrue(
-                "Foreground service type must include MICROPHONE before recorder opens",
-                (fgType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) != 0
-            )
-            assertTrue(
-                "Foreground service type must preserve PHONE_CALL",
-                (fgType and ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL) != 0
-            )
-            val fgNotification = shadowService.lastForegroundNotification
-            assertNotNull(fgNotification)
-            val text = fgNotification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-            val hasStopRecAction = fgNotification.actions.any {
-                it.title == service.getString(R.string.notif_action_stop_rec)
-            }
-            assertTrue("Pre-elevated notification text should reflect [REC] status (text='$text')", text.contains("[REC]"))
-            assertTrue("Pre-elevated notification must show Stop Rec action", hasStopRecAction)
-        } finally {
-            controller.destroy()
-        }
-    }
 
     // 7. RECEIVER_NOT_EXPORTED ScreenOff receiver registers/silences cleanly on API 34+
     @Test

@@ -18,7 +18,6 @@ import com.example.model.AppSetting
 import com.example.model.CallRecord
 import com.example.model.CallType
 import com.example.saveCallNote
-import com.example.updateCallRecordingNote
 import com.example.util.WhatsAppHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -206,21 +205,6 @@ internal object DialerPreferenceActionHelper {
 
     fun resolveLastOutgoingNumber(lastDialed: String, history: List<CallRecord>): String =
         lastDialed.ifBlank { history.firstOrNull { it.type == CallType.OUTGOING }?.number ?: "" }
-
-    fun savePostCallRecordingNote(
-        vm: DialerViewModel,
-        repository: DialerRepository,
-        scope: CoroutineScope,
-        id: Int,
-        number: String,
-        note: String
-    ) {
-        scope.launch {
-            if (id > 0) repository.updateCallRecordingNote(id, note)
-            if (note.isNotBlank() && number.isNotBlank()) repository.saveCallNote(number, note)
-            vm.pendingPostCallRecordingNote.value = null
-        }
-    }
 
     fun logManualCallAndSync(
         repository: DialerRepository,

@@ -33,7 +33,7 @@ import com.example.ui.components.UssdResponseDialog
 import com.example.ui.theme.getCustomSeedColorScheme
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BlockedNumberContractManager
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.UssdDialogData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -208,11 +208,11 @@ class ReleaseHardeningAuditTest {
         val fixedMs = fixedCal.timeInMillis
 
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
-        val time24 = CallAudioRecorder.formatTimeOnly(app, fixedMs)
+        val time24 = DateTimeFormatHelper.formatTimeOnly(app, fixedMs)
         assertTrue("Expected 24-hour clock output (21:05) but got: $time24", time24.contains("21"))
 
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
-        val time12 = CallAudioRecorder.formatTimeOnly(app, fixedMs)
+        val time12 = DateTimeFormatHelper.formatTimeOnly(app, fixedMs)
         assertFalse("12-hour format should not emit 21:05: $time12", time12.contains("21"))
     }
 
@@ -280,41 +280,16 @@ class ReleaseHardeningAuditTest {
     }
 
     @Test
-    fun `recording share sheet exposes both share via apps and save to downloads actions`() {
-        val sample = com.example.model.CallRecording(
-            id = 7,
-            number = "+15550142",
-            name = "Ada Lovelace",
-            timestamp = "May 15, 17:05",
-            duration = 32L,
-            filePath = File(app.filesDir, "sample_rec.m4a").absolutePath,
-            note = "Follow up"
+    fun `manifest audit confirms RECORD_AUDIO is strictly absent`() {
+        val packageInfo = app.packageManager.getPackageInfo(
+            app.packageName,
+            android.content.pm.PackageManager.GET_PERMISSIONS
         )
-        var savedRecording: com.example.model.CallRecording? = null
-        var dismissed = false
-
-        composeRule.setContent {
-            com.example.ui.theme.MyApplicationTheme {
-                com.example.ui.components.RecordingShareBottomSheet(
-                    recording = sample,
-                    cardBgColor = Color.DarkGray,
-                    onDismiss = { dismissed = true },
-                    onSaveToDownloads = { savedRecording = it }
-                )
-            }
-        }
-        composeRule.waitForIdle()
-
-        val shareLabel = app.getString(R.string.share_via_apps)
-        val saveLabel = app.getString(R.string.save_to_downloads)
-        composeRule.onNode(androidx.compose.ui.test.hasText(shareLabel)).assertIsDisplayed()
-        composeRule.onNode(androidx.compose.ui.test.hasText(saveLabel)).assertIsDisplayed()
-
-        composeRule.onNode(androidx.compose.ui.test.hasText(saveLabel)).performClick()
-        composeRule.waitForIdle()
-
-        assertTrue(dismissed)
-        assertEquals(sample.id, savedRecording?.id)
+        val requestedPermissions = packageInfo.requestedPermissions?.toList().orEmpty()
+        assertFalse(
+            "RECORD_AUDIO must not be declared in AndroidManifest",
+            requestedPermissions.contains(android.Manifest.permission.RECORD_AUDIO)
+        )
     }
 
     @Test

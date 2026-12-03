@@ -5,21 +5,19 @@
   -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Zero-Data Privacy: Block all automatic cloud backups of sensitive PII, keys, and call recordings -->
+        <!-- Zero-Data Privacy: Block all automatic cloud backups of sensitive PII and keys -->
         <exclude domain="database" path="dialer_database" />
         <exclude domain="database" path="dialer_database-journal" />
         <exclude domain="database" path="dialer_database-wal" />
         <exclude domain="sharedpref" path="dialer_secure_device_prefs.xml" />
         <exclude domain="sharedpref" path="dialer_prefs.xml" />
-        <exclude domain="file" path="CallRecordings/" />
     </cloud-backup>
     <device-transfer>
-        <!-- Block automated device-to-device migration of raw encrypted keys and recordings -->
+        <!-- Block automated device-to-device migration of raw encrypted keys -->
         <exclude domain="database" path="dialer_database" />
         <exclude domain="database" path="dialer_database-journal" />
         <exclude domain="database" path="dialer_database-wal" />
         <exclude domain="sharedpref" path="dialer_secure_device_prefs.xml" />
         <exclude domain="sharedpref" path="dialer_prefs.xml" />
-        <exclude domain="file" path="CallRecordings/" />
     </device-transfer>
 </data-extraction-rules>

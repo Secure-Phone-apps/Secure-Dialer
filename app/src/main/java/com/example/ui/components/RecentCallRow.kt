@@ -48,7 +48,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.R
 import com.example.model.CallRecord
-import com.example.model.CallRecording
 import com.example.model.CallType
 import com.example.model.Contact
 import com.example.model.LabeledNumber
@@ -72,7 +71,6 @@ fun RecentCallRow(
     onCallRecord: ((CallRecord) -> Unit)? = null,
     blockedNumbers: Set<String> = emptySet(),
     physicalSimCount: Int = 1,
-    allRecordings: List<CallRecording> = emptyList(),
     allContacts: List<Contact> = emptyList()
 ) {
     val record = group.primary
@@ -130,17 +128,6 @@ fun RecentCallRow(
     }
 
     var showCallerActionsDialog by remember { mutableStateOf(false) }
-
-    val matchingRecordings = remember(allRecordings, record.number) {
-        val digits = record.number.filter { it.isDigit() }
-        allRecordings.filter { rec ->
-            val recDigits = rec.number.filter { it.isDigit() }
-            (digits.isNotEmpty() && recDigits.isNotEmpty() && (digits.endsWith(recDigits) || recDigits.endsWith(digits))) ||
-            (rec.number == record.number) ||
-            (record.name.isNotEmpty() && record.name != "Unknown" && rec.name.equals(record.name, ignoreCase = true))
-        }
-    }
-    var showPlaybackDialog by remember { mutableStateOf(false) }
 
     val rowCardContent = @Composable {
         Card(
@@ -303,39 +290,6 @@ fun RecentCallRow(
                                     }
                                 }
 
-                                if (matchingRecordings.isNotEmpty()) {
-                                    Surface(
-                                        shape = AppShapes.Chip,
-                                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                                        modifier = Modifier
-                                            .align(Alignment.CenterVertically)
-                                            .clickable {
-                                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                                showPlaybackDialog = true
-                                            }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 4.5.dp, vertical = 1.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Mic,
-                                                contentDescription = stringResource(R.string.recording),
-                                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                modifier = Modifier.size(10.dp)
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.badge_rec),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontSize = 8.5.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                                            )
-                                        }
-                                    }
-                                }
-
                                 val formattedNum = LocaleHelper.formatLtrIsolate(record.number)
                                 val extraInfo = when {
                                     record.isVerified && record.number.isNotBlank() -> "$formattedNum • "
@@ -425,12 +379,10 @@ fun RecentCallRow(
                         context = context,
                         record = record,
                         isBlocked = isBlocked,
-                        hasMatchingRecordings = matchingRecordings.isNotEmpty(),
                         matchedContact = matchedContact,
                         viewModel = viewModel,
                         onDeleteRecord = onDeleteRecord,
-                        onHistoryClick = onHistoryClick,
-                        onShowPlayback = { showPlaybackDialog = true }
+                        onHistoryClick = onHistoryClick
                     )
                 }
             }
@@ -447,14 +399,6 @@ fun RecentCallRow(
         }
     } else {
         rowCardContent()
-    }
-
-    if (showPlaybackDialog && matchingRecordings.isNotEmpty()) {
-        DirectRecordingPlayerDialog(
-            recordings = matchingRecordings,
-            onDismiss = { showPlaybackDialog = false },
-            viewModel = viewModel
-        )
     }
 
     if (showCallerActionsDialog) {

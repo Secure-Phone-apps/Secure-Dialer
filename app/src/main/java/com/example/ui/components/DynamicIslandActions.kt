@@ -17,11 +17,7 @@
 
 package com.example.ui.components
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
-import android.telecom.CallAudioState
-import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -51,21 +47,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.example.CallManager
 import com.example.R
-import com.example.data.AppDatabase
-import com.example.model.CallRecording
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MotionTokens
-import com.example.util.CallAudioHelper
-import com.example.util.CallAudioRecorder
-import com.example.util.DirectBootPrefs
-import com.example.util.RecordingFeedbackHelper
 import com.example.util.RichHapticEngine
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 @Composable
 fun DynamicIslandActionButton(
@@ -241,70 +227,5 @@ private fun DynamicIslandRingingCircleButton(
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.85f)
         )
-    }
-}
-
-internal fun handleDynamicIslandRecordingToggle(
-    context: Context,
-    coroutineScope: CoroutineScope,
-    isRecording: Boolean,
-    callerNumber: String,
-    callerName: String,
-    audioState: CallAudioState?
-) {
-    val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
-    val chimeEnabled = prefs.getBoolean("recording_chime_enabled", false)
-    val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
-
-    if (isRecording) {
-        RecordingFeedbackHelper.triggerRecordingStopFeedback(context, chimeEnabled)
-        val result = CallAudioRecorder.stopRecording(context)
-        if (autoTune) {
-            CallAudioHelper.restoreAudioState(context, CallManager.inCallService)
-        }
-        val file = result.file
-        if (file != null && file.exists() && file.length() > 0L) {
-            val dur = result.durationSeconds.coerceAtLeast(1L)
-            val num = callerNumber.ifEmpty { "Unknown" }
-            val rec = CallRecording(
-                number = num,
-                name = callerName,
-                timestamp = CallAudioRecorder.formatRecordingTimestamp(context),
-                duration = dur,
-                filePath = file.absolutePath
-            )
-            coroutineScope.launch(Dispatchers.IO) {
-                try {
-                    val db = AppDatabase.getDatabase(context)
-                    if (db.dialerDao().getCallRecordingByPath(rec.filePath) == null) {
-                        db.dialerDao().insertCallRecording(rec)
-                    }
-                    val isAutoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: false
-                    if (isAutoExport) {
-                        CallAudioRecorder.exportRecordingToPublicDownloads(context, file)
-                    }
-                } catch (_: Exception) {}
-            }
-        }
-    } else {
-        val hasAudioPermission = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!hasAudioPermission) {
-            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
-            Toast.makeText(
-                context,
-                context.getString(R.string.toast_mic_permission_required),
-                Toast.LENGTH_SHORT
-            ).show()
-        } else {
-            RecordingFeedbackHelper.triggerRecordingStartFeedback(context, chimeEnabled)
-            if (autoTune) {
-                CallAudioHelper.prepareSpeakerForRecording(context, CallManager.inCallService, audioState)
-            }
-            val num = callerNumber.ifEmpty { "Unknown" }
-            CallAudioRecorder.startRecording(context, num)
-        }
     }
 }

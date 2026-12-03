@@ -32,7 +32,7 @@
     <string name="search_clear">Clear</string>
     <string name="search_results_count">Search results (%1$d)</string>
     <string name="no_matching_settings">No matching settings</string>
-    <string name="no_matching_settings_desc">Try searching for terms like Dark mode, SIM, Blocking, or Recording.</string>
+    <string name="no_matching_settings_desc">Try searching for terms like Dark mode, SIM, Blocking, or Gestures.</string>
     <string name="no_results_title">No results found</string>
     <string name="no_results_subtitle">No matching calls found</string>
     <string name="filter_all">All</string>
@@ -148,10 +148,6 @@
     <string name="hold">Hold</string>
     <string name="keypad">Keypad</string>
     <string name="in_call_keypad">In-Call Keypad</string>
-    <string name="record">Record</string>
-    <string name="recording">Recording</string>
-    <string name="recording_saved">Saved recording securely</string>
-    <string name="recording_started">⏺️ Call Recording Started</string>
     <string name="action_call">Call</string>
     <string name="action_message">Message</string>
     <string name="action_swipe_call">Call</string>
@@ -187,7 +183,6 @@
     <string name="cat_calling_accounts">SIM &amp; Calling</string>
     <string name="cat_speed_dial_quick_responses">Speed Dial &amp; Quick Reply</string>
     <string name="cat_call_blocking">Spam &amp; Call Block</string>
-    <string name="cat_voicemail_tools">Voicemail &amp; Recording</string>
     <string name="cat_contacts_data">Contacts &amp; Data</string>
     <string name="cat_advanced_features">Advanced Tools</string>
     <string name="cat_privacy_security_about">Privacy &amp; About</string>
@@ -197,9 +192,8 @@
     <string name="cat_calling_accounts_sub">SIM cards, waiting &amp; voicemail</string>
     <string name="cat_speed_dial_quick_responses_sub">Speed Dial &amp; quick replies</string>
     <string name="cat_call_blocking_sub">Blocked numbers &amp; caller ID</string>
-    <string name="cat_voicemail_tools_sub">Carrier voicemail directory &amp; high-fidelity call recording</string>
     <string name="cat_contacts_data_sub">Sync, import &amp; backup</string>
-    <string name="cat_advanced_features_sub">Call Record, Note, Fake Call &amp; Call Back</string>
+    <string name="cat_advanced_features_sub">Call Notes, Fake Call &amp; Reminders</string>
     <string name="cat_privacy_security_about_sub">App lock, safety &amp; app info</string>
     <string name="settings_title">Settings</string>
     <string name="settings_back">Back</string>
@@ -216,7 +210,6 @@
     <string name="header_contacts_management">CONTACTS MANAGEMENT</string>
     <string name="header_data_backup">DATA &amp; BACKUP</string>
     <string name="header_privacy_protection">PRIVACY PROTECTION</string>
-    <string name="header_call_recording">CALL RECORDING</string>
     <string name="header_app_specs">APP SPECIFICATIONS</string>
     <string name="header_navigation_layout">NAVIGATION &amp; LAYOUT</string>
     <string name="header_community">COMMUNITY</string>
@@ -259,8 +252,6 @@
     <string name="settings_swipe_actions_sub">Swipe right to Call, left to Message on call logs. Disables tab drag to prevent gesture conflict.</string>
     <string name="settings_flash_alerts">Flash Alerts on Call</string>
     <string name="settings_flash_alerts_sub">Blinks the camera flash on incoming ringing calls</string>
-    <string name="settings_auto_tune_volume">Auto-tune speaker volume for recording</string>
-    <string name="settings_auto_tune_volume_sub">Automatically balances speaker volume at 55% during recording for clear two-way acoustic capture.</string>
     <string name="header_theme_styling">THEME &amp; STYLING</string>
     <string name="header_sound_haptics">SOUND &amp; HAPTICS</string>
 
@@ -372,42 +363,6 @@
     <string name="blocklist_import_count_success">Imported %1$d blocked numbers!</string>
     <string name="spam_import_count_success">Imported %1$d spam entries!</string>
 
-    <!-- Settings - Call Recording Vault, Audio & Compression -->
-    <string name="settings_call_recording">Call Recording</string>
-    <string name="settings_call_recording_sub">Enable in-call recording controls &amp; save locally</string>
-    <string name="settings_recordings">Saved Recordings</string>
-    <string name="settings_recordings_sub">Access locally stored call audio</string>
-    <string name="settings_recordings_title">Saved Recordings</string>
-    <string name="settings_view_saved_recordings">View Saved Recordings</string>
-    <string name="settings_view_saved_recordings_sub">Listen to and manage your call recordings</string>
-    <string name="secure_local_recordings">SECURE LOCAL RECORDINGS</string>
-    <string name="recordings_privacy_notice">Recordings are stored securely inside the app\'s sandboxed private database and not shared with external servers.</string>
-    <string name="no_recordings_title">No Recordings Found</string>
-    <string name="no_recordings_desc">Enable Call Recording and tap the record button during any active call.</string>
-    <string name="share_recording">Share</string>
-    <string name="delete_recording">Delete</string>
-    <string name="toast_deleted_recording">Deleted recording</string>
-    <string name="settings_recording_chime">Recording audio chime &amp; haptics</string>
-    <string name="settings_recording_chime_sub">Play subtle audio tone and tactile feedback when call recording starts or stops</string>
-    <string name="share_recording_title">Share &amp; Export Recording</string>
-    <string name="share_via_apps">Share via Apps</string>
-    <string name="share_via_apps_sub">Send audio file to messaging, cloud, or external apps</string>
-    <string name="save_to_downloads">Save to Downloads</string>
-    <string name="save_to_downloads_sub">Export a copy directly into device Downloads directory</string>
-    <string name="recording_details">Recording Details</string>
-    <string name="headset_recording_warning">Headphones connected: Only your voice will be recorded unless switched to Speaker.</string>
-    <string name="settings_recordings_always_on">Always Record Calls</string>
-    <string name="settings_recordings_always_on_sub">Automatically start recording every incoming and outgoing call as soon as it connects</string>
-    <string name="settings_recordings_biometric_lock">Lock Recordings with Biometrics</string>
-    <string name="settings_recordings_biometric_lock_sub">Require fingerprint or device credential to view and play audio evidence</string>
-    <string name="settings_recordings_auto_export">Auto-Export to Downloads</string>
-    <string name="settings_recordings_auto_export_sub">Automatically copy every completed call recording to Downloads/SecureDialer for immediate file manager access</string>
-    <string name="settings_recordings_compression_title">Audio Compression &amp; Quality</string>
-    <string name="settings_recordings_compression_sub">Optimize audio codec bitrate and sampling rate to balance fidelity with device storage footprint</string>
-    <string name="settings_recordings_cleanup_empty">Clean Empty/Silent Stubs</string>
-    <string name="vault_locked_title">Recording Vault Locked</string>
-    <string name="vault_locked_desc">Biometric authentication is required to access confidential call recordings.</string>
-    <string name="btn_unlock_vault">Unlock Vault</string>
 
     <!-- Settings - Dynamic Island Call Capsule -->
     <string name="settings_dynamic_island_title">Dynamic Island Call Capsule</string>
@@ -418,7 +373,6 @@
     <string name="settings_dynamic_island_floating_permission_sub">Allow floating capsule over other apps (OnePlus, Xiaomi, Vivo, Samsung support)</string>
     <string name="dynamic_island_speaker_on">Speaker ON</string>
     <string name="dynamic_island_muted">Muted</string>
-    <string name="dynamic_island_recording">REC</string>
     <string name="dynamic_island_tap_to_expand">Tap to expand call controls</string>
 
     <!-- Settings - Contacts, Deduplication & Storage -->
@@ -656,7 +610,7 @@
     <string name="privacy_section_1_title">1. Local Data Processing</string>
     <string name="privacy_section_1_desc">Your contacts, call logs, and personal history are never transmitted to our servers.</string>
     <string name="privacy_section_2_title">2. Data Usage</string>
-    <string name="privacy_section_2_desc">Information is used only for core dialer functions: Contacts mapping, Call history display, and Microphone access during calls.</string>
+    <string name="privacy_section_2_desc">Information is used only for core dialer functions: Contacts mapping and Call history display.</string>
     <string name="privacy_section_3_title">3. Data Sharing</string>
     <string name="privacy_section_3_desc">We do not share your data with any third parties.</string>
     <string name="settings_check_updates">Check for Updates</string>
@@ -740,7 +694,7 @@
     <string name="toast_copied_to_device">Copied %1$s to Device Contacts</string>
     <string name="btn_dismiss">Dismiss</string>
     <string name="btn_learn_more">Learn more</string>
-    <string name="battery_warning_short_banner">Optional: Disable battery optimization for stricter OEM ROMs or long call recordings.</string>
+    <string name="battery_warning_short_banner">Optional: Disable battery optimization for stricter OEM ROMs or reliable background alerts.</string>
     <string name="toast_battery_warning_dismissed">Battery warning hidden. Manage it anytime in Settings.</string>
     <string name="cat_background_survivability">Background &amp; Battery</string>
     <string name="battery_guide_status_header">DEVICE &amp; PROTECTION STATUS</string>
@@ -765,8 +719,6 @@
     <string name="battery_why_aosp_desc">When Secure Dialer is your Default Phone App, Android gives incoming ringers and active calls foreground protection. Keeping Optimized battery is safe on Pixel, Motorola, Nothing, and stock Android.</string>
     <string name="battery_why_oem_title">Strict OEMs (Xiaomi, Oppo, Vivo, Huawei)</string>
     <string name="battery_why_oem_desc">Some manufacturer ROMs aggressively close background components, delay lock-screen call screens, or miss reminders unless Autostart and Unrestricted battery are enabled.</string>
-    <string name="battery_why_recording_title">Call Recording &amp; Long Calls</string>
-    <string name="battery_why_recording_desc">Unrestricted battery helps prevent OEM task killers from pausing long background call recordings or terminating audio services mid-call.</string>
     <string name="btn_open_oem_battery_settings">Open Battery &amp; Autostart Settings</string>
     <string name="btn_open_app_details_settings">Open System App Info</string>
     <string name="settings_rename_sims">Rename SIM Cards</string>
@@ -831,7 +783,7 @@
     <string name="search_item_carrier_hardware_clir">Carrier SIM Hardware Caller ID</string>
     <string name="search_desc_carrier_hardware_clir">Direct system shortcut to per-SIM network Caller ID settings</string>
     <string name="search_item_battery_survivability">Background &amp; Battery Survivability</string>
-    <string name="search_desc_battery_survivability">Manage battery warning, snooze schedule, call recording &amp; OEM autostart</string>
+    <string name="search_desc_battery_survivability">Manage battery warning, snooze schedule &amp; OEM autostart</string>
     <string name="search_item_disable_battery_warning">Disable Battery Optimization Warning</string>
     <string name="search_desc_disable_battery_warning">Dismiss, snooze for 1 day/week, or permanently disable battery banner</string>
     <string name="search_item_speed_dial_quick_reply">Speed Dial &amp; Quick Reply Settings</string>
@@ -863,9 +815,7 @@
     <string name="search_item_db_backup_restore">Database Backup &amp; Restore</string>
     <string name="search_desc_db_backup_restore">Backup or restore local call logs, settings, and app data</string>
     <string name="search_item_advanced_tools">Advanced Tools Settings</string>
-    <string name="search_desc_advanced_tools">Call recording, callback reminders, call notes &amp; fake call simulator</string>
-    <string name="search_item_call_recording_storage">Call Recording &amp; Local Audio Storage</string>
-    <string name="search_desc_call_recording_storage">Enable in-call recording controls and view saved local call audio recordings</string>
+    <string name="search_desc_advanced_tools">Callback reminders, call notes &amp; fake call simulator</string>
     <string name="search_item_callback_reminders">Scheduled Callback Reminders Dashboard</string>
     <string name="search_desc_callback_reminders">Dashboard for viewing and setting scheduled call alarms and reminders</string>
     <string name="search_item_call_notes_memos">Call Notes &amp; Memos</string>
@@ -914,11 +864,8 @@
     <string name="ussd_failed_message">%1$s\nCode: %2$s</string>
     <string name="notif_incoming_call_from">Incoming call from %1$s</string>
     <string name="notif_incoming_call_number">Incoming call (%1$s)</string>
-    <string name="notif_action_stop_rec">■ Stop Rec</string>
-    <string name="notif_action_record">● Record</string>
     <string name="notif_action_earpiece">Earpiece</string>
     <string name="notif_action_unmute">Unmute</string>
-    <string name="notif_title_recording_suffix">%1$s • [REC]</string>
     <string name="notif_conference_active_text">Conference call with %1$s is active</string>
     <string name="notif_call_active_text">Call with %1$s is active</string>
     <string name="notif_channel_incoming_name">Incoming Calls</string>
@@ -928,18 +875,6 @@
     <string name="notif_channel_active_desc">Ongoing call controls</string>
     <string name="notif_channel_missed_name">Missed Calls</string>
     <string name="notif_channel_missed_desc">Missed call notifications</string>
-    <string name="compression_compact_title">Compact Voice (High Compression)</string>
-    <string name="compression_compact_desc">24 kbps AAC • ~11 MB/hr • Maximum storage savings</string>
-    <string name="compression_balanced_title">Balanced Standard (Recommended)</string>
-    <string name="compression_balanced_desc">48 kbps AAC • ~22 MB/hr • Crystal-clear voice clarity</string>
-    <string name="compression_high_fidelity_title">High Fidelity (Studio)</string>
-    <string name="compression_high_fidelity_desc">96 kbps AAC @ 44.1 kHz • ~43 MB/hr • Rich acoustic fidelity</string>
-    <string name="badge_rec">Rec</string>
-    <string name="toast_mic_permission_granted">Microphone permission granted. Tap Record to start.</string>
-    <string name="toast_mic_permission_required">Microphone permission required for call recording</string>
-    <string name="toast_recording_started_autotune">⏺️ Recording started. Speaker tuned for balanced audio.</string>
-    <string name="toast_recording_started_speaker_tip">⏺️ Recording started. Tip: Turn ON Speakerphone.</string>
-    <string name="toast_recording_cannot_start_mic">Cannot start recording. Grant Microphone permission.</string>
     <string name="desc_play">Play</string>
     <string name="desc_pause">Pause</string>
     <string name="desc_expand">Expand</string>
@@ -947,10 +882,7 @@
     <string name="desc_open_dialpad">Open Dialpad</string>
     <string name="desc_minimize_call">Minimize Call</string>
     <string name="dynamic_island_full_screen">Full Screen</string>
-    <string name="toast_recording_failed_empty">Call recording failed or file empty</string>
     <string name="toast_call_merged">Call merged</string>
-    <string name="recordings_storage_summary">%1$d file(s) • Downloads/SecureDialer</string>
-    <string name="recording_note_prefix">Note: %1$s</string>
     <string name="toast_reminder_cancelled">Callback reminder cancelled</string>
     <string name="fake_call_all_cancelled">Scheduled fake calls cancelled</string>
     <string name="fake_call_custom_audio_file">Custom Audio File</string>
@@ -978,14 +910,6 @@
     <string name="toast_spam_added">Added number to offline spam database</string>
     <string name="toast_spam_cleared">Offline spam database cleared</string>
     <string name="label_spam_default">Spam</string>
-    <string name="recordings_storage_header">Recordings Storage &amp; Backup</string>
-    <string name="btn_sync_disk">Sync Disk</string>
-    <string name="btn_export_all">Export All</string>
-    <string name="toast_recordings_synced">Recordings synced from device storage</string>
-    <string name="toast_recordings_cleaned">Cleaned %1$d empty or corrupt recording(s)</string>
-    <string name="toast_recordings_none_empty">No empty or corrupt recordings found</string>
-    <string name="toast_recording_playback_error">Unable to play recording — file missing or unreadable</string>
-    <string name="toast_recording_share_error">Unable to share recording — file missing or unreadable</string>
     <string name="error_open_dialer">Could not open dialer app</string>
     <string name="call_summary_all">All Calls Summary</string>
     <string name="call_summary_compact">Call Summary</string>
@@ -996,16 +920,13 @@
     <string name="inline_exact_alarm_note">Exact alarms are restricted on this Android version. Schedules may be slightly delayed unless allowed.</string>
     <string name="inline_notifications_disabled_note">Notifications are disabled. Scheduled alerts will not appear until allowed.</string>
     <string name="btn_allow_in_settings">Allow</string>
-    <string name="recordings_oem_hardware_note">Android 9+ restricts direct downlink capture on some devices. Keep Speakerphone or Auto-Tune enabled for clearest dual-side audio.</string>
     <string name="label_potential_spoofed_number">Potential Spoofed Number</string>
     <string name="desc_restore_call_pill">Restore Call Pill</string>
     <string name="desc_minimize_camera_dot">Minimize to camera dot</string>
     <string name="label_sim_slot">SIM %1$d</string>
-    <string name="label_rec_badge">REC</string>
     <string name="whatsapp_web_link_suffix"> (wa.me web link)</string>
     <string name="whatsapp_auto_detected">Auto-detected: %1$s</string>
     <string name="whatsapp_business_label">Business</string>
-    <string name="post_call_recording_summary">%1$s (%2$ds recording)</string>
     <string name="fake_call_script_office">Hey, sorry to disturb you, but we have a critical situation at the office right now. We really need you to step out and join the conference line immediately. Can you excuse yourself and call me back right away?</string>
     <string name="fake_call_script_family">Hey! I am so glad I caught you. Something just came up at home and we need your help right now. Could you please wrap things up and head over as soon as possible?</string>
     <string name="fake_call_script_friend">Hey, are you still stuck there? I figured you might need an escape excuse. Just nod, pretend this is urgent, and get out of there. Call me back once you are free!</string>

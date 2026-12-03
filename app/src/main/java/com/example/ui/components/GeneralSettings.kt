@@ -200,7 +200,6 @@ fun GeneralSettings(
 
             // 7. ADVANCED TOOLS
             SettingsSearchItem("Advanced Tools Settings", context.getString(R.string.search_item_advanced_tools), context.getString(R.string.search_desc_advanced_tools), catAdvancedTools, 7, Icons.Default.AutoAwesome),
-            SettingsSearchItem("Call Recording & Local Audio Storage", context.getString(R.string.search_item_call_recording_storage), context.getString(R.string.search_desc_call_recording_storage), catAdvancedTools, 7, Icons.Default.Mic),
             SettingsSearchItem("Scheduled Callback Reminders Dashboard", context.getString(R.string.search_item_callback_reminders), context.getString(R.string.search_desc_callback_reminders), catAdvancedTools, 7, Icons.Default.Schedule),
             SettingsSearchItem("Call Notes & Memos", context.getString(R.string.search_item_call_notes_memos), context.getString(R.string.search_desc_call_notes_memos), catAdvancedTools, 7, Icons.Default.NoteAlt),
             SettingsSearchItem("Fake Call Simulator", context.getString(R.string.search_item_fake_call_simulator), context.getString(R.string.search_desc_fake_call_simulator), catAdvancedTools, 7, Icons.Default.PhoneInTalk),

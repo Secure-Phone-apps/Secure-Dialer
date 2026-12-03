@@ -384,13 +384,6 @@ fun BatterySurvivabilitySettings(
                         body = stringResource(R.string.battery_why_oem_desc),
                         tint = MaterialTheme.colorScheme.secondary
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                    BatteryExplanationItem(
-                        icon = Icons.Default.Mic,
-                        title = stringResource(R.string.battery_why_recording_title),
-                        body = stringResource(R.string.battery_why_recording_desc),
-                        tint = MaterialTheme.colorScheme.tertiary
-                    )
                 }
             }
         }

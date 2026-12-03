@@ -23,7 +23,7 @@ import com.example.ui.theme.AvatarGreen
 import com.example.ui.theme.AvatarGreenText
 import com.example.ui.theme.AvatarOrange
 import com.example.ui.theme.AvatarOrangeText
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.DirectBootPrefs
 import com.example.util.SimCallTracker
 import kotlinx.coroutines.sync.Mutex
@@ -256,7 +256,7 @@ internal object DialerSyncCoordinator {
                 name = name,
                 number = number,
                 label = "Mobile",
-                timestamp = CallAudioRecorder.formatShortDateTime(context, timestampMs),
+                timestamp = DateTimeFormatHelper.formatShortDateTime(context, timestampMs),
                 type = type,
                 avatarText = getInitials(name),
                 avatarBgValue = pair.first.value.toLong(),

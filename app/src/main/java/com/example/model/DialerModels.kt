@@ -305,18 +305,6 @@ data class CallReminder(
 }
 
 @Immutable
-@Entity(tableName = "call_recordings")
-data class CallRecording(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    val number: String,
-    val name: String,
-    val timestamp: String,
-    val duration: Long,
-    val filePath: String,
-    val note: String = ""
-)
-
-@Immutable
 @Entity(tableName = "blocked_numbers")
 data class BlockedNumber(
     @PrimaryKey val number: String

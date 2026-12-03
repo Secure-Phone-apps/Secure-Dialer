@@ -39,7 +39,6 @@ import com.example.util.BlockedNumberContractManager
 import com.example.util.DirectBootPrefs
 import com.example.util.IncomingCallDisplayMode
 import com.example.util.LockScreenCallPolicy
-import com.example.util.RecordingCompressionProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -97,17 +96,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         batteryWarningSnoozeUntilMs.longValue = snoozeUntilMs
         DialerPreferenceActionHelper.persistBatteryWarningPreference(repository, prefs, viewModelScope, mode, snoozeUntilMs)
     }
-
-    private val recordingsCoordinator = DialerRecordingsCoordinator(
-        repository = repository,
-        prefs = prefs,
-        scope = viewModelScope,
-        onRecordingCreated = { recorded ->
-            if (pendingPostCallRecordingNote.value?.filePath != recorded.filePath) {
-                pendingPostCallRecordingNote.value = recorded
-            }
-        }
-    )
 
     private val spamAndBackupCoordinator = DialerSpamAndBackupCoordinator(
         application = application,
@@ -231,21 +219,12 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var useDynamicColor = boolPref("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
     var defaultTab = mutableIntStateOf(prefs.getInt("default_tab", 0).coerceIn(0, 2))
     var callWaitingEnabled = boolPref("call_waiting_enabled", true)
-    var recordingEnabled = boolPref("recording_enabled", false)
-    var autoTuneRecordingVolume = boolPref("auto_tune_recording_volume", true)
-    var recordingChimeEnabled = boolPref("recording_chime_enabled", false)
-    var isAutoRecordCallsEnabled = boolPref("is_auto_record_calls_enabled", false)
     var isDynamicIslandEnabled = boolPref("is_dynamic_island_enabled", true)
     var isDynamicIslandSpeakerOnly = boolPref("is_dynamic_island_speaker_only", false)
     var isBiometricLockEnabled = boolPref("is_biometric_lock_enabled", false)
     var isRequireUnlockToAnswerEnabled = boolPref(LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, false)
     var incomingCallScreenOnMode = mutableStateOf(LockScreenCallPolicy.getIncomingDisplayModeScreenOn(getApplication()).key)
     var incomingCallScreenOffMode = mutableStateOf(LockScreenCallPolicy.getIncomingDisplayModeScreenOff(getApplication()).key)
-    var isRecordingsBiometricLockEnabled = boolPref("is_recordings_biometric_lock_enabled", false)
-    var isAutoExportRecordingsEnabled = boolPref("is_auto_export_recordings_enabled", false)
-    var recordingCompressionProfile = mutableStateOf(
-        RecordingCompressionProfile.fromKey(prefs.getString("recording_compression_profile", RecordingCompressionProfile.BALANCED.key))
-    )
     var isPocketProtectionEnabled = boolPref("is_pocket_protection_enabled", false)
     var defaultStartupTabKey = strPref("default_startup_tab_key", "RECENTS")
     var selectedTab = mutableIntStateOf(DialerViewModelHelpers.initialSelectedTabIndex(prefs))
@@ -256,7 +235,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isPostCallActionsEnabled = boolPref("is_post_call_actions_enabled", true)
     var postCallDismissDurationSeconds = mutableIntStateOf(prefs.getInt("post_call_dismiss_duration_seconds", 5))
     var preferredWhatsAppPackage = strPref("preferred_whatsapp_package", "ASK")
-    var pendingPostCallRecordingNote = mutableStateOf<CallRecording?>(null)
     var dashboardMode = strPref("dashboard_mode", "FULL")
     var isCallLogDashboardEnabled = boolPref("is_call_log_dashboard_enabled", true)
     var isCallLogFiltersEnabled = boolPref("is_call_log_filters_enabled", true)
@@ -304,13 +282,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var hasContactsPermission = mutableStateOf(false)
     var hasCallLogPermission = mutableStateOf(false)
     var hasNotificationPermission = mutableStateOf(false)
-    var hasRecordAudioPermission = mutableStateOf(false)
     var isLoadingPermissions = mutableStateOf(true)
 
     val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
     val speedDialFlow: StateFlow<List<SpeedDial>> = repository.getSpeedDial().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
     val quickResponsesFlow: StateFlow<List<QuickResponse>> = repository.getQuickResponses().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-    val recordingsFlow: StateFlow<List<CallRecording>> = repository.getAllCallRecordings().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val notesFlow: StateFlow<List<CallNote>> = repository.getAllCallNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val spamFlow: StateFlow<List<SpamNumber>> = repository.getAllSpamNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val remindersFlow: StateFlow<List<CallReminder>> = repository.getAllReminders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -365,23 +341,12 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateCallWaitingEnabled(enabled: Boolean) = setBool(callWaitingEnabled, "call_waiting_enabled", enabled)
     fun updateHideCallerIdEnabled(enabled: Boolean) = setBool(isHideCallerIdEnabled, "is_hide_caller_id_enabled", enabled)
     fun updateClirPrefix(prefix: String) = setStr(clirPrefix, "clir_prefix", prefix.trim().ifBlank { "#31#" })
-    fun updateRecordingEnabled(enabled: Boolean) = setBool(recordingEnabled, "recording_enabled", enabled)
-    fun updateAutoTuneRecordingVolume(enabled: Boolean) = setBool(autoTuneRecordingVolume, "auto_tune_recording_volume", enabled)
-    fun updateRecordingChimeEnabled(enabled: Boolean) = setBool(recordingChimeEnabled, "recording_chime_enabled", enabled)
     fun updateBiometricLockEnabled(enabled: Boolean) = setBool(isBiometricLockEnabled, "is_biometric_lock_enabled", enabled)
     fun updateRequireUnlockToAnswerEnabled(enabled: Boolean) = setBool(isRequireUnlockToAnswerEnabled, LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
     fun updateIncomingCallScreenOnMode(mode: IncomingCallDisplayMode) = setStr(incomingCallScreenOnMode, LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
     fun updateIncomingCallScreenOffMode(mode: IncomingCallDisplayMode) = setStr(incomingCallScreenOffMode, LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
-    fun updateRecordingsBiometricLockEnabled(enabled: Boolean) = setBool(isRecordingsBiometricLockEnabled, "is_recordings_biometric_lock_enabled", enabled)
-    fun updateAutoRecordCallsEnabled(enabled: Boolean) = setBool(isAutoRecordCallsEnabled, "is_auto_record_calls_enabled", enabled)
     fun updateDynamicIslandEnabled(enabled: Boolean) = setBool(isDynamicIslandEnabled, "is_dynamic_island_enabled", enabled)
     fun updateDynamicIslandSpeakerOnly(speakerOnly: Boolean) = setBool(isDynamicIslandSpeakerOnly, "is_dynamic_island_speaker_only", speakerOnly)
-    fun updateAutoExportRecordingsEnabled(enabled: Boolean) = setBool(isAutoExportRecordingsEnabled, "is_auto_export_recordings_enabled", enabled)
-
-    fun updateRecordingCompressionProfile(profile: RecordingCompressionProfile) {
-        recordingCompressionProfile.value = profile
-        settingsCoordinator.updateRecordingCompressionProfile(profile)
-    }
 
     fun updatePocketProtectionEnabled(enabled: Boolean) = setBool(isPocketProtectionEnabled, "is_pocket_protection_enabled", enabled)
     fun updateCallbackRemindersEnabled(enabled: Boolean) = setBool(isCallbackRemindersEnabled, "is_callback_reminders_enabled", enabled)
@@ -479,27 +444,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteCallNote(number: String) = spamAndBackupCoordinator.deleteCallNote(number)
     fun deleteCallNoteById(id: Long) = spamAndBackupCoordinator.deleteCallNoteById(id)
     fun getCallNotesForNumberFlow(number: String): Flow<List<CallNote>> = spamAndBackupCoordinator.getCallNotesForNumberFlow(number)
-
-    fun toggleCallRecording(context: Context, phoneNumber: String, callerName: String = "Unknown") =
-        recordingsCoordinator.toggleCallRecording(context, phoneNumber, callerName, isAutoExportRecordingsEnabled.value, isCallNotesEnabled.value)
-
-    fun saveCallRecording(recording: CallRecording) =
-        recordingsCoordinator.saveCallRecording(recording, isAutoExportRecordingsEnabled.value, isCallNotesEnabled.value)
-
-    fun dismissPostCallRecordingNote() { pendingPostCallRecordingNote.value = null }
-
-    fun savePostCallRecordingNote(id: Int, number: String, note: String) =
-        DialerPreferenceActionHelper.savePostCallRecordingNote(this, repository, viewModelScope, id, number, note)
-
-    fun deleteCallRecording(id: Int) = recordingsCoordinator.deleteCallRecording(id)
-    fun updateCallRecordingNote(id: Int, note: String) = recordingsCoordinator.updateCallRecordingNote(id, note)
-    fun syncRecordingsFromDisk(context: Context, onComplete: ((Int) -> Unit)? = null) = recordingsCoordinator.syncRecordingsFromDisk(context, onComplete)
-    fun recoverRecordingsFromDisk(context: Context, onComplete: ((Int) -> Unit)? = null) = recordingsCoordinator.recoverRecordingsFromDisk(context, onComplete)
-    fun exportRecordingToDownloads(context: Context, filePath: String): Boolean = recordingsCoordinator.exportRecordingToDownloads(context, filePath)
-    fun exportAllRecordingsToDownloads(context: Context): Int = recordingsCoordinator.exportAllRecordingsToDownloads(context)
-    fun exportAllRecordingsToDownloadsAsync(context: Context, onComplete: (Int) -> Unit) = recordingsCoordinator.exportAllRecordingsToDownloadsAsync(context, onComplete)
-    fun cleanupCorruptOrEmptyRecordings(context: Context): Int = recordingsCoordinator.cleanupCorruptOrEmptyRecordings(context)
-    fun cleanupCorruptOrEmptyRecordingsAsync(context: Context, onComplete: (Int) -> Unit) = recordingsCoordinator.cleanupCorruptOrEmptyRecordingsAsync(context, onComplete)
 
     fun deleteContact(contact: Contact, onComplete: (Int) -> Unit = {}) = contactsCoordinator.deleteContacts(listOf(contact), onComplete)
     fun deleteContacts(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) = contactsCoordinator.deleteContacts(contacts, onComplete)

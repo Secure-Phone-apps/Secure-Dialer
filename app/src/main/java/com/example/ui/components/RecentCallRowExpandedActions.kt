@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Message
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -45,12 +44,10 @@ internal fun RecentCallRowExpandedActions(
     context: Context,
     record: CallRecord,
     isBlocked: Boolean,
-    hasMatchingRecordings: Boolean,
     matchedContact: Contact?,
     viewModel: DialerViewModel,
     onDeleteRecord: (Int) -> Unit,
-    onHistoryClick: (String) -> Unit,
-    onShowPlayback: () -> Unit
+    onHistoryClick: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -152,19 +149,6 @@ internal fun RecentCallRowExpandedActions(
                                 viewModel.newContactLabel.value = "Mobile"
                                 viewModel.isAddContactDialogVisible.value = true
                             }
-                        }
-                    )
-                }
-
-                if (hasMatchingRecordings) {
-                    DetailActionItem(
-                        icon = Icons.Default.Mic,
-                        label = stringResource(R.string.recording),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            onShowPlayback()
                         }
                     )
                 }

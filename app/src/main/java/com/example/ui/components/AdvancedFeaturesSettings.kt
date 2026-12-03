@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PhoneCallback
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.filled.CallEnd
@@ -58,12 +57,10 @@ fun AdvancedFeaturesSettings(
     val reminders by viewModel.remindersFlow.collectAsStateWithLifecycle()
     val activeReminders = remember(reminders) { reminders.filter { !it.isCompleted } }
     val allNotes by viewModel.notesFlow.collectAsStateWithLifecycle()
-    val recordings by viewModel.recordingsFlow.collectAsStateWithLifecycle()
 
     val isCallbackRemindersEnabled by viewModel.isCallbackRemindersEnabled
     val isCallNotesEnabled by viewModel.isCallNotesEnabled
     val isFakeCallSimulatorEnabled by viewModel.isFakeCallSimulatorEnabled
-    val isRecordingEnabled by viewModel.recordingEnabled
     val isPostCallActionsEnabled by viewModel.isPostCallActionsEnabled
     val postCallDismissDuration by viewModel.postCallDismissDurationSeconds
     val context = LocalContext.current
@@ -75,40 +72,7 @@ fun AdvancedFeaturesSettings(
             .padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Feature Container 1: Automatic Call Recording (Expandable with Switch)
-        HighlightableCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            cardBgColor = cardBgColor,
-            isHighlighted = isMatchTitle("Call Recording & Local Audio Storage", highlightedTitle) ||
-                    isMatchTitle("Advanced Tools Settings", highlightedTitle) ||
-                    isMatchTitle("Call Recording", highlightedTitle) ||
-                    isMatchTitle("Lock Recordings with Biometrics", highlightedTitle) ||
-                    isMatchTitle("Recording Vault", highlightedTitle),
-            shape = MaterialTheme.shapes.medium
-        ) {
-            ExpandableSettingsCard(
-                title = stringResource(R.string.header_call_recording),
-                subtitle = stringResource(R.string.settings_call_recording_sub),
-                icon = Icons.Default.Mic,
-                iconBgColor = MaterialTheme.colorScheme.tertiaryContainer,
-                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                cardBgColor = Color.Transparent,
-                badgeText = if (recordings.isNotEmpty()) "${recordings.size}" else null,
-                hasSwitch = true,
-                isSwitchChecked = isRecordingEnabled,
-                onSwitchChange = { viewModel.updateRecordingEnabled(it) },
-                initiallyExpanded = isMatchTitle("Call Recording", highlightedTitle) ||
-                        isMatchTitle("Call Recording & Local Audio Storage", highlightedTitle) ||
-                        isMatchTitle("Lock Recordings with Biometrics", highlightedTitle) ||
-                        isMatchTitle("Recording Vault", highlightedTitle)
-            ) {
-                CallRecordingsSettings(viewModel = viewModel, cardBgColor = cardBgColor)
-            }
-        }
-
-        // Feature Container 2: Callback Reminder Dashboard (Expandable with Switch)
+        // Feature Container 1: Callback Reminder Dashboard (Expandable with Switch)
         HighlightableCard(
             modifier = Modifier
                 .fillMaxWidth()

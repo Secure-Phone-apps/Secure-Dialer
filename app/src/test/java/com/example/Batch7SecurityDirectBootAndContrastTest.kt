@@ -39,10 +39,8 @@ import com.example.ui.theme.calculateUnifiedShapes
 import com.example.ui.theme.getColorSchemeForTheme
 import com.example.ui.theme.getCustomSeedColorScheme
 import com.example.util.BootCompletedReceiver
-import com.example.util.CallAudioRecorder
 import com.example.util.DirectBootPrefs
 import com.example.util.PhoneFormatHelper
-import com.example.util.RecordingVaultCrypto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -153,63 +151,6 @@ class Batch7SecurityDirectBootAndContrastTest {
         shadowUm.setUserUnlocked(true)
     }
 
-    @Test
-    fun recordingVaultCryptoEncryptsMultiChunkAndSupportsRandomAccessMediaDataSource() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
-        val tempPlain = File(app.cacheDir, "sample_rec_plain.m4a")
-        val targetEnc = File(app.cacheDir, "sample_rec_vault.m4a.enc")
-        tempPlain.delete()
-        targetEnc.delete()
-
-        // > 2 chunks (140 KB) to validate chunked AEAD framing + boundary reads
-        val plainBytes = ByteArray(140 * 1024) { idx -> ((idx * 31 + 7) and 0xFF).toByte() }
-        tempPlain.writeBytes(plainBytes)
-
-        val encryptedFile = requireNotNull(
-            RecordingVaultCrypto.encryptFileAndDeleteSource(app, tempPlain, targetEnc)
-        ) { "Encrypted recording file should not be null" }
-        assertTrue(encryptedFile.exists())
-        assertFalse("Plaintext source must be deleted after vault encryption", tempPlain.exists())
-        assertTrue(RecordingVaultCrypto.isEncryptedFile(encryptedFile))
-
-        val roundTrip = RecordingVaultCrypto.decryptToByteArray(app, encryptedFile)
-        assertNotNull(roundTrip)
-        assertArrayEquals(plainBytes, roundTrip)
-
-        // Random-access reads crossing the 64KB chunk boundary via MediaDataSource
-        val mds = requireNotNull(RecordingVaultCrypto.createMediaDataSource(app, encryptedFile)) {
-            "MediaDataSource should not be null"
-        }
-        mds.use { source ->
-            assertEquals(plainBytes.size.toLong(), source.size)
-            val slice = ByteArray(8192)
-            val readCount = source.readAt(64 * 1024L - 1024L, slice, 0, slice.size)
-            assertEquals(slice.size, readCount)
-            assertArrayEquals(
-                plainBytes.copyOfRange(64 * 1024 - 1024, 64 * 1024 - 1024 + slice.size),
-                slice
-            )
-        }
-
-        val shareFile = requireNotNull(
-            RecordingVaultCrypto.createTemporaryDecryptedShareFile(app, encryptedFile, "call_share.m4a")
-        ) { "Share file should not be null" }
-        assertTrue(shareFile.exists())
-        assertArrayEquals(plainBytes, shareFile.readBytes())
-
-        encryptedFile.delete()
-        shareFile.delete()
-    }
-
-    @Test
-    fun autoExportRecordingsDefaultsToFalse() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
-        val prefs = DirectBootPrefs.getPrefs(app)
-        prefs.edit().remove("is_auto_export_recordings_enabled").commit()
-        val vm = com.example.ui.viewmodel.DialerViewModel(app)
-        assertFalse(vm.isAutoExportRecordingsEnabled.value)
-        assertFalse(prefs.getBoolean("is_auto_export_recordings_enabled", false))
-    }
 
     @Test
     fun phoneFormatHelperPreventsCrossAreaAndCrossCountryFalseMatches() {

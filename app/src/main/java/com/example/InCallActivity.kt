@@ -30,12 +30,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AppDatabase
-import com.example.model.CallRecording
 import com.example.model.Contact
 import com.example.model.QuickResponse
 import com.example.ui.components.ActiveCallScreen
 import com.example.ui.theme.MyApplicationTheme
-import com.example.util.CallAudioRecorder
 import com.example.util.LockScreenCallPolicy
 import com.example.util.compatState
 import kotlinx.coroutines.CoroutineScope
@@ -55,10 +53,6 @@ internal data class InCallPreferences(
     val customColorHex: String = "#68A500",
     val preferredSim: String = "Ask",
     val avatarShapeType: String = "squircle",
-    val recordingEnabled: Boolean = false,
-    val autoTuneVolume: Boolean = true,
-    val recordingChimeEnabled: Boolean = false,
-    val alwaysRecordEnabled: Boolean = false,
     val callNotesEnabled: Boolean = true,
     val isPocketProtectionEnabled: Boolean = false,
     val isLastNameFirst: Boolean = false
@@ -66,7 +60,7 @@ internal data class InCallPreferences(
 
 /**
  * Dedicated lockscreen-isolated Activity hosting exclusively the active/incoming call UI.
- * Keeps MainActivity (Contacts, Recents, Recordings, Settings) strictly behind the device lock
+ * Keeps MainActivity (Contacts, Recents, Settings) strictly behind the device lock
  * while allowing instant incoming-call answering without an automatic keyguard prompt.
  */
 class InCallActivity : ComponentActivity() {
@@ -138,10 +132,6 @@ class InCallActivity : ComponentActivity() {
             val customColorHex = uiPrefs.customColorHex
             val preferredSim = uiPrefs.preferredSim
             val avatarShapeType = uiPrefs.avatarShapeType
-            val recordingEnabled = uiPrefs.recordingEnabled
-            val autoTuneVolume = uiPrefs.autoTuneVolume
-            val recordingChimeEnabled = uiPrefs.recordingChimeEnabled
-            val alwaysRecordEnabled = uiPrefs.alwaysRecordEnabled
             val callNotesEnabled = uiPrefs.callNotesEnabled
             val isPocketProtectionEnabled = uiPrefs.isPocketProtectionEnabled
 
@@ -246,33 +236,7 @@ class InCallActivity : ComponentActivity() {
                     isIncoming = callState == Call.STATE_RINGING,
                     contacts = visibleContacts,
                     callState = callState,
-                    recordingEnabled = recordingEnabled,
-                    autoTuneVolume = autoTuneVolume,
-                    recordingChimeEnabled = recordingChimeEnabled,
-                    alwaysRecordEnabled = alwaysRecordEnabled,
                     callNotesEnabled = callNotesEnabled,
-                    onSaveRecording = { duration, filePath ->
-                        val number = CallManager.callerNumber.value.ifEmpty { callerNumber.ifEmpty { "Unknown" } }
-                        val name = resolvedName.ifBlank { CallManager.callerName.value.ifBlank { number } }
-                        DialerApplication.applicationScope.launch {
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                                try {
-                                    val recording = CallRecording(
-                                        name = name,
-                                        number = number,
-                                        timestamp = CallAudioRecorder.formatRecordingTimestamp(applicationContext),
-                                        duration = duration,
-                                        filePath = filePath
-                                    )
-                                    repository.saveCallRecording(recording)
-                                    val autoExport = prefs.getBoolean("is_auto_export_recordings_enabled", false)
-                                    if (autoExport) {
-                                        CallAudioRecorder.exportRecordingToPublicDownloads(applicationContext, java.io.File(filePath))
-                                    }
-                                } catch (_: Exception) {}
-                            }
-                        }
-                    },
                     onSaveNote = { content ->
                         val number = CallManager.callerNumber.value.ifEmpty { callerNumber }
                         if (number.isNotBlank() && content.isNotBlank()) {
@@ -428,10 +392,6 @@ class InCallActivity : ComponentActivity() {
             customColorHex = sp.getString("custom_color_hex", "#68A500") ?: "#68A500",
             preferredSim = sp.getString("preferred_sim", "Ask") ?: "Ask",
             avatarShapeType = sp.getString("avatar_shape_type", "squircle") ?: "squircle",
-            recordingEnabled = sp.getBoolean("recording_enabled", false),
-            autoTuneVolume = sp.getBoolean("auto_tune_recording_volume", true),
-            recordingChimeEnabled = sp.getBoolean("recording_chime_enabled", false),
-            alwaysRecordEnabled = sp.getBoolean("is_auto_record_calls_enabled", false),
             callNotesEnabled = sp.getBoolean("is_call_notes_enabled", true),
             isPocketProtectionEnabled = sp.getBoolean("is_pocket_protection_enabled", false),
             isLastNameFirst = sp.getString("contact_name_format", "FIRST_NAME_FIRST") == "LAST_NAME_FIRST"

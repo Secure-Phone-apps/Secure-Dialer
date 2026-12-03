@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.ScheduledFakeCall
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.RichHapticEngine
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.SquircleShape
@@ -89,7 +89,7 @@ fun FakeCallUpcomingListSection(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     scheduledCalls.forEach { call ->
-                        val formattedTime = CallAudioRecorder.formatShortDateTime(context, call.triggerTimeMillis)
+                        val formattedTime = DateTimeFormatHelper.formatShortDateTime(context, call.triggerTimeMillis)
                         val voiceTag = stringResource(
                             when (call.audioVoiceType) {
                                 "OFFICE" -> R.string.fake_call_voice_office

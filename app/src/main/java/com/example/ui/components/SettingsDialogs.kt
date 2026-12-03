@@ -96,21 +96,6 @@ fun PrivacyDialog(onDismiss: () -> Unit) {
     )
 }
 
-fun exportRecordingToDownloads(context: android.content.Context, filePath: String) {
-    try {
-        val file = java.io.File(filePath)
-        if (!file.exists()) {
-            android.widget.Toast.makeText(context, context.getString(R.string.file_save_failed), android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-        val success = com.example.util.CallAudioRecorder.exportRecordingToPublicDownloads(context, file)
-        val msg = if (success) context.getString(R.string.file_saved_success) else context.getString(R.string.file_save_failed)
-        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
-    } catch (e: Exception) {
-        android.widget.Toast.makeText(context, context.getString(R.string.file_save_failed), android.widget.Toast.LENGTH_LONG).show()
-    }
-}
-
 @Composable
 fun SimRenameDialog(
     viewModel: DialerViewModel,

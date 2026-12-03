@@ -348,14 +348,13 @@ class GlobalHardeningPassTest {
     }
 
     @Test
-    fun inCallHeader_recordingBadge_usesLocalizedStringResourceInJapanese() {
+    fun inCallHeader_displaysContactDetailsInJapanese() {
         val jaLocale = Locale.forLanguageTag("ja")
         val jaConfig = Configuration(app.resources.configuration).apply {
             setLocale(jaLocale)
             setLayoutDirection(jaLocale)
         }
         val jaContext = app.createConfigurationContext(jaConfig)
-        val expectedJaRec = jaContext.getString(R.string.label_rec_badge)
 
         composeRule.setContent {
             CompositionLocalProvider(
@@ -372,7 +371,6 @@ class GlobalHardeningPassTest {
                         contactNumber = "+819012345678",
                         heldCall = null,
                         contacts = emptyList(),
-                        isRecording = true,
                         activeStartTimestamp = System.currentTimeMillis() - 10_000L
                     )
                 }
@@ -380,7 +378,7 @@ class GlobalHardeningPassTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(expectedJaRec).assertIsDisplayed()
+        composeRule.onNodeWithText("Kenji Sato").assertIsDisplayed()
     }
 
     @Test

@@ -11,7 +11,6 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.TelecomManager
-import com.example.model.CallRecording
 import com.example.model.PostCallData
 import com.example.util.CallAudioRouteCoordinator
 import com.example.util.CallDisconnectOrchestrator
@@ -25,11 +24,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 object CallManager {
@@ -66,9 +62,6 @@ object CallManager {
             releaseToneGenerator()
         }
     }
-
-    private val _completedRecordings = MutableSharedFlow<CallRecording>(extraBufferCapacity = 4)
-    val completedRecordings: SharedFlow<CallRecording> = _completedRecordings.asSharedFlow()
 
     fun hasLiveSystemCall(): Boolean =
         _calls.value.any { it.compatState() != Call.STATE_DISCONNECTED } ||
@@ -200,7 +193,6 @@ object CallManager {
         onUpdateCallState = { _callState.value = it },
         getActiveStartTimestamp = { _activeStartTimestamp.value },
         onSetActiveStartTimestamp = { _activeStartTimestamp.value = it },
-        onAutoStartRecording = ::autoStartRecordingIfNeeded,
         onNotifyCallsChanged = ::notifyCallsChanged,
         onCapturePostCallData = ::capturePostCallData,
         onRemoveCall = ::removeCall,
@@ -271,7 +263,6 @@ object CallManager {
             try { call.unregisterCallback(callCallback) } catch (_: Exception) {}
         }
         notifyCallsChanged()
-        if (_currentCall.value === call) autoStopRecordingIfNeeded()
         if (_waitingCall.value === call) updateWaitingCall(null)
         autoSelectCurrentCall()
         validateWaitingCallState()
@@ -324,7 +315,6 @@ object CallManager {
             )
             validateWaitingCallState()
         } else {
-            autoStopRecordingIfNeeded()
             stopDtmf()
             releaseToneGenerator()
             resolveDetailsJob?.cancel(); resolveDetailsJob = null
@@ -358,20 +348,6 @@ object CallManager {
         resolveCnapJob = CallManagerHelper.resolveCnapAsync(scope, ctx, number) { _callerCnapName.value = it }
     }
 
-    fun autoStartRecordingIfNeeded() {
-        val ctx = appContext ?: inCallService?.applicationContext ?: return
-        CallManagerHelper.autoStartRecordingIfNeeded(ctx, inCallService, _audioState.value, _callerNumber.value)
-    }
-
-    fun autoStopRecordingIfNeeded(context: Context? = null): Job? {
-        val ctx = context?.applicationContext ?: appContext ?: inCallService?.applicationContext ?: return null
-        return CallManagerHelper.autoStopRecordingIfNeeded(
-            scope = scope, ctx = ctx, inCallService = inCallService,
-            callerNumber = _callerNumber.value, callerName = _callerName.value,
-            completedRecordings = _completedRecordings
-        )
-    }
-
     fun mergeCalls() = CallManagerHelper.mergeActiveOrFallbackCalls(_calls.value, _currentCall.value)
 
     fun updateWaitingCall(call: Call?) {
@@ -390,9 +366,6 @@ object CallManager {
         )
         _waitingCall.value = if (accept) call else null
     }
-
-    fun ensureMicrophoneForegroundForRecording(): Boolean =
-        (inCallService as? MyInCallService)?.elevateForegroundForMicrophone() ?: false
 
     fun refreshActiveCallNotification() {
         (inCallService as? MyInCallService)?.refreshActiveCallNotificationIfLive()

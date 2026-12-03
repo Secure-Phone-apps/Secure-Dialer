@@ -5,22 +5,17 @@
 
 package com.example.util
 
-import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.PowerManager
 import android.telecom.Call
 import android.telecom.CallAudioState
-import android.telecom.InCallService
-import android.telecom.TelecomManager
-import androidx.core.content.ContextCompat
 import com.example.CallManager
 import com.example.InCallActivity
 import com.example.MyInCallService
@@ -44,30 +39,15 @@ internal class InCallServiceCallCoordinator(
     @Synchronized
     private fun startForegroundInternal(
         notificationId: Int,
-        notification: Notification,
-        requireMicrophone: Boolean
+        notification: Notification
     ): Boolean {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val isRecording = requireMicrophone || CallAudioRecorder.isRecording.value
-                val hasMicPermission = ContextCompat.checkSelfPermission(
-                    service,
-                    Manifest.permission.RECORD_AUDIO
-                ) == PackageManager.PERMISSION_GRANTED
-                val fgsType = if (isRecording && hasMicPermission) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                } else {
+                service.startForeground(
+                    notificationId,
+                    notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-                }
-                try {
-                    service.startForeground(notificationId, notification, fgsType)
-                } catch (_: SecurityException) {
-                    service.startForeground(
-                        notificationId,
-                        notification,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-                    )
-                }
+                )
             } else {
                 service.startForeground(notificationId, notification)
             }
@@ -89,23 +69,18 @@ internal class InCallServiceCallCoordinator(
         }
         return startForegroundInternal(
             notificationId = MyInCallService.NOTIFICATION_ID_INCOMING,
-            notification = notification,
-            requireMicrophone = false
+            notification = notification
         )
     }
 
     @Synchronized
-    fun startInCallForeground(
-        notification: Notification,
-        requireMicrophone: Boolean = CallAudioRecorder.isRecording.value
-    ) {
+    fun startInCallForeground(notification: Notification) {
         if (activeForegroundNotificationId == MyInCallService.NOTIFICATION_ID_INCOMING) {
             try { nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING) } catch (_: Exception) {}
         }
         startForegroundInternal(
             notificationId = MyInCallService.NOTIFICATION_ID_ACTIVE,
-            notification = notification,
-            requireMicrophone = requireMicrophone
+            notification = notification
         )
     }
 
@@ -153,8 +128,7 @@ internal class InCallServiceCallCoordinator(
 
     fun handleStartAction(
         action: String?,
-        showActiveNotification: (Call) -> Unit,
-        toggleRecordingFromNotification: () -> Unit
+        showActiveNotification: (Call) -> Unit
     ) {
         when (action) {
             MyInCallService.ACTION_HANG_UP, MyInCallService.ACTION_DECLINE -> {
@@ -224,7 +198,6 @@ internal class InCallServiceCallCoordinator(
                 CallManager.setSpeaker(!isSpeaker)
                 refreshIfActive(showActiveNotification)
             }
-            MyInCallService.ACTION_TOGGLE_RECORD -> toggleRecordingFromNotification()
         }
     }
 

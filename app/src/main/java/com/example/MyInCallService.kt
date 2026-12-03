@@ -20,9 +20,6 @@ import android.telecom.DisconnectCause
 import android.telecom.InCallService
 import android.telecom.TelecomManager
 import androidx.core.content.ContextCompat
-import com.example.model.CallRecording
-import com.example.util.CallAudioHelper
-import com.example.util.CallAudioRecorder
 import com.example.util.CallAudioRouteCoordinator
 import com.example.util.DirectBootPrefs
 import com.example.util.DynamicIslandOverlayManager
@@ -114,20 +111,6 @@ class MyInCallService : InCallService() {
         silence()
     }
 
-    @Synchronized
-    internal fun elevateForegroundForMicrophone(): Boolean {
-        val liveCall = CallManager.currentCall.value?.takeIf { it.compatState() != Call.STATE_DISCONNECTED }
-            ?: CallManager.calls.value.firstOrNull { it.compatState() != Call.STATE_DISCONNECTED }
-            ?: return false
-        val notification = InCallNotificationCoordinator.buildActiveCallNotification(
-            service = this,
-            call = liveCall,
-            recordingOverride = true
-        )
-        callCoordinator.startInCallForeground(notification, requireMicrophone = true)
-        return true
-    }
-
     internal fun refreshActiveCallNotificationIfLive() {
         val liveCall = CallManager.currentCall.value?.takeIf { it.compatState() != Call.STATE_DISCONNECTED }
             ?: CallManager.calls.value.firstOrNull { it.compatState() != Call.STATE_DISCONNECTED }
@@ -178,8 +161,7 @@ class MyInCallService : InCallService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         callCoordinator.handleStartAction(
             action = intent?.action,
-            showActiveNotification = ::showActiveCallNotification,
-            toggleRecordingFromNotification = ::toggleCallRecordingFromNotification
+            showActiveNotification = ::showActiveCallNotification
         )
         return START_STICKY
     }
@@ -351,13 +333,6 @@ class MyInCallService : InCallService() {
                 callCoordinator.stopInCallForeground()
                 DynamicIslandOverlayManager.stopCallMonitoring()
                 nm.cancel(NOTIFICATION_ID_ACTIVE)
-
-                if (CallAudioRecorder.isRecording.value) {
-                    try {
-                        CallAudioRecorder.stopRecording()
-                        CallAudioHelper.restoreAudioState(this, this)
-                    } catch (_: Exception) {}
-                }
             } else {
                 val nextCall = remainingActiveCalls.firstOrNull()
                 if (nextCall != null && !CallManager.isPreCancelledCall(nextCall)) {
@@ -477,14 +452,6 @@ class MyInCallService : InCallService() {
         callCoordinator.startInCallForeground(notification)
     }
 
-    private fun toggleCallRecordingFromNotification() {
-        InCallNotificationCoordinator.toggleCallRecordingFromNotification(
-            service = this,
-            serviceScope = serviceScope,
-            refreshActiveNotification = ::showActiveCallNotification
-        )
-    }
-
     companion object {
         const val CHANNEL_INCOMING = "incoming_call_channel_v4"
         const val CHANNEL_INCOMING_SHADE = "incoming_call_shade_channel_v2"
@@ -500,7 +467,6 @@ class MyInCallService : InCallService() {
         const val ACTION_DECLINE = "com.example.ACTION_DECLINE"
         const val ACTION_DECLINE_WAITING = "com.example.ACTION_DECLINE_WAITING"
         const val ACTION_ANSWER_WAITING = "com.example.ACTION_ANSWER_WAITING"
-        const val ACTION_TOGGLE_RECORD = "com.example.ACTION_TOGGLE_RECORD"
         const val ACTION_TOGGLE_SPEAKER = "com.example.ACTION_TOGGLE_SPEAKER"
         const val ACTION_TOGGLE_MUTE = "com.example.ACTION_TOGGLE_MUTE"
         const val ACTION_INCOMING_CALL = "com.example.INCOMING_CALL"
@@ -508,21 +474,5 @@ class MyInCallService : InCallService() {
         const val EXTRA_SHOW_CALL = "SHOW_CALL_SCREEN"
         const val EXTRA_ANSWER = "ANSWER_ON_LAUNCH"
         const val EXTRA_ANSWER_WAITING = "ANSWER_WAITING_ON_LAUNCH"
-
-        internal suspend fun persistNotificationRecording(
-            context: Context,
-            dao: com.example.data.DialerDao,
-            recording: CallRecording,
-            file: java.io.File,
-            autoExportFallback: Boolean = true
-        ) {
-            InCallNotificationCoordinator.persistNotificationRecording(
-                context = context,
-                dao = dao,
-                recording = recording,
-                file = file,
-                autoExportFallback = autoExportFallback
-            )
-        }
     }
 }

@@ -11,15 +11,12 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import com.example.ContactCache
-import com.example.MyInCallService
 import com.example.data.AppDatabase
 import com.example.getContactNameFromNumber
 import com.example.getSavedCnapName
-import com.example.model.CallRecording
 import com.example.model.PostCallData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
 
@@ -295,67 +292,5 @@ internal object CallManagerHelper {
     ): Job = scope.launch {
         val dbCnap = getSavedCnapName(ctx, number)
         if (!dbCnap.isNullOrBlank()) onCnapResolved(dbCnap)
-    }
-
-    fun autoStartRecordingIfNeeded(
-        ctx: Context,
-        inCallService: InCallService?,
-        audioState: CallAudioState?,
-        callerNumber: String
-    ) {
-        if (CallAudioRecorder.isRecording.value) return
-        val prefs = DirectBootPrefs.getPrefs(ctx, "dialer_prefs")
-        if (prefs.getBoolean("is_auto_record_calls_enabled", false)) {
-            val service = inCallService as? MyInCallService
-            service?.elevateForegroundForMicrophone()
-            val chime = prefs.getBoolean("recording_chime_enabled", false)
-            val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
-            RecordingFeedbackHelper.triggerRecordingStartFeedback(ctx, chime)
-            if (autoTune) CallAudioHelper.prepareSpeakerForRecording(ctx, inCallService, audioState)
-            CallAudioRecorder.startRecording(ctx, callerNumber.ifEmpty { "Unknown" })
-            service?.refreshActiveCallNotificationIfLive()
-        }
-    }
-
-    fun autoStopRecordingIfNeeded(
-        scope: CoroutineScope,
-        ctx: Context,
-        inCallService: InCallService?,
-        callerNumber: String,
-        callerName: String,
-        completedRecordings: MutableSharedFlow<CallRecording>
-    ): Job? {
-        val result = CallAudioRecorder.stopRecording(ctx)
-        CallAudioHelper.restoreAudioState(ctx, inCallService)
-
-        val file = result.file ?: return null
-        if (!file.exists() || file.length() <= 128L) return null
-
-        val durationSec = result.durationSeconds.coerceAtLeast(1L)
-        val number = callerNumber.ifEmpty {
-            file.name.removeSuffix(".enc").substringBeforeLast('.').removePrefix("REC_").split("_").firstOrNull()
-                ?.filter { it.isDigit() }?.ifEmpty { "Unknown" } ?: "Unknown"
-        }
-        val name = callerName.ifEmpty { number }
-        val timestamp = CallAudioRecorder.formatRecordingTimestamp(ctx)
-
-        val recording = CallRecording(
-            number = number,
-            name = name,
-            timestamp = timestamp,
-            duration = durationSec,
-            filePath = file.absolutePath
-        )
-
-        return scope.launch {
-            try {
-                val db = AppDatabase.getDatabase(ctx)
-                val existing = db.dialerDao().getCallRecordingByPath(file.absolutePath)
-                val savedId = existing?.id ?: db.dialerDao().insertCallRecording(recording).toInt()
-                val autoExport = db.dialerDao().getSetting("is_auto_export_recordings_enabled")?.toBooleanStrictOrNull() ?: false
-                if (autoExport) CallAudioRecorder.exportRecordingToPublicDownloads(ctx, file)
-                completedRecordings.tryEmit(recording.copy(id = savedId))
-            } catch (_: Exception) {}
-        }
     }
 }

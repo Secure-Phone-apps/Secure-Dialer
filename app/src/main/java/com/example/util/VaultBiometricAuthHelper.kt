@@ -33,8 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Native Biometric & Device Credential helper for the Recording Vault, Private Contacts Vault,
- * and App Lock.
+ * Native Biometric & Device Credential helper for the Private Contacts Vault and App Lock.
  * - API 30+ (Android 11-17+): BiometricPrompt with BIOMETRIC_WEAK or DEVICE_CREDENTIAL.
  * - API 29 (Android 10): BiometricPrompt with setDeviceCredentialAllowed(true).
  * - API 24-28 (Android 7-9): KeyguardManager.createConfirmDeviceCredentialIntent with real
@@ -60,8 +59,8 @@ object VaultBiometricAuthHelper {
 
     fun authenticate(
         activity: Activity,
-        title: String = "Unlock Recording Vault",
-        subtitle: String = "Authenticate to access confidential call recordings",
+        title: String = "Unlock Private Vault",
+        subtitle: String = "Authenticate to access protected contacts and app lock",
         onSuccess: () -> Unit,
         onError: (String) -> Unit = {}
     ) {

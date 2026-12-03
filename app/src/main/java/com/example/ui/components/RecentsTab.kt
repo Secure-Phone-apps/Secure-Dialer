@@ -142,7 +142,6 @@ fun RecentsTabContent(
                     val blockedNumbers = remember(blockedNumbersEntities) {
                         blockedNumbersEntities.mapTo(HashSet(blockedNumbersEntities.size)) { it.number }
                     }
-                    val allRecordings by viewModel.recordingsFlow.collectAsStateWithLifecycle()
                     val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
                     val physicalSimCount = remember(context) { MultiSimManager.getPhysicalSimCount(context) }
 
@@ -222,7 +221,6 @@ fun RecentsTabContent(
                                     onCallRecord = onCallClick,
                                     blockedNumbers = blockedNumbers,
                                     physicalSimCount = physicalSimCount,
-                                    allRecordings = allRecordings,
                                     allContacts = allContacts
                                 )
                             }

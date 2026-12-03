@@ -9,8 +9,8 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.Connection
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
@@ -18,8 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -102,7 +100,6 @@ fun InCallHeader(
     contacts: List<Contact>,
     onMerge: (() -> Unit)? = null,
     isConference: Boolean = false,
-    isRecording: Boolean = false,
     activeStartTimestamp: Long = 0L,
     isFake: Boolean = false,
     fakeState: String = "RINGING",
@@ -260,23 +257,14 @@ fun InCallHeader(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (isRecording) {
-                RecordingBadge()
-            }
-
-            CallDurationText(
-                activeStartTimestamp = activeStartTimestamp,
-                callState = callState,
-                fallbackFormattedTime = formattedTime,
-                isFake = isFake,
-                fakeState = fakeState,
-                fakeActiveStartTimestamp = fakeActiveStartTimestamp
-            )
-        }
+        CallDurationText(
+            activeStartTimestamp = activeStartTimestamp,
+            callState = callState,
+            fallbackFormattedTime = formattedTime,
+            isFake = isFake,
+            fakeState = fakeState,
+            fakeActiveStartTimestamp = fakeActiveStartTimestamp
+        )
 
         val hasHeld = heldCall != null || !simulatedHeldName.isNullOrBlank()
         if (hasHeld) {
@@ -406,64 +394,6 @@ fun InCallHeader(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RecordingBadge() {
-    val infiniteTransition = rememberInfiniteTransition(label = "header_rec_pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "header_rec_scale"
-    )
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 0.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "header_rec_alpha"
-    )
-
-    Surface(
-        shape = AppShapes.Chip,
-        color = Color(0xFFB71C1C).copy(alpha = 0.15f),
-        modifier = Modifier.padding(end = 8.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .scale(pulseScale)
-                        .clip(AppShapes.Small)
-                        .background(Color(0xFFE53935).copy(alpha = pulseAlpha))
-                )
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(AppShapes.Small)
-                        .background(Color(0xFFE53935))
-                )
-            }
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(R.string.label_rec_badge),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFE53935),
-                fontSize = 11.sp
-            )
         }
     }
 }

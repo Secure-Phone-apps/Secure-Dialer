@@ -246,7 +246,6 @@ class DialerScreenshotTest {
                     onHangUp = {},
                     onQuickDecline = {},
                     isIncoming = true,
-                    recordingEnabled = false,
                     isFake = true,
                     fakeState = "RINGING"
                 )
@@ -257,7 +256,7 @@ class DialerScreenshotTest {
     }
 
     @Test
-    fun active_call_screen_recording_state() {
+    fun active_call_screen_active_state() {
         composeTestRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 com.example.ui.components.ActiveCallScreen(
@@ -268,7 +267,6 @@ class DialerScreenshotTest {
                     onHangUp = {},
                     onQuickDecline = {},
                     isIncoming = false,
-                    recordingEnabled = true,
                     callNotesEnabled = true,
                     isFake = true,
                     fakeState = "ACTIVE"
@@ -276,6 +274,6 @@ class DialerScreenshotTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/active_call_screen_recording.png")
+        composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/active_call_screen_active.png")
     }
 }

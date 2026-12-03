@@ -196,8 +196,8 @@ class P1P2AuditHardeningTest {
     }
 
     @Test
-    fun roomMigration_fromLegacyV8ToV11_preservesUserDataAndPassesSchemaValidation() = runBlocking {
-        val dbName = "test_migration_v8_to_v11.db"
+    fun roomMigration_fromLegacyV8ToV12_preservesUserDataAndPassesSchemaValidation() = runBlocking {
+        val dbName = "test_migration_v8_to_v12.db"
         try {
             createLegacySqliteDatabase(dbName, startVersion = 8) { db ->
                 db.execSQL(
@@ -253,8 +253,8 @@ class P1P2AuditHardeningTest {
     }
 
     @Test
-    fun roomMigration_fromV1ToV11_andIdempotentColumnReentry_succeeds() = runBlocking {
-        val dbName = "test_migration_v1_to_v11.db"
+    fun roomMigration_fromV1ToV12_andIdempotentColumnReentry_succeeds() = runBlocking {
+        val dbName = "test_migration_v1_to_v12.db"
         try {
             createLegacySqliteDatabase(dbName, startVersion = 1) { db ->
                 db.execSQL("INSERT INTO `speed_dial` VALUES (2, '+15552222', 'Bob Speed')")

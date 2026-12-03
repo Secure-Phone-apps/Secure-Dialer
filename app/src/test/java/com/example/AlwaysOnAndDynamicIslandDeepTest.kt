@@ -22,12 +22,8 @@ import android.content.Context
 import android.telecom.CallAudioState
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppDatabase
-import com.example.model.CallRecording
 import com.example.ui.viewmodel.DialerViewModel
-import com.example.util.CallAudioRecorder
 import com.example.util.DynamicIslandOverlayManager
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -35,7 +31,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -50,98 +45,12 @@ class AlwaysOnAndDynamicIslandDeepTest {
         context = ApplicationProvider.getApplicationContext()
         database = AppDatabase.getDatabase(context)
         viewModel = DialerViewModel(context)
-        CallAudioRecorder.stopRecording()
         DynamicIslandOverlayManager.stopCallMonitoring()
     }
 
     @After
     fun tearDown() {
-        CallAudioRecorder.stopRecording()
         DynamicIslandOverlayManager.stopCallMonitoring()
-    }
-
-    // ==========================================
-    // 1. ALWAYS-ON CALL RECORDING RIGOROUS TESTS
-    // ==========================================
-
-    @Test
-    fun `test always-on call recording preference lifecycle and viewmodel synchronization`() {
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
-
-        // Step 1: Initial state assertion
-        viewModel.updateAutoRecordCallsEnabled(false)
-        assertFalse(viewModel.isAutoRecordCallsEnabled.value)
-        assertFalse(prefs.getBoolean("is_auto_record_calls_enabled", true))
-
-        // Step 2: Toggle on via ViewModel
-        viewModel.updateAutoRecordCallsEnabled(true)
-        assertTrue(viewModel.isAutoRecordCallsEnabled.value)
-        assertTrue(prefs.getBoolean("is_auto_record_calls_enabled", false))
-
-        // Step 3: Verify SharedPreferences synchronization on external reload
-        val newVm = DialerViewModel(context)
-        assertTrue(newVm.isAutoRecordCallsEnabled.value)
-
-        // Step 4: Toggle off and re-verify
-        newVm.updateAutoRecordCallsEnabled(false)
-        assertFalse(newVm.isAutoRecordCallsEnabled.value)
-        assertFalse(prefs.getBoolean("is_auto_record_calls_enabled", true))
-    }
-
-    @Test
-    fun `test always-on recorder trigger simulation during active telephony call`() {
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("is_auto_record_calls_enabled", true).commit()
-
-        val testNumber = "+15550192834"
-
-        // When Always-on is enabled, simulate call active trigger
-        val isAutoRecord = prefs.getBoolean("is_auto_record_calls_enabled", false)
-        assertTrue("Always-on setting must be recognized as enabled", isAutoRecord)
-
-        val startSuccess = CallAudioRecorder.startRecording(context, testNumber)
-        assertTrue("CallAudioRecorder must successfully initialize recording", startSuccess)
-        assertTrue("Recording state must reflect active", CallAudioRecorder.isRecording.value)
-
-        // Simulate Call Disconnect and automated metadata persistence to Room DB
-        val result = CallAudioRecorder.stopRecording()
-        assertFalse("Recording state must be false after stop", CallAudioRecorder.isRecording.value)
-
-        runBlocking {
-            val recordDir = File(context.filesDir, "CallRecordings").apply { if (!exists()) mkdirs() }
-            val dummyFile = File(recordDir, "REC_15550192834_deep_test.m4a").apply { writeBytes(ByteArray(256) { 1 }) }
-
-            val recordEntity = CallRecording(
-                number = testNumber,
-                name = "Test Contact",
-                timestamp = "Sep 21, 14:00",
-                duration = 15L,
-                filePath = result.file?.absolutePath ?: dummyFile.absolutePath
-            )
-            val insertedId = database.dialerDao().insertCallRecording(recordEntity)
-            assertTrue("Entity must be successfully inserted into Room DB", insertedId > 0)
-
-            val recordings = database.dialerDao().getAllCallRecordingsFlow().first()
-            assertTrue("Database must contain the newly saved recording", recordings.any { it.number == testNumber })
-        }
-    }
-
-    @Test
-    fun `test always-on recording suppression when toggle is disabled`() {
-        val prefs = context.getSharedPreferences("dialer_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("is_auto_record_calls_enabled", false).commit()
-
-        val testNumber = "+19998887777"
-
-        val isAutoRecord = prefs.getBoolean("is_auto_record_calls_enabled", false)
-        assertFalse("Always-on setting must be false", isAutoRecord)
-
-        // Telephony state change to ACTIVE should NOT start recording
-        if (isAutoRecord) {
-            CallAudioRecorder.startRecording(context, testNumber)
-        }
-
-        assertFalse("Recorder must remain inactive when feature is disabled", CallAudioRecorder.isRecording.value)
     }
 
     // ==========================================

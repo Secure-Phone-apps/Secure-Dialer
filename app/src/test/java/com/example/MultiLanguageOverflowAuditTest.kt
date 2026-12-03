@@ -274,7 +274,6 @@ class MultiLanguageOverflowAuditTest {
                             onHangUp = {},
                             onQuickDecline = {},
                             isIncoming = false,
-                            recordingEnabled = true,
                             callNotesEnabled = true,
                             isFake = true,
                             fakeState = "ACTIVE"

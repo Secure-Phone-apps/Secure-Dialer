@@ -5,9 +5,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.MissedCallNotificationReceiver
-import com.example.util.RecordingCompressionProfile
 import com.example.util.UssdManager
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -73,14 +72,12 @@ class Batch5LocalizationExtractionAndDateFormatTest {
             assertTrue(ctx.getString(R.string.ussd_imei_line, 1, "123456789012345").contains("123456789012345"))
             assertTrue(ctx.getString(R.string.ussd_failed_message, "Error", "*123#").contains("*123#"))
 
-            // Task 5.3: Notifications, Compression Profiles, Badge & Toasts
+            // Task 5.3: Notifications & Active Call Alerts
             assertTrue(ctx.getString(R.string.notif_incoming_call_from, "Alice").contains("Alice"))
-            assertTrue(ctx.getString(R.string.notif_title_recording_suffix, "Bob").contains("Bob"))
             assertTrue(ctx.getString(R.string.notif_conference_active_text, 3).contains(Regex("[3٣]")))
             assertTrue(ctx.getString(R.string.notif_channel_incoming_name).isNotBlank())
-            assertTrue(ctx.getString(R.string.badge_rec).isNotBlank())
-            assertTrue(ctx.getString(R.string.toast_mic_permission_granted).isNotBlank())
-            assertTrue(ctx.getString(R.string.toast_mic_permission_required).isNotBlank())
+            assertTrue(ctx.getString(R.string.notif_channel_active_name).isNotBlank())
+            assertTrue(ctx.getString(R.string.notif_channel_missed_name).isNotBlank())
         }
     }
 
@@ -100,26 +97,6 @@ class Batch5LocalizationExtractionAndDateFormatTest {
     }
 
     @Test
-    fun compressionProfilesExposeLocalizedStringResources() {
-        val base = ApplicationProvider.getApplicationContext<Context>()
-        val enCtx = localizedContext(base, "en")
-        val frCtx = localizedContext(base, "fr")
-
-        for (profile in RecordingCompressionProfile.entries) {
-            val enTitle = enCtx.getString(profile.titleRes)
-            val frTitle = frCtx.getString(profile.titleRes)
-            val enDesc = enCtx.getString(profile.descriptionRes)
-            val frDesc = frCtx.getString(profile.descriptionRes)
-
-            assertTrue(enTitle.isNotBlank())
-            assertTrue(frTitle.isNotBlank())
-            assertTrue(enDesc.isNotBlank())
-            assertTrue(frDesc.isNotBlank())
-            assertNotEquals("French compression title should differ for ${profile.key}", enTitle, frTitle)
-        }
-    }
-
-    @Test
     fun formatShortDateTimeRespectsSystem12hAnd24hSettings() {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val enCtx = localizedContext(base, "en-US")
@@ -131,12 +108,12 @@ class Batch5LocalizationExtractionAndDateFormatTest {
         val testTimeMs = cal.timeInMillis
 
         Settings.System.putString(enCtx.contentResolver, Settings.System.TIME_12_24, "24")
-        val formatted24 = CallAudioRecorder.formatShortDateTime(enCtx, testTimeMs)
+        val formatted24 = DateTimeFormatHelper.formatShortDateTime(enCtx, testTimeMs)
         assertTrue("Expected 24-hour '17:05' pattern in '$formatted24'", formatted24.contains("17"))
         assertFalse("Did not expect AM/PM marker in 24-hour '$formatted24'", formatted24.contains("PM", ignoreCase = true))
 
         Settings.System.putString(enCtx.contentResolver, Settings.System.TIME_12_24, "12")
-        val formatted12 = CallAudioRecorder.formatShortDateTime(enCtx, testTimeMs)
+        val formatted12 = DateTimeFormatHelper.formatShortDateTime(enCtx, testTimeMs)
         assertTrue("Expected 12-hour '5:05' pattern in '$formatted12'", formatted12.contains("5:05"))
         assertTrue("Expected PM marker in 12-hour '$formatted12'", formatted12.contains("PM", ignoreCase = true))
     }
@@ -166,11 +143,9 @@ class Batch5LocalizationExtractionAndDateFormatTest {
             assertTrue(ctx.getString(R.string.desc_restore_call_pill).isNotBlank())
             assertTrue(ctx.getString(R.string.desc_minimize_camera_dot).isNotBlank())
             assertTrue(ctx.getString(R.string.label_sim_slot, 2).contains(Regex("[2٢]")))
-            assertTrue(ctx.getString(R.string.label_rec_badge).isNotBlank())
             assertTrue(ctx.getString(R.string.whatsapp_web_link_suffix).isNotBlank())
             assertTrue(ctx.getString(R.string.whatsapp_auto_detected, "WhatsApp").contains("WhatsApp"))
             assertTrue(ctx.getString(R.string.whatsapp_business_label).isNotBlank())
-            assertTrue(ctx.getString(R.string.post_call_recording_summary, "John", 45).contains("John"))
 
             // Fake call scripts localized
             val officeScript = com.example.util.FakeCallVoicePlayer.getScript(ctx, "OFFICE")

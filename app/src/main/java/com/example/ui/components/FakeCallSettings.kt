@@ -90,7 +90,7 @@ fun FakeCallSettings(
         })
     }
 
-    // Formatted Date & Time strings use CallAudioRecorder to respect 12h/24h system setting and locale
+    // Formatted Date & Time strings use DateTimeFormatHelper to respect 12h/24h system setting and locale
 
     val computedDelayFromDateTime = remember(targetCalendar) {
         val diff = (targetCalendar.timeInMillis - System.currentTimeMillis()) / 1000

@@ -25,10 +25,8 @@ import com.example.data.AppDatabase
 import com.example.data.DialerDao
 import com.example.getContactNameFromNumber
 import com.example.getSavedCnapNameSync
-import com.example.model.CallRecording
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import java.io.File
 
 internal object InCallNotificationCoordinator {
 
@@ -261,8 +259,7 @@ internal object InCallNotificationCoordinator {
 
     fun buildActiveCallNotification(
         service: MyInCallService,
-        call: Call,
-        recordingOverride: Boolean? = null
+        call: Call
     ): Notification {
         val number = call.details?.handle?.schemeSpecificPart?.trim().orEmpty()
         val displayName = resolveCallerDisplayName(service, call, number)
@@ -283,12 +280,6 @@ internal object InCallNotificationCoordinator {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val recordPendingIntent = PendingIntent.getService(
-            service, 202,
-            Intent(service, MyInCallService::class.java).apply { action = MyInCallService.ACTION_TOGGLE_RECORD },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
         val speakerPendingIntent = PendingIntent.getService(
             service, 203,
             Intent(service, MyInCallService::class.java).apply { action = MyInCallService.ACTION_TOGGLE_SPEAKER },
@@ -303,24 +294,16 @@ internal object InCallNotificationCoordinator {
 
         val isMuted = CallManager.audioState.value?.isMuted ?: false
         val isSpeaker = (CallManager.audioState.value?.route ?: CallAudioState.ROUTE_EARPIECE) == CallAudioState.ROUTE_SPEAKER
-        val isRecording = recordingOverride ?: CallAudioRecorder.isRecording.value
         val isConference = CallManager.isConference(call) || CallManager.isConferenceActive.value
 
-        val recordTitle = if (isRecording) service.getString(R.string.notif_action_stop_rec) else service.getString(R.string.notif_action_record)
         val speakerTitle = if (isSpeaker) service.getString(R.string.notif_action_earpiece) else service.getString(R.string.speaker)
         val muteTitle = if (isMuted) service.getString(R.string.notif_action_unmute) else service.getString(R.string.mute)
 
-        val titlePrefix = if (isConference) service.getString(R.string.call_status_conference) else service.getString(R.string.call_status_ongoing)
-        val contentTitle = if (isRecording) service.getString(R.string.notif_title_recording_suffix, titlePrefix) else titlePrefix
-        val baseContentText = if (isConference) {
+        val contentTitle = if (isConference) service.getString(R.string.call_status_conference) else service.getString(R.string.call_status_ongoing)
+        val contentText = if (isConference) {
             service.getString(R.string.notif_conference_active_text, displayName)
         } else {
             service.getString(R.string.notif_call_active_text, displayName)
-        }
-        val contentText = if (isRecording) {
-            service.getString(R.string.notif_title_recording_suffix, baseContentText)
-        } else {
-            baseContentText
         }
 
         val builder = NotificationCompat.Builder(service, MyInCallService.CHANNEL_ACTIVE)
@@ -353,7 +336,6 @@ internal object InCallNotificationCoordinator {
             builder
                 .addPerson(callerPerson)
                 .setStyle(ongoingStyle)
-                .addAction(android.R.drawable.ic_btn_speak_now, recordTitle, recordPendingIntent)
                 .addAction(android.R.drawable.stat_notify_call_mute, muteTitle, mutePendingIntent)
                 .addAction(android.R.drawable.stat_sys_speakerphone, speakerTitle, speakerPendingIntent)
                 .build()
@@ -367,66 +349,7 @@ internal object InCallNotificationCoordinator {
         }
     }
 
-    fun toggleCallRecordingFromNotification(
-        service: MyInCallService,
-        serviceScope: CoroutineScope,
-        refreshActiveNotification: (Call) -> Unit
-    ) {
-        val isRec = CallAudioRecorder.isRecording.value
-        val prefs = DirectBootPrefs.getPrefs(service, "dialer_prefs")
-        val chimeEnabled = prefs.getBoolean("recording_chime_enabled", false)
-        val autoTune = prefs.getBoolean("auto_tune_recording_volume", true)
 
-        if (isRec) {
-            RecordingFeedbackHelper.triggerRecordingStopFeedback(service, chimeEnabled)
-            val result = CallAudioRecorder.stopRecording(service)
-            if (autoTune) {
-                CallAudioHelper.restoreAudioState(service, service)
-            }
-            val file = result.file
-            if (file != null && file.exists() && file.length() > 128L) {
-                val durationSec = result.durationSeconds.coerceAtLeast(1L)
-                val number = CallManager.callerNumber.value.ifEmpty {
-                    file.name.removeSuffix(".enc").substringBeforeLast('.').removePrefix("REC_").split("_").firstOrNull()
-                        ?.filter { it.isDigit() }?.ifEmpty { "Unknown" } ?: "Unknown"
-                }
-                val name = CallManager.callerName.value.ifEmpty { number }
-                val timestamp = CallAudioRecorder.formatRecordingTimestamp(service)
-
-                val recording = CallRecording(
-                    number = number,
-                    name = name,
-                    timestamp = timestamp,
-                    duration = durationSec,
-                    filePath = file.absolutePath
-                )
-
-                val autoExportPref = prefs.getBoolean("is_auto_export_recordings_enabled", false)
-                serviceScope.launch {
-                    try {
-                        val dao = AppDatabase.getDatabase(service).dialerDao()
-                        persistNotificationRecording(
-                            context = service.applicationContext,
-                            dao = dao,
-                            recording = recording,
-                            file = file,
-                            autoExportFallback = autoExportPref
-                        )
-                    } catch (_: Exception) {}
-                }
-            }
-        } else {
-            // Elevate foreground service to include MICROPHONE type BEFORE opening AudioRecord/MediaRecorder (Android 14+ requirement)
-            service.elevateForegroundForMicrophone()
-            RecordingFeedbackHelper.triggerRecordingStartFeedback(service, chimeEnabled)
-            if (autoTune) {
-                CallAudioHelper.prepareSpeakerForRecording(service, service, CallManager.audioState.value)
-            }
-            val number = CallManager.callerNumber.value.ifEmpty { "Unknown" }
-            CallAudioRecorder.startRecording(service, number)
-        }
-        CallManager.currentCall.value?.let(refreshActiveNotification)
-    }
 
     fun resolveCallerDisplayName(context: Context, call: Call, number: String): String {
         val cnapName = call.details?.callerDisplayName
@@ -462,20 +385,4 @@ internal object InCallNotificationCoordinator {
         }
     }
 
-    suspend fun persistNotificationRecording(
-        context: Context,
-        dao: DialerDao,
-        recording: CallRecording,
-        file: File,
-        autoExportFallback: Boolean = false
-    ) {
-        if (dao.getCallRecordingByPath(file.absolutePath) == null) {
-            dao.insertCallRecording(recording)
-        }
-        val autoExport = dao.getSetting("is_auto_export_recordings_enabled")
-            ?.toBooleanStrictOrNull() ?: autoExportFallback
-        if (autoExport) {
-            CallAudioRecorder.exportRecordingToPublicDownloads(context, file)
-        }
-    }
 }

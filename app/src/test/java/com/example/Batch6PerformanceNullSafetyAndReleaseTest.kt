@@ -74,7 +74,6 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
             .putBoolean("is_dark_theme", true)
             .putBoolean("is_amoled_mode", false)
             .putString("theme_color", "expressive_lime")
-            .putBoolean("recording_enabled", false)
             .putBoolean("is_call_notes_enabled", true)
             .putBoolean("is_pocket_protection_enabled", false)
             .apply()
@@ -89,16 +88,14 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
         assertTrue(initial.isDarkTheme)
         assertFalse(initial.isAmoledMode)
         assertEquals("expressive_lime", initial.themeColor)
-        assertFalse(initial.recordingEnabled)
         assertFalse(initial.isPocketProtectionEnabled)
 
-        // Simulate user changing theme, recording, notes, and pocket protection while InCallActivity is backgrounded
+        // Simulate user changing theme, notes, and pocket protection while InCallActivity is backgrounded
         controller.pause().stop()
         prefs.edit()
             .putBoolean("is_dark_theme", false)
             .putBoolean("is_amoled_mode", true)
             .putString("theme_color", "ocean_blue")
-            .putBoolean("recording_enabled", true)
             .putBoolean("is_call_notes_enabled", false)
             .putBoolean("is_pocket_protection_enabled", true)
             .apply()
@@ -110,7 +107,6 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
         assertFalse(refreshed.isDarkTheme)
         assertTrue(refreshed.isAmoledMode)
         assertEquals("ocean_blue", refreshed.themeColor)
-        assertTrue(refreshed.recordingEnabled)
         assertFalse(refreshed.callNotesEnabled)
         assertTrue(refreshed.isPocketProtectionEnabled)
 
@@ -150,7 +146,6 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
                         onHistoryClick = {},
                         blockedNumbers = setOf("+15550101"),
                         physicalSimCount = 2,
-                        allRecordings = emptyList(),
                         allContacts = emptyList()
                     )
                 }

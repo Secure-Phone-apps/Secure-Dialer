@@ -44,9 +44,6 @@ fun InCallControlGrid(
     onToggleBluetooth: () -> Unit,
     isAddCallDialogOpen: Boolean,
     onOpenAddCallDialog: () -> Unit,
-    recordingEnabled: Boolean,
-    isRecording: Boolean,
-    onToggleRecording: () -> Unit,
     callNotesEnabled: Boolean = true,
     isNoteDialogOpen: Boolean,
     onOpenNoteDialog: () -> Unit,
@@ -130,40 +127,22 @@ fun InCallControlGrid(
             )
         }
 
-        // Row 3: Recording & Note (Clean, balanced 3-slot row with no stretched buttons)
-        if (recordingEnabled || callNotesEnabled) {
+        // Row 3: Call Note (Centered in 3-slot grid when enabled)
+        if (callNotesEnabled) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (recordingEnabled) {
-                    InCallButton(
-                        icon = if (isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
-                        label = if (isRecording) stringResource(R.string.recording) else stringResource(R.string.record),
-                        isActive = isRecording,
-                        onClick = onToggleRecording,
-                        shape = btnShape,
-                        isPulsingRecording = isRecording,
-                        modifier = Modifier.weight(1f).height(buttonHeight)
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                if (callNotesEnabled) {
-                    InCallButton(
-                        icon = Icons.Default.EditNote,
-                        label = stringResource(R.string.call_note),
-                        isActive = isNoteDialogOpen,
-                        onClick = onOpenNoteDialog,
-                        shape = btnShape,
-                        modifier = Modifier.weight(1f).height(buttonHeight)
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
+                Spacer(modifier = Modifier.weight(1f))
+                InCallButton(
+                    icon = Icons.Default.EditNote,
+                    label = stringResource(R.string.call_note),
+                    isActive = isNoteDialogOpen,
+                    onClick = onOpenNoteDialog,
+                    shape = btnShape,
+                    modifier = Modifier.weight(1f).height(buttonHeight)
+                )
                 Spacer(modifier = Modifier.weight(1f))
             }
         }

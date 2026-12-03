@@ -91,20 +91,8 @@ internal object DialerViewModelHelpers {
     ) {
         DialerPreferenceActionHelper.loadCustomSimLabels(prefs, customSimLabels)
         scope.launch {
-            CallManager.completedRecordings.collect { recorded ->
-                if (vm.isCallNotesEnabled.value &&
-                    vm.pendingPostCallRecordingNote.value?.filePath != recorded.filePath
-                ) {
-                    vm.pendingPostCallRecordingNote.value = recorded
-                }
-            }
-        }
-        scope.launch {
             vm.hydrateSettingsFromRoom()
             DialerPreferenceActionHelper.ensureDefaultQuickResponses(repository)
-            try {
-                vm.syncRecordingsFromDisk(repository.context)
-            } catch (_: Exception) {}
         }
     }
 

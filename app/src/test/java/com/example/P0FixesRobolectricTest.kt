@@ -24,7 +24,6 @@ import com.example.model.SpamNumber
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.BiometricReLockGuard
 import com.example.util.BlockedNumberContractManager
-import com.example.util.CallAudioRecorder
 import com.example.util.FakeCallAudioStorage
 import com.example.util.FakeCallVoicePlayer
 import kotlinx.coroutines.runBlocking
@@ -167,33 +166,6 @@ class P0FixesRobolectricTest {
         assertTrue(ops.drop(2).all { it.isInsert })
     }
 
-    @Test
-    fun `recording timestamp formatter converts legacy epoch strings and keeps formatted strings`() {
-        val epochString = "1704067200000"
-        val formatted = CallAudioRecorder.formatStoredTimestampForDisplay(context, epochString)
-        assertFalse("Epoch string must be converted to human-readable date", formatted.all { it.isDigit() })
-        assertTrue("Formatted timestamp should contain time separator", formatted.contains(":"))
-
-        val alreadyFormatted = "Jan 1, 14:30"
-        assertEquals(alreadyFormatted, CallAudioRecorder.formatStoredTimestampForDisplay(context, alreadyFormatted))
-    }
-
-    @Test
-    @Config(sdk = [Build.VERSION_CODES.P])
-    fun `android 9 requires runtime WRITE_EXTERNAL_STORAGE check before Downloads export`() {
-        val shadowApp = Shadows.shadowOf(context)
-        shadowApp.denyPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        assertFalse(CallAudioRecorder.hasLegacyStorageWritePermission(context))
-
-        shadowApp.grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        assertTrue(CallAudioRecorder.hasLegacyStorageWritePermission(context))
-    }
-
-    @Test
-    @Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
-    fun `android 14+ uses scoped MediaStore without legacy WRITE_EXTERNAL_STORAGE permission`() {
-        assertTrue(CallAudioRecorder.hasLegacyStorageWritePermission(context))
-    }
 
     @Test
     fun `P0-1 shouldCleanupAudioOnUiDispose keeps recording alive during minimized live call or active fake call`() {

@@ -21,8 +21,6 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,8 +36,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +58,7 @@ import com.example.model.Contact
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.computeAdaptiveLayoutMetrics
-import com.example.util.CallAudioRecorder
+import com.example.util.FakeCallVoicePlayer
 import com.example.util.RichHapticEngine
 import com.example.util.compatState
 
@@ -74,11 +74,6 @@ fun ActiveCallScreen(
     contacts: List<Contact> = emptyList(),
     onAnswer: () -> Unit = {},
     callState: Int = Call.STATE_DISCONNECTED,
-    recordingEnabled: Boolean = false,
-    autoTuneVolume: Boolean = true,
-    recordingChimeEnabled: Boolean = false,
-    alwaysRecordEnabled: Boolean = false,
-    onSaveRecording: (Long, String) -> Unit = { _, _ -> },
     callNotesEnabled: Boolean = true,
     onSaveNote: (String) -> Unit = {},
     onMinimize: (() -> Unit)? = null,
@@ -113,7 +108,6 @@ fun ActiveCallScreen(
     val waitingCall by CallManager.waitingCall.collectAsStateWithLifecycle()
     val allCalls by CallManager.calls.collectAsStateWithLifecycle()
     val currentCall by CallManager.currentCall.collectAsStateWithLifecycle()
-    val recorderIsActive by CallAudioRecorder.isRecording.collectAsStateWithLifecycle()
     val isConferenceActiveFlow by CallManager.isConferenceActive.collectAsStateWithLifecycle()
 
     var isMuted by remember { mutableStateOf(false) }
@@ -122,8 +116,6 @@ fun ActiveCallScreen(
     var isBluetoothDevicePickerOpen by remember { mutableStateOf(false) }
     var isOnHold by remember { mutableStateOf(false) }
     var isAddCallDialogOpen by remember { mutableStateOf(false) }
-    var isRecording by remember { mutableStateOf(false) }
-    var recordingStartTime by remember { mutableLongStateOf(0L) }
     var fakeActiveStartTimestamp by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(audioState) {
@@ -144,36 +136,14 @@ fun ActiveCallScreen(
         isOnHold = (currentCallState == Call.STATE_HOLDING)
     }
 
-    LaunchedEffect(recorderIsActive) {
-        if (recorderIsActive) {
-            isRecording = true
-            if (recordingStartTime == 0L) recordingStartTime = System.currentTimeMillis()
-        } else {
-            isRecording = false
-            recordingStartTime = 0L
-        }
-    }
-
-    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        val msg = if (isGranted) R.string.toast_mic_permission_granted else R.string.toast_mic_permission_required
-        Toast.makeText(context, context.getString(msg), Toast.LENGTH_SHORT).show()
-    }
-
-    InCallAudioAndRecordingLifecycleEffects(
+    FakeCallAudioLifecycleEffects(
         context = context,
-        isRecording = isRecording,
         isFake = isFake,
         fakeState = fakeState,
         fakeVoiceType = fakeVoiceType,
         fakeAudioUri = fakeAudioUri,
         isSpeakerOn = isSpeakerOn,
         isMuted = isMuted,
-        alwaysRecordEnabled = alwaysRecordEnabled,
-        recordingChimeEnabled = recordingChimeEnabled,
-        contactNumber = contactNumber,
-        onSaveRecording = onSaveRecording,
         onFakeActiveStarted = { fakeActiveStartTimestamp = it }
     )
 
@@ -238,26 +208,6 @@ fun ActiveCallScreen(
                     }
                 }
 
-                val onToggleRecordingAction: () -> Unit = {
-                    executeInCallRecordingToggle(
-                        context = context,
-                        isCurrentlyRecording = isRecording,
-                        recordingChimeEnabled = recordingChimeEnabled,
-                        autoTuneVolume = autoTuneVolume,
-                        isSpeakerOn = isSpeakerOn,
-                        audioState = audioState,
-                        contactNumber = contactNumber,
-                        isDeviceLocked = isDeviceLocked,
-                        onRequestUnlock = onRequestUnlock,
-                        recordAudioPermissionLauncher = recordAudioPermissionLauncher,
-                        onSaveRecording = onSaveRecording,
-                        onUpdateRecordingState = { active, startMs ->
-                            isRecording = active
-                            recordingStartTime = startMs
-                        }
-                    )
-                }
-
                 CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {
                     val renderHeader: @Composable () -> Unit = {
                         InCallHeader(
@@ -278,7 +228,6 @@ fun ActiveCallScreen(
                                 }
                             },
                             isConference = isConference,
-                            isRecording = isRecording,
                             activeStartTimestamp = activeStartTimestamp,
                             isFake = isFake,
                             fakeState = fakeState,
@@ -357,10 +306,7 @@ fun ActiveCallScreen(
                                     isAddCallDialogOpen = true
                                 }
                             },
-                            recordingEnabled = recordingEnabled,
                             callNotesEnabled = callNotesEnabled,
-                            isRecording = isRecording,
-                            onToggleRecording = onToggleRecordingAction,
                             isNoteDialogOpen = isNoteDialogOpen,
                             onOpenNoteDialog = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
@@ -468,5 +414,57 @@ fun ActiveCallScreen(
             isOpen = isBluetoothDevicePickerOpen,
             onDismiss = { isBluetoothDevicePickerOpen = false }
         )
+    }
+}
+
+@Composable
+private fun FakeCallAudioLifecycleEffects(
+    context: android.content.Context,
+    isFake: Boolean,
+    fakeState: String,
+    fakeVoiceType: String,
+    fakeAudioUri: String?,
+    isSpeakerOn: Boolean,
+    isMuted: Boolean,
+    onFakeActiveStarted: (Long) -> Unit
+) {
+    val currentIsFake by rememberUpdatedState(isFake)
+    val currentIsFakeActive by rememberUpdatedState(isFake && fakeState != "DISCONNECTED")
+
+    DisposableEffect(Unit) {
+        onDispose {
+            val shouldCleanup = CallManager.shouldCleanupAudioOnUiDispose(
+                hasLiveSystemCall = CallManager.hasLiveSystemCall(),
+                isFakeCall = currentIsFake,
+                isFakeActive = currentIsFakeActive
+            )
+            if (shouldCleanup) {
+                FakeCallVoicePlayer.stop(context)
+            }
+        }
+    }
+
+    LaunchedEffect(isFake, fakeState) {
+        if (isFake && fakeState == "ACTIVE") {
+            onFakeActiveStarted(System.currentTimeMillis())
+            FakeCallVoicePlayer.playVoice(
+                context = context,
+                voiceType = fakeVoiceType,
+                customAudioUri = fakeAudioUri,
+                isSpeakerOn = isSpeakerOn
+            )
+        }
+    }
+
+    LaunchedEffect(isSpeakerOn, isFake, fakeState) {
+        if (isFake && fakeState == "ACTIVE") {
+            FakeCallVoicePlayer.setSpeaker(context, isSpeakerOn)
+        }
+    }
+
+    LaunchedEffect(isMuted, isFake, fakeState) {
+        if (isFake && fakeState == "ACTIVE") {
+            FakeCallVoicePlayer.setMute(isMuted)
+        }
     }
 }

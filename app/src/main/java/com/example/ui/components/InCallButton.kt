@@ -17,8 +17,7 @@
 
 package com.example.ui.components
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -55,7 +54,6 @@ fun InCallButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = AppShapes.Keypad,
-    isPulsingRecording: Boolean = false,
     onLongClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -63,11 +61,7 @@ fun InCallButton(
     val isAmoled = LocalAmoledMode.current
 
     val btnColor = if (isActive) {
-        if (isPulsingRecording) {
-            Color(0xFFB71C1C).copy(alpha = 0.22f)
-        } else {
-            MaterialTheme.colorScheme.primaryContainer
-        }
+        MaterialTheme.colorScheme.primaryContainer
     } else {
         if (isAmoled) {
             Color(0xFF141414)
@@ -79,11 +73,7 @@ fun InCallButton(
     }
 
     val contentColor = if (isActive) {
-        if (isPulsingRecording) {
-            Color(0xFFE53935)
-        } else {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        }
+        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         if (isAmoled) {
             Color(0xFFE0E0E0)
@@ -154,9 +144,6 @@ fun InCallButton(
                 .padding(horizontal = 2.dp, vertical = 2.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (isPulsingRecording) {
-                    RecordingPulseHalo()
-                }
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
@@ -171,15 +158,6 @@ fun InCallButton(
                     .fillMaxWidth()
                     .padding(horizontal = 2.dp)
             ) {
-                if (isPulsingRecording) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(AppShapes.Small)
-                            .background(Color(0xFFE53935))
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
-                }
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -194,35 +172,4 @@ fun InCallButton(
             }
         }
     }
-}
-
-@Composable
-private fun RecordingPulseHalo() {
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse_recording_transition")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.35f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_recording_scale"
-    )
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 0.25f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_recording_alpha"
-    )
-
-    Box(
-        modifier = Modifier
-            .size(26.dp)
-            .scale(pulseScale)
-            .clip(AppShapes.Keypad)
-            .background(Color(0xFFE53935).copy(alpha = pulseAlpha))
-    )
 }

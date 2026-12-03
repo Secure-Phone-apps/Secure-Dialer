@@ -53,7 +53,7 @@ import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.SquircleShape
 import com.example.util.BiometricReLockGuard
-import com.example.util.CallAudioRecorder
+import com.example.util.DateTimeFormatHelper
 import com.example.util.RichHapticEngine
 import com.example.util.launchWithReLockBypass
 import java.util.Calendar
@@ -301,7 +301,7 @@ internal fun FakeCallTimingSelectionCard(
                     ) {
                         Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(CallAudioRecorder.formatDateOnly(context, targetCalendar.timeInMillis), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(DateTimeFormatHelper.formatDateOnly(context, targetCalendar.timeInMillis), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     OutlinedButton(
@@ -330,7 +330,7 @@ internal fun FakeCallTimingSelectionCard(
                     ) {
                         Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(CallAudioRecorder.formatTimeOnly(context, targetCalendar.timeInMillis), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(DateTimeFormatHelper.formatTimeOnly(context, targetCalendar.timeInMillis), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
