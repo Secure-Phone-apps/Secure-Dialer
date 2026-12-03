@@ -17,6 +17,7 @@
 
 package com.example
 
+import android.annotation.SuppressLint
 import android.content.ContentProviderOperation
 import android.content.Context
 import android.database.ContentObserver
@@ -54,6 +55,7 @@ class DialerRepository private constructor(rawContext: Context) {
     private val recentlyDeletedRawIds = ConcurrentHashMap<Long, Long>()
 
     companion object {
+        @SuppressLint("StaticFieldLeak") // Holds applicationContext only, never an Activity or View context
         @Volatile
         private var INSTANCE: DialerRepository? = null
         private const val DELETED_TOMBSTONE_TTL_MS = 1500L

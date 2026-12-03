@@ -40,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,8 +133,14 @@ fun ActiveCallScreen(
         callState
     }
 
+    var previousCallState by remember { mutableIntStateOf(currentCallState) }
     LaunchedEffect(currentCallState) {
         isOnHold = (currentCallState == Call.STATE_HOLDING)
+        val transitionHaptic = RichHapticEngine.resolveCallStateTransitionHaptic(previousCallState, currentCallState)
+        if (transitionHaptic != null) {
+            RichHapticEngine.performHaptic(context, transitionHaptic)
+        }
+        previousCallState = currentCallState
     }
 
     FakeCallAudioLifecycleEffects(
@@ -209,6 +216,8 @@ fun ActiveCallScreen(
                 }
 
                 CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {
+                    var isConferenceSheetOpen by remember { mutableStateOf(false) }
+
                     val renderHeader: @Composable () -> Unit = {
                         InCallHeader(
                             isOnHold = isOnHold,
@@ -234,8 +243,32 @@ fun ActiveCallScreen(
                             fakeActiveStartTimestamp = fakeActiveStartTimestamp,
                             simulatedHeldName = simulatedHeldName,
                             simulatedHeldNumber = simulatedHeldNumber,
-                            onSimulatedSwap = onSimulatedSwap
+                            onSimulatedSwap = onSimulatedSwap,
+                            onManageConference = { isConferenceSheetOpen = true }
                         )
+
+                        if (isConferenceSheetOpen) {
+                            ConferenceParticipantManagementSheet(
+                                participants = participants,
+                                allCalls = allCalls,
+                                isFake = isFake,
+                                contacts = contacts,
+                                avatarShapeType = avatarShapeType,
+                                onDismiss = { isConferenceSheetOpen = false },
+                                onSimulatedDropParticipant = { num ->
+                                    fakeParticipants = fakeParticipants.filterNot { it.second == num }
+                                    if (fakeParticipants.size <= 1) {
+                                        isConferenceSheetOpen = false
+                                    }
+                                },
+                                onSimulatedSplitParticipant = { num ->
+                                    fakeParticipants = fakeParticipants.filterNot { it.second == num }
+                                    if (fakeParticipants.size <= 1) {
+                                        isConferenceSheetOpen = false
+                                    }
+                                }
+                            )
+                        }
                     }
 
                     val renderWaitingBanner: @Composable () -> Unit = {
@@ -306,6 +339,16 @@ fun ActiveCallScreen(
                                     isAddCallDialogOpen = true
                                 }
                             },
+                            canMerge = isFake || !simulatedHeldName.isNullOrBlank() || CallManager.canMergeCalls.collectAsStateWithLifecycle().value,
+                            onMergeCalls = {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                                if (isFake || !simulatedHeldName.isNullOrBlank()) {
+                                    onSimulatedMerge?.invoke()
+                                    Toast.makeText(context, context.getString(R.string.toast_call_merged), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    CallManager.mergeCalls()
+                                }
+                            },
                             callNotesEnabled = callNotesEnabled,
                             isNoteDialogOpen = isNoteDialogOpen,
                             onOpenNoteDialog = {
@@ -354,7 +397,8 @@ fun ActiveCallScreen(
                         renderHeader = renderHeader,
                         renderWaitingBanner = renderWaitingBanner,
                         renderControlGrid = renderControlGrid,
-                        renderBottomBar = renderBottomBar
+                        renderBottomBar = renderBottomBar,
+                        callState = currentCallState
                     )
 
                     if (isAddCallDialogOpen) {

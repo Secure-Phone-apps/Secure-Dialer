@@ -24,6 +24,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.telecom.Call
 
 /**
  * Rich, low-latency tactile haptic feedback engine for physical keypad response,
@@ -150,24 +151,37 @@ object RichHapticEngine {
                     val effect = VibrationEffect.createPredefined(predefinedId)
                     vibrateWithTouchAttributes(vibrator, effect)
                 } catch (_: Exception) {
-                    // Fallback to calibrated OneShot for budget devices with ERM motors that reject predefined effects
-                    val fallbackEffect = VibrationEffect.createOneShot(
-                        getFallbackDuration(style),
-                        getFallbackAmplitude(style)
-                    )
-                    vibrator.vibrate(fallbackEffect)
+                    // Fallback to calibrated multi-pulse waveform / OneShot for ERM motors
+                    val fallbackEffect = buildFallbackEffect(style)
+                    vibrateWithTouchAttributesOrLegacy(vibrator, fallbackEffect)
                 }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val effect = VibrationEffect.createOneShot(
-                    getFallbackDuration(style),
-                    getFallbackAmplitude(style)
-                )
-                vibrator.vibrate(effect)
             } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(getFallbackDuration(style))
+                val effect = buildFallbackEffect(style)
+                vibrateWithTouchAttributesOrLegacy(vibrator, effect)
             }
         } catch (_: Exception) {}
+    }
+
+    private fun vibrateWithTouchAttributesOrLegacy(vibrator: Vibrator, effect: VibrationEffect) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val attrs = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
+            vibrator.vibrate(effect, attrs)
+        } else {
+            vibrator.vibrate(effect)
+        }
+    }
+
+    private fun buildFallbackEffect(style: HapticStyle): VibrationEffect {
+        val waveform = getWaveformTiming(style)
+        return if (waveform != null) {
+            try {
+                VibrationEffect.createWaveform(waveform.first, waveform.second, -1)
+            } catch (_: Exception) {
+                VibrationEffect.createOneShot(getFallbackDuration(style), getFallbackAmplitude(style))
+            }
+        } else {
+            VibrationEffect.createOneShot(getFallbackDuration(style), getFallbackAmplitude(style))
+        }
     }
 
     private fun vibrateWithTouchAttributes(vibrator: Vibrator, effect: VibrationEffect) {
@@ -208,8 +222,8 @@ object RichHapticEngine {
                         )
                     ) return null
                     VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.5f)
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.9f, 35)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.48f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.92f, 40)
                         .compose()
                 }
                 HapticStyle.WARNING -> {
@@ -220,13 +234,13 @@ object RichHapticEngine {
                         )
                     ) {
                         VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.85f)
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 45)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.82f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1.0f, 52)
                             .compose()
                     } else if (vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)) {
                         VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.85f)
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 45)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.82f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.95f, 50)
                             .compose()
                     } else {
                         null
@@ -235,13 +249,53 @@ object RichHapticEngine {
                 HapticStyle.DOUBLE_TICK -> {
                     if (!vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK)) return null
                     VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.6f)
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.75f, 40)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.58f)
+                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.78f, 38)
                         .compose()
                 }
             }
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /**
+     * Maps automatic Telecom call-state transitions (`Dialing/Connecting/Ringing -> Active`,
+     * or `Active/Dialing/Holding -> Disconnected`) to crisp tactile feedback styles.
+     * Returns null when no state-change buzz is appropriate.
+     */
+    fun resolveCallStateTransitionHaptic(previousState: Int, newState: Int): HapticStyle? {
+        if (previousState == newState) return null
+        val wasPreActive = previousState == Call.STATE_DIALING ||
+            previousState == Call.STATE_CONNECTING ||
+            previousState == Call.STATE_NEW ||
+            previousState == Call.STATE_SELECT_PHONE_ACCOUNT ||
+            previousState == Call.STATE_RINGING
+        if (wasPreActive && newState == Call.STATE_ACTIVE) {
+            return HapticStyle.SUCCESS
+        }
+        val wasInCall = previousState == Call.STATE_ACTIVE ||
+            previousState == Call.STATE_HOLDING ||
+            previousState == Call.STATE_DIALING ||
+            previousState == Call.STATE_CONNECTING
+        if (wasInCall && newState == Call.STATE_DISCONNECTED) {
+            return HapticStyle.WARNING
+        }
+        return null
+    }
+
+    /**
+     * Calibrated dual-pulse timing/amplitude envelopes (API 26+) so mid-range ERM motors produce
+     * distinct ascending/descending signatures for multi-beat haptic styles.
+     */
+    internal fun getWaveformTiming(style: HapticStyle): Pair<LongArray, IntArray>? {
+        return when (style) {
+            HapticStyle.SUCCESS -> longArrayOf(0L, 12L, 38L, 20L) to intArrayOf(0, 105, 0, 195)
+            HapticStyle.WARNING -> longArrayOf(0L, 16L, 48L, 28L) to intArrayOf(0, 175, 0, 225)
+            HapticStyle.DOUBLE_TICK -> longArrayOf(0L, 10L, 36L, 12L) to intArrayOf(0, 110, 0, 155)
+            HapticStyle.KEY_TICK,
+            HapticStyle.CLICK,
+            HapticStyle.HEAVY_CLICK -> null
         }
     }
 

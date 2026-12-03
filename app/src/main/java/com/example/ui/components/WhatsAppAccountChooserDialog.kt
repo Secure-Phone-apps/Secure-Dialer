@@ -9,8 +9,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.BusinessCenter
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
+import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppChooserRequest
 import com.example.util.WhatsAppFlavor
@@ -48,9 +49,9 @@ fun WhatsAppAccountChooserDialog(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Chat,
+                        imageVector = Icons.AutoMirrored.Filled.Chat,
                         contentDescription = null,
-                        tint = Color(0xFF1EBE5D),
+                        tint = getWhatsAppAccentColor(),
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -84,7 +85,7 @@ fun WhatsAppAccountChooserDialog(
                     val iconTint = if (isBusiness) {
                         MaterialTheme.colorScheme.tertiary
                     } else {
-                        Color(0xFF1EBE5D)
+                        getWhatsAppAccentColor()
                     }
 
                     Surface(
@@ -112,7 +113,7 @@ fun WhatsAppAccountChooserDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = if (isBusiness) Icons.Default.BusinessCenter else Icons.Default.Chat,
+                                        imageVector = if (isBusiness) Icons.Default.BusinessCenter else Icons.AutoMirrored.Filled.Chat,
                                         contentDescription = null,
                                         tint = iconTint,
                                         modifier = Modifier.size(20.dp)

@@ -20,6 +20,7 @@ package com.example.ui.components
 import android.telecom.Call
 import android.telecom.CallAudioState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +80,7 @@ fun DynamicIslandExpandedCard(
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
             .clip(AppShapes.Dialog)
+            .testTag("dynamic_island_expanded_card")
     ) {
         Column(
             modifier = Modifier
@@ -85,6 +88,15 @@ fun DynamicIslandExpandedCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(AppShapes.Chip)
+                    .background(Color.White.copy(alpha = 0.25f))
+                    .testTag("dynamic_island_drag_handle")
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -227,7 +239,7 @@ fun DynamicIslandExpandedCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.OpenInFull,
-                            contentDescription = stringResource(R.string.btn_answer),
+                            contentDescription = stringResource(R.string.desc_expand_full_screen),
                             tint = Color.White.copy(alpha = 0.8f),
                             modifier = Modifier.size(20.dp)
                         )
@@ -241,7 +253,7 @@ fun DynamicIslandExpandedCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = stringResource(R.string.btn_cancel),
+                            contentDescription = stringResource(R.string.desc_collapse_pill),
                             tint = Color.White.copy(alpha = 0.8f),
                             modifier = Modifier.size(22.dp)
                         )

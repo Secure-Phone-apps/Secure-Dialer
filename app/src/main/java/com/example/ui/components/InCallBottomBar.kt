@@ -17,10 +17,15 @@
 
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -56,89 +61,102 @@ fun InCallBottomBar(
     val adaptive = LocalAdaptiveLayout.current
     val buttonShape = AppShapes.Keypad
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 440.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (isIncoming) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = if (adaptive.isTightVerticalSpace) 0.dp else 4.dp),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                TextButton(
-                    onClick = onToggleQuickDeclineMenu,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = AppShapes.Button
-                ) {
-                    Text(
-                        text = stringResource(R.string.send_quick_response),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-        }
-
-        Row(
+    AnimatedContent(
+        targetState = isIncoming,
+        transitionSpec = {
+            (fadeIn(tween(MotionTokens.FADE_ENTER_MS)) +
+                scaleIn(initialScale = 0.92f, animationSpec = MotionTokens.expressivePopSpring()))
+                .togetherWith(
+                    fadeOut(tween(MotionTokens.FADE_EXIT_MS)) +
+                        scaleOut(targetScale = 0.92f, animationSpec = MotionTokens.modalScaleSpring())
+                )
+        },
+        label = "incall_bottom_bar_state"
+    ) { incomingMode ->
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = if (adaptive.isVeryNarrowWidth) 12.dp else 24.dp,
-                    vertical = if (adaptive.isTightVerticalSpace) 8.dp else 16.dp
-                ),
-            horizontalArrangement = if (isIncoming) Arrangement.SpaceBetween else Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+                .widthIn(max = 440.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (isIncoming) {
-                val answerInteractionSource = remember { MutableInteractionSource() }
-                val isAnswerPressed by answerInteractionSource.collectIsPressedAsState()
-                val answerScale by animateFloatAsState(
-                    targetValue = if (isAnswerPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-                    animationSpec = MotionTokens.tactileKeySpring(),
-                    label = "answer_button_scale"
-                )
-
-                Surface(
-                    onClick = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                        onAnswer()
-                    },
-                    interactionSource = answerInteractionSource,
-                    color = getCallGreenColor(),
-                    contentColor = getOnCallGreenColor(),
-                    shape = buttonShape,
+            if (incomingMode) {
+                Row(
                     modifier = Modifier
-                        .size(width = 84.dp, height = 64.dp)
-                        .scale(answerScale)
-                        .testTag("answer_button")
+                        .fillMaxWidth()
+                        .padding(vertical = if (adaptive.isTightVerticalSpace) 0.dp else 4.dp),
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Call,
-                            contentDescription = stringResource(R.string.btn_answer),
-                            modifier = Modifier.size(28.dp)
+                    TextButton(
+                        onClick = onToggleQuickDeclineMenu,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = AppShapes.Button
+                    ) {
+                        Text(
+                            text = stringResource(R.string.send_quick_response),
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
+            }
 
-                HangUpActionCallButton(
-                    onHangUp = onHangUp,
-                    buttonShape = buttonShape,
-                    labelResId = R.string.btn_decline,
-                    isDisconnecting = isDisconnecting,
-                    modifier = Modifier.size(width = 84.dp, height = 64.dp)
-                )
-            } else {
-                HangUpActionCallButton(
-                    onHangUp = onHangUp,
-                    buttonShape = buttonShape,
-                    labelResId = R.string.call_status_ended,
-                    isDisconnecting = isDisconnecting,
-                    modifier = Modifier.size(width = 84.dp, height = 64.dp)
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (adaptive.isVeryNarrowWidth) 12.dp else 24.dp,
+                        vertical = if (adaptive.isTightVerticalSpace) 8.dp else 16.dp
+                    ),
+                horizontalArrangement = if (incomingMode) Arrangement.SpaceBetween else Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (incomingMode) {
+                    val answerInteractionSource = remember { MutableInteractionSource() }
+                    val isAnswerPressed by answerInteractionSource.collectIsPressedAsState()
+                    val answerScale by animateFloatAsState(
+                        targetValue = if (isAnswerPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+                        animationSpec = MotionTokens.tactileKeySpring(),
+                        label = "answer_button_scale"
+                    )
+
+                    Surface(
+                        onClick = {
+                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                            onAnswer()
+                        },
+                        interactionSource = answerInteractionSource,
+                        color = getCallGreenColor(),
+                        contentColor = getOnCallGreenColor(),
+                        shape = buttonShape,
+                        modifier = Modifier
+                            .size(width = 84.dp, height = 64.dp)
+                            .scale(answerScale)
+                            .testTag("answer_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Call,
+                                contentDescription = stringResource(R.string.btn_answer),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+
+                    HangUpActionCallButton(
+                        onHangUp = onHangUp,
+                        buttonShape = buttonShape,
+                        labelResId = R.string.btn_decline,
+                        isDisconnecting = isDisconnecting,
+                        modifier = Modifier.size(width = 84.dp, height = 64.dp)
+                    )
+                } else {
+                    HangUpActionCallButton(
+                        onHangUp = onHangUp,
+                        buttonShape = buttonShape,
+                        labelResId = R.string.call_status_ended,
+                        isDisconnecting = isDisconnecting,
+                        modifier = Modifier.size(width = 84.dp, height = 64.dp)
+                    )
+                }
             }
         }
     }

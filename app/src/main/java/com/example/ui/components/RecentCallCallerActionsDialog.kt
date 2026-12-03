@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
@@ -157,7 +157,7 @@ internal fun RecentCallCallerActionsDialog(
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Message,
+                                        imageVector = Icons.AutoMirrored.Filled.Message,
                                         contentDescription = stringResource(R.string.send_sms),
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
@@ -286,7 +286,7 @@ internal fun RecentCallCallerActionsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Default.Message, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                            Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                             Text(
                                 text = stringResource(R.string.send_sms),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -389,7 +389,7 @@ internal fun openSmsComposer(context: Context, number: String) {
 
 private fun copyNumberToClipboard(context: Context, number: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-    val clip = ClipData.newPlainText("Phone Number", number)
+    val clip = ClipData.newPlainText(context.getString(R.string.label_phone_number), number)
     clipboard?.setPrimaryClip(clip)
     Toast.makeText(context, context.getString(R.string.toast_number_copied), Toast.LENGTH_SHORT).show()
 }

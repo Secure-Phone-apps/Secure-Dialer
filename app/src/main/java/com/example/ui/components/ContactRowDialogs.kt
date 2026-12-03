@@ -11,9 +11,9 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Message
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +29,7 @@ import com.example.R
 import com.example.model.Contact
 import com.example.model.LabeledNumber
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
 
@@ -48,14 +49,14 @@ internal fun ContactNumberPickerDialog(
             Icon(
                 imageVector = when (currentAction) {
                     NumberPickerAction.CALL -> Icons.Default.Call
-                    NumberPickerAction.MESSAGE -> Icons.Default.Message
-                    NumberPickerAction.WHATSAPP -> Icons.Default.Chat
+                    NumberPickerAction.MESSAGE -> Icons.AutoMirrored.Filled.Message
+                    NumberPickerAction.WHATSAPP -> Icons.AutoMirrored.Filled.Chat
                 },
                 contentDescription = null,
                 tint = when (currentAction) {
                     NumberPickerAction.CALL -> MaterialTheme.colorScheme.primary
                     NumberPickerAction.MESSAGE -> MaterialTheme.colorScheme.secondary
-                    NumberPickerAction.WHATSAPP -> Color(0xFF1EBE5D)
+                    NumberPickerAction.WHATSAPP -> getWhatsAppAccentColor()
                 }
             )
         },
@@ -135,14 +136,14 @@ internal fun ContactNumberPickerDialog(
                                     Icon(
                                         imageVector = when (currentAction) {
                                             NumberPickerAction.CALL -> Icons.Default.Call
-                                            NumberPickerAction.MESSAGE -> Icons.Default.Message
-                                            NumberPickerAction.WHATSAPP -> Icons.Default.Chat
+                                            NumberPickerAction.MESSAGE -> Icons.AutoMirrored.Filled.Message
+                                            NumberPickerAction.WHATSAPP -> Icons.AutoMirrored.Filled.Chat
                                         },
                                         contentDescription = null,
                                         tint = when (currentAction) {
                                             NumberPickerAction.CALL -> MaterialTheme.colorScheme.onPrimaryContainer
                                             NumberPickerAction.MESSAGE -> MaterialTheme.colorScheme.onSecondaryContainer
-                                            NumberPickerAction.WHATSAPP -> Color(0xFF1EBE5D)
+                                            NumberPickerAction.WHATSAPP -> getWhatsAppAccentColor()
                                         },
                                         modifier = Modifier.size(20.dp)
                                     )

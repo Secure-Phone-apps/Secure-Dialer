@@ -29,6 +29,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.example.R
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -59,11 +60,13 @@ object VaultBiometricAuthHelper {
 
     fun authenticate(
         activity: Activity,
-        title: String = "Unlock Private Vault",
-        subtitle: String = "Authenticate to access protected contacts and app lock",
+        title: String? = null,
+        subtitle: String? = null,
         onSuccess: () -> Unit,
         onError: (String) -> Unit = {}
     ) {
+        val resolvedTitle = title?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.vault_auth_title)
+        val resolvedSubtitle = subtitle?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.vault_auth_subtitle)
         val keyguardManager = activity.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         val isDeviceSecure = keyguardManager?.isDeviceSecure == true
 
@@ -94,15 +97,15 @@ object VaultBiometricAuthHelper {
                         val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
                             BiometricManager.Authenticators.DEVICE_CREDENTIAL
                         val prompt = BiometricPrompt.Builder(activity)
-                            .setTitle(title)
-                            .setSubtitle(subtitle)
+                            .setTitle(resolvedTitle)
+                            .setSubtitle(resolvedSubtitle)
                             .setAllowedAuthenticators(authenticators)
                             .build()
 
                         prompt.authenticate(
                             cancellationSignal,
                             executor,
-                            createBiometricCallback(finishSuccess, finishError)
+                            createBiometricCallback(activity, finishSuccess, finishError)
                         )
                         return
                     } catch (_: Throwable) {
@@ -112,8 +115,8 @@ object VaultBiometricAuthHelper {
                 confirmDeviceCredentialViaKeyguard(
                     activity = activity,
                     keyguardManager = keyguardManager,
-                    title = title,
-                    subtitle = subtitle,
+                    title = resolvedTitle,
+                    subtitle = resolvedSubtitle,
                     onSuccess = finishSuccess,
                     onError = finishError
                 )
@@ -126,15 +129,15 @@ object VaultBiometricAuthHelper {
                         val cancellationSignal = CancellationSignal()
                         @Suppress("DEPRECATION")
                         val prompt = BiometricPrompt.Builder(activity)
-                            .setTitle(title)
-                            .setSubtitle(subtitle)
+                            .setTitle(resolvedTitle)
+                            .setSubtitle(resolvedSubtitle)
                             .setDeviceCredentialAllowed(true)
                             .build()
 
                         prompt.authenticate(
                             cancellationSignal,
                             executor,
-                            createBiometricCallback(finishSuccess, finishError)
+                            createBiometricCallback(activity, finishSuccess, finishError)
                         )
                         return
                     } catch (_: Throwable) {
@@ -144,8 +147,8 @@ object VaultBiometricAuthHelper {
                 confirmDeviceCredentialViaKeyguard(
                     activity = activity,
                     keyguardManager = keyguardManager,
-                    title = title,
-                    subtitle = subtitle,
+                    title = resolvedTitle,
+                    subtitle = resolvedSubtitle,
                     onSuccess = finishSuccess,
                     onError = finishError
                 )
@@ -156,8 +159,8 @@ object VaultBiometricAuthHelper {
                 confirmDeviceCredentialViaKeyguard(
                     activity = activity,
                     keyguardManager = keyguardManager,
-                    title = title,
-                    subtitle = subtitle,
+                    title = resolvedTitle,
+                    subtitle = resolvedSubtitle,
                     onSuccess = finishSuccess,
                     onError = finishError
                 )
@@ -166,6 +169,7 @@ object VaultBiometricAuthHelper {
     }
 
     private fun createBiometricCallback(
+        context: Context,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ): BiometricPrompt.AuthenticationCallback {
@@ -177,7 +181,7 @@ object VaultBiometricAuthHelper {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
                 super.onAuthenticationError(errorCode, errString)
-                onError(errString?.toString() ?: "Authentication cancelled")
+                onError(errString?.toString() ?: context.getString(R.string.vault_auth_cancelled))
             }
 
             override fun onAuthenticationFailed() {
@@ -198,17 +202,17 @@ object VaultBiometricAuthHelper {
         val intent = try {
             keyguardManager?.createConfirmDeviceCredentialIntent(title, subtitle)
         } catch (t: Throwable) {
-            onError(t.localizedMessage ?: "Device credential confirmation unavailable")
+            onError(t.localizedMessage ?: activity.getString(R.string.vault_auth_unavailable))
             return
         }
 
         if (intent == null) {
-            onError("Device credential confirmation is unavailable on this device")
+            onError(activity.getString(R.string.vault_auth_unavailable))
             return
         }
 
         if (activity !is ComponentActivity) {
-            onError("Device credential confirmation requires an active screen")
+            onError(activity.getString(R.string.vault_auth_no_activity))
             return
         }
 
@@ -225,7 +229,7 @@ object VaultBiometricAuthHelper {
                 if (result.resultCode == Activity.RESULT_OK) {
                     onSuccess()
                 } else {
-                    onError("Authentication cancelled")
+                    onError(activity.getString(R.string.vault_auth_cancelled))
                 }
             }
             launcher.launchWithReLockBypass(intent)
@@ -233,7 +237,7 @@ object VaultBiometricAuthHelper {
             try {
                 launcher?.unregister()
             } catch (_: Throwable) {}
-            onError(t.localizedMessage ?: "Unable to verify device credentials")
+            onError(t.localizedMessage ?: activity.getString(R.string.vault_auth_failed))
         }
     }
 }

@@ -233,7 +233,7 @@ fun MainScreen(
                 }
                 showProminentDisclosure -> showProminentDisclosure = false
                 isDialpadVisible -> isDialpadVisible = false
-                searchQuery.isNotEmpty() -> viewModel.searchQuery.value = ""
+                searchQuery.isNotEmpty() -> viewModel.onSearchQueryChange("")
                 selectedTab != defaultTabIndex -> selectedTab = defaultTabIndex
             }
         }
@@ -379,12 +379,8 @@ fun MainScreen(
 
                     AnimatedVisibility(
                         visible = isSearchVisible,
-                        enter = expandVertically(
-                            animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioNoBouncy)
-                        ) + fadeIn(animationSpec = tween(120)),
-                        exit = shrinkVertically(
-                            animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioNoBouncy)
-                        ) + fadeOut(animationSpec = tween(120))
+                        enter = com.example.ui.theme.MotionTokens.searchBarEnter(),
+                        exit = com.example.ui.theme.MotionTokens.searchBarExit()
                     ) {
                         Box(
                             modifier = Modifier.fillMaxWidth(),

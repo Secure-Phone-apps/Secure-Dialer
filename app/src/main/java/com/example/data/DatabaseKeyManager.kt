@@ -1,11 +1,9 @@
 package com.example.data
 
 import android.content.Context
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import java.io.File
 import java.security.KeyStore
@@ -34,11 +32,7 @@ object DatabaseKeyManager {
     private var cachedKey: ByteArray? = null
 
     fun hasStoredWrappedKey(context: Context): Boolean {
-        val directBootContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            context.createDeviceProtectedStorageContext()
-        } else {
-            context
-        }
+        val directBootContext = context.createDeviceProtectedStorageContext()
         val prefs = directBootContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getString(ENCRYPTED_DB_KEY, null) != null &&
             prefs.getString(GCM_IV, null) != null
@@ -50,15 +44,8 @@ object DatabaseKeyManager {
             is AEADBadTagException -> true
             is IllegalArgumentException -> true
             is ProviderException -> false
-            else -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                    error is KeyPermanentlyInvalidatedException
-                ) {
-                    true
-                } else {
-                    false
-                }
-            }
+            is KeyPermanentlyInvalidatedException -> true
+            else -> false
         }
     }
 
@@ -70,11 +57,7 @@ object DatabaseKeyManager {
         }
 
         // 2. Direct Boot safe context: ensures accessibility across reboots/incoming calls
-        val directBootContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            context.createDeviceProtectedStorageContext()
-        } else {
-            context
-        }
+        val directBootContext = context.createDeviceProtectedStorageContext()
 
         val prefs = directBootContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val encryptedKeyBase64 = prefs.getString(ENCRYPTED_DB_KEY, null)
@@ -168,12 +151,8 @@ object DatabaseKeyManager {
         // Try StrongBox HSM first, fallback to standard TEE if unavailable
         return try {
             generateKey(isStrongBox = true)
-        } catch (e: Exception) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && e is StrongBoxUnavailableException) {
-                generateKey(isStrongBox = false)
-            } else {
-                generateKey(isStrongBox = false)
-            }
+        } catch (_: Exception) {
+            generateKey(isStrongBox = false)
         }
     }
 
@@ -188,7 +167,7 @@ object DatabaseKeyManager {
             .setKeySize(256)
             .setRandomizedEncryptionRequired(true)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && isStrongBox) {
+        if (isStrongBox) {
             builder.setIsStrongBoxBacked(true)
         }
 

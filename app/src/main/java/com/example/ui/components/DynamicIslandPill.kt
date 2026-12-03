@@ -37,9 +37,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,6 +123,11 @@ fun DynamicIslandPill(
     val minimizeSnapPx = remember(density) { with(density) { (-48).dp.toPx() } }
     var hasCrossedMinimizeThreshold by remember { mutableStateOf(false) }
 
+    val collapseThresholdPx = remember(density) { with(density) { 36.dp.toPx() } }
+    val minExpandedDragYPx = remember(density) { with(density) { (-90).dp.toPx() } }
+    val maxExpandedDragYPx = remember(density) { with(density) { 24.dp.toPx() } }
+    var hasCrossedCollapseThreshold by remember { mutableStateOf(false) }
+
     val animOffsetX = remember { Animatable(0f) }
     val animOffsetY = remember { Animatable(0f) }
 
@@ -154,8 +161,7 @@ fun DynamicIslandPill(
     val isSpeakerOn = audioState?.route == CallAudioState.ROUTE_SPEAKER
     val isMuted = audioState?.isMuted == true
     val isConference by CallManager.isConferenceActive.collectAsStateWithLifecycle()
-    val baseName = if (callerName.isNotBlank()) callerName else callerNumber.ifEmpty { stringResource(R.string.unknown) }
-    val displayName = if (isConference) "👥 $baseName" else baseName
+    val displayName = if (callerName.isNotBlank()) callerName else callerNumber.ifEmpty { stringResource(R.string.unknown) }
 
     Box(
         modifier = modifier
@@ -171,32 +177,39 @@ fun DynamicIslandPill(
                 isMuted -> Color(0xFFFF5252)
                 else -> Color(0xFF00E676)
             }
-            Surface(
-                shape = AppShapes.FullSquircle,
-                color = Color(0xFF0F0F12),
-                contentColor = Color.White,
-                border = BorderStroke(1.5.dp, dotTint),
-                shadowElevation = 8.dp,
+            Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .clip(AppShapes.FullSquircle)
                     .clickable {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                         isMinimized = false
                         onMinimizedChange?.invoke(false)
                     }
+                    .testTag("dynamic_island_minimized_dot"),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = when {
-                            isSpeakerOn -> Icons.AutoMirrored.Filled.VolumeUp
-                            isMuted -> Icons.Default.MicOff
-                            else -> Icons.Default.Call
-                        },
-                        contentDescription = stringResource(R.string.desc_restore_call_pill),
-                        tint = dotTint,
-                        modifier = Modifier.size(16.dp)
-                    )
+                Surface(
+                    shape = AppShapes.FullSquircle,
+                    color = Color(0xFF0F0F12),
+                    contentColor = Color.White,
+                    border = BorderStroke(1.5.dp, dotTint),
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = when {
+                                isConference -> Icons.Default.Groups
+                                isSpeakerOn -> Icons.AutoMirrored.Filled.VolumeUp
+                                isMuted -> Icons.Default.MicOff
+                                else -> Icons.Default.Call
+                            },
+                            contentDescription = stringResource(R.string.desc_restore_call_pill),
+                            tint = dotTint,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         } else {
@@ -206,13 +219,16 @@ fun DynamicIslandPill(
                     .offset { IntOffset(animOffsetX.value.roundToInt(), animOffsetY.value.roundToInt()) }
                     .pointerInput(isExpanded) {
                         if (!isExpanded) {
+                            val velocityTracker = VelocityTracker()
                             detectDragGestures(
                                 onDragStart = {
+                                    velocityTracker.resetTracking()
                                     hasCrossedMinimizeThreshold = false
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
+                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
                                     val nextY = (animOffsetY.value + dragAmount.y).coerceIn(minDragYPx, maxDragYPx)
                                     val crossed = nextY < -minimizeThresholdPx
                                     if (crossed && !hasCrossedMinimizeThreshold) {
@@ -227,7 +243,9 @@ fun DynamicIslandPill(
                                     }
                                 },
                                 onDragEnd = {
-                                    if (animOffsetY.value < -minimizeThresholdPx) {
+                                    val velocityY = velocityTracker.calculateVelocity().y
+                                    val isFlickUp = velocityY < -750f
+                                    if (animOffsetY.value < -minimizeThresholdPx || isFlickUp) {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                         coroutineScope.launch {
                                             animOffsetY.animateTo(
@@ -250,6 +268,63 @@ fun DynamicIslandPill(
                                 },
                                 onDragCancel = {
                                     hasCrossedMinimizeThreshold = false
+                                    coroutineScope.launch {
+                                        animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring())
+                                        animOffsetY.animateTo(0f, MotionTokens.modalScaleSpring())
+                                    }
+                                }
+                            )
+                        } else {
+                            val velocityTracker = VelocityTracker()
+                            detectDragGestures(
+                                onDragStart = {
+                                    velocityTracker.resetTracking()
+                                    hasCrossedCollapseThreshold = false
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                    val effectiveDragY = if (dragAmount.y > 0) dragAmount.y * 0.28f else dragAmount.y
+                                    val nextY = (animOffsetY.value + effectiveDragY).coerceIn(minExpandedDragYPx, maxExpandedDragYPx)
+                                    val crossed = nextY < -collapseThresholdPx
+                                    if (crossed && !hasCrossedCollapseThreshold) {
+                                        hasCrossedCollapseThreshold = true
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                    } else if (!crossed && hasCrossedCollapseThreshold) {
+                                        hasCrossedCollapseThreshold = false
+                                    }
+                                    coroutineScope.launch {
+                                        animOffsetX.snapTo(animOffsetX.value + dragAmount.x * 0.2f)
+                                        animOffsetY.snapTo(nextY)
+                                    }
+                                },
+                                onDragEnd = {
+                                    val velocityY = velocityTracker.calculateVelocity().y
+                                    val isFlickUp = velocityY < -700f
+                                    if (animOffsetY.value < -collapseThresholdPx || isFlickUp) {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
+                                        coroutineScope.launch {
+                                            animOffsetY.animateTo(
+                                                minExpandedDragYPx,
+                                                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
+                                            )
+                                            isExpanded = false
+                                            onExpandedChange?.invoke(false)
+                                            animOffsetX.snapTo(0f)
+                                            animOffsetY.snapTo(0f)
+                                        }
+                                    } else {
+                                        coroutineScope.launch {
+                                            animOffsetX.animateTo(0f, MotionTokens.expressivePopSpring())
+                                        }
+                                        coroutineScope.launch {
+                                            animOffsetY.animateTo(0f, MotionTokens.expressivePopSpring())
+                                        }
+                                    }
+                                },
+                                onDragCancel = {
+                                    hasCrossedCollapseThreshold = false
                                     coroutineScope.launch {
                                         animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring())
                                         animOffsetY.animateTo(0f, MotionTokens.modalScaleSpring())
@@ -283,18 +358,19 @@ fun DynamicIslandPill(
                         modifier = Modifier
                             .wrapContentWidth()
                             .widthIn(min = if (isRinging) 180.dp else 150.dp, max = if (isRinging) 270.dp else 210.dp)
-                            .height(44.dp)
+                            .heightIn(min = 48.dp)
                             .clip(AppShapes.Pill)
                             .clickable {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                 isExpanded = true
                                 onExpandedChange?.invoke(true)
                             }
+                            .testTag("dynamic_island_pill")
                     ) {
                         Row(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 10.dp),
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -335,6 +411,7 @@ fun DynamicIslandPill(
                                     ) {
                                         Icon(
                                             imageVector = when {
+                                                isConference -> Icons.Default.Groups
                                                 isRinging -> Icons.Default.Call
                                                 isSpeakerOn -> Icons.AutoMirrored.Filled.VolumeUp
                                                 isMuted -> Icons.Default.MicOff
@@ -369,49 +446,59 @@ fun DynamicIslandPill(
                             if (isRinging) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    // Quick Decline button
-                                    Surface(
-                                        shape = AppShapes.FullSquircle,
-                                        color = Color(0xFFFF1744),
+                                    // Quick Decline button with 48dp accessible hit target
+                                    Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .size(30.dp)
+                                            .size(48.dp)
                                             .clip(AppShapes.FullSquircle)
                                             .clickable {
                                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                                 onHangUp()
                                             }
                                     ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                            Icon(
-                                                imageVector = Icons.Default.CallEnd,
-                                                contentDescription = stringResource(R.string.btn_decline),
-                                                tint = Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                        Surface(
+                                            shape = AppShapes.FullSquircle,
+                                            color = Color(0xFFFF1744),
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                                Icon(
+                                                    imageVector = Icons.Default.CallEnd,
+                                                    contentDescription = stringResource(R.string.btn_decline),
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                     }
 
-                                    // Quick Answer button
-                                    Surface(
-                                        shape = AppShapes.FullSquircle,
-                                        color = Color(0xFF00E676),
+                                    // Quick Answer button with 48dp accessible hit target & WCAG AAA contrast
+                                    Box(
+                                        contentAlignment = Alignment.Center,
                                         modifier = Modifier
-                                            .size(30.dp)
+                                            .size(48.dp)
                                             .clip(AppShapes.FullSquircle)
                                             .clickable {
                                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                                 (onAnswer ?: { CallManager.answer() }).invoke()
                                             }
                                     ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                            Icon(
-                                                imageVector = Icons.Default.Call,
-                                                contentDescription = stringResource(R.string.btn_answer),
-                                                tint = Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                        Surface(
+                                            shape = AppShapes.FullSquircle,
+                                            color = Color(0xFF00E676),
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Call,
+                                                    contentDescription = stringResource(R.string.btn_answer),
+                                                    tint = Color(0xFF002910),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -424,21 +511,43 @@ fun DynamicIslandPill(
                                         EqualizerBars(isSpeakerOn = isSpeakerOn)
                                     }
 
-                                    Text(
-                                        text = when (callState) {
-                                            Call.STATE_ACTIVE -> formattedDuration
-                                            Call.STATE_DIALING -> stringResource(R.string.call_status_dialing)
-                                            Call.STATE_CONNECTING, Call.STATE_NEW, Call.STATE_SELECT_PHONE_ACCOUNT ->
-                                                stringResource(R.string.call_status_connecting)
-                                            Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED ->
-                                                stringResource(R.string.call_status_ended)
-                                            else -> stringResource(R.string.call_status_hold)
+                                    val statusText = when (callState) {
+                                        Call.STATE_ACTIVE -> formattedDuration
+                                        Call.STATE_DIALING -> stringResource(R.string.call_status_dialing)
+                                        Call.STATE_CONNECTING, Call.STATE_NEW, Call.STATE_SELECT_PHONE_ACCOUNT ->
+                                            stringResource(R.string.call_status_connecting)
+                                        Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED ->
+                                            stringResource(R.string.call_status_ended)
+                                        else -> stringResource(R.string.call_status_hold)
+                                    }
+                                    val statusTint by animateColorAsState(
+                                        targetValue = when {
+                                            callState == Call.STATE_DISCONNECTING || callState == Call.STATE_DISCONNECTED -> Color(0xFFFF5252)
+                                            isSpeakerOn -> Color(0xFF00E5FF)
+                                            else -> Color(0xFF00E676)
                                         },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSpeakerOn) Color(0xFF00E5FF) else Color(0xFF00E676)
+                                        animationSpec = MotionTokens.colorSpring(),
+                                        label = "dynamic_island_status_tint"
                                     )
+                                    AnimatedContent(
+                                        targetState = statusText,
+                                        transitionSpec = {
+                                            if (callState == Call.STATE_ACTIVE && initialState.contains(':')) {
+                                                EnterTransition.None.togetherWith(ExitTransition.None)
+                                            } else {
+                                                MotionTokens.callStatusEnter().togetherWith(MotionTokens.callStatusExit())
+                                            }
+                                        },
+                                        label = "dynamic_island_status_transition"
+                                    ) { currentLabel ->
+                                        Text(
+                                            text = currentLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = statusTint
+                                        )
+                                    }
 
                                     SquircleIconButton(
                                         onClick = {

@@ -2,11 +2,14 @@ package com.example
 
 import android.content.Context
 import android.os.SystemClock
+import android.telecom.Call
 import androidx.test.core.app.ApplicationProvider
 import com.example.ui.theme.MotionTokens
 import com.example.util.RichHapticEngine
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -102,5 +105,60 @@ class RichHapticEngineTest {
         assertTrue(MotionTokens.SWATCH_SELECTED_SCALE in 1.04f..1.12f)
         assertTrue(MotionTokens.FADE_EXIT_MS <= MotionTokens.FADE_ENTER_MS)
         assertTrue(MotionTokens.FADE_ENTER_MS <= 200)
+        assertNotNull(MotionTokens.elevationSpring())
+        assertNotNull(MotionTokens.searchBarEnter())
+        assertNotNull(MotionTokens.searchBarExit())
+        assertNotNull(MotionTokens.callStatusSpring())
+        assertNotNull(MotionTokens.avatarCallStateSpring())
+        assertNotNull(MotionTokens.callStatusEnter())
+        assertNotNull(MotionTokens.callStatusExit())
+        assertNotNull(MotionTokens.sheetRevealEnter())
+        assertNotNull(MotionTokens.sheetRevealExit())
+    }
+
+    @Test
+    fun `verify calibrated multi-pulse waveform envelopes and call-state transition haptics`() {
+        assertNull(RichHapticEngine.getWaveformTiming(RichHapticEngine.HapticStyle.KEY_TICK))
+        assertNull(RichHapticEngine.getWaveformTiming(RichHapticEngine.HapticStyle.CLICK))
+        assertNull(RichHapticEngine.getWaveformTiming(RichHapticEngine.HapticStyle.HEAVY_CLICK))
+
+        val (successTimings, successAmps) = RichHapticEngine.getWaveformTiming(RichHapticEngine.HapticStyle.SUCCESS)!!
+        assertEquals(4, successTimings.size)
+        assertEquals(4, successAmps.size)
+        assertTrue("SUCCESS second pulse must be stronger (ascending)", successAmps[3] > successAmps[1])
+        assertTrue("Inter-pulse gap >= 35ms prevents motor smearing", successTimings[2] >= 35L)
+
+        val (warningTimings, warningAmps) = RichHapticEngine.getWaveformTiming(RichHapticEngine.HapticStyle.WARNING)!!
+        assertEquals(4, warningTimings.size)
+        assertTrue("WARNING inter-pulse pause >= 45ms", warningTimings[2] >= 45L)
+        assertTrue(warningAmps[3] > warningAmps[1])
+
+        val (doubleTimings, doubleAmps) = RichHapticEngine.getWaveformTiming(RichHapticEngine.HapticStyle.DOUBLE_TICK)!!
+        assertEquals(4, doubleTimings.size)
+        assertTrue(doubleAmps[3] > doubleAmps[1])
+
+        // Automatic Telecom state transitions: Dialing -> Active -> Ended
+        assertEquals(
+            RichHapticEngine.HapticStyle.SUCCESS,
+            RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_DIALING, Call.STATE_ACTIVE)
+        )
+        assertEquals(
+            RichHapticEngine.HapticStyle.SUCCESS,
+            RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_CONNECTING, Call.STATE_ACTIVE)
+        )
+        assertEquals(
+            RichHapticEngine.HapticStyle.SUCCESS,
+            RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_RINGING, Call.STATE_ACTIVE)
+        )
+        assertEquals(
+            RichHapticEngine.HapticStyle.WARNING,
+            RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_ACTIVE, Call.STATE_DISCONNECTED)
+        )
+        assertEquals(
+            RichHapticEngine.HapticStyle.WARNING,
+            RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_DIALING, Call.STATE_DISCONNECTED)
+        )
+        assertNull(RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_ACTIVE, Call.STATE_ACTIVE))
+        assertNull(RichHapticEngine.resolveCallStateTransitionHaptic(Call.STATE_DISCONNECTED, Call.STATE_DISCONNECTED))
     }
 }

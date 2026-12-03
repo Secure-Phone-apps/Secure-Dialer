@@ -24,7 +24,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
@@ -51,26 +50,38 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             try {
                 // ANR GUARD: Ensure DB operations never exceed the OS BroadcastReceiver execution budget
                 withTimeoutOrNull(8000L) {
-                    val db = AppDatabase.getDatabase(appContext)
-                    val reminder = db.dialerDao().getAllRemindersList().find { it.id == reminderId } ?: return@withTimeoutOrNull
+                    val unlocked = DirectBootPrefs.isUserUnlocked(appContext)
+                    var targetNumber = intent.getStringExtra("reminder_number").orEmpty()
+                    var targetName = intent.getStringExtra("reminder_name").orEmpty()
 
-                    // Mark reminder as completed
-                    db.dialerDao().updateReminder(reminder.copy(isCompleted = true))
-
-                    val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    val channelId = "call_reminders_channel"
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        nm.createNotificationChannel(
-                            NotificationChannel(
-                                channelId,
-                                appContext.getString(R.string.callback_reminders_title),
-                                NotificationManager.IMPORTANCE_HIGH
-                            ).apply {
-                                description = appContext.getString(R.string.notif_channel_reminders_desc)
-                                enableVibration(true)
-                            }
-                        )
+                    if (unlocked) {
+                        val db = AppDatabase.getDatabase(appContext)
+                        val reminder = db.dialerDao().getAllRemindersList().find { it.id == reminderId }
+                        if (reminder != null) {
+                            targetNumber = reminder.number
+                            targetName = reminder.name
+                            // Mark reminder as completed
+                            db.dialerDao().updateReminder(reminder.copy(isCompleted = true))
+                        } else if (targetNumber.isBlank()) {
+                            return@withTimeoutOrNull
+                        }
+                    } else if (targetNumber.isBlank()) {
+                        return@withTimeoutOrNull
                     }
+
+                    val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                        ?: return@withTimeoutOrNull
+                    val channelId = "call_reminders_channel"
+                    nm.createNotificationChannel(
+                        NotificationChannel(
+                            channelId,
+                            appContext.getString(R.string.callback_reminders_title),
+                            NotificationManager.IMPORTANCE_HIGH
+                        ).apply {
+                            description = appContext.getString(R.string.notif_channel_reminders_desc)
+                            enableVibration(true)
+                        }
+                    )
 
                     // Intent to open Main Dialer Screen
                     val mainPendingIntent = PendingIntent.getActivity(
@@ -87,13 +98,13 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         appContext,
                         reminderId + 100000,
                         Intent(Intent.ACTION_DIAL).apply {
-                            data = Uri.parse("tel:${reminder.number}")
+                            data = Uri.parse("tel:$targetNumber")
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         },
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                     )
 
-                    val targetLabel = if (reminder.name.isNotBlank()) "${reminder.name} (${reminder.number})" else reminder.number
+                    val targetLabel = if (targetName.isNotBlank()) "$targetName ($targetNumber)" else targetNumber
                     val notification = NotificationCompat.Builder(appContext, channelId)
                         .setSmallIcon(android.R.drawable.sym_action_chat)
                         .setContentTitle(appContext.getString(R.string.callback_reminders_title))

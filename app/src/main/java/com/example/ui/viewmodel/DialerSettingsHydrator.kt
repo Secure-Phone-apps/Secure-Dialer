@@ -5,7 +5,13 @@
 
 package com.example.ui.viewmodel
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.telephony.TelephonyManager
+import androidx.core.content.ContextCompat
 import com.example.ContactNameFormat
 import com.example.DialerRepository
 import com.example.getPreferredSim
@@ -16,6 +22,8 @@ import com.example.util.IncomingCallDisplayMode
 import com.example.util.LockScreenCallPolicy
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal object DialerSettingsHydrator {
 
@@ -30,7 +38,12 @@ internal object DialerSettingsHydrator {
         val savedSim = repository.getPreferredSim()
         vm.preferredSim.value = if (savedSim.isNotBlank()) savedSim else "Ask"
         prefs.edit().putString("preferred_sim", vm.preferredSim.value).apply()
-        vm.voicemailNumber.value = repository.getVoicemailNumber()
+        val savedVoicemail = repository.getVoicemailNumber()
+        vm.voicemailNumber.value = if (savedVoicemail.isNotBlank()) {
+            savedVoicemail
+        } else {
+            readCarrierVoicemailNumber(repository.context)
+        }
 
         try {
             val settings = repository.dao.getAllSettingsList().associate { it.key to it.value }
@@ -227,4 +240,22 @@ internal object DialerSettingsHydrator {
             editor.apply()
         } catch (_: Exception) {}
     }
+
+    @SuppressLint("MissingPermission", "HardwareIds")
+    private suspend fun readCarrierVoicemailNumber(context: Context): String =
+        withContext(Dispatchers.IO) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return@withContext ""
+            }
+            try {
+                val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                tm?.voiceMailNumber?.trim().orEmpty()
+            } catch (_: SecurityException) {
+                ""
+            } catch (_: Throwable) {
+                ""
+            }
+        }
 }

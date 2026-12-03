@@ -205,7 +205,7 @@ class DialerSpamAndBackupCoordinator(
                 note = note
             )
             val id = repository.saveReminder(reminder)
-            ReminderScheduler.schedule(application, id.toInt(), triggerTime)
+            ReminderScheduler.schedule(application, id.toInt(), triggerTime, number, name)
             onResult(id)
         }
     }

@@ -391,11 +391,11 @@ fun DefaultDialerGuideDialog(
                                 )
                             }
                         }
-                        if (!systemDefaultPkg.isNullOrBlank() && systemDefaultPkg != context.packageName) {
+                        systemDefaultPkg?.takeIf { it.isNotBlank() && it != context.packageName }?.let { mismatchPkg ->
                             Text(
                                 text = stringResource(
                                     R.string.default_dialer_system_mismatch_note,
-                                    systemDefaultPkg!!
+                                    mismatchPkg
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,

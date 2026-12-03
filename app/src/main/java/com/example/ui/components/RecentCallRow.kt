@@ -19,6 +19,8 @@ package com.example.ui.components
 
 import android.provider.CallLog
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -36,9 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,7 +79,6 @@ fun RecentCallRow(
 ) {
     val record = group.primary
     val context = LocalContext.current
-    val rowContentOffsetX = if (LocalDensity.current.fontScale >= 1.3f) 0.dp else (-8).dp
     var isExpanded by remember { mutableStateOf(false) }
 
     val isExpressive = LocalM3Expressive.current
@@ -102,19 +105,40 @@ fun RecentCallRow(
         animationSpec = MotionTokens.colorSpring(),
         label = "recent_row_container_color"
     )
+    val cardBorderColor by animateColorAsState(
+        targetValue = when {
+            isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
+            isAmoled -> Color(0xFF1C1C1C)
+            else -> Color.Transparent
+        },
+        animationSpec = MotionTokens.colorSpring(),
+        label = "recent_row_border_color"
+    )
+    val cardElevation by animateDpAsState(
+        targetValue = if (isExpanded && !isAmoled) 3.dp else 0.dp,
+        animationSpec = MotionTokens.elevationSpring(),
+        label = "recent_row_elevation"
+    )
+    val avatarScale by animateFloatAsState(
+        targetValue = if (isExpanded) 1.06f else 1.0f,
+        animationSpec = MotionTokens.tactileSurfaceSpring(),
+        label = "recent_row_avatar_scale"
+    )
 
     val isRowSwipeEnabled by viewModel.isRowSwipeEnabled
 
     val matchedContact = remember(allContacts, record.number, record.name) {
-        val digits = record.number.filter { it.isDigit() }
-        allContacts.firstOrNull { contact ->
-            val cAllNums = contact.getAllNumbers()
-            val numMatch = cAllNums.any { ln ->
-                val cDigits = ln.number.filter { it.isDigit() }
-                (digits.isNotEmpty() && cDigits.isNotEmpty() && (digits == cDigits || digits.endsWith(cDigits.takeLast(7)) || cDigits.endsWith(digits.takeLast(7)))) ||
-                (ln.number == record.number)
+        com.example.ContactCache.getContact(record.number) ?: run {
+            val digits = record.number.filter { it.isDigit() }
+            allContacts.firstOrNull { contact ->
+                val cAllNums = contact.getAllNumbers()
+                val numMatch = cAllNums.any { ln ->
+                    val cDigits = ln.number.filter { it.isDigit() }
+                    (digits.isNotEmpty() && cDigits.isNotEmpty() && (digits == cDigits || digits.endsWith(cDigits.takeLast(7)) || cDigits.endsWith(digits.takeLast(7)))) ||
+                    (ln.number == record.number)
+                }
+                numMatch || (record.name.isNotBlank() && record.name != "Unknown" && contact.name.equals(record.name, ignoreCase = true))
             }
-            numMatch || (record.name.isNotBlank() && record.name != "Unknown" && contact.name.equals(record.name, ignoreCase = true))
         }
     }
 
@@ -133,6 +157,7 @@ fun RecentCallRow(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("recent_call_card_${record.id}")
                 .combinedClickable(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
@@ -144,14 +169,14 @@ fun RecentCallRow(
                     }
                 ),
             colors = CardDefaults.cardColors(containerColor = containerColor),
-            border = if (isAmoled) BorderStroke(1.dp, Color(0xFF1C1C1C)) else null,
+            elevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
+            border = if (cardBorderColor.alpha > 0.01f) BorderStroke(1.dp, cardBorderColor) else null,
             shape = AppShapes.Card
         ) {
             Column {
                 ListItem(
                     headlineContent = {
                         Column(
-                            modifier = Modifier.offset(x = rowContentOffsetX),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -311,8 +336,11 @@ fun RecentCallRow(
                     leadingContent = {
                         Box(
                             modifier = Modifier
-                                .offset(x = rowContentOffsetX)
                                 .size(42.dp)
+                                .graphicsLayer {
+                                    scaleX = avatarScale
+                                    scaleY = avatarScale
+                                }
                                 .clip(avatarShape)
                                 .background(record.avatarBg.copy(alpha = 0.85f)),
                             contentAlignment = Alignment.Center
@@ -375,15 +403,31 @@ fun RecentCallRow(
                     enter = MotionTokens.expandVerticalEnter(),
                     exit = MotionTokens.shrinkVerticalExit()
                 ) {
-                    RecentCallRowExpandedActions(
-                        context = context,
-                        record = record,
-                        isBlocked = isBlocked,
-                        matchedContact = matchedContact,
-                        viewModel = viewModel,
-                        onDeleteRecord = onDeleteRecord,
-                        onHistoryClick = onHistoryClick
-                    )
+                    Box(
+                        modifier = Modifier.animateEnterExit(
+                            enter = scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = MotionTokens.tactileSurfaceSpring()
+                            ) + slideInVertically(
+                                initialOffsetY = { -it / 6 },
+                                animationSpec = MotionTokens.sheetEnterOffsetSpring()
+                            ),
+                            exit = scaleOut(
+                                targetScale = 0.96f,
+                                animationSpec = MotionTokens.modalScaleSpring()
+                            )
+                        )
+                    ) {
+                        RecentCallRowExpandedActions(
+                            context = context,
+                            record = record,
+                            isBlocked = isBlocked,
+                            matchedContact = matchedContact,
+                            viewModel = viewModel,
+                            onDeleteRecord = onDeleteRecord,
+                            onHistoryClick = onHistoryClick
+                        )
+                    }
                 }
             }
         }

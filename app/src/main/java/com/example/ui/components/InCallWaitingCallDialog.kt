@@ -19,19 +19,30 @@ package com.example.ui.components
 
 import android.telecom.Call
 import android.telecom.VideoProfile
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.CallManager
 import com.example.ContactCache
@@ -43,6 +54,10 @@ import com.example.ui.theme.getCallGreenColor
 import com.example.ui.theme.getDeclineRedColor
 import com.example.ui.theme.getOnCallGreenColor
 import com.example.ui.theme.getOnDeclineRedColor
+import com.example.util.RichHapticEngine
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun InCallWaitingCallDialog(
@@ -55,6 +70,10 @@ fun InCallWaitingCallDialog(
     onSimulatedEndAnswer: (() -> Unit)? = null,
     onSimulatedDecline: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
     val waitingNumber = waitingCall?.details?.handle?.schemeSpecificPart ?: (simulatedWaitingNumber ?: "")
     // Multi-number & normalized cache lookup with CNAP / Simulated fallback
     val waitingName = remember(waitingNumber, contacts, simulatedWaitingName) {
@@ -71,6 +90,21 @@ fun InCallWaitingCallDialog(
     val initials = getInitials(waitingName)
     val avatarShape = getAvatarShape(avatarShapeType)
 
+    val swipeOffsetX = remember { Animatable(0f) }
+    val velocityTracker = remember { VelocityTracker() }
+    val swipeThresholdPx = remember(density) { with(density) { 72.dp.toPx() } }
+    var hasTriggeredThresholdHaptic by remember { mutableStateOf(false) }
+
+    fun dismissAndSilenceWaitingCall() {
+        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+        CallManager.silenceWaitingToneOnly()
+        if (waitingCall != null) {
+            CallManager.updateWaitingCall(null)
+        } else {
+            onSimulatedDecline?.invoke()
+        }
+    }
+
     AlertDialog(
         onDismissRequest = {
             if (waitingCall != null) {
@@ -79,6 +113,70 @@ fun InCallWaitingCallDialog(
                 onSimulatedDecline?.invoke()
             }
         },
+        modifier = Modifier
+            .testTag("call_waiting_dialog")
+            .offset { IntOffset(swipeOffsetX.value.roundToInt(), 0) }
+            .graphicsLayer {
+                val progress = (abs(swipeOffsetX.value) / (swipeThresholdPx * 2f)).coerceIn(0f, 1f)
+                alpha = (1f - progress * 0.75f).coerceIn(0.25f, 1f)
+                rotationZ = (swipeOffsetX.value / swipeThresholdPx) * 3.5f
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = {
+                        velocityTracker.resetTracking()
+                        hasTriggeredThresholdHaptic = false
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        coroutineScope.launch {
+                            swipeOffsetX.snapTo(swipeOffsetX.value + dragAmount.x)
+                            val absOffset = abs(swipeOffsetX.value)
+                            if (absOffset >= swipeThresholdPx && !hasTriggeredThresholdHaptic) {
+                                hasTriggeredThresholdHaptic = true
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                            } else if (absOffset < swipeThresholdPx && hasTriggeredThresholdHaptic) {
+                                hasTriggeredThresholdHaptic = false
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        val velocityX = velocityTracker.calculateVelocity().x
+                        val absOffset = abs(swipeOffsetX.value)
+                        val shouldDismiss = absOffset > swipeThresholdPx || abs(velocityX) > 900f
+
+                        if (shouldDismiss) {
+                            coroutineScope.launch {
+                                val target = if (swipeOffsetX.value >= 0 || velocityX > 0) 1200f else -1200f
+                                swipeOffsetX.animateTo(
+                                    targetValue = target,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMedium
+                                    )
+                                )
+                                dismissAndSilenceWaitingCall()
+                            }
+                        } else {
+                            coroutineScope.launch {
+                                swipeOffsetX.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                        stiffness = Spring.StiffnessMedium
+                                    )
+                                )
+                            }
+                        }
+                    },
+                    onDragCancel = {
+                        coroutineScope.launch {
+                            swipeOffsetX.animateTo(0f)
+                        }
+                    }
+                )
+            },
         shape = MaterialTheme.shapes.extraLarge,
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp,
@@ -158,6 +256,27 @@ fun InCallWaitingCallDialog(
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center
                 )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("call_waiting_swipe_hint"),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.VolumeDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.call_waiting_swipe_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
             }
         },
         confirmButton = {

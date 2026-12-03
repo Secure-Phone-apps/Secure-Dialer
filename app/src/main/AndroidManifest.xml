@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     
     <!-- Bluetooth Backward Compatibility: API <= 30 -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -147,7 +148,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.CALL_BUTTON" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
             </intent-filter>
         </activity>
 
@@ -206,6 +206,7 @@
         <!-- Call Reminders Alarm Receiver -->
         <receiver
             android:name=".util.ReminderAlarmReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <!-- Fake Call Simulation Alarm Receiver -->

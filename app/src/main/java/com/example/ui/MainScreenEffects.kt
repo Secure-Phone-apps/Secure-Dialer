@@ -31,7 +31,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.core.content.ContextCompat
 import com.example.CallManager
-import com.example.getContactNameFromNumber
+import com.example.getContactNameFromNumberAsync
 import com.example.getSavedCnapName
 import com.example.ui.viewmodel.DialerViewModel
 import kotlinx.coroutines.delay
@@ -142,7 +142,7 @@ internal fun MainScreenLifecycleEffects(
                 onResetCallMinimized()
             }
             if (systemCallerNumber.isNotEmpty()) {
-                val contactName = getContactNameFromNumber(context, systemCallerNumber)
+                val contactName = getContactNameFromNumberAsync(context, systemCallerNumber)
                 val resolvedName = when {
                     contactName != null -> contactName
                     systemCallerCnapName.isNotEmpty() -> systemCallerCnapName

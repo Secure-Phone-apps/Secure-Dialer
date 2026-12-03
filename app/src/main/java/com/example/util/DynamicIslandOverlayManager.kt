@@ -52,14 +52,25 @@ import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import java.lang.ref.WeakReference
 import kotlin.math.abs
 import kotlin.math.hypot
 
 object DynamicIslandOverlayManager {
-    private var overlayComposeView: ComposeView? = null
+    private var overlayComposeViewRef: WeakReference<ComposeView>? = null
+    private var overlayComposeView: ComposeView?
+        get() = overlayComposeViewRef?.get()
+        set(value) {
+            overlayComposeViewRef = value?.let(::WeakReference)
+        }
     private var overlayLifecycleOwner: OverlayLifecycleOwner? = null
     private var overlayComponentCallbacks: ComponentCallbacks? = null
-    private var overlayCallbackContext: Context? = null
+    private var overlayCallbackContextRef: WeakReference<Context>? = null
+    private var overlayCallbackContext: Context?
+        get() = overlayCallbackContextRef?.get()
+        set(value) {
+            overlayCallbackContextRef = value?.let(::WeakReference)
+        }
     private var monitorJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -77,11 +88,15 @@ object DynamicIslandOverlayManager {
             (36 * density).toInt()
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && windowInsets != null) {
+        if (windowInsets != null) {
             try {
                 val insetCutout = windowInsets.displayCutout
                 if (insetCutout != null) {
-                    val cutoutBottom = insetCutout.safeInsetTop.coerceAtLeast(insetCutout.boundingRectTop.bottom)
+                    val cutoutBottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        insetCutout.safeInsetTop.coerceAtLeast(insetCutout.boundingRectTop.bottom)
+                    } else {
+                        insetCutout.safeInsetTop
+                    }
                     if (cutoutBottom > statusBarHeight) {
                         statusBarHeight = cutoutBottom
                     }
@@ -162,11 +177,7 @@ object DynamicIslandOverlayManager {
     }
 
     fun canDrawOverlay(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Settings.canDrawOverlays(context)
-        } else {
-            true
-        }
+        return Settings.canDrawOverlays(context)
     }
 
     fun startCallMonitoring(context: Context) {
@@ -241,12 +252,7 @@ object DynamicIslandOverlayManager {
             val layoutParams = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                } else {
-                    @Suppress("DEPRECATION")
-                    WindowManager.LayoutParams.TYPE_PHONE
-                },
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT
@@ -305,11 +311,9 @@ object DynamicIslandOverlayManager {
                 setViewTreeLifecycleOwner(lifecycleOwner)
                 setViewTreeSavedStateRegistryOwner(lifecycleOwner)
                 setViewTreeViewModelStoreOwner(lifecycleOwner)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    setOnApplyWindowInsetsListener { v, insets ->
-                        refreshOverlayGeometry(v, insets)
-                        insets
-                    }
+                setOnApplyWindowInsetsListener { v, insets ->
+                    refreshOverlayGeometry(v, insets)
+                    insets
                 }
 
                 setContent {

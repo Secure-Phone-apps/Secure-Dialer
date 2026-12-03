@@ -17,11 +17,12 @@
 
 package com.example
 
+import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.media.AudioManager
-import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -55,6 +56,8 @@ class MainActivity : ComponentActivity() {
     private var suppressAutoAuthUntilStop = false
     private var isAppStopped = false
     private var isLaunchedForCall = false
+    private var activeLocaleTag: String = ""
+    private var activeLayoutDirection: Int = android.view.View.LAYOUT_DIRECTION_LTR
 
 
     override fun attachBaseContext(newBase: Context) {
@@ -64,6 +67,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialLocale = com.example.util.LocaleHelper.getActiveLocale(this)
+        activeLocaleTag = initialLocale.toLanguageTag()
+        activeLayoutDirection = if (com.example.util.LocaleHelper.isRtlLocale(initialLocale)) {
+            android.view.View.LAYOUT_DIRECTION_RTL
+        } else {
+            android.view.View.LAYOUT_DIRECTION_LTR
+        }
         CallManager.appContext = applicationContext
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
 
@@ -308,11 +318,7 @@ class MainActivity : ComponentActivity() {
             if (viewModel.isBiometricLockEnabled.value) {
                 isAppAuthenticated.value = false
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                finishAndRemoveTask()
-            } else {
-                finish()
-            }
+            finishAndRemoveTask()
         }
     }
 
@@ -360,6 +366,25 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val targetLocale = com.example.util.LocaleHelper.resolveEffectiveLocale(this, newConfig)
+        val newTag = targetLocale.toLanguageTag()
+        val newDirection = if (com.example.util.LocaleHelper.isRtlLocale(targetLocale)) {
+            android.view.View.LAYOUT_DIRECTION_RTL
+        } else {
+            android.view.View.LAYOUT_DIRECTION_LTR
+        }
+        if (!newTag.equals(activeLocaleTag, ignoreCase = true) || newDirection != activeLayoutDirection) {
+            activeLocaleTag = newTag
+            activeLayoutDirection = newDirection
+            if (!isFinishing && !isDestroyed) {
+                recreate()
+            }
+        }
+    }
+
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (MainActivityIntentHelper.handleHardwareKeyEvent(this, event, viewModel)) {
             return true

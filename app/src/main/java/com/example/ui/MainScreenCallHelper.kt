@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import com.example.CallManager
 import com.example.ContactCache
 import com.example.R
-import com.example.getContactNameFromNumber
+import com.example.getContactNameFromNumberAsync
 import com.example.getSavedCnapName
 import com.example.util.BlockedNumberContractManager
 import com.example.util.CallScreenPermissionHelper
@@ -117,7 +117,7 @@ internal fun initiateMainScreenCall(
     }
 
     var resolvedName = name
-    val memoryContact = getContactNameFromNumber(context, number)
+    val memoryContact = ContactCache.getContact(number)?.name
     val memoryCnap = ContactCache.getCnapName(number)
 
     if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
@@ -137,9 +137,10 @@ internal fun initiateMainScreenCall(
         onShowSimSelect(resolvedName, number)
         if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
             coroutineScope.launch {
-                val savedCnap = getSavedCnapName(context, number)
-                if (!savedCnap.isNullOrBlank()) {
-                    onUpdatePendingCallName(savedCnap)
+                val resolvedAsync = getContactNameFromNumberAsync(context, number)
+                    ?: getSavedCnapName(context, number)
+                if (!resolvedAsync.isNullOrBlank()) {
+                    onUpdatePendingCallName(resolvedAsync)
                 }
             }
         }
@@ -170,10 +171,11 @@ internal fun initiateMainScreenCall(
 
             if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
                 coroutineScope.launch {
-                    val savedCnap = getSavedCnapName(context, number)
-                    if (!savedCnap.isNullOrBlank()) {
-                        onUpdateActiveCallName(savedCnap)
-                        CallManager.setCallerName(savedCnap)
+                    val resolvedAsync = getContactNameFromNumberAsync(context, number)
+                        ?: getSavedCnapName(context, number)
+                    if (!resolvedAsync.isNullOrBlank()) {
+                        onUpdateActiveCallName(resolvedAsync)
+                        CallManager.setCallerName(resolvedAsync)
                     }
                 }
             }

@@ -16,6 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -114,7 +116,7 @@ internal fun ContactRowExpandedDetails(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Chat,
+                            imageVector = Icons.AutoMirrored.Filled.Chat,
                             contentDescription = stringResource(R.string.label_whatsapp),
                             tint = getWhatsAppAccentColor(),
                             modifier = Modifier.size(18.dp)
@@ -125,7 +127,7 @@ internal fun ContactRowExpandedDetails(
                         onClick = {
                             try {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                val clip = ClipData.newPlainText("Phone Number", labeledNum.number)
+                                val clip = ClipData.newPlainText(context.getString(R.string.label_phone_number), labeledNum.number)
                                 clipboard?.setPrimaryClip(clip)
                                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                                     Toast.makeText(context, context.getString(R.string.toast_number_copied), Toast.LENGTH_SHORT).show()
@@ -281,7 +283,7 @@ internal fun ContactRowExpandedDetails(
                     onClick = {
                         try {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("Contact Notes", contact.note))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.label_notes), contact.note))
                         } catch (_: Exception) {}
                     },
                     modifier = Modifier.size(48.dp)
@@ -323,7 +325,7 @@ internal fun ContactRowExpandedDetails(
                 )
 
                 DetailActionItem(
-                    icon = Icons.Default.Chat,
+                    icon = Icons.AutoMirrored.Filled.Chat,
                     label = stringResource(R.string.label_whatsapp),
                     containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
                     contentColor = getWhatsAppAccentColor(),
@@ -340,7 +342,7 @@ internal fun ContactRowExpandedDetails(
                 )
 
                 DetailActionItem(
-                    icon = Icons.Default.Message,
+                    icon = Icons.AutoMirrored.Filled.Message,
                     label = stringResource(R.string.action_message),
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

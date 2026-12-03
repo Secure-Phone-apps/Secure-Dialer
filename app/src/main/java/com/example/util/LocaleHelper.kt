@@ -56,12 +56,7 @@ object LocaleHelper {
     private fun readSystemConfigurationLocale(): Locale {
         return try {
             val sysConfig = Resources.getSystem().configuration
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                if (!sysConfig.locales.isEmpty) sysConfig.locales.get(0) else Locale.getDefault()
-            } else {
-                @Suppress("DEPRECATION")
-                sysConfig.locale ?: Locale.getDefault()
-            }
+            if (!sysConfig.locales.isEmpty) sysConfig.locales.get(0) else Locale.getDefault()
         } catch (_: Throwable) {
             Locale.getDefault()
         }
@@ -70,12 +65,7 @@ object LocaleHelper {
     internal fun getSystemDefaultLocale(): Locale {
         return try {
             val sysConfig = Resources.getSystem().configuration
-            val sysLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                if (!sysConfig.locales.isEmpty) sysConfig.locales.get(0) else null
-            } else {
-                @Suppress("DEPRECATION")
-                sysConfig.locale
-            }
+            val sysLocale = if (!sysConfig.locales.isEmpty) sysConfig.locales.get(0) else null
             sysLocale ?: INITIAL_SYSTEM_LOCALE
         } catch (_: Throwable) {
             INITIAL_SYSTEM_LOCALE
@@ -134,16 +124,19 @@ object LocaleHelper {
     fun getActiveLocale(context: Context): Locale {
         val tag = getPersistedLanguageTag(context)
         return if (tag.isBlank()) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val locales = context.resources.configuration.locales
-                if (!locales.isEmpty) locales.get(0) else getSystemDefaultLocale()
-            } else {
-                @Suppress("DEPRECATION")
-                context.resources.configuration.locale ?: getSystemDefaultLocale()
-            }
+            val locales = context.resources.configuration.locales
+            if (!locales.isEmpty) locales.get(0) else getSystemDefaultLocale()
         } else {
             Locale.forLanguageTag(tag)
         }
+    }
+
+    internal fun resolveEffectiveLocale(context: Context, config: Configuration? = null): Locale {
+        val tag = getPersistedLanguageTag(context)
+        if (tag.isNotBlank()) return Locale.forLanguageTag(tag)
+        val targetConfig = config ?: Resources.getSystem().configuration
+        val sysLocale = if (!targetConfig.locales.isEmpty) targetConfig.locales.get(0) else null
+        return sysLocale ?: getSystemDefaultLocale()
     }
 
     fun applyLocale(context: Context): Context {
@@ -156,12 +149,7 @@ object LocaleHelper {
         Locale.setDefault(targetLocale)
 
         val config = Configuration(context.resources.configuration)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            config.setLocales(LocaleList(targetLocale))
-        } else {
-            @Suppress("DEPRECATION")
-            config.locale = targetLocale
-        }
+        config.setLocales(LocaleList(targetLocale))
         config.setLayoutDirection(targetLocale)
 
         return context.createConfigurationContext(config)

@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +73,7 @@ internal fun RecentCallRowExpandedActions(
             val renderExpandedActions: @Composable () -> Unit = {
                 if (hasValidNumber) {
                     DetailActionItem(
-                        icon = Icons.Default.Chat,
+                        icon = Icons.AutoMirrored.Filled.Chat,
                         label = stringResource(R.string.label_whatsapp),
                         containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
                         contentColor = com.example.ui.theme.getWhatsAppAccentColor(),
@@ -84,7 +84,7 @@ internal fun RecentCallRowExpandedActions(
                     )
 
                     DetailActionItem(
-                        icon = Icons.Default.Message,
+                        icon = Icons.AutoMirrored.Filled.Message,
                         label = stringResource(R.string.send_sms),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

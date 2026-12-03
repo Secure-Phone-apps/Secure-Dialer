@@ -8,11 +8,16 @@ package com.example.ui.components
 import android.os.Build
 import android.telecom.Call
 import android.telecom.Connection
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,9 +37,14 @@ import com.example.ContactCache
 import com.example.R
 import com.example.model.Contact
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.MotionTokens
 import com.example.util.LocaleHelper
+import com.example.util.RichHapticEngine
 import kotlinx.coroutines.delay
 import com.example.ui.theme.SquircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CallDurationText(
@@ -106,7 +117,8 @@ fun InCallHeader(
     fakeActiveStartTimestamp: Long = 0L,
     simulatedHeldName: String? = null,
     simulatedHeldNumber: String? = null,
-    onSimulatedSwap: (() -> Unit)? = null
+    onSimulatedSwap: (() -> Unit)? = null,
+    onManageConference: (() -> Unit)? = null
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -132,18 +144,32 @@ fun InCallHeader(
             else -> "${stringResource(R.string.call_status_ongoing)} • $simDisplay"
         }
 
+        val context = LocalContext.current
+        var isParticipantSheetOpen by remember { mutableStateOf(false) }
+
         if (isConference || participants.size > 1) {
             Surface(
                 shape = SquircleShape(16.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 shadowElevation = 2.dp,
-                modifier = Modifier.padding(bottom = 6.dp)
+                modifier = Modifier
+                    .padding(bottom = 6.dp)
+                    .clickable {
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                        onManageConference?.invoke() ?: run { isParticipantSheetOpen = true }
+                    }
+                    .testTag("incall_conference_pill")
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("👥", fontSize = 14.sp)
+                    Icon(
+                        imageVector = Icons.Default.Groups,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.call_status_conference),
@@ -153,20 +179,74 @@ fun InCallHeader(
                     )
                 }
             }
+
+            if (isParticipantSheetOpen) {
+                ConferenceParticipantManagementSheet(
+                    participants = participants,
+                    allCalls = CallManager.calls.collectAsStateWithLifecycle().value,
+                    isFake = isFake,
+                    contacts = contacts,
+                    avatarShapeType = "circular",
+                    onDismiss = { isParticipantSheetOpen = false },
+                    onSimulatedDropParticipant = { num ->
+                        // handled externally if needed
+                    },
+                    onSimulatedSplitParticipant = { num ->
+                        // handled externally if needed
+                    }
+                )
+            }
         }
 
         val isEnding = callState == Call.STATE_DISCONNECTED || callState == Call.STATE_DISCONNECTING
+        val isPreConnect = callState == Call.STATE_DIALING ||
+            callState == Call.STATE_RINGING ||
+            callState == Call.STATE_CONNECTING ||
+            callState == Call.STATE_NEW ||
+            callState == Call.STATE_SELECT_PHONE_ACCOUNT
         val headerColor by animateColorAsState(
-            targetValue = if (isEnding) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            targetValue = when {
+                isEnding -> MaterialTheme.colorScheme.error
+                callState == Call.STATE_ACTIVE -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            animationSpec = MotionTokens.colorSpring(),
             label = "incall_header_color"
         )
-
-        Text(
-            text = displayHeader,
-            style = MaterialTheme.typography.labelLarge,
-            color = headerColor
+        val statusPillBg by animateColorAsState(
+            targetValue = when {
+                isEnding -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
+                callState == Call.STATE_ACTIVE -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+                isPreConnect -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            },
+            animationSpec = MotionTokens.colorSpring(),
+            label = "incall_status_pill_bg"
         )
+
+        Surface(
+            shape = AppShapes.Chip,
+            color = statusPillBg,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        ) {
+            AnimatedContent(
+                targetState = displayHeader,
+                transitionSpec = {
+                    MotionTokens.callStatusEnter().togetherWith(MotionTokens.callStatusExit())
+                },
+                label = "incall_status_text_transition"
+            ) { statusLabel ->
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = headerColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -257,14 +337,20 @@ fun InCallHeader(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        CallDurationText(
-            activeStartTimestamp = activeStartTimestamp,
-            callState = callState,
-            fallbackFormattedTime = formattedTime,
-            isFake = isFake,
-            fakeState = fakeState,
-            fakeActiveStartTimestamp = fakeActiveStartTimestamp
-        )
+        AnimatedVisibility(
+            visible = callState == Call.STATE_ACTIVE || callState == Call.STATE_HOLDING,
+            enter = MotionTokens.expandVerticalEnter(),
+            exit = MotionTokens.shrinkVerticalExit()
+        ) {
+            CallDurationText(
+                activeStartTimestamp = activeStartTimestamp,
+                callState = callState,
+                fallbackFormattedTime = formattedTime,
+                isFake = isFake,
+                fakeState = fakeState,
+                fakeActiveStartTimestamp = fakeActiveStartTimestamp
+            )
+        }
 
         val hasHeld = heldCall != null || !simulatedHeldName.isNullOrBlank()
         if (hasHeld) {
@@ -295,7 +381,12 @@ fun InCallHeader(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = infoMod
                         ) {
-                            Text("⏸️", fontSize = 18.sp)
+                            Icon(
+                                imageVector = Icons.Default.Pause,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
@@ -335,7 +426,7 @@ fun InCallHeader(
                                     }
                                 },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.heightIn(min = 36.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.secondary,
                                     contentColor = MaterialTheme.colorScheme.onSecondary
@@ -352,7 +443,7 @@ fun InCallHeader(
                                 Button(
                                     onClick = onMerge,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier.heightIn(min = 36.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary

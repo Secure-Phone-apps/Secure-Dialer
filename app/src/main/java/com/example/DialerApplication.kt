@@ -10,7 +10,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import androidx.core.content.ContextCompat
 import com.example.data.AppDatabase
 import com.example.util.DirectBootPrefs
@@ -33,31 +32,29 @@ class DialerApplication : Application() {
         // Fast-path coordinated non-blocking native SQLCipher preload and database warm-up
         AppDatabase.warmUpAsync(this)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            try {
-                val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
-                ContextCompat.registerReceiver(
-                    this,
-                    object : BroadcastReceiver() {
-                        override fun onReceive(context: Context?, intent: Intent?) {
-                            if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
-                                DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
-                                AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(this@DialerApplication, force = true)
-                                val repo = DialerRepository.getInstance(this@DialerApplication)
-                                applicationScope.launch {
-                                    try {
-                                        repo.syncContacts(force = false)
-                                        repo.syncCallLogs(force = false)
-                                        ReminderScheduler.rescheduleAllPending(this@DialerApplication)
-                                    } catch (_: Throwable) {}
-                                }
+        try {
+            val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
+            ContextCompat.registerReceiver(
+                this,
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context?, intent: Intent?) {
+                        if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+                            DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
+                            AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(this@DialerApplication, force = true)
+                            val repo = DialerRepository.getInstance(this@DialerApplication)
+                            applicationScope.launch {
+                                try {
+                                    repo.syncContacts(force = false)
+                                    repo.syncCallLogs(force = false)
+                                    ReminderScheduler.rescheduleAllPending(this@DialerApplication)
+                                } catch (_: Throwable) {}
                             }
                         }
-                    },
-                    filter,
-                    ContextCompat.RECEIVER_NOT_EXPORTED
-                )
-            } catch (_: Throwable) {}
-        }
+                    }
+                },
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: Throwable) {}
     }
 }

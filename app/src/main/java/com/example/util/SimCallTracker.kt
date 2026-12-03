@@ -17,8 +17,11 @@
 
 package com.example.util
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
+import androidx.core.content.ContextCompat
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -134,6 +137,9 @@ object SimCallTracker {
     }
 
     fun isMultiSimActive(context: Context): Boolean {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            return false
+        }
         return try {
             val subManager = context.applicationContext.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
             val count = (subManager?.activeSubscriptionInfoList ?: emptyList()).size

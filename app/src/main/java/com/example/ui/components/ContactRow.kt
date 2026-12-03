@@ -19,6 +19,12 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -34,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -79,6 +86,7 @@ fun ContactRow(
         if (isSelectionMode) isExpanded = false
     }
 
+    val isRowExpanded = isExpanded && !isSelectionMode
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
     val searchBarColor = if (isAmoled) {
@@ -90,13 +98,61 @@ fun ContactRow(
     }
     val targetContainerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        isExpanded -> if (isAmoled) Color(0xFF141414) else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
+        isRowExpanded -> if (isAmoled) Color(0xFF141414) else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
         else -> searchBarColor
     }
     val containerColor by animateColorAsState(
         targetValue = targetContainerColor,
         animationSpec = MotionTokens.colorSpring(),
         label = "contact_row_container_color"
+    )
+    val cardElevation by animateDpAsState(
+        targetValue = if (isRowExpanded && !isAmoled) 3.dp else 0.dp,
+        animationSpec = MotionTokens.elevationSpring(),
+        label = "contact_row_elevation"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> MaterialTheme.colorScheme.primary
+            isRowExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
+            isAmoled -> Color(0xFF1C1C1C)
+            else -> Color.Transparent
+        },
+        animationSpec = MotionTokens.colorSpring(),
+        label = "contact_row_border_color"
+    )
+    val avatarScale by animateFloatAsState(
+        targetValue = if (isRowExpanded) 1.06f else 1.0f,
+        animationSpec = MotionTokens.tactileSurfaceSpring(),
+        label = "contact_avatar_scale"
+    )
+    val multiNumPillScale by animateFloatAsState(
+        targetValue = if (isRowExpanded) 1.08f else 1.0f,
+        animationSpec = MotionTokens.tactileKeySpring(),
+        label = "contact_multinum_scale"
+    )
+    val multiNumBg by animateColorAsState(
+        targetValue = if (isRowExpanded) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+        },
+        animationSpec = MotionTokens.colorSpring(),
+        label = "contact_multinum_bg"
+    )
+    val multiNumFg by animateColorAsState(
+        targetValue = if (isRowExpanded) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        },
+        animationSpec = MotionTokens.colorSpring(),
+        label = "contact_multinum_fg"
+    )
+    val starScale by animateFloatAsState(
+        targetValue = if (contact.favorite) 1.12f else 1.0f,
+        animationSpec = MotionTokens.tactileKeySpring(),
+        label = "contact_favorite_scale"
     )
 
     val allNumbers = remember(contact) { contact.getAllNumbers() }
@@ -135,10 +191,11 @@ fun ContactRow(
                 }
             ),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = when {
-            isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-            isAmoled -> BorderStroke(1.dp, Color(0xFF1C1C1C))
-            else -> null
+        elevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
+        border = if (isSelected || isRowExpanded || isAmoled) {
+            BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
+        } else {
+            null
         },
         shape = AppShapes.Card
     ) {
@@ -147,7 +204,6 @@ fun ContactRow(
                 modifier = Modifier.padding(vertical = 0.dp),
                 headlineContent = {
                     Column(
-                        modifier = Modifier.offset(x = (-8).dp),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         Text(
@@ -174,14 +230,19 @@ fun ContactRow(
                             if (allNumbers.size > 1) {
                                 Box(
                                     modifier = Modifier
+                                        .graphicsLayer {
+                                            scaleX = multiNumPillScale
+                                            scaleY = multiNumPillScale
+                                        }
                                         .clip(AppShapes.Chip)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f))
+                                        .background(multiNumBg)
                                         .padding(horizontal = 6.dp, vertical = 1.dp)
+                                        .testTag("contact_multinum_pill_${contact.id}")
                                 ) {
                                     Text(
                                         text = "+${allNumbers.size - 1}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        color = multiNumFg,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -229,7 +290,10 @@ fun ContactRow(
                 leadingContent = {
                     Box(
                         modifier = Modifier
-                            .offset(x = (-8).dp)
+                            .graphicsLayer {
+                                scaleX = avatarScale
+                                scaleY = avatarScale
+                            }
                             .size(42.dp)
                             .clip(AppShapes.Avatar)
                             .background(contact.avatarBg),
@@ -284,7 +348,11 @@ fun ContactRow(
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = stringResource(R.string.tab_favorites),
-                                tint = if (contact.favorite) Color(0xFFEAB308) else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                tint = if (contact.favorite) Color(0xFFEAB308) else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = starScale
+                                    scaleY = starScale
+                                }
                             )
                         }
                     }
@@ -293,22 +361,43 @@ fun ContactRow(
             )
 
             AnimatedVisibility(
-                visible = isExpanded && !isSelectionMode,
+                visible = isRowExpanded,
                 enter = MotionTokens.expandVerticalEnter(),
                 exit = MotionTokens.shrinkVerticalExit()
             ) {
-                ContactRowExpandedDetails(
-                    contact = contact,
-                    allNumbers = allNumbers,
-                    allEmails = allEmails,
-                    allAddresses = allAddresses,
-                    onCallClick = onCallClick,
-                    onEditContact = onEditContact,
-                    onDeleteContact = onDeleteContact,
-                    onMoveToPrivateVault = onMoveToPrivateVault,
-                    onExportPrivateToSystem = onExportPrivateToSystem,
-                    onOpenNumberPicker = { numberPickerAction = it }
-                )
+                Box(
+                    modifier = Modifier
+                        .animateEnterExit(
+                            enter = scaleIn(
+                                initialScale = 0.96f,
+                                animationSpec = MotionTokens.tactileSurfaceSpring()
+                            ) + slideInVertically(
+                                initialOffsetY = { -it / 6 },
+                                animationSpec = MotionTokens.sheetEnterOffsetSpring()
+                            ),
+                            exit = scaleOut(
+                                targetScale = 0.96f,
+                                animationSpec = MotionTokens.modalScaleSpring()
+                            ) + slideOutVertically(
+                                targetOffsetY = { -it / 8 },
+                                animationSpec = MotionTokens.sheetExitOffsetSpring()
+                            )
+                        )
+                        .testTag("contact_expanded_details_${contact.id}")
+                ) {
+                    ContactRowExpandedDetails(
+                        contact = contact,
+                        allNumbers = allNumbers,
+                        allEmails = allEmails,
+                        allAddresses = allAddresses,
+                        onCallClick = onCallClick,
+                        onEditContact = onEditContact,
+                        onDeleteContact = onDeleteContact,
+                        onMoveToPrivateVault = onMoveToPrivateVault,
+                        onExportPrivateToSystem = onExportPrivateToSystem,
+                        onOpenNumberPicker = { numberPickerAction = it }
+                    )
+                }
             }
         }
     }

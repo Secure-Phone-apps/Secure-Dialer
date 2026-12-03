@@ -26,13 +26,21 @@ import com.example.data.AppDatabase
 
 object ReminderScheduler {
 
-    fun schedule(context: Context, reminderId: Int, triggerTimeMillis: Long) {
+    fun schedule(
+        context: Context,
+        reminderId: Int,
+        triggerTimeMillis: Long,
+        number: String = "",
+        name: String = ""
+    ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         if (triggerTimeMillis <= System.currentTimeMillis()) return
 
         val intent = Intent(context, ReminderAlarmReceiver::class.java).apply {
             setPackage(context.packageName)
             putExtra("reminder_id", reminderId)
+            if (number.isNotBlank()) putExtra("reminder_number", number)
+            if (name.isNotBlank()) putExtra("reminder_name", name)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
@@ -50,26 +58,14 @@ object ReminderScheduler {
             }
 
             if (canScheduleExact) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
-                }
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
             } else {
-                // FIXED: Fires reliably during Doze mode without needing exact alarm permission
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
-                } else {
-                    alarmManager.set(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
-                }
+                // Fires reliably during Doze mode without needing exact alarm permission
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
             }
         } catch (_: SecurityException) {
             // Safe fallback if revoked mid-execution
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
-            } else {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
-            }
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
         }
     }
 
@@ -100,7 +96,7 @@ object ReminderScheduler {
             val reminders = AppDatabase.getDatabase(context).dialerDao().getAllRemindersList()
             for (reminder in reminders) {
                 if (!reminder.isCompleted && reminder.reminderTime > now) {
-                    schedule(context, reminder.id, reminder.reminderTime)
+                    schedule(context, reminder.id, reminder.reminderTime, reminder.number, reminder.name)
                 }
             }
         } catch (_: Throwable) {}

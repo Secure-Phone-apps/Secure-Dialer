@@ -92,7 +92,6 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         internal fun isDeviceUserUnlocked(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true
             return try {
                 val userManager = context.getSystemService(UserManager::class.java)
                 userManager?.isUserUnlocked ?: true

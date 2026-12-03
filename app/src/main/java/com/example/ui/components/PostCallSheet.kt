@@ -21,6 +21,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,6 +54,7 @@ import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.getCallGreenColor
 import com.example.ui.theme.getOnCallGreenColor
+import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.util.PhoneFormatHelper
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
@@ -244,10 +247,10 @@ fun PostCallSheet(
                     val chipModifier = if (scrollChips) Modifier else Modifier.weight(1f)
                     // 1. WhatsApp Action
                     PostCallActionChip(
-                        icon = Icons.Default.Chat,
+                        icon = Icons.AutoMirrored.Filled.Chat,
                         label = stringResource(R.string.whatsapp_standard),
                         containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
-                        contentColor = Color(0xFF1EBE5D),
+                        contentColor = getWhatsAppAccentColor(),
                         modifier = chipModifier,
                         testTag = "post_call_whatsapp"
                     ) {
@@ -272,7 +275,7 @@ fun PostCallSheet(
 
                     // 3. Message / SMS Action
                     PostCallActionChip(
-                        icon = Icons.Default.Message,
+                        icon = Icons.AutoMirrored.Filled.Message,
                         label = stringResource(R.string.post_call_sms_chip),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

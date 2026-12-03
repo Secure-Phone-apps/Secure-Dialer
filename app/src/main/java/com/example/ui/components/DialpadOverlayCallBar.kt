@@ -78,7 +78,7 @@ internal fun DialpadOverlayCallBar(
             Surface(
                 onClick = {
                     if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.DOUBLE_TICK)
                     }
                     if (onCallWithSim != null) onCallWithSim(inputValue, "SIM 1") else onCallClick(inputValue)
                 },
@@ -121,7 +121,7 @@ internal fun DialpadOverlayCallBar(
             Surface(
                 onClick = {
                     if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.DOUBLE_TICK)
                     }
                     if (onCallWithSim != null) onCallWithSim(inputValue, "SIM 2") else onCallClick(inputValue)
                 },

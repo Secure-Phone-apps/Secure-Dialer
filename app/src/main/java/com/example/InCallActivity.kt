@@ -5,12 +5,14 @@
 
 package com.example
 
+import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -70,6 +72,8 @@ class InCallActivity : ComponentActivity() {
     private var sharedPrefs: SharedPreferences? = null
     private var keyguardReceiverRegistered = false
     private var prefsListenerRegistered = false
+    private var activeLocaleTag: String = ""
+    private var activeLayoutDirection: Int = android.view.View.LAYOUT_DIRECTION_LTR
 
     private val prefsChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ ->
         uiPreferencesState.value = readPreferences(sp)
@@ -88,6 +92,13 @@ class InCallActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialLocale = com.example.util.LocaleHelper.getActiveLocale(this)
+        activeLocaleTag = initialLocale.toLanguageTag()
+        activeLayoutDirection = if (com.example.util.LocaleHelper.isRtlLocale(initialLocale)) {
+            android.view.View.LAYOUT_DIRECTION_RTL
+        } else {
+            android.view.View.LAYOUT_DIRECTION_LTR
+        }
         CallManager.appContext = applicationContext
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
 
@@ -159,7 +170,7 @@ class InCallActivity : ComponentActivity() {
                 if (callerName.isNotBlank() && callerName != callerNumber && callerName != "Unknown") {
                     resolvedName = callerName
                 } else if (callerNumber.isNotBlank()) {
-                    val contactMatch = getContactNameFromNumber(applicationContext, callerNumber)
+                    val contactMatch = getContactNameFromNumberAsync(applicationContext, callerNumber)
                     resolvedName = when {
                         !contactMatch.isNullOrBlank() -> contactMatch
                         callerCnapName.isNotBlank() -> callerCnapName
@@ -417,11 +428,7 @@ class InCallActivity : ComponentActivity() {
         CallManager.setInCallUiVisible(false)
         LockScreenCallPolicy.applyLockScreenWindowFlags(this, showWhenLocked = false, keepScreenOn = false, turnScreenOn = false)
         if (!isFinishing && !isDestroyed) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                finishAndRemoveTask()
-            } else {
-                finish()
-            }
+            finishAndRemoveTask()
         }
     }
 
@@ -453,6 +460,25 @@ class InCallActivity : ComponentActivity() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val targetLocale = com.example.util.LocaleHelper.resolveEffectiveLocale(this, newConfig)
+        val newTag = targetLocale.toLanguageTag()
+        val newDirection = if (com.example.util.LocaleHelper.isRtlLocale(targetLocale)) {
+            android.view.View.LAYOUT_DIRECTION_RTL
+        } else {
+            android.view.View.LAYOUT_DIRECTION_LTR
+        }
+        if (!newTag.equals(activeLocaleTag, ignoreCase = true) || newDirection != activeLayoutDirection) {
+            activeLocaleTag = newTag
+            activeLayoutDirection = newDirection
+            if (!isFinishing && !isDestroyed) {
+                recreate()
+            }
+        }
+    }
+
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val isVolumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||

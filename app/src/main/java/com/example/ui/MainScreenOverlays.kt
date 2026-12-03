@@ -10,11 +10,6 @@ import android.content.Context
 import android.telecom.Call
 import android.telecom.CallAudioState
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.CallManager
@@ -260,22 +256,22 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
         )
     }
 
-    if (isDialpadVisible) {
-        val backdropAlpha by animateFloatAsState(
-            targetValue = 0.5f,
-            animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-            label = "backdrop_alpha"
-        )
+    AnimatedVisibility(
+        visible = isDialpadVisible,
+        enter = fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
+        exit = fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = backdropAlpha))
+                .background(Color.Black.copy(alpha = 0.5f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
                     onHideDialpad()
                 }
+                .testTag("dialpad_overlay_scrim")
         )
     }
 
@@ -283,12 +279,18 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
         visible = isDialpadVisible,
         enter = slideInVertically(
             initialOffsetY = { it },
-            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-        ) + fadeIn(animationSpec = tween(150)),
+            animationSpec = MotionTokens.sheetEnterOffsetSpring()
+        ) + scaleIn(
+            initialScale = 0.96f,
+            animationSpec = MotionTokens.tactileSurfaceSpring()
+        ) + fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
         exit = slideOutVertically(
             targetOffsetY = { it },
-            animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
-        ) + fadeOut(animationSpec = tween(100)),
+            animationSpec = MotionTokens.sheetExitOffsetSpring()
+        ) + scaleOut(
+            targetScale = 0.97f,
+            animationSpec = MotionTokens.modalScaleSpring()
+        ) + fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS)),
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(start = if (adaptiveMetrics.useNavigationRail) 80.dp else 0.dp)

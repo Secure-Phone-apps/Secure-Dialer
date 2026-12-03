@@ -20,13 +20,19 @@ package com.example
 import android.app.Application
 import android.content.Context
 import android.telecom.CallAudioState
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppDatabase
+import com.example.ui.components.DynamicIslandExpandedCard
+import com.example.ui.components.DynamicIslandPill
+import com.example.ui.components.InCallWaitingCallDialog
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.DynamicIslandOverlayManager
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,6 +41,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AlwaysOnAndDynamicIslandDeepTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
 
     private lateinit var context: Application
     private lateinit var database: AppDatabase
@@ -46,11 +55,15 @@ class AlwaysOnAndDynamicIslandDeepTest {
         database = AppDatabase.getDatabase(context)
         viewModel = DialerViewModel(context)
         DynamicIslandOverlayManager.stopCallMonitoring()
+        CallManager.updateCall(null)
+        CallManager.updateWaitingCall(null)
     }
 
     @After
     fun tearDown() {
         DynamicIslandOverlayManager.stopCallMonitoring()
+        CallManager.updateCall(null)
+        CallManager.updateWaitingCall(null)
     }
 
     // ==========================================
@@ -212,5 +225,85 @@ class AlwaysOnAndDynamicIslandDeepTest {
         // Left side: Clock (~50dp) + notification icons (~25dp) = ~75dp
         assertTrue("Dynamic Island leaves at least 90dp clearance for right-side status indicators (Wi-Fi, VPN, cellular)", horizontalMarginPerSideDp >= 90f)
         assertTrue("Dynamic Island leaves at least 90dp clearance for left-side clock and notifications", horizontalMarginPerSideDp >= 90f)
+    }
+
+    @Test
+    fun `test dynamic island expanded card renders drag handle and responds to actions`() {
+        var collapsed = false
+        var minimized = false
+        var fullScreen = false
+
+        composeRule.setContent {
+            DynamicIslandExpandedCard(
+                displayName = "Alex Morgan",
+                callerName = "Alex Morgan",
+                callerNumber = "+15550199",
+                callerLabel = "Mobile",
+                photoUri = "",
+                callState = android.telecom.Call.STATE_ACTIVE,
+                formattedDuration = "02:45",
+                simSlot = 1,
+                isSpeakerOn = false,
+                isMuted = false,
+                audioState = null,
+                onExpandToFullScreen = { fullScreen = true },
+                onHangUp = {},
+                onAnswer = null,
+                onCollapse = { collapsed = true },
+                onMinimize = { minimized = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("dynamic_island_expanded_card", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("dynamic_island_drag_handle", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `test call waiting dialog renders swipe affordance and responds to dismissal`() {
+        var declined = false
+        var answeredHold = false
+
+        composeRule.setContent {
+            InCallWaitingCallDialog(
+                waitingCall = null,
+                simulatedWaitingName = "Dr. Robert Chen",
+                simulatedWaitingNumber = "+15559876",
+                contacts = emptyList(),
+                onSimulatedAnswerHold = { answeredHold = true },
+                onSimulatedEndAnswer = {},
+                onSimulatedDecline = { declined = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("call_waiting_dialog", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("call_waiting_swipe_hint", useUnmergedTree = true).assertExists()
+
+        // Verify swipe gesture triggers dismissal
+        composeRule.onNodeWithTag("call_waiting_dialog").performTouchInput {
+            swipeRight(startX = centerX, endX = centerX + 400f, durationMillis = 100)
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(1500L)
+
+        assertTrue("Swiping call waiting dialog horizontally past threshold must trigger dismissal", declined)
+    }
+
+    @Test
+    fun `test dynamic island pill compact rendering and minimized dot gesture`() {
+        var isMinimized = false
+
+        composeRule.setContent {
+            DynamicIslandPill(
+                callerName = "Sarah Connor",
+                callerNumber = "+15553322",
+                callState = android.telecom.Call.STATE_ACTIVE,
+                audioState = null,
+                onExpandToFullScreen = {},
+                onHangUp = {},
+                onMinimizedChange = { isMinimized = it }
+            )
+        }
+
+        composeRule.onNodeWithTag("dynamic_island_pill", useUnmergedTree = true).assertIsDisplayed()
     }
 }

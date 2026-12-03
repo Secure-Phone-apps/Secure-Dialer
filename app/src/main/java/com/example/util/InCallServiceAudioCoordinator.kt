@@ -284,22 +284,15 @@ class InCallServiceAudioCoordinator(
                     val uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
                         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
                     ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            audioAttributes = AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                .setLegacyStreamType(AudioManager.STREAM_RING)
-                                .build()
-                        } else {
-                            @Suppress("DEPRECATION")
-                            streamType = AudioManager.STREAM_RING
-                        }
+                        audioAttributes = AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .setLegacyStreamType(AudioManager.STREAM_RING)
+                            .build()
                     }
                 }
                 if (ringtone?.isPlaying == false) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        ringtone?.isLooping = true
-                    }
+                    ringtone?.isLooping = true
                     ringtone?.play()
                 }
             }
@@ -320,7 +313,7 @@ class InCallServiceAudioCoordinator(
                         .setUsage(android.os.VibrationAttributes.USAGE_RINGTONE)
                         .build()
                     vibrator?.vibrate(effect, vibAttrs)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                } else {
                     val effect = VibrationEffect.createWaveform(pattern, 0)
                     val audioAttrs = AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
@@ -329,9 +322,6 @@ class InCallServiceAudioCoordinator(
                         .build()
                     @Suppress("DEPRECATION")
                     vibrator?.vibrate(effect, audioAttrs)
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(pattern, 0)
                 }
             }
         } catch (_: Exception) {}

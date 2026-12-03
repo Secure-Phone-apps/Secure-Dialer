@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -278,60 +279,58 @@ fun AppearanceSettings(
                             subtitle = stringResource(R.string.settings_dynamic_island_speaker_only_sub),
                             checked = isDynamicIslandSpeakerOnly,
                             onCheckedChange = { viewModel.updateDynamicIslandSpeakerOnly(it) },
-                            icon = Icons.Default.VolumeUp,
+                            icon = Icons.AutoMirrored.Filled.VolumeUp,
                             iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                             iconTint = MaterialTheme.colorScheme.secondary
                         )
 
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            val canOverlay = com.example.util.CallScreenPermissionHelper.canDrawOverlays(context)
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.settings_dynamic_island_floating_permission),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                        val canOverlay = com.example.util.CallScreenPermissionHelper.canDrawOverlays(context)
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_dynamic_island_floating_permission),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                                     Text(
                                         text = stringResource(R.string.settings_dynamic_island_floating_permission_sub),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            if (!canOverlay) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        com.example.util.CallScreenPermissionHelper.requestOverlayPermission(context)
+                                    },
+                                    shape = AppShapes.Button
+                                ) {
+                                    Text(stringResource(R.string.btn_grant))
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                if (!canOverlay) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                            com.example.util.CallScreenPermissionHelper.requestOverlayPermission(context)
-                                        },
-                                        shape = AppShapes.Button
-                                    ) {
-                                        Text(stringResource(R.string.btn_grant))
-                                    }
-                                } else {
-                                    Surface(
-                                        shape = MaterialTheme.shapes.small,
-                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.status_granted),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
-                                    }
+                            } else {
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.status_granted),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
                                 }
                             }
                         }

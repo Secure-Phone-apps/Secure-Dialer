@@ -156,6 +156,14 @@ fun getContactNameFromNumber(context: Context, number: String): String? {
     }
 }
 
+suspend fun getContactNameFromNumberAsync(context: Context, number: String): String? {
+    if (number.isBlank()) return null
+    ContactCache.getContact(number)?.name?.let { return it }
+    return withContext(Dispatchers.IO) {
+        getContactNameFromNumber(context, number)
+    }
+}
+
 suspend fun getSavedCnapName(context: Context, number: String): String? {
     if (number.isBlank()) return null
     ContactCache.getCnapName(number)?.let { return it }

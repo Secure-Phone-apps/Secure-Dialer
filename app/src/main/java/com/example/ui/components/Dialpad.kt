@@ -302,11 +302,13 @@ fun DialpadTabContent(
                     }
                     try {
                         val clipText = clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
-                        val filteredDigits = clipText.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+                        val filteredDigits = clipText.filter {
+                            it.isDigit() || it == '+' || it == '*' || it == '#' || it == ',' || it == ';'
+                        }
                         if (filteredDigits.isNotEmpty()) {
                             onValueChange(filteredDigits)
                         } else {
-                            Toast.makeText(context, context.getString(R.string.dialpad_no_matches), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.dialpad_invalid_clipboard), Toast.LENGTH_SHORT).show()
                         }
                     } catch (_: Exception) {}
                 },

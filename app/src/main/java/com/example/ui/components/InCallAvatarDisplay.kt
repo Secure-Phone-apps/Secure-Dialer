@@ -17,10 +17,19 @@
 
 package com.example.ui.components
 
+import android.telecom.Call
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -41,6 +52,7 @@ import com.example.model.getAvatarShape
 import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAdaptiveLayout
+import com.example.ui.theme.MotionTokens
 
 @Composable
 fun InCallAvatarDisplay(
@@ -49,7 +61,8 @@ fun InCallAvatarDisplay(
     contactNumber: String,
     contacts: List<Contact>,
     avatarShapeType: String = "squircle",
-    isConference: Boolean = false
+    isConference: Boolean = false,
+    callState: Int = Call.STATE_ACTIVE
 ) {
     val context = LocalContext.current
 
@@ -85,15 +98,75 @@ fun InCallAvatarDisplay(
 
     val avatarSize = LocalAdaptiveLayout.current.inCallAvatarSize
     val iconSize = avatarSize * 0.5f
+    val isEnding = callState == Call.STATE_DISCONNECTED || callState == Call.STATE_DISCONNECTING
+    val isPreConnect = callState == Call.STATE_DIALING ||
+        callState == Call.STATE_RINGING ||
+        callState == Call.STATE_CONNECTING ||
+        callState == Call.STATE_NEW ||
+        callState == Call.STATE_SELECT_PHONE_ACCOUNT
 
-    Surface(
-        modifier = Modifier.size(avatarSize),
-        shape = AppShapes.Avatar,
-        color = bgColor
+    val avatarScale by animateFloatAsState(
+        targetValue = if (isEnding) 0.94f else 1.0f,
+        animationSpec = MotionTokens.avatarCallStateSpring(),
+        label = "avatar_call_state_scale"
+    )
+
+    val pulseAlpha: Float
+    val pulseScale: Float
+    if (isPreConnect) {
+        val infiniteTransition = rememberInfiniteTransition(label = "avatar_preconnect_pulse")
+        pulseScale = infiniteTransition.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1100),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "avatar_halo_scale"
+        ).value
+        pulseAlpha = infiniteTransition.animateFloat(
+            initialValue = 0.42f,
+            targetValue = 0.08f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1100),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "avatar_halo_alpha"
+        ).value
+    } else {
+        pulseScale = 1.0f
+        pulseAlpha = 0f
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.scale(avatarScale)
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        if (isPreConnect && pulseAlpha > 0f) {
+            Surface(
+                modifier = Modifier
+                    .size(avatarSize)
+                    .scale(pulseScale)
+                    .alpha(pulseAlpha),
+                shape = AppShapes.Avatar,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            ) {}
+        }
+
+        Surface(
+            modifier = Modifier.size(avatarSize),
+            shape = AppShapes.Avatar,
+            color = bgColor
+        ) {
+            Box(contentAlignment = Alignment.Center) {
             if (isMultiParty) {
-                Text(text = "👥", fontSize = if (avatarSize < 90.dp) 32.sp else 48.sp)
+                Icon(
+                    imageVector = Icons.Default.Groups,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(if (avatarSize < 90.dp) 36.dp else 48.dp)
+                )
             } else if (matchedContact != null && matchedContact.photoUri.isNotEmpty() && !imageLoadFailed) {
                 AsyncImage(
                     model = ImageRequest.Builder(context)
@@ -124,6 +197,7 @@ fun InCallAvatarDisplay(
                     )
                 }
             }
+        }
         }
     }
 }

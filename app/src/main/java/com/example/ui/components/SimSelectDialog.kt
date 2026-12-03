@@ -18,8 +18,14 @@
 package com.example.ui.components
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +36,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +48,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.MotionTokens
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.MultiSimManager
 import com.example.util.RichHapticEngine
@@ -80,6 +89,13 @@ fun SimSelectDialog(
         }
     }
 
+    val sheetVisibilityState = remember { MutableTransitionState(false) }.apply { targetState = true }
+    val backdropAlpha by animateFloatAsState(
+        targetValue = if (sheetVisibilityState.targetState) 0.5f else 0f,
+        animationSpec = tween(durationMillis = MotionTokens.FADE_ENTER_MS),
+        label = "sim_select_backdrop_alpha"
+    )
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -87,21 +103,33 @@ fun SimSelectDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
-                .clickable { onDismiss() },
+                .background(Color.Black.copy(alpha = backdropAlpha))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    onDismiss()
+                },
             contentAlignment = Alignment.BottomCenter
         ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 480.dp)
-                    .navigationBarsPadding()
-                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
-                    .padding(16.dp),
-                shape = AppShapes.Dialog,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
+            AnimatedVisibility(
+                visibleState = sheetVisibilityState,
+                enter = MotionTokens.sheetRevealEnter(),
+                exit = MotionTokens.sheetRevealExit()
             ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 480.dp)
+                        .navigationBarsPadding()
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                        .padding(16.dp)
+                        .testTag("sim_select_sheet"),
+                    shape = AppShapes.Dialog,
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 8.dp
+                ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -144,16 +172,26 @@ fun SimSelectDialog(
                     ) {
                         displaySimList.forEachIndexed { index, sim ->
                             val customLabel = viewModel?.customSimLabels?.get(sim.subscriptionId)
-                            val simLabel = customLabel?.takeIf { it.isNotBlank() } ?: "SIM ${sim.slotIndex + 1}"
+                            val simPreferenceKey = customLabel?.takeIf { it.isNotBlank() } ?: "SIM ${sim.slotIndex + 1}"
+                            val displaySimLabel = customLabel?.takeIf { it.isNotBlank() } ?: stringResource(R.string.label_sim_slot, sim.slotIndex + 1)
+                            val cardInteractionSource = remember { MutableInteractionSource() }
+                            val isCardPressed by cardInteractionSource.collectIsPressedAsState()
+                            val cardScale by animateFloatAsState(
+                                targetValue = if (isCardPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
+                                animationSpec = MotionTokens.tactileKeySpring(),
+                                label = "sim_card_${sim.slotIndex + 1}_scale"
+                            )
                             Surface(
+                                onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.DOUBLE_TICK)
+                                    onSimSelected(simPreferenceKey)
+                                },
+                                interactionSource = cardInteractionSource,
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 100.dp)
-                                    .clip(AppShapes.Keypad)
-                                    .clickable {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        onSimSelected(simLabel)
-                                    },
+                                    .scale(cardScale)
+                                    .testTag("sim_card_${sim.slotIndex + 1}"),
                                 color = if (index == 0) {
                                     MaterialTheme.colorScheme.primaryContainer
                                 } else {
@@ -186,7 +224,7 @@ fun SimSelectDialog(
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = simLabel,
+                                        text = displaySimLabel,
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center
@@ -222,6 +260,7 @@ fun SimSelectDialog(
                         )
                     }
                 }
+            }
             }
         }
     }

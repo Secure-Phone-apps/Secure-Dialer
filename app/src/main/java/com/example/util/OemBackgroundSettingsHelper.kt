@@ -260,18 +260,14 @@ internal object OemBackgroundSettingsHelper {
         }
 
         // Standard Android Doze & Battery Optimization screens
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            !CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context)
-        ) {
+        if (!CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context)) {
             candidates += Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:$pkg")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            candidates += Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
+        candidates += Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         candidates += Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", pkg, null)

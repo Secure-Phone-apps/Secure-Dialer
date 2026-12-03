@@ -7,6 +7,13 @@ package com.example.ui.components
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -47,6 +54,7 @@ import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.computeAdaptiveLayoutMetrics
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
@@ -128,17 +136,23 @@ fun DialpadOverlay(
                     else viewModel?.isNumberUnsaved(inputValue) ?: (ContactCache.getContact(inputValue) == null)
                 }
 
-                if (isUnsavedNumber && inputValue.isNotBlank()) {
-                    DialpadUnsavedNumberActions(
-                        inputValue = inputValue,
-                        dialKeyColor = dialKeyColor,
-                        tagPrefix = "overlay",
-                        useFlowChips = adaptive.isVeryNarrowWidth || fontScale >= 1.3f,
-                        whatsAppIcon = Icons.AutoMirrored.Filled.Chat,
-                        horizontalPadding = 4.dp,
-                        viewModel = viewModel
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
+                AnimatedVisibility(
+                    visible = isUnsavedNumber && inputValue.isNotBlank(),
+                    enter = MotionTokens.expandVerticalEnter(),
+                    exit = MotionTokens.shrinkVerticalExit()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DialpadUnsavedNumberActions(
+                            inputValue = inputValue,
+                            dialKeyColor = dialKeyColor,
+                            tagPrefix = "overlay",
+                            useFlowChips = adaptive.isVeryNarrowWidth || fontScale >= 1.3f,
+                            whatsAppIcon = Icons.AutoMirrored.Filled.Chat,
+                            horizontalPadding = 4.dp,
+                            viewModel = viewModel
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
                 }
 
             var expandedOverlayClipboardMenu by remember { mutableStateOf(false) }
@@ -152,6 +166,15 @@ fun DialpadOverlay(
             val keyboardController = LocalSoftwareKeyboardController.current
             val countryIso = remember(context) { com.example.util.PhoneFormatHelper.getCountryIso(context) }
             val phoneVisualTransformation = remember(countryIso) { com.example.util.PhoneFormatHelper.createVisualTransformation(countryIso) }
+            val numberContainerBorderColor by animateColorAsState(
+                targetValue = when {
+                    inputValue.isNotEmpty() -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.55f else 0.45f)
+                    isAmoled -> Color(0xFF242424)
+                    else -> dialKeyColor
+                },
+                animationSpec = MotionTokens.colorSpring(),
+                label = "dialpad_overlay_border_color"
+            )
 
             Surface(
                 modifier = Modifier
@@ -164,7 +187,7 @@ fun DialpadOverlay(
                 color = Color.Transparent,
                 border = BorderStroke(
                     width = if (isAmoled) 1.5.dp else 2.dp,
-                    color = if (isAmoled) Color(0xFF242424) else dialKeyColor
+                    color = numberContainerBorderColor
                 )
             ) {
                 Row(
@@ -251,7 +274,17 @@ fun DialpadOverlay(
                         )
                     }
 
-                    if (inputValue.isNotEmpty()) {
+                    AnimatedVisibility(
+                        visible = inputValue.isNotEmpty(),
+                        enter = scaleIn(
+                            initialScale = 0.72f,
+                            animationSpec = MotionTokens.tactileKeySpring()
+                        ) + fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
+                        exit = scaleOut(
+                            targetScale = 0.72f,
+                            animationSpec = MotionTokens.modalScaleSpring()
+                        ) + fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(48.dp)

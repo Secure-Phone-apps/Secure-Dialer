@@ -8,7 +8,6 @@ package com.example.util
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
-import android.os.Build
 import android.view.WindowManager
 import androidx.compose.runtime.Immutable
 
@@ -139,10 +138,8 @@ object LockScreenCallPolicy {
         turnScreenOn: Boolean = false
     ) {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                activity.setShowWhenLocked(showWhenLocked)
-                activity.setTurnScreenOn(turnScreenOn)
-            }
+            activity.setShowWhenLocked(showWhenLocked)
+            activity.setTurnScreenOn(turnScreenOn)
             @Suppress("DEPRECATION")
             if (showWhenLocked) {
                 activity.window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
@@ -176,34 +173,30 @@ object LockScreenCallPolicy {
             return
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                km.requestDismissKeyguard(
-                    activity,
-                    object : KeyguardManager.KeyguardDismissCallback() {
-                        override fun onDismissSucceeded() {
-                            if (!activity.isFinishing && !activity.isDestroyed) {
-                                activity.runOnUiThread(onUnlocked)
-                            }
-                        }
-
-                        override fun onDismissError() {
-                            // If OEM keyguard was actually already cleared, proceed safely
-                            if (!km.isKeyguardLocked && !activity.isFinishing && !activity.isDestroyed) {
-                                activity.runOnUiThread(onUnlocked)
-                            }
-                        }
-
-                        override fun onDismissCancelled() {
-                            // User cancelled unlock; keep sensitive action gated
+        try {
+            km.requestDismissKeyguard(
+                activity,
+                object : KeyguardManager.KeyguardDismissCallback() {
+                    override fun onDismissSucceeded() {
+                        if (!activity.isFinishing && !activity.isDestroyed) {
+                            activity.runOnUiThread(onUnlocked)
                         }
                     }
-                )
-            } catch (_: Exception) {
-                if (!km.isKeyguardLocked) onUnlocked()
-            }
-        } else {
-            onUnlocked()
+
+                    override fun onDismissError() {
+                        // If OEM keyguard was actually already cleared, proceed safely
+                        if (!km.isKeyguardLocked && !activity.isFinishing && !activity.isDestroyed) {
+                            activity.runOnUiThread(onUnlocked)
+                        }
+                    }
+
+                    override fun onDismissCancelled() {
+                        // User cancelled unlock; keep sensitive action gated
+                    }
+                }
+            )
+        } catch (_: Exception) {
+            if (!km.isKeyguardLocked) onUnlocked()
         }
     }
 }

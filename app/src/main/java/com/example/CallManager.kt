@@ -5,6 +5,7 @@
 
 package com.example
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.telecom.Call
@@ -27,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.lang.ref.WeakReference
 
 object CallManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -107,6 +109,15 @@ object CallManager {
     private val _calls = MutableStateFlow<List<Call>>(emptyList())
     val calls: StateFlow<List<Call>> = _calls.asStateFlow()
 
+    private val _heldCall = MutableStateFlow<Call?>(null)
+    val heldCall: StateFlow<Call?> = _heldCall.asStateFlow()
+
+    private val _canMergeCalls = MutableStateFlow(false)
+    val canMergeCalls: StateFlow<Boolean> = _canMergeCalls.asStateFlow()
+
+    private val _callsRevision = MutableStateFlow(0L)
+    val callsRevision: StateFlow<Long> = _callsRevision.asStateFlow()
+
     private val _callState = MutableStateFlow(Call.STATE_DISCONNECTED)
     val callState: StateFlow<Int> = _callState.asStateFlow()
 
@@ -173,9 +184,12 @@ object CallManager {
     @Volatile
     private var cachedEndpoints: List<Any> = emptyList()
 
-    var inCallService: InCallService? = null
+    private var inCallServiceRef: WeakReference<InCallService>? = null
+
+    var inCallService: InCallService?
+        get() = inCallServiceRef?.get()
         set(value) {
-            field = value
+            inCallServiceRef = value?.let(::WeakReference)
             if (value != null) {
                 appContext = value.applicationContext
             } else {
@@ -208,8 +222,18 @@ object CallManager {
     private fun notifyCallsChanged() {
         val currentList = ArrayList(_calls.value)
         _calls.value = currentList
-        _isConferenceActive.value = currentList.any { it.compatState() != Call.STATE_DISCONNECTED && isConference(it) } ||
-            isConference(_currentCall.value)
+        val liveCalls = currentList.filter { it.compatState() != Call.STATE_DISCONNECTED && !disconnectCoordinator.isPreCancelled(it) }
+        _heldCall.value = liveCalls.find { it.compatState() == Call.STATE_HOLDING }
+        val hasActive = liveCalls.any { it.compatState() == Call.STATE_ACTIVE }
+        val hasHeld = _heldCall.value != null
+        val hasMergeCapability = liveCalls.any {
+            val details = it.details
+            details != null && (details.callCapabilities and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0)
+        }
+        val hasConferenceable = liveCalls.any { it.conferenceableCalls.isNotEmpty() }
+        _canMergeCalls.value = (hasActive && hasHeld) || (liveCalls.size >= 2 && (hasMergeCapability || hasConferenceable))
+        _isConferenceActive.value = liveCalls.any { isConference(it) } || isConference(_currentCall.value)
+        _callsRevision.value++
     }
 
     fun addCall(call: Call) {
@@ -323,6 +347,7 @@ object CallManager {
             _callerNumber.value = ""; _callerName.value = ""; _callerCnapName.value = ""
             _callerPhotoUri.value = ""; _callerLabel.value = ""
             _activeStartTimestamp.value = 0L; _isConferenceActive.value = false
+            _heldCall.value = null; _canMergeCalls.value = false; _callsRevision.value++
         }
     }
 
@@ -348,7 +373,37 @@ object CallManager {
         resolveCnapJob = CallManagerHelper.resolveCnapAsync(scope, ctx, number) { _callerCnapName.value = it }
     }
 
-    fun mergeCalls() = CallManagerHelper.mergeActiveOrFallbackCalls(_calls.value, _currentCall.value)
+    fun mergeCalls() {
+        CallManagerHelper.mergeActiveOrFallbackCalls(_calls.value, _currentCall.value)
+        notifyCallsChanged()
+    }
+
+    fun swapCalls() {
+        val active = _currentCall.value?.takeIf { it.compatState() == Call.STATE_ACTIVE }
+        val held = _heldCall.value ?: _calls.value.find { it.compatState() == Call.STATE_HOLDING }
+        if (held != null) {
+            try { active?.hold() } catch (_: Exception) {}
+            try { held.unhold() } catch (_: Exception) {}
+            updateCall(held)
+            notifyCallsChanged()
+        }
+    }
+
+    fun splitCallFromConference(call: Call) {
+        try {
+            call.splitFromConference()
+            notifyCallsChanged()
+            autoSelectCurrentCall()
+        } catch (_: Exception) {}
+    }
+
+    fun disconnectParticipant(call: Call) {
+        try {
+            call.disconnect()
+            notifyCallsChanged()
+            autoSelectCurrentCall()
+        } catch (_: Exception) {}
+    }
 
     fun updateWaitingCall(call: Call?) {
         if (call == null) {
@@ -465,9 +520,14 @@ object CallManager {
         if (hold) _currentCall.value?.hold() else _currentCall.value?.unhold()
     }
 
+    @SuppressLint("MissingPermission")
     fun silenceRinger(context: Context) {
         try { (context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)?.silenceRinger() } catch (_: Exception) {}
         try { (inCallService as? MyInCallService)?.silence() } catch (_: Exception) {}
+    }
+
+    fun silenceWaitingToneOnly() {
+        try { (inCallService as? MyInCallService)?.silenceWaitingToneOnly() } catch (_: Exception) {}
     }
 
     internal fun hasActiveToneGeneratorForTest(): Boolean = dtmfCoordinator.hasActiveToneGenerator()

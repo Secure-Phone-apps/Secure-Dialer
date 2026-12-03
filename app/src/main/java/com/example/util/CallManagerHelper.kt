@@ -150,12 +150,47 @@ internal object CallManagerHelper {
         val active = live.find { it.compatState() == Call.STATE_ACTIVE }
         val held = live.find { it.compatState() == Call.STATE_HOLDING }
 
+        // If one call is already a conference, conference the other call into it
+        val conferenceCall = live.find { isConferenceCall(it) }
+        if (conferenceCall != null) {
+            val nonConference = live.find { it !== conferenceCall }
+            if (nonConference != null) {
+                try { conferenceCall.conference(nonConference) } catch (_: Throwable) {
+                    try { nonConference.conference(conferenceCall) } catch (_: Throwable) {}
+                }
+                return
+            }
+        }
+
+        // Active + Held pairing
         if (active != null && held != null) {
-            try { active.conference(held) } catch (_: Exception) { held.conference(active) }
+            val canActive = (active.details?.callCapabilities ?: 0) and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0
+            val canHeld = (held.details?.callCapabilities ?: 0) and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0
+            if (canHeld && !canActive) {
+                try { held.conference(active) } catch (_: Throwable) {
+                    try { active.conference(held) } catch (_: Throwable) {}
+                }
+            } else {
+                try { active.conference(held) } catch (_: Throwable) {
+                    try { held.conference(active) } catch (_: Throwable) {}
+                }
+            }
         } else {
-            val other = live.firstOrNull { it != currentCall }
+            // Check conferenceable calls
+            val callWithConferenceable = live.find { it.conferenceableCalls.isNotEmpty() }
+            if (callWithConferenceable != null) {
+                val target = callWithConferenceable.conferenceableCalls.firstOrNull()
+                if (target != null) {
+                    try { callWithConferenceable.conference(target) } catch (_: Throwable) {}
+                    return
+                }
+            }
+            // General fallback
+            val other = live.firstOrNull { it !== currentCall }
             if (currentCall != null && other != null) {
-                try { currentCall.conference(other) } catch (_: Exception) {}
+                try { currentCall.conference(other) } catch (_: Throwable) {
+                    try { other.conference(currentCall) } catch (_: Throwable) {}
+                }
             }
         }
     }

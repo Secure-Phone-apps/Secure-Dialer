@@ -100,9 +100,7 @@ object MultiSimManager {
                         ?: "Carrier"
 
                     val isEmbedded = try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                            subInfo.isEmbedded
-                        } else false
+                        subInfo.isEmbedded
                     } catch (_: Exception) { false }
 
                     val mcc = try {
@@ -284,21 +282,21 @@ object MultiSimManager {
         simAccounts: List<SimAccountInfo> = getActiveSimAccounts(context)
     ): SimAccountInfo? {
         if (simAccounts.isEmpty()) return null
-        val userSelectedHandle = try {
-            val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
-            tm?.userSelectedOutgoingPhoneAccount
-        } catch (_: SecurityException) {
-            null
-        } catch (_: Exception) {
+        val userSelectedHandle = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+                tm?.userSelectedOutgoingPhoneAccount
+            } catch (_: SecurityException) {
+                null
+            } catch (_: Exception) {
+                null
+            }
+        } else {
             null
         }
 
         val defaultVoiceSubId = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                SubscriptionManager.getDefaultVoiceSubscriptionId()
-            } else {
-                SubscriptionManager.INVALID_SUBSCRIPTION_ID
-            }
+            SubscriptionManager.getDefaultVoiceSubscriptionId()
         } catch (_: Exception) {
             SubscriptionManager.INVALID_SUBSCRIPTION_ID
         }

@@ -18,7 +18,16 @@
 package com.example.ui.components
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -28,7 +37,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -50,25 +61,71 @@ fun HeaderSearchBar(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val searchShape = SquircleShape(18.dp)
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
-    val containerColor = if (isAmoled) {
+    var isSearchFocused by remember { mutableStateOf(false) }
+    val isSearchActive = isSearchFocused || searchQuery.isNotEmpty()
+
+    val baseContainerColor = if (isAmoled) {
         Color(0xFF0D0D0D)
     } else if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
     } else {
         MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
+    val activeContainerColor = if (isAmoled) {
+        Color(0xFF141414)
+    } else if (isExpressive) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+    } else {
+        MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
+    }
+
+    val animatedContainerColor by animateColorAsState(
+        targetValue = if (isSearchActive) activeContainerColor else baseContainerColor,
+        animationSpec = MotionTokens.colorSpring(),
+        label = "search_bar_container_color"
+    )
+    val animatedTonalElevation by animateDpAsState(
+        targetValue = when {
+            isAmoled -> 0.dp
+            isSearchActive -> if (isExpressive) 8.dp else 5.dp
+            else -> if (isExpressive) 6.dp else 3.dp
+        },
+        animationSpec = MotionTokens.elevationSpring(),
+        label = "search_bar_tonal_elevation"
+    )
+    val animatedBorderColor by animateColorAsState(
+        targetValue = when {
+            isSearchActive -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.55f else 0.38f)
+            isAmoled -> Color(0xFF1E1E1E)
+            else -> Color.Transparent
+        },
+        animationSpec = MotionTokens.colorSpring(),
+        label = "search_bar_border_color"
+    )
+    val searchIconTint by animateColorAsState(
+        targetValue = if (isSearchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = MotionTokens.colorSpring(),
+        label = "search_icon_tint"
+    )
+    val searchIconScale by animateFloatAsState(
+        targetValue = if (isSearchFocused) 1.08f else 1.0f,
+        animationSpec = MotionTokens.navIconSpring(),
+        label = "search_icon_scale"
+    )
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
+            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+            .testTag("header_search_bar"),
         shape = searchShape,
-        color = containerColor,
-        border = if (isAmoled) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1E1E1E)) else null,
-        tonalElevation = if (isAmoled) 0.dp else if (isExpressive) 6.dp else 3.dp
+        color = animatedContainerColor,
+        border = if (animatedBorderColor.alpha > 0.01f) BorderStroke(1.dp, animatedBorderColor) else null,
+        tonalElevation = animatedTonalElevation
     ) {
         Row(
             modifier = Modifier
@@ -79,7 +136,8 @@ fun HeaderSearchBar(
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = stringResource(R.string.search_placeholder),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = searchIconTint,
+                modifier = Modifier.scale(searchIconScale)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Box(modifier = Modifier.weight(1.0f)) {
@@ -89,7 +147,11 @@ fun HeaderSearchBar(
                 } else {
                     MaterialTheme.typography.bodyLarge
                 }
-                if (searchQuery.isEmpty()) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = searchQuery.isEmpty(),
+                    enter = fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
+                    exit = fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                ) {
                     Text(
                         text = stringResource(R.string.search_placeholder),
                         style = placeholderStyle,
@@ -104,12 +166,32 @@ fun HeaderSearchBar(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { isSearchFocused = it.isFocused }
+                        .testTag("header_search_input")
                 )
             }
-            if (searchQuery.isNotEmpty()) {
-                SquircleIconButton(onClick = { onQueryChange("") }) {
+            AnimatedVisibility(
+                visible = searchQuery.isNotEmpty(),
+                enter = scaleIn(
+                    initialScale = 0.72f,
+                    animationSpec = MotionTokens.tactileKeySpring()
+                ) + fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)),
+                exit = scaleOut(
+                    targetScale = 0.72f,
+                    animationSpec = MotionTokens.modalScaleSpring()
+                ) + fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+            ) {
+                SquircleIconButton(
+                    onClick = {
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                        onQueryChange("")
+                    },
+                    modifier = Modifier.testTag("header_search_clear")
+                ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.search_clear),
@@ -360,10 +442,5 @@ fun localizeContactLabel(label: String): String {
 }
 
 fun getCurrentLocale(context: Context): java.util.Locale {
-    return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-        context.resources.configuration.locales[0]
-    } else {
-        @Suppress("DEPRECATION")
-        context.resources.configuration.locale
-    }
+    return context.resources.configuration.locales[0]
 }

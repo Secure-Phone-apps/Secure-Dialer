@@ -76,30 +76,28 @@ class FakeCallReceiver : BroadcastReceiver() {
             val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channelId = "incoming_calls_channel"
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // Delete obsolete legacy channel name to eradicate any traces of "Fake Call Simulation"
-                try {
-                    nm.deleteNotificationChannel("fake_call_simulation_channel")
-                } catch (_: Exception) {}
+            // Delete obsolete legacy channel name to eradicate any traces of "Fake Call Simulation"
+            try {
+                nm.deleteNotificationChannel("fake_call_simulation_channel")
+            } catch (_: Exception) {}
 
-                val channel = NotificationChannel(
-                    channelId,
-                    appContext.getString(R.string.notif_channel_incoming_name),
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = appContext.getString(R.string.notif_channel_incoming_fake_desc)
-                    enableVibration(true)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                    setSound(
-                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                        AudioAttributes.Builder()
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                            .build()
-                    )
-                }
-                nm.createNotificationChannel(channel)
+            val channel = NotificationChannel(
+                channelId,
+                appContext.getString(R.string.notif_channel_incoming_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = appContext.getString(R.string.notif_channel_incoming_fake_desc)
+                enableVibration(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .build()
+                )
             }
+            nm.createNotificationChannel(channel)
 
             val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
             val km = appContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
@@ -117,7 +115,7 @@ class FakeCallReceiver : BroadcastReceiver() {
                 channelId
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && decision.useSilentShadeNotification) {
+            if (decision.useSilentShadeNotification) {
                 val shadeChannel = NotificationChannel(
                     channelToUse,
                     appContext.getString(R.string.notif_channel_incoming_shade_name),

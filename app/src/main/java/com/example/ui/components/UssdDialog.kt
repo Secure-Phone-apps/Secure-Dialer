@@ -91,7 +91,7 @@ fun UssdResponseDialog(
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        val clip = ClipData.newPlainText("USSD Response", data.message)
+                        val clip = ClipData.newPlainText(context.getString(R.string.label_ussd_response), data.message)
                         clipboard?.setPrimaryClip(clip)
                         Toast.makeText(context, context.getString(R.string.toast_number_copied), Toast.LENGTH_SHORT).show()
                     },

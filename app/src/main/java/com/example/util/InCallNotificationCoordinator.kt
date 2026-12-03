@@ -11,7 +11,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import androidx.core.app.NotificationCompat
@@ -31,59 +30,57 @@ import kotlinx.coroutines.launch
 internal object InCallNotificationCoordinator {
 
     fun initNotificationChannels(context: Context, nm: NotificationManager) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try { nm.deleteNotificationChannel("incoming_call_channel_v2") } catch (_: Exception) {}
-            try { nm.deleteNotificationChannel("incoming_call_channel_v3") } catch (_: Exception) {}
-            try { nm.deleteNotificationChannel("incoming_call_shade_channel_v1") } catch (_: Exception) {}
+        try { nm.deleteNotificationChannel("incoming_call_channel_v2") } catch (_: Exception) {}
+        try { nm.deleteNotificationChannel("incoming_call_channel_v3") } catch (_: Exception) {}
+        try { nm.deleteNotificationChannel("incoming_call_shade_channel_v1") } catch (_: Exception) {}
 
-            try {
-                val incomingChannel = NotificationChannel(
-                    MyInCallService.CHANNEL_INCOMING,
-                    context.getString(R.string.notif_channel_incoming_name),
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply {
-                    description = context.getString(R.string.notif_channel_incoming_desc)
-                    setSound(null, null)
-                    enableVibration(false)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                    setBypassDnd(true)
-                }
+        try {
+            val incomingChannel = NotificationChannel(
+                MyInCallService.CHANNEL_INCOMING,
+                context.getString(R.string.notif_channel_incoming_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = context.getString(R.string.notif_channel_incoming_desc)
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
+            }
 
-                // Android 10-16 silently drops fullScreenIntent on channels below IMPORTANCE_HIGH.
-                val incomingShadeChannel = NotificationChannel(
-                    MyInCallService.CHANNEL_INCOMING_SHADE,
-                    context.getString(R.string.notif_channel_incoming_shade_name),
-                    NotificationManager.IMPORTANCE_HIGH
+            // Android 10-16 silently drops fullScreenIntent on channels below IMPORTANCE_HIGH.
+            val incomingShadeChannel = NotificationChannel(
+                MyInCallService.CHANNEL_INCOMING_SHADE,
+                context.getString(R.string.notif_channel_incoming_shade_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = context.getString(R.string.notif_channel_incoming_shade_desc)
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
+                setShowBadge(false)
+            }
+
+            nm.createNotificationChannels(listOf(
+                incomingChannel,
+                incomingShadeChannel,
+                NotificationChannel(
+                    MyInCallService.CHANNEL_ACTIVE,
+                    context.getString(R.string.notif_channel_active_name),
+                    NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = context.getString(R.string.notif_channel_incoming_shade_desc)
-                    setSound(null, null)
-                    enableVibration(false)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                    setBypassDnd(true)
+                    description = context.getString(R.string.notif_channel_active_desc)
                     setShowBadge(false)
+                },
+                NotificationChannel(
+                    MyInCallService.CHANNEL_MISSED,
+                    context.getString(R.string.notif_channel_missed_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = context.getString(R.string.notif_channel_missed_desc)
                 }
-
-                nm.createNotificationChannels(listOf(
-                    incomingChannel,
-                    incomingShadeChannel,
-                    NotificationChannel(
-                        MyInCallService.CHANNEL_ACTIVE,
-                        context.getString(R.string.notif_channel_active_name),
-                        NotificationManager.IMPORTANCE_LOW
-                    ).apply {
-                        description = context.getString(R.string.notif_channel_active_desc)
-                        setShowBadge(false)
-                    },
-                    NotificationChannel(
-                        MyInCallService.CHANNEL_MISSED,
-                        context.getString(R.string.notif_channel_missed_name),
-                        NotificationManager.IMPORTANCE_DEFAULT
-                    ).apply {
-                        description = context.getString(R.string.notif_channel_missed_desc)
-                    }
-                ))
-            } catch (_: Exception) {}
-        }
+            ))
+        } catch (_: Exception) {}
     }
 
     fun buildIncomingCallNotification(

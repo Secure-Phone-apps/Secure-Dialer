@@ -273,7 +273,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isBlockUnknownPrivateEnabled = boolPref(BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, false)
     var clirPrefix = strPref("clir_prefix", "#31#")
     var preferredSim = strPref("preferred_sim", "Ask")
-    var voicemailNumber = mutableStateOf("+1 (555) 011-9988")
+    var voicemailNumber = mutableStateOf("")
 
     val blockedNumbers = mutableStateListOf<String>()
     val quickResponses = mutableStateListOf<String>()

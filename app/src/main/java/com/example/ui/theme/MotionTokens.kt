@@ -14,8 +14,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 
@@ -83,6 +88,73 @@ object MotionTokens {
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMedium
     )
+
+    fun elevationSpring(): FiniteAnimationSpec<Dp> = spring(
+        dampingRatio = Spring.DampingRatioLowBouncy,
+        stiffness = Spring.StiffnessMedium
+    )
+
+    fun callStatusSpring(): FiniteAnimationSpec<Float> = spring(
+        dampingRatio = Spring.DampingRatioLowBouncy,
+        stiffness = Spring.StiffnessMedium
+    )
+
+    fun avatarCallStateSpring(): FiniteAnimationSpec<Float> = spring(
+        dampingRatio = Spring.DampingRatioLowBouncy,
+        stiffness = Spring.StiffnessMediumLow
+    )
+
+    fun searchBarEnter(): EnterTransition =
+        expandVertically(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        ) + slideInVertically(
+            initialOffsetY = { -it / 5 },
+            animationSpec = sheetEnterOffsetSpring()
+        ) + fadeIn(animationSpec = tween(FADE_ENTER_MS))
+
+    fun searchBarExit(): ExitTransition =
+        shrinkVertically(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium
+            )
+        ) + slideOutVertically(
+            targetOffsetY = { -it / 6 },
+            animationSpec = sheetExitOffsetSpring()
+        ) + fadeOut(animationSpec = tween(FADE_EXIT_MS))
+
+    fun callStatusEnter(): EnterTransition =
+        slideInVertically(
+            initialOffsetY = { -it / 2 },
+            animationSpec = sheetEnterOffsetSpring()
+        ) + fadeIn(animationSpec = tween(FADE_ENTER_MS))
+
+    fun callStatusExit(): ExitTransition =
+        slideOutVertically(
+            targetOffsetY = { it / 2 },
+            animationSpec = sheetExitOffsetSpring()
+        ) + fadeOut(animationSpec = tween(FADE_EXIT_MS))
+
+    fun sheetRevealEnter(): EnterTransition =
+        slideInVertically(
+            initialOffsetY = { it / 3 },
+            animationSpec = sheetEnterOffsetSpring()
+        ) + scaleIn(
+            initialScale = 0.96f,
+            animationSpec = tactileSurfaceSpring()
+        ) + fadeIn(animationSpec = tween(FADE_ENTER_MS))
+
+    fun sheetRevealExit(): ExitTransition =
+        slideOutVertically(
+            targetOffsetY = { it / 4 },
+            animationSpec = sheetExitOffsetSpring()
+        ) + scaleOut(
+            targetScale = 0.96f,
+            animationSpec = modalScaleSpring()
+        ) + fadeOut(animationSpec = tween(FADE_EXIT_MS))
 
     fun expandVerticalEnter(): EnterTransition =
         expandVertically(

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -44,6 +45,8 @@ fun InCallControlGrid(
     onToggleBluetooth: () -> Unit,
     isAddCallDialogOpen: Boolean,
     onOpenAddCallDialog: () -> Unit,
+    canMerge: Boolean = false,
+    onMergeCalls: (() -> Unit)? = null,
     callNotesEnabled: Boolean = true,
     isNoteDialogOpen: Boolean,
     onOpenNoteDialog: () -> Unit,
@@ -97,7 +100,7 @@ fun InCallControlGrid(
         // Row 2: Hold, Bluetooth, Add Call
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(gridSpacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
             InCallButton(
@@ -117,21 +120,32 @@ fun InCallControlGrid(
                 shape = btnShape,
                 modifier = Modifier.weight(1f).height(buttonHeight)
             )
-            InCallButton(
-                icon = Icons.Default.GroupAdd,
-                label = stringResource(R.string.add_call),
-                isActive = isAddCallDialogOpen,
-                onClick = onOpenAddCallDialog,
-                shape = btnShape,
-                modifier = Modifier.weight(1f).height(buttonHeight)
-            )
+            if (canMerge && onMergeCalls != null) {
+                InCallButton(
+                    icon = Icons.Default.CallMerge,
+                    label = stringResource(R.string.btn_add_merge),
+                    isActive = true,
+                    onClick = onMergeCalls,
+                    shape = btnShape,
+                    modifier = Modifier.weight(1f).height(buttonHeight).testTag("incall_btn_merge")
+                )
+            } else {
+                InCallButton(
+                    icon = Icons.Default.GroupAdd,
+                    label = stringResource(R.string.add_call),
+                    isActive = isAddCallDialogOpen,
+                    onClick = onOpenAddCallDialog,
+                    shape = btnShape,
+                    modifier = Modifier.weight(1f).height(buttonHeight).testTag("incall_btn_add_call")
+                )
+            }
         }
 
         // Row 3: Call Note (Centered in 3-slot grid when enabled)
         if (callNotesEnabled) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(gridSpacing),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Spacer(modifier = Modifier.weight(1f))

@@ -7,7 +7,6 @@ package com.example.util
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.UserManager
 import java.util.concurrent.ConcurrentHashMap
 
@@ -27,7 +26,6 @@ object DirectBootPrefs {
     private val syncedPrefsNames = ConcurrentHashMap.newKeySet<String>()
 
     fun isUserUnlocked(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true
         return try {
             val um = context.getSystemService(UserManager::class.java)
             um?.isUserUnlocked ?: true
@@ -37,7 +35,6 @@ object DirectBootPrefs {
     }
 
     fun getDeviceProtectedContext(context: Context): Context {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return context.applicationContext ?: context
         val appCtx = context.applicationContext ?: context
         return try {
             if (appCtx.isDeviceProtectedStorage) {

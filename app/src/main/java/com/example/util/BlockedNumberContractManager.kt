@@ -20,7 +20,6 @@ package com.example.util
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.BlockedNumberContract
 import com.example.data.DialerDao
 import com.example.model.BlockedNumber
@@ -178,7 +177,7 @@ object BlockedNumberContractManager {
 
             // 1. Check System BlockedNumberContract (requires default dialer or screening role)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
+                if (BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
                     val isSystemBlocked = BlockedNumberContract.isBlocked(context, cleanNum) ||
                         BlockedNumberContract.isBlocked(context, trimmed)
                     if (isSystemBlocked) return@withContext true
@@ -232,7 +231,7 @@ object BlockedNumberContractManager {
 
             // Try System BlockedNumberContract first
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
+                if (BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
                     val values = ContentValues().apply {
                         put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, trimmed)
                     }
@@ -268,7 +267,7 @@ object BlockedNumberContractManager {
             var systemSuccess = false
 
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
+                if (BlockedNumberContract.canCurrentUserBlockNumbers(context)) {
                     val count = context.contentResolver.delete(
                         BlockedNumberContract.BlockedNumbers.CONTENT_URI,
                         "${BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ? OR ${BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?",

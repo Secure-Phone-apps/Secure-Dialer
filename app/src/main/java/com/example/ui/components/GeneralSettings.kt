@@ -28,9 +28,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.PhoneCallback
 import androidx.compose.material.icons.automirrored.filled.PhoneForwarded
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -157,7 +160,7 @@ fun GeneralSettings(
             SettingsSearchItem("App Language", context.getString(R.string.settings_app_language), context.getString(R.string.settings_app_language_sub), catAppearance, 1, Icons.Default.Language),
 
             // 2. SOUND & GESTURES
-            SettingsSearchItem("Sound & Gestures Settings", context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_desc_sound_gestures), catSoundGestures, 2, Icons.Default.VolumeUp),
+            SettingsSearchItem("Sound & Gestures Settings", context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_desc_sound_gestures), catSoundGestures, 2, Icons.AutoMirrored.Filled.VolumeUp),
             SettingsSearchItem("Incoming Call Display (Screen Active)", context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_desc_incoming_screen_on), catSoundGestures, 2, Icons.Default.PhoneInTalk),
             SettingsSearchItem("Incoming Call Display (Screen Off / Locked)", context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_desc_incoming_screen_off), catSoundGestures, 2, Icons.Default.Fullscreen),
             SettingsSearchItem("Dialpad Keypad Tones", context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_desc_keypad_tones), catSoundGestures, 2, Icons.Default.Dialpad),
@@ -205,7 +208,7 @@ fun GeneralSettings(
             SettingsSearchItem("Fake Call Simulator", context.getString(R.string.search_item_fake_call_simulator), context.getString(R.string.search_desc_fake_call_simulator), catAdvancedTools, 7, Icons.Default.PhoneInTalk),
             SettingsSearchItem("Post-Call Quick Actions", context.getString(R.string.search_item_post_call_actions), context.getString(R.string.search_desc_post_call_actions), catAdvancedTools, 7, Icons.Default.CallEnd),
             SettingsSearchItem("Auto-Dismiss Countdown", context.getString(R.string.search_item_auto_dismiss_countdown), context.getString(R.string.search_desc_auto_dismiss_countdown), catAdvancedTools, 7, Icons.Default.Timer),
-            SettingsSearchItem("Default WhatsApp Account", context.getString(R.string.search_item_default_whatsapp), context.getString(R.string.search_desc_default_whatsapp), catAdvancedTools, 7, Icons.Default.Chat),
+            SettingsSearchItem("Default WhatsApp Account", context.getString(R.string.search_item_default_whatsapp), context.getString(R.string.search_desc_default_whatsapp), catAdvancedTools, 7, Icons.AutoMirrored.Filled.Chat),
 
             // 8. PRIVACY & ABOUT
             SettingsSearchItem("Privacy & Security Settings", context.getString(R.string.search_item_privacy_security), context.getString(R.string.search_desc_privacy_security), catPrivacyAbout, 8, Icons.Default.Lock),
@@ -213,7 +216,7 @@ fun GeneralSettings(
             SettingsSearchItem("Require Unlock to Answer Calls", context.getString(R.string.search_item_require_unlock_answer), context.getString(R.string.search_desc_require_unlock_answer), catPrivacyAbout, 8, Icons.Default.LockPerson),
             SettingsSearchItem("Pocket Protection Mode", context.getString(R.string.search_item_pocket_protection), context.getString(R.string.search_desc_pocket_protection), catPrivacyAbout, 8, Icons.Default.PhonelinkLock),
             SettingsSearchItem("App Version & Device Specifications", context.getString(R.string.search_item_app_version_specs), context.getString(R.string.search_desc_app_version_specs), catPrivacyAbout, 8, Icons.Default.Info),
-            SettingsSearchItem("Help & Customer Support", context.getString(R.string.search_item_help_support), context.getString(R.string.search_desc_help_support), catPrivacyAbout, 8, Icons.Default.Help)
+            SettingsSearchItem("Help & Customer Support", context.getString(R.string.search_item_help_support), context.getString(R.string.search_desc_help_support), catPrivacyAbout, 8, Icons.AutoMirrored.Filled.Help)
         )
     }
 
@@ -372,7 +375,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_sound_gestures),
                         subtitle = stringResource(R.string.cat_sound_gestures_sub),
                         onClick = { onNavigateToTab(2, null) },
-                        icon = Icons.Default.VolumeUp,
+                        icon = Icons.AutoMirrored.Filled.VolumeUp,
                         iconBgColor = MaterialTheme.colorScheme.secondaryContainer,
                         iconTint = MaterialTheme.colorScheme.secondary
                     )

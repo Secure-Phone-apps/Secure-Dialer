@@ -69,14 +69,12 @@ object UssdManager {
             val tm = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
             val imeiList = mutableListOf<String>()
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                try {
-                    val imei1 = tm?.getImei(0)
-                    if (!imei1.isNullOrBlank()) imeiList.add(context.getString(R.string.ussd_imei_line, 1, imei1))
-                    val imei2 = tm?.getImei(1)
-                    if (!imei2.isNullOrBlank()) imeiList.add(context.getString(R.string.ussd_imei_line, 2, imei2))
-                } catch (_: Exception) {}
-            }
+            try {
+                val imei1 = tm?.getImei(0)
+                if (!imei1.isNullOrBlank()) imeiList.add(context.getString(R.string.ussd_imei_line, 1, imei1))
+                val imei2 = tm?.getImei(1)
+                if (!imei2.isNullOrBlank()) imeiList.add(context.getString(R.string.ussd_imei_line, 2, imei2))
+            } catch (_: Exception) {}
 
             if (imeiList.isEmpty()) {
                 try {
@@ -108,84 +106,81 @@ object UssdManager {
             return true
         }
 
-        // 2. Carrier USSD Request (API 26+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val baseTm = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            val tm = if (subscriptionId != null &&
-                subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID &&
-                subscriptionId > 0 &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
-            ) {
-                baseTm?.createForSubscriptionId(subscriptionId) ?: baseTm
-            } else {
-                baseTm
-            }
-            if (tm != null) {
-                try {
-                    val mainHandler = Handler(Looper.getMainLooper())
-                    val carrierResponseTitle = context.getString(R.string.ussd_carrier_response_title, trimmed)
-                    val failedTitle = context.getString(R.string.ussd_failed_title)
-                    val errReturnFailureMsg = context.getString(
-                        R.string.ussd_failed_message,
-                        context.getString(R.string.ussd_error_return_failure),
-                        trimmed
-                    )
-                    val errServiceUnavailMsg = context.getString(
-                        R.string.ussd_failed_message,
-                        context.getString(R.string.ussd_error_service_unavail),
-                        trimmed
-                    )
-                    val errUnsupportedMsg = context.getString(
-                        R.string.ussd_failed_message,
-                        context.getString(R.string.ussd_error_unsupported),
-                        trimmed
-                    )
+        // 2. Carrier USSD Request
+        val baseTm = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        val tm = if (subscriptionId != null &&
+            subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID &&
+            subscriptionId > 0
+        ) {
+            baseTm?.createForSubscriptionId(subscriptionId) ?: baseTm
+        } else {
+            baseTm
+        }
+        if (tm != null) {
+            try {
+                val mainHandler = Handler(Looper.getMainLooper())
+                val carrierResponseTitle = context.getString(R.string.ussd_carrier_response_title, trimmed)
+                val failedTitle = context.getString(R.string.ussd_failed_title)
+                val errReturnFailureMsg = context.getString(
+                    R.string.ussd_failed_message,
+                    context.getString(R.string.ussd_error_return_failure),
+                    trimmed
+                )
+                val errServiceUnavailMsg = context.getString(
+                    R.string.ussd_failed_message,
+                    context.getString(R.string.ussd_error_service_unavail),
+                    trimmed
+                )
+                val errUnsupportedMsg = context.getString(
+                    R.string.ussd_failed_message,
+                    context.getString(R.string.ussd_error_unsupported),
+                    trimmed
+                )
 
-                    _ussdDialogData.value = UssdDialogData(
-                        title = context.getString(R.string.ussd_carrier_title),
-                        message = context.getString(R.string.ussd_running_code, trimmed),
-                        code = trimmed,
-                        isLoading = true
-                    )
+                _ussdDialogData.value = UssdDialogData(
+                    title = context.getString(R.string.ussd_carrier_title),
+                    message = context.getString(R.string.ussd_running_code, trimmed),
+                    code = trimmed,
+                    isLoading = true
+                )
 
-                    tm.sendUssdRequest(
-                        trimmed,
-                        object : TelephonyManager.UssdResponseCallback() {
-                            override fun onReceiveUssdResponse(
-                                telephonyManager: TelephonyManager,
-                                request: String,
-                                response: CharSequence
-                            ) {
-                                _ussdDialogData.value = UssdDialogData(
-                                    title = carrierResponseTitle,
-                                    message = response.toString(),
-                                    code = trimmed
-                                )
+                tm.sendUssdRequest(
+                    trimmed,
+                    object : TelephonyManager.UssdResponseCallback() {
+                        override fun onReceiveUssdResponse(
+                            telephonyManager: TelephonyManager,
+                            request: String,
+                            response: CharSequence
+                        ) {
+                            _ussdDialogData.value = UssdDialogData(
+                                title = carrierResponseTitle,
+                                message = response.toString(),
+                                code = trimmed
+                            )
+                        }
+
+                        override fun onReceiveUssdResponseFailed(
+                            telephonyManager: TelephonyManager,
+                            request: String,
+                            failureCode: Int
+                        ) {
+                            val errorMsg = when (failureCode) {
+                                TelephonyManager.USSD_RETURN_FAILURE -> errReturnFailureMsg
+                                TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL -> errServiceUnavailMsg
+                                else -> errUnsupportedMsg
                             }
-
-                            override fun onReceiveUssdResponseFailed(
-                                telephonyManager: TelephonyManager,
-                                request: String,
-                                failureCode: Int
-                            ) {
-                                val errorMsg = when (failureCode) {
-                                    TelephonyManager.USSD_RETURN_FAILURE -> errReturnFailureMsg
-                                    TelephonyManager.USSD_ERROR_SERVICE_UNAVAIL -> errServiceUnavailMsg
-                                    else -> errUnsupportedMsg
-                                }
-                                _ussdDialogData.value = UssdDialogData(
-                                    title = failedTitle,
-                                    message = errorMsg,
-                                    code = trimmed
-                                )
-                            }
-                        },
-                        mainHandler
-                    )
-                    return true
-                } catch (_: Exception) {
-                    // Fall through to native dialed intent fallback
-                }
+                            _ussdDialogData.value = UssdDialogData(
+                                title = failedTitle,
+                                message = errorMsg,
+                                code = trimmed
+                            )
+                        }
+                    },
+                    mainHandler
+                )
+                return true
+            } catch (_: Exception) {
+                // Fall through to native dialed intent fallback
             }
         }
 

@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -106,7 +108,7 @@ internal fun CallHistoryDetailsTopBar(
                             showMenu = false
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            val clip = ClipData.newPlainText("Phone Number", number)
+                            val clip = ClipData.newPlainText(context.getString(R.string.label_phone_number), number)
                             clipboard?.setPrimaryClip(clip)
                             Toast.makeText(context, context.getString(R.string.toast_number_copied), Toast.LENGTH_SHORT).show()
                         },
@@ -274,7 +276,7 @@ internal fun CallHistoryQuickActionsRow(
             )
 
             DetailActionItem(
-                icon = Icons.Default.Chat,
+                icon = Icons.AutoMirrored.Filled.Chat,
                 label = stringResource(R.string.label_whatsapp),
                 containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
                 contentColor = getWhatsAppAccentColor(),
@@ -285,7 +287,7 @@ internal fun CallHistoryQuickActionsRow(
             )
 
             DetailActionItem(
-                icon = Icons.Default.Message,
+                icon = Icons.AutoMirrored.Filled.Message,
                 label = stringResource(R.string.action_message),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

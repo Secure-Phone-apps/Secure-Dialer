@@ -18,7 +18,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
@@ -57,7 +56,7 @@ internal fun DialpadUnsavedNumberActions(
     dialKeyColor: Color,
     tagPrefix: String,
     useFlowChips: Boolean,
-    whatsAppIcon: ImageVector = Icons.Default.Chat,
+    whatsAppIcon: ImageVector = Icons.AutoMirrored.Filled.Chat,
     horizontalPadding: androidx.compose.ui.unit.Dp,
     viewModel: DialerViewModel?,
     modifier: Modifier = Modifier
@@ -230,7 +229,7 @@ internal fun DialpadClipboardDropdownMenu(
         val hasClipboardText = clipboardManager?.hasPrimaryClip() == true
         if (hasClipboardText) {
             val clipText = clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
-            val filteredDigits = clipText.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+            val filteredDigits = clipText.filter { it.isDigit() || it == '+' || it == '*' || it == '#' || it == ',' || it == ';' }
             if (filteredDigits.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text("${stringResource(R.string.dialpad_paste)}: $filteredDigits") },

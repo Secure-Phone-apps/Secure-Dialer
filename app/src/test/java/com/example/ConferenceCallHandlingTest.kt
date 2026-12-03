@@ -8,9 +8,12 @@ package com.example
 import android.app.Application
 import android.os.Bundle
 import android.telecom.Call
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -64,5 +67,68 @@ class ConferenceCallHandlingTest {
 
         val manageCapability = Call.Details.CAPABILITY_MANAGE_CONFERENCE
         assertTrue((manageCapability and Call.Details.CAPABILITY_MANAGE_CONFERENCE) != 0)
+    }
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun testInCallControlGridRendersMergeButtonWhenCanMergeIsTrue() {
+        var mergedClicked = false
+        var addCallClicked = false
+
+        composeRule.setContent {
+            com.example.ui.components.InCallControlGrid(
+                isInCallDialpadOpen = false,
+                onToggleDialpad = {},
+                isMuted = false,
+                onToggleMute = {},
+                isSpeakerOn = false,
+                onToggleSpeaker = {},
+                isOnHold = false,
+                onToggleHold = {},
+                isBluetoothOn = false,
+                onToggleBluetooth = {},
+                isAddCallDialogOpen = false,
+                onOpenAddCallDialog = { addCallClicked = true },
+                canMerge = true,
+                onMergeCalls = { mergedClicked = true },
+                isNoteDialogOpen = false,
+                onOpenNoteDialog = {}
+            )
+        }
+
+        composeRule.onNodeWithTag("incall_btn_merge", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("incall_btn_merge", useUnmergedTree = true).performClick()
+        assertTrue("Merge button in control grid must trigger merge action", mergedClicked)
+    }
+
+    @Test
+    fun testConferenceParticipantManagementSheetRendersAndRespondsToActions() {
+        var droppedNum: String? = null
+        var splitNum: String? = null
+        var dismissed = false
+
+        composeRule.setContent {
+            com.example.ui.components.ConferenceParticipantManagementSheet(
+                participants = listOf(Pair("Alice Smith", "+15550101"), Pair("Bob Jones", "+15550202")),
+                allCalls = emptyList(),
+                isFake = true,
+                contacts = emptyList(),
+                onDismiss = { dismissed = true },
+                onSimulatedDropParticipant = { droppedNum = it },
+                onSimulatedSplitParticipant = { splitNum = it }
+            )
+        }
+
+        composeRule.onNodeWithTag("conference_participant_sheet", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("participant_split_+15550101", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("participant_drop_+15550202", useUnmergedTree = true).assertIsDisplayed()
+
+        composeRule.onNodeWithTag("participant_split_+15550101", useUnmergedTree = true).performClick()
+        assertEquals("+15550101", splitNum)
+
+        composeRule.onNodeWithTag("participant_drop_+15550202", useUnmergedTree = true).performClick()
+        assertEquals("+15550202", droppedNum)
     }
 }

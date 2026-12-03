@@ -6,6 +6,7 @@
 package com.example.util
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -112,17 +113,15 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
         const val PREF_LAST_TELECOM_MISSED_BROADCAST_MS = "last_telecom_missed_broadcast_ms"
 
         fun ensureMissedCallChannel(context: Context, nm: NotificationManager) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        MyInCallService.CHANNEL_MISSED,
-                        context.getString(R.string.notif_channel_missed_name),
-                        NotificationManager.IMPORTANCE_DEFAULT
-                    ).apply {
-                        description = context.getString(R.string.notif_channel_missed_desc)
-                    }
-                )
-            }
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    MyInCallService.CHANNEL_MISSED,
+                    context.getString(R.string.notif_channel_missed_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = context.getString(R.string.notif_channel_missed_desc)
+                }
+            )
         }
 
         fun buildViewCallLogIntent(context: Context): Intent {
@@ -203,6 +202,7 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
             nm.notify(MyInCallService.NOTIFICATION_ID_MISSED, builder.build())
         }
 
+        @SuppressLint("MissingPermission")
         fun clearMissedCallNotifications(context: Context) {
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager

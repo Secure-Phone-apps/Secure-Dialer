@@ -21,7 +21,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
@@ -36,9 +42,12 @@ import com.example.model.LabeledNumber
 import com.example.model.PRIVATE_VAULT_ACCOUNT_NAME
 import com.example.model.PRIVATE_VAULT_ACCOUNT_TYPE
 import com.example.model.PrivateContact
+import com.example.ui.MainScreenModalOverlaysAndDialpad
 import com.example.ui.components.AddContactDialog
+import com.example.ui.components.ContactRow
 import com.example.ui.components.ContactsTabContent
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.computeAdaptiveLayoutMetrics
 import com.example.ui.viewmodel.DialerViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -497,5 +506,162 @@ class ContactsVaultVcfMultiSelectTest {
         }
 
         assertEquals(0, runBlocking { dao.getPrivateContactsCount() })
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-hdpi", sdk = [34])
+    fun `header search bar clear button and contacts fast scroll preview bubble respond to interactions`() {
+        val dao = AppDatabase.getDatabase(app).dialerDao()
+        runBlocking {
+            dao.insertPrivateContact(
+                PrivateContact(
+                    name = "Alice Vault",
+                    number = "5552220001",
+                    label = "Mobile",
+                    avatarText = "AV",
+                    avatarBgValue = 0xFF336699L,
+                    avatarTextColorValue = 0xFFFFFFFFL
+                )
+            )
+            dao.insertPrivateContact(
+                PrivateContact(
+                    name = "Zane Vault",
+                    number = "5552220002",
+                    label = "Work",
+                    avatarText = "ZV",
+                    avatarBgValue = 0xFF663399L,
+                    avatarTextColorValue = 0xFFFFFFFFL
+                )
+            )
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val viewModel = DialerViewModel(app)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.setContent {
+            MyApplicationTheme {
+                androidx.compose.foundation.layout.Column(modifier = Modifier.requiredSize(360.dp, 800.dp)) {
+                    val paged = viewModel.contactsPaged.collectAsLazyPagingItems()
+                    com.example.ui.components.HeaderSearchBar(
+                        searchQuery = viewModel.searchQuery.value,
+                        onQueryChange = { viewModel.onSearchQueryChange(it) },
+                        onSettingsClick = {}
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        ContactsTabContent(
+                            viewModel = viewModel,
+                            contactsPaged = paged,
+                            favoriteContacts = emptyList(),
+                            onCallClick = {},
+                            onAddContactClick = {},
+                            onToggleFavorite = {},
+                            hasPermission = false,
+                            isLoading = false
+                        )
+                    }
+                }
+            }
+        }
+
+        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.onAllNodesWithText("Alice Vault").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Typing into HeaderSearchBar reveals animated clear button and clicking resets query
+        composeRule.onNodeWithTag("header_search_input").performTextInput("Zane")
+        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            runCatching {
+                composeRule.onNodeWithTag("header_search_clear").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithTag("header_search_clear").performClick()
+        composeRule.waitForIdle()
+        assertEquals("", viewModel.searchQuery.value)
+
+        // Tapping A-Z rail triggers synchronized fast-scroll letter preview bubble and fades out cleanly
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag("contacts_az_rail").performClick()
+        composeRule.mainClock.advanceTimeBy(200L)
+        composeRule.onNodeWithTag("contacts_fast_scroll_preview").assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(600L)
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-hdpi", sdk = [34])
+    fun `contact row expansion and dialpad overlay scrim transitions behave cleanly`() {
+        val viewModel = DialerViewModel(app)
+        val multiNumContact = Contact(
+            id = 77L,
+            number = "5553330001",
+            name = "Jordan Multi",
+            label = "Mobile",
+            avatarText = "JM",
+            avatarBgValue = 0xFF336699L,
+            avatarTextColorValue = 0xFFFFFFFFL,
+            numbers = listOf(
+                LabeledNumber("5553330001", "Mobile", true),
+                LabeledNumber("5553330002", "Work", false)
+            )
+        )
+        var scrimDismissed = false
+        var showDialpad by mutableStateOf(true)
+
+        composeRule.mainClock.autoAdvance = true
+        composeRule.setContent {
+            MyApplicationTheme {
+                Box(modifier = Modifier.requiredSize(360.dp, 800.dp)) {
+                    ContactRow(
+                        contact = multiNumContact,
+                        onCallClick = {},
+                        onToggleFavorite = {},
+                        onEditContact = {},
+                        onDeleteContact = {},
+                        viewModel = viewModel
+                    )
+                    MainScreenModalOverlaysAndDialpad(
+                        context = app,
+                        viewModel = viewModel,
+                        adaptiveMetrics = computeAdaptiveLayoutMetrics(360.dp, 800.dp, 1f),
+                        dialpadInput = "555",
+                        isDialpadVisible = showDialpad,
+                        isCallActive = false,
+                        postCallData = null,
+                        ussdDialogData = null,
+                        onPlayDtmf = {},
+                        onHideDialpad = { scrimDismissed = true },
+                        onInitiateCall = { _, _, _ -> }
+                    )
+                }
+            }
+        }
+
+        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.waitForIdle()
+
+        // DialpadOverlay scrim and backspace button render while overlay is visible
+        composeRule.onNodeWithTag("dialpad_overlay_scrim").assertIsDisplayed()
+        composeRule.onNodeWithTag("dialpad_overlay_backspace_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("dialpad_overlay_scrim").performTouchInput {
+            click(Offset(centerX, 24f))
+        }
+        assertTrue(scrimDismissed)
+
+        // Hide overlay cleanly and expand multi-number contact row
+        showDialpad = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("contact_multinum_pill_77", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("contact_card_77").performClick()
+        composeRule.waitForIdle()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onAllNodesWithTag("contact_expanded_details_77", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("contact_expanded_details_77", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("contact_privacy_action_77").assertIsDisplayed()
     }
 }
