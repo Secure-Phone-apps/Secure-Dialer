@@ -90,7 +90,7 @@ fun ContactRow(
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
     val searchBarColor = if (isAmoled) {
-        Color(0xFF0C0C0C)
+        MaterialTheme.colorScheme.surface
     } else if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
     } else {
@@ -98,7 +98,7 @@ fun ContactRow(
     }
     val targetContainerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        isRowExpanded -> if (isAmoled) Color(0xFF141414) else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
+        isRowExpanded -> if (isAmoled) MaterialTheme.colorScheme.surfaceVariant else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
         else -> searchBarColor
     }
     val containerColor by animateColorAsState(
@@ -115,7 +115,7 @@ fun ContactRow(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primary
             isRowExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
-            isAmoled -> Color(0xFF1C1C1C)
+            isAmoled -> MaterialTheme.colorScheme.outlineVariant
             else -> Color.Transparent
         },
         animationSpec = MotionTokens.colorSpring(),
@@ -348,7 +348,7 @@ fun ContactRow(
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = stringResource(R.string.tab_favorites),
-                                tint = if (contact.favorite) Color(0xFFEAB308) else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                tint = if (contact.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                                 modifier = Modifier.graphicsLayer {
                                     scaleX = starScale
                                     scaleY = starScale
@@ -395,7 +395,8 @@ fun ContactRow(
                         onDeleteContact = onDeleteContact,
                         onMoveToPrivateVault = onMoveToPrivateVault,
                         onExportPrivateToSystem = onExportPrivateToSystem,
-                        onOpenNumberPicker = { numberPickerAction = it }
+                        onOpenNumberPicker = { numberPickerAction = it },
+                        onUpdateContactNumbers = { c, nums -> viewModel.updateContactNumbers(c, nums) }
                     )
                 }
             }

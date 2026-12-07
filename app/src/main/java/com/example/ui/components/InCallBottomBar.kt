@@ -36,17 +36,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.model.getAvatarShape
 import com.example.ui.theme.*
 import com.example.util.RichHapticEngine
-import com.example.ui.theme.AppShapes
 
 @Composable
 fun InCallBottomBar(
@@ -111,10 +108,9 @@ fun InCallBottomBar(
             ) {
                 if (incomingMode) {
                     val answerInteractionSource = remember { MutableInteractionSource() }
-                    val isAnswerPressed by answerInteractionSource.collectIsPressedAsState()
-                    val answerScale by animateFloatAsState(
-                        targetValue = if (isAnswerPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-                        animationSpec = MotionTokens.tactileKeySpring(),
+                    val answerScale by MotionTokens.rememberTactilePressScale(
+                        interactionSource = answerInteractionSource,
+                        pressedScale = MotionTokens.KEY_PRESS_SCALE,
                         label = "answer_button_scale"
                     )
 
@@ -129,7 +125,7 @@ fun InCallBottomBar(
                         shape = buttonShape,
                         modifier = Modifier
                             .size(width = 84.dp, height = 64.dp)
-                            .scale(answerScale)
+                            .tactileScale(answerScale)
                             .testTag("answer_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -200,7 +196,7 @@ private fun HangUpActionCallButton(
         contentColor = getOnDeclineRedColor(),
         shape = buttonShape,
         modifier = modifier
-            .scale(hangUpScale)
+            .tactileScale(hangUpScale)
             .testTag("hangup_button")
     ) {
         Box(contentAlignment = Alignment.Center) {

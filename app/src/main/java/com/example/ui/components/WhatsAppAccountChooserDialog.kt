@@ -22,8 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.AmoledChipBorder
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
+import com.example.ui.theme.WhatsAppBrandGreen
 import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppChooserRequest
@@ -44,7 +46,7 @@ fun WhatsAppAccountChooserDialog(
         icon = {
             Surface(
                 shape = AppShapes.Keypad,
-                color = Color(0xFF25D366).copy(alpha = 0.20f),
+                color = WhatsAppBrandGreen.copy(alpha = 0.20f),
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -80,7 +82,7 @@ fun WhatsAppAccountChooserDialog(
                     val containerColor = if (isBusiness) {
                         MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
                     } else {
-                        Color(0xFF25D366).copy(alpha = 0.15f)
+                        WhatsAppBrandGreen.copy(alpha = 0.15f)
                     }
                     val iconTint = if (isBusiness) {
                         MaterialTheme.colorScheme.tertiary
@@ -91,7 +93,7 @@ fun WhatsAppAccountChooserDialog(
                     Surface(
                         shape = AppShapes.Card,
                         color = containerColor,
-                        border = if (isAmoled) BorderStroke(1.dp, Color(0xFF222222)) else null,
+                        border = if (isAmoled) BorderStroke(1.dp, AmoledChipBorder) else null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {

@@ -14,6 +14,68 @@ import com.example.model.*
 
 internal object DialerContactMutationHelper {
 
+    suspend fun addContactWithDetails(
+        context: Context,
+        dao: DialerDao,
+        name: String,
+        numbers: List<LabeledNumber>,
+        emails: List<LabeledEmail>,
+        addresses: List<LabeledAddress>,
+        accountName: String,
+        accountType: String,
+        note: String,
+        organization: String,
+        title: String,
+        birthday: String,
+        website: String,
+        nickname: String,
+        saveToPrivateVault: Boolean,
+        syncAfter: Boolean,
+        onSyncContacts: suspend () -> Unit
+    ) {
+        val isPrivate = saveToPrivateVault ||
+            accountType == PRIVATE_VAULT_ACCOUNT_TYPE ||
+            accountName == PRIVATE_VAULT_ACCOUNT_NAME
+
+        if (isPrivate) {
+            val combinedNote = DialerContactProviderHelper.buildCombinedPrivateNote(
+                context = context,
+                note = note,
+                organization = organization,
+                title = title,
+                birthday = birthday,
+                website = website,
+                nickname = nickname
+            )
+            val entity = DialerContactProviderHelper.buildPrivateContactEntity(
+                name = name,
+                numbers = numbers,
+                emails = emails,
+                addresses = addresses,
+                note = combinedNote
+            )
+            dao.insertPrivateContact(entity)
+            return
+        }
+
+        val ops = DialerContactProviderHelper.buildInsertContactOps(
+            name = name,
+            numbers = numbers,
+            emails = emails,
+            addresses = addresses,
+            accountName = accountName,
+            accountType = accountType,
+            note = note,
+            organization = organization,
+            title = title,
+            birthday = birthday,
+            website = website,
+            nickname = nickname
+        )
+        try { context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops) } catch (_: Exception) {}
+        if (syncAfter) onSyncContacts()
+    }
+
     suspend fun updateContactWithDetails(
         context: Context,
         dao: DialerDao,
@@ -88,10 +150,18 @@ internal object DialerContactMutationHelper {
             note = note
         )
 
-        try {
+        val batchApplied = try {
             context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
-        } catch (_: Exception) {}
-        onSyncContacts()
+            true
+        } catch (e: Exception) {
+            if (BuildConfig.DEBUG) {
+                android.util.Log.w("ContactMutation", "Batch update failed", e)
+            }
+            false
+        }
+        if (batchApplied) {
+            onSyncContacts()
+        }
     }
 
     suspend fun deleteContacts(
@@ -150,5 +220,45 @@ internal object DialerContactMutationHelper {
             onSyncContacts = onSyncContacts
         )
         return candidates.size
+    }
+
+    suspend fun deleteContactByNumber(
+        context: Context,
+        dao: DialerDao,
+        number: String,
+        onDeleteContact: suspend (Contact) -> Unit,
+        onSyncContacts: suspend () -> Unit
+    ) {
+        val contact = dao.getContactByNumber(number)
+        if (contact != null) {
+            onDeleteContact(contact)
+            return
+        }
+        try {
+            DialerContactProviderHelper.getContactIdFromNumber(context, number)?.let { id ->
+                context.contentResolver.delete(
+                    ContactsContract.RawContacts.CONTENT_URI,
+                    "${ContactsContract.RawContacts.CONTACT_ID} = ?",
+                    arrayOf(id)
+                )
+            }
+        } catch (_: Exception) {}
+        onSyncContacts()
+    }
+
+    suspend fun toggleFavoriteByNumber(
+        context: Context,
+        dao: DialerDao,
+        number: String,
+        isFavorite: Boolean
+    ) {
+        DialerContactProviderHelper.updateSystemContactStarred(context, number, isFavorite)
+        dao.getContactByNumber(number)?.let { matched ->
+            if (matched.isPrivateVault && matched.id < 0L) {
+                dao.updatePrivateFavoriteById(-matched.id, isFavorite)
+            } else {
+                dao.updateContact(matched.copy(favorite = isFavorite))
+            }
+        }
     }
 }

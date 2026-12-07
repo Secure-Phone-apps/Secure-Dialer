@@ -45,7 +45,77 @@ internal fun Call.compatState(): Int {
     return state
 }
 
+internal data class CallsUiSnapshot(
+    val heldCall: Call?,
+    val canMergeCalls: Boolean,
+    val isConferenceActive: Boolean
+)
+
 internal object CallManagerHelper {
+
+    private val LIVE_CALL_STATES = setOf(
+        Call.STATE_ACTIVE,
+        Call.STATE_HOLDING,
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING,
+        Call.STATE_NEW,
+        Call.STATE_SELECT_PHONE_ACCOUNT
+    )
+
+    private val OUTGOING_OR_RINGING_STATES = setOf(
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING,
+        Call.STATE_NEW,
+        Call.STATE_SELECT_PHONE_ACCOUNT,
+        Call.STATE_RINGING
+    )
+
+    private val ACTIVE_WAITING_HOST_STATES = setOf(
+        Call.STATE_ACTIVE,
+        Call.STATE_HOLDING,
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING
+    )
+
+    fun evaluateCallsSnapshot(liveCalls: List<Call>, currentCall: Call?): CallsUiSnapshot {
+        val held = liveCalls.find { it.compatState() == Call.STATE_HOLDING }
+        val hasActive = liveCalls.any { it.compatState() == Call.STATE_ACTIVE }
+        val hasMergeCapability = liveCalls.any {
+            val details = it.details
+            details != null && (details.callCapabilities and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0)
+        }
+        val hasConferenceable = liveCalls.any {
+            try { it.conferenceableCalls?.isNotEmpty() == true } catch (_: Throwable) { false }
+        }
+        val canMerge = (hasActive && held != null) || (liveCalls.size >= 2 && (hasMergeCapability || hasConferenceable))
+        val isConf = liveCalls.any { isConferenceCall(it) } || isConferenceCall(currentCall)
+        return CallsUiSnapshot(heldCall = held, canMergeCalls = canMerge, isConferenceActive = isConf)
+    }
+
+    fun isOutgoingCall(call: Call): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val direction = call.details?.callDirection
+                if (direction == Call.Details.DIRECTION_OUTGOING) return true
+                if (direction == Call.Details.DIRECTION_INCOMING) return false
+            } catch (_: Exception) {}
+        }
+        return call.compatState() != Call.STATE_RINGING
+    }
+
+    fun resolveActiveStartTimestamp(call: Call, currentTimestamp: Long): Long {
+        if (call.compatState() != Call.STATE_ACTIVE) return 0L
+        if (currentTimestamp != 0L) return currentTimestamp
+        return call.details?.connectTimeMillis?.takeIf { it > 0L } ?: System.currentTimeMillis()
+    }
+
+    private fun tryConferenceBidirectional(primary: Call, secondary: Call) {
+        try {
+            primary.conference(secondary)
+        } catch (_: Throwable) {
+            try { secondary.conference(primary) } catch (_: Throwable) {}
+        }
+    }
 
     fun capturePostCallData(
         call: Call,
@@ -122,17 +192,9 @@ internal object CallManagerHelper {
         isEmergencyFn: (String, Context?) -> Boolean
     ): Boolean {
         if (call.compatState() != Call.STATE_RINGING) return false
-        val liveStates = listOf(
-            Call.STATE_ACTIVE,
-            Call.STATE_HOLDING,
-            Call.STATE_DIALING,
-            Call.STATE_CONNECTING,
-            Call.STATE_NEW,
-            Call.STATE_SELECT_PHONE_ACCOUNT
-        )
-        val otherLiveCalls = allCalls.filter { it !== call && it.compatState() in liveStates }
+        val otherLiveCalls = allCalls.filter { it !== call && it.compatState() in LIVE_CALL_STATES }
         val hasActiveCall = otherLiveCalls.isNotEmpty() ||
-            (currentCall != null && currentCall !== call && currentCall.compatState() in liveStates)
+            (currentCall != null && currentCall !== call && currentCall.compatState() in LIVE_CALL_STATES)
         if (!hasActiveCall) return false
 
         val isSameCallerAsActive = otherLiveCalls.any {
@@ -153,11 +215,8 @@ internal object CallManagerHelper {
         // If one call is already a conference, conference the other call into it
         val conferenceCall = live.find { isConferenceCall(it) }
         if (conferenceCall != null) {
-            val nonConference = live.find { it !== conferenceCall }
-            if (nonConference != null) {
-                try { conferenceCall.conference(nonConference) } catch (_: Throwable) {
-                    try { nonConference.conference(conferenceCall) } catch (_: Throwable) {}
-                }
+            live.find { it !== conferenceCall }?.let { nonConference ->
+                tryConferenceBidirectional(conferenceCall, nonConference)
                 return
             }
         }
@@ -167,30 +226,26 @@ internal object CallManagerHelper {
             val canActive = (active.details?.callCapabilities ?: 0) and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0
             val canHeld = (held.details?.callCapabilities ?: 0) and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0
             if (canHeld && !canActive) {
-                try { held.conference(active) } catch (_: Throwable) {
-                    try { active.conference(held) } catch (_: Throwable) {}
-                }
+                tryConferenceBidirectional(held, active)
             } else {
-                try { active.conference(held) } catch (_: Throwable) {
-                    try { held.conference(active) } catch (_: Throwable) {}
-                }
+                tryConferenceBidirectional(active, held)
             }
         } else {
-            // Check conferenceable calls
-            val callWithConferenceable = live.find { it.conferenceableCalls.isNotEmpty() }
-            if (callWithConferenceable != null) {
-                val target = callWithConferenceable.conferenceableCalls.firstOrNull()
-                if (target != null) {
-                    try { callWithConferenceable.conference(target) } catch (_: Throwable) {}
-                    return
-                }
+            val callWithConferenceable = live.find {
+                try { it.conferenceableCalls?.isNotEmpty() == true } catch (_: Throwable) { false }
             }
-            // General fallback
+            val conferenceTarget = try {
+                callWithConferenceable?.conferenceableCalls?.firstOrNull()
+            } catch (_: Throwable) {
+                null
+            }
+            if (callWithConferenceable != null && conferenceTarget != null) {
+                try { callWithConferenceable.conference(conferenceTarget) } catch (_: Throwable) {}
+                return
+            }
             val other = live.firstOrNull { it !== currentCall }
             if (currentCall != null && other != null) {
-                try { currentCall.conference(other) } catch (_: Throwable) {
-                    try { other.conference(currentCall) } catch (_: Throwable) {}
-                }
+                tryConferenceBidirectional(currentCall, other)
             }
         }
     }
@@ -231,15 +286,7 @@ internal object CallManagerHelper {
     fun selectPreferredActiveCall(activeCalls: List<Call>): Call? {
         return activeCalls.find { it.children?.isNotEmpty() == true || isConferenceCall(it) }
             ?: activeCalls.find { it.compatState() == Call.STATE_ACTIVE }
-            ?: activeCalls.find {
-                it.compatState() in listOf(
-                    Call.STATE_DIALING,
-                    Call.STATE_CONNECTING,
-                    Call.STATE_NEW,
-                    Call.STATE_SELECT_PHONE_ACCOUNT,
-                    Call.STATE_RINGING
-                )
-            }
+            ?: activeCalls.find { it.compatState() in OUTGOING_OR_RINGING_STATES }
             ?: activeCalls.find { it.compatState() == Call.STATE_HOLDING }
             ?: activeCalls.find { it.compatState() == Call.STATE_DISCONNECTING }
             ?: activeCalls.firstOrNull()
@@ -255,11 +302,10 @@ internal object CallManagerHelper {
     ): Boolean {
         if (waiting.compatState() != Call.STATE_RINGING) return false
         if (current == null || current == waiting) return false
-        val liveStates = listOf(Call.STATE_ACTIVE, Call.STATE_HOLDING, Call.STATE_DIALING, Call.STATE_CONNECTING)
-        if (current.compatState() !in liveStates) return false
+        if (current.compatState() !in ACTIVE_WAITING_HOST_STATES) return false
         if (PhoneFormatHelper.isSameCallOrCaller(waiting, current, callerNumber, callerName, appContext)) return false
         val isSameAsAnyActive = allCalls.any {
-            it != waiting && it.compatState() in liveStates &&
+            it != waiting && it.compatState() in ACTIVE_WAITING_HOST_STATES &&
                 PhoneFormatHelper.isSameCallOrCaller(waiting, it, callerNumber, callerName, appContext)
         }
         return !isSameAsAnyActive

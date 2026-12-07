@@ -19,15 +19,23 @@ package com.example.ui.components
 
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,9 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,8 +58,89 @@ import androidx.compose.ui.unit.sp
 import com.example.CallManager
 import com.example.R
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.DynamicIslandActionSurface
+import com.example.ui.theme.DynamicIslandCyan
+import com.example.ui.theme.DynamicIslandDeclineRed
+import com.example.ui.theme.DynamicIslandGreen
+import com.example.ui.theme.DynamicIslandSurface
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
+
+@Composable
+fun EqualizerBars(isSpeakerOn: Boolean) {
+    val infiniteTransition = rememberInfiniteTransition(label = "DynamicIslandEqualizer")
+    val bar1Height by infiniteTransition.animateFloat(
+        initialValue = 4f,
+        targetValue = 13f,
+        animationSpec = infiniteRepeatable(animation = tween(400, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "bar1"
+    )
+    val bar2Height by infiniteTransition.animateFloat(
+        initialValue = 11f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(animation = tween(350, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "bar2"
+    )
+    val bar3Height by infiniteTransition.animateFloat(
+        initialValue = 5f,
+        targetValue = 14f,
+        animationSpec = infiniteRepeatable(animation = tween(480, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "bar3"
+    )
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.height(14.dp)
+    ) {
+        val barColor = if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen
+        Box(modifier = Modifier.width(2.5.dp).height(bar1Height.dp).background(barColor, AppShapes.Small))
+        Box(modifier = Modifier.width(2.5.dp).height(bar2Height.dp).background(barColor, AppShapes.Small))
+        Box(modifier = Modifier.width(2.5.dp).height(bar3Height.dp).background(barColor, AppShapes.Small))
+    }
+}
+
+@Composable
+internal fun DynamicIslandMinimizedDot(
+    dotTint: Color,
+    isConference: Boolean,
+    isSpeakerOn: Boolean,
+    isMuted: Boolean,
+    onRestore: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(AppShapes.FullSquircle)
+            .clickable(onClick = onRestore)
+            .testTag("dynamic_island_minimized_dot"),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = AppShapes.FullSquircle,
+            color = DynamicIslandSurface,
+            contentColor = Color.White,
+            border = BorderStroke(1.5.dp, dotTint),
+            shadowElevation = 8.dp,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    imageVector = when {
+                        isConference -> Icons.Default.Groups
+                        isSpeakerOn -> Icons.AutoMirrored.Filled.VolumeUp
+                        isMuted -> Icons.Default.MicOff
+                        else -> Icons.Default.Call
+                    },
+                    contentDescription = stringResource(R.string.desc_restore_call_pill),
+                    tint = dotTint,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun DynamicIslandActionButton(
@@ -62,14 +151,13 @@ fun DynamicIslandActionButton(
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.KEY_PRESS_SCALE,
         label = "dynamic_island_action_scale"
     )
     val containerColor by animateColorAsState(
-        targetValue = if (isActive) activeColor else Color(0xFF222229),
+        targetValue = if (isActive) activeColor else DynamicIslandActionSurface,
         animationSpec = MotionTokens.colorSpring(),
         label = "dynamic_island_action_bg"
     )
@@ -100,7 +188,7 @@ fun DynamicIslandActionButton(
             border = BorderStroke(1.dp, borderColor),
             modifier = Modifier
                 .size(44.dp)
-                .scale(scale)
+                .tactileScale(scale)
                 .clip(AppShapes.Keypad)
                 .clickable(
                     interactionSource = interactionSource,
@@ -143,7 +231,7 @@ internal fun DynamicIslandRingingControlsRow(
         DynamicIslandRingingCircleButton(
             icon = Icons.Default.CallEnd,
             label = stringResource(R.string.btn_decline),
-            containerColor = Color(0xFFFF1744),
+            containerColor = DynamicIslandDeclineRed,
             borderColor = Color.White.copy(alpha = 0.25f),
             iconSize = 26.dp,
             onClick = {
@@ -167,7 +255,7 @@ internal fun DynamicIslandRingingControlsRow(
         DynamicIslandRingingCircleButton(
             icon = Icons.Default.Call,
             label = stringResource(R.string.btn_answer),
-            containerColor = Color(0xFF00E676),
+            containerColor = DynamicIslandGreen,
             borderColor = Color.White.copy(alpha = 0.28f),
             iconSize = 26.dp,
             onClick = {
@@ -188,10 +276,9 @@ private fun DynamicIslandRingingCircleButton(
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.ACTION_PRESS_SCALE,
         label = "dynamic_island_ringing_scale"
     )
 
@@ -206,7 +293,7 @@ private fun DynamicIslandRingingCircleButton(
             border = BorderStroke(1.dp, borderColor),
             modifier = Modifier
                 .size(56.dp)
-                .scale(scale)
+                .tactileScale(scale)
                 .clip(AppShapes.FullSquircle)
                 .clickable(
                     interactionSource = interactionSource,
@@ -227,5 +314,48 @@ private fun DynamicIslandRingingCircleButton(
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.85f)
         )
+    }
+}
+
+@Composable
+internal fun DynamicIslandPillQuickButton(
+    icon: ImageVector,
+    contentDescription: String,
+    containerColor: Color,
+    iconTint: Color,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.ACTION_PRESS_SCALE,
+        label = "dynamic_island_pill_quick_scale"
+    )
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .tactileScale(scale)
+            .clip(AppShapes.FullSquircle)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = iconTint),
+                onClick = onClick
+            )
+    ) {
+        Surface(
+            shape = AppShapes.FullSquircle,
+            color = containerColor,
+            modifier = Modifier.size(34.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = iconTint,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }

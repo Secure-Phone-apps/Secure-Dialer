@@ -47,6 +47,11 @@ import com.example.CallManager
 import com.example.R
 import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.DynamicIslandCoral
+import com.example.ui.theme.DynamicIslandCyan
+import com.example.ui.theme.DynamicIslandDeclineRed
+import com.example.ui.theme.DynamicIslandExpandedSurface
+import com.example.ui.theme.DynamicIslandGreen
 import com.example.util.RichHapticEngine
 
 @Composable
@@ -72,9 +77,9 @@ fun DynamicIslandExpandedCard(
 
     Surface(
         shape = AppShapes.Dialog,
-        color = Color(0xFF141418),
+        color = DynamicIslandExpandedSurface,
         contentColor = Color.White,
-        border = BorderStroke(1.dp, Color(0x44FFFFFF)),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.27f)),
         shadowElevation = 14.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -109,10 +114,7 @@ fun DynamicIslandExpandedCard(
                     Surface(
                         modifier = Modifier.size(44.dp),
                         shape = AppShapes.Avatar,
-                        color = when {
-                            isSpeakerOn -> Color(0xFF00E5FF).copy(alpha = 0.2f)
-                            else -> Color(0xFF00E676).copy(alpha = 0.2f)
-                        }
+                        color = (if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen).copy(alpha = 0.2f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (photoUri.isNotBlank()) {
@@ -130,13 +132,13 @@ fun DynamicIslandExpandedCard(
                                     text = getInitials(displayName),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isSpeakerOn) Color(0xFF00E5FF) else Color(0xFF00E676)
+                                    color = if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
-                                    tint = if (isSpeakerOn) Color(0xFF00E5FF) else Color(0xFF00E676),
+                                    tint = if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -179,7 +181,7 @@ fun DynamicIslandExpandedCard(
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (callState == Call.STATE_RINGING) Color(0xFF00E676) else if (isSpeakerOn) Color(0xFF00E5FF) else Color(0xFF00E676)
+                                color = if (callState == Call.STATE_RINGING) DynamicIslandGreen else if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen
                             )
                             if (simSlot > 0) {
                                 Surface(
@@ -199,13 +201,13 @@ fun DynamicIslandExpandedCard(
                             if (isSpeakerOn) {
                                 Surface(
                                     shape = AppShapes.Small,
-                                    color = Color(0xFF00E5FF).copy(alpha = 0.2f)
+                                    color = DynamicIslandCyan.copy(alpha = 0.2f)
                                 ) {
                                     Text(
                                         text = stringResource(R.string.speaker).uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 9.sp,
-                                        color = Color(0xFF00E5FF),
+                                        color = DynamicIslandCyan,
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
                                 }
@@ -213,14 +215,14 @@ fun DynamicIslandExpandedCard(
                             if (isMuted) {
                                 Surface(
                                     shape = AppShapes.Small,
-                                    color = Color(0xFFFF5252).copy(alpha = 0.25f)
+                                    color = DynamicIslandCoral.copy(alpha = 0.25f)
                                 ) {
                                     Text(
                                         text = stringResource(R.string.dynamic_island_muted).uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFFF5252),
+                                        color = DynamicIslandCoral,
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
                                 }
@@ -293,7 +295,7 @@ fun DynamicIslandExpandedCard(
                         icon = if (isMuted) Icons.Default.MicOff else Icons.Default.Mic,
                         label = stringResource(R.string.mute),
                         isActive = isMuted,
-                        activeColor = Color(0xFFFF5252),
+                        activeColor = DynamicIslandCoral,
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             CallManager.setMuted(!isMuted)
@@ -305,7 +307,7 @@ fun DynamicIslandExpandedCard(
                         icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown,
                         label = stringResource(R.string.speaker),
                         isActive = isSpeakerOn,
-                        activeColor = Color(0xFF00E5FF),
+                        activeColor = DynamicIslandCyan,
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             CallManager.setSpeaker(!isSpeakerOn)
@@ -315,7 +317,7 @@ fun DynamicIslandExpandedCard(
                     // 3. End Call Button
                     Surface(
                         shape = AppShapes.Keypad,
-                        color = Color(0xFFFF1744),
+                        color = DynamicIslandDeclineRed,
                         contentColor = Color.White,
                         modifier = Modifier
                             .size(48.dp)

@@ -149,6 +149,22 @@ class DialerContactsCoordinator(
         }
     }
 
+    fun updateContactNumbers(
+        contact: Contact,
+        numbers: List<LabeledNumber>
+    ) {
+        updateContactWithDetails(
+            oldContact = contact,
+            name = contact.name,
+            numbers = numbers,
+            emails = contact.getAllEmails(),
+            addresses = contact.getAllAddresses(),
+            accountName = contact.accountName,
+            accountType = contact.accountType,
+            note = contact.note
+        )
+    }
+
     fun deleteContacts(contacts: List<Contact>, onComplete: (Int) -> Unit = {}) {
         scope.launch {
             val count = repository.deleteContacts(contacts)

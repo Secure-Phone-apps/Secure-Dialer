@@ -355,7 +355,7 @@ internal object InCallNotificationCoordinator {
         }
         val contactName = getContactNameFromNumber(context, number)
         val savedCnap = if (contactName == null && cnapName.isNullOrBlank()) {
-            getSavedCnapNameSync(context, number)
+            getSavedCnapNameSync(number)
         } else null
 
         return when {

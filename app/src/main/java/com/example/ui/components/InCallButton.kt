@@ -17,9 +17,9 @@
 
 package com.example.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -28,8 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -37,12 +35,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import com.example.ui.theme.AmoledOnSurfaceVariant
+import com.example.ui.theme.AmoledSurfaceElevated
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -60,41 +59,30 @@ fun InCallButton(
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
 
-    val btnColor = if (isActive) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        if (isAmoled) {
-            Color(0xFF141414)
-        } else if (isExpressive) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-        } else {
-            MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
-        }
+    val btnColor = when {
+        isActive -> MaterialTheme.colorScheme.primaryContainer
+        isAmoled -> AmoledSurfaceElevated
+        isExpressive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
+        else -> MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
 
-    val contentColor = if (isActive) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        if (isAmoled) {
-            Color(0xFFE0E0E0)
-        } else if (isExpressive) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+    val contentColor = when {
+        isActive -> MaterialTheme.colorScheme.onPrimaryContainer
+        isAmoled -> AmoledOnSurfaceVariant
+        isExpressive -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.KEY_PRESS_SCALE,
         label = "incall_button_scale"
     )
 
-    val surfaceModifier = if (onLongClick != null) {
-        modifier
-            .scale(scale)
+    Surface(
+        modifier = modifier
+            .tactileScale(scale)
             .clip(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -103,27 +91,13 @@ fun InCallButton(
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                     onClick()
                 },
-                onLongClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.HEAVY_CLICK)
-                    onLongClick()
+                onLongClick = onLongClick?.let { longAction ->
+                    {
+                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.HEAVY_CLICK)
+                        longAction()
+                    }
                 }
-            )
-    } else {
-        modifier
-            .scale(scale)
-            .clip(shape)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = ripple(),
-                onClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                    onClick()
-                }
-            )
-    }
-
-    Surface(
-        modifier = surfaceModifier,
+            ),
         shape = shape,
         color = btnColor,
         contentColor = contentColor,

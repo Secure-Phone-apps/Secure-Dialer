@@ -8,15 +8,12 @@ package com.example.ui.components
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
@@ -27,22 +24,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalTextInputService
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ContactCache
@@ -50,6 +38,7 @@ import com.example.R
 import com.example.model.DialpadMatch
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.PhoneFormatHelper
 import com.example.util.RichHapticEngine
 
 val DIALPAD_KEYS = listOf(
@@ -83,19 +72,11 @@ fun DialpadTabContent(
     onPlayDtmf: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
 
-    val dialKeyColor = if (isAmoled) {
-        Color(0xFF141414)
-    } else if (isExpressive) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-    } else {
-        MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
-    }
-
+    val dialKeyColor = rememberDialKeyContainerColor()
+    val actionKeyColor = if (isAmoled) AmoledSurfaceElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
     val keyShape = AppShapes.Keypad
-    val chipShape = AppShapes.Chip
 
     val isUnsavedNumber = remember(inputValue) {
         if (inputValue.isBlank()) false
@@ -110,7 +91,6 @@ fun DialpadTabContent(
     } else {
         TextFieldValue(inputValue, TextRange(inputValue.length))
     }
-    val keyboardController = LocalSoftwareKeyboardController.current
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val fontScale = LocalDensity.current.fontScale
@@ -151,280 +131,219 @@ fun DialpadTabContent(
                     )
                 }
 
-        val countryIso = remember(context) { com.example.util.PhoneFormatHelper.getCountryIso(context) }
-        val phoneVisualTransformation = remember(countryIso) { com.example.util.PhoneFormatHelper.createVisualTransformation(countryIso) }
+                val countryIso = remember(context) { PhoneFormatHelper.getCountryIso(context) }
+                val phoneVisualTransformation = remember(countryIso) { PhoneFormatHelper.createVisualTransformation(countryIso) }
 
-        // Dialed Number Container (Locked to AppShapes.Keypad Squircle geometry)
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp, max = 96.dp)
-                .padding(horizontal = 8.dp),
-            shape = keyShape,
-            color = Color.Transparent,
-            border = BorderStroke(
-                width = if (isAmoled) 1.5.dp else 2.dp,
-                color = if (isAmoled) Color(0xFF242424) else dialKeyColor
-            )
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 64.dp)
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .combinedClickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                        onLongClick = { expandedClipboardMenu = true }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-            @Suppress("DEPRECATION")
-            CompositionLocalProvider(
-                LocalTextInputService provides null,
-                LocalLayoutDirection provides LayoutDirection.Ltr
-            ) {
-                BasicTextField(
-                    value = currentTfv,
-                    onValueChange = { newTfv ->
-                        if (viewModel != null) viewModel.onDialpadTextFieldValueChange(newTfv)
-                        else onValueChange(newTfv.text)
-                    },
-                    visualTransformation = phoneVisualTransformation,
-                    textStyle = if (currentTfv.text.isEmpty()) {
-                        MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                            textAlign = TextAlign.Center
-                        )
-                    } else {
-                        MaterialTheme.typography.displaySmall.copy(
-                            fontSize = when {
-                                currentTfv.text.length > 16 -> 24.sp
-                                currentTfv.text.length > 12 -> 28.sp
-                                else -> 36.sp
-                            },
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-                    },
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    singleLine = true,
+                // Dialed Number Container (Locked to AppShapes.Keypad Squircle geometry)
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { if (it.isFocused) keyboardController?.hide() }
-                        .testTag("dialpad_number_field"),
-                    decorationBox = { innerTextField ->
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (currentTfv.text.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.dialpad_enter_number),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Normal,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
-                )
-            }
-
-            DialpadClipboardDropdownMenu(
-                expanded = expandedClipboardMenu,
-                onDismiss = { expandedClipboardMenu = false },
-                clipboardManager = clipboardManager,
-                inputValue = inputValue,
-                viewModel = viewModel,
-                onValueChange = onValueChange
-            )
-        }
-    }
-
-        // Keypad Grid (12 Keys)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            for (i in 0 until 4) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .heightIn(min = 64.dp, max = 96.dp)
+                        .padding(horizontal = 8.dp),
+                    shape = keyShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(
+                        width = if (isAmoled) 1.5.dp else 2.dp,
+                        color = if (isAmoled) AmoledOutline else dialKeyColor
+                    )
                 ) {
-                    for (j in 0 until 3) {
-                        val index = i * 3 + j
-                        val key = DIALPAD_KEYS[index]
-                        DialButton(
-                            key = key,
-                            inputValue = inputValue,
-                            onValueChange = onValueChange,
-                            onSpeedDialCall = onSpeedDialCall,
-                            speedDialMap = speedDialMap,
-                            voicemailNumber = voicemailNumber,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(adaptive.dialButtonHeight),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 64.dp)
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {},
+                                onLongClick = { expandedClipboardMenu = true }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DialpadNumberTextField(
+                            currentTfv = currentTfv,
+                            visualTransformation = phoneVisualTransformation,
                             viewModel = viewModel,
-                            onPlayDtmf = onPlayDtmf
+                            onValueChange = onValueChange,
+                            placeholderAlpha = 0.45f,
+                            baseFontSize = 36.sp,
+                            mediumFontSize = 28.sp,
+                            longFontSize = 24.sp,
+                            placeholderMaxLines = Int.MAX_VALUE,
+                            fieldTestTag = "dialpad_number_field"
+                        )
+
+                        DialpadClipboardDropdownMenu(
+                            expanded = expandedClipboardMenu,
+                            onDismiss = { expandedClipboardMenu = false },
+                            clipboardManager = clipboardManager,
+                            inputValue = inputValue,
+                            viewModel = viewModel,
+                            onValueChange = onValueChange
                         )
                     }
                 }
-            }
-        }
 
-        // Action Row: Paste | Hero Centered Call Button | Backspace
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val hasClipboardText = clipboardManager?.hasPrimaryClip() == true
-            val pasteInteractionSource = remember { MutableInteractionSource() }
-            val isPastePressed by pasteInteractionSource.collectIsPressedAsState()
-            val pasteScale by animateFloatAsState(
-                targetValue = if (isPastePressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-                animationSpec = MotionTokens.tactileKeySpring(),
-                label = "paste_button_scale"
-            )
+                // Keypad Grid (12 Keys)
+                DialpadKeypadGrid(
+                    inputValue = inputValue,
+                    onValueChange = onValueChange,
+                    onSpeedDialCall = onSpeedDialCall,
+                    speedDialMap = speedDialMap,
+                    voicemailNumber = voicemailNumber,
+                    verticalSpacing = 6.dp,
+                    horizontalSpacing = 8.dp,
+                    buttonModifier = Modifier.height(adaptive.dialButtonHeight),
+                    viewModel = viewModel,
+                    onPlayDtmf = onPlayDtmf,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
 
-            // Paste Button
-            Surface(
-                onClick = {
-                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                    }
-                    try {
-                        val clipText = clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
-                        val filteredDigits = clipText.filter {
-                            it.isDigit() || it == '+' || it == '*' || it == '#' || it == ',' || it == ';'
-                        }
-                        if (filteredDigits.isNotEmpty()) {
-                            onValueChange(filteredDigits)
-                        } else {
-                            Toast.makeText(context, context.getString(R.string.dialpad_invalid_clipboard), Toast.LENGTH_SHORT).show()
-                        }
-                    } catch (_: Exception) {}
-                },
-                shape = keyShape,
-                color = if (isAmoled) Color(0xFF161616) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-                contentColor = if (hasClipboardText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                interactionSource = pasteInteractionSource,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(adaptive.dialActionHeight)
-                    .scale(pasteScale)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.ContentPaste,
-                        contentDescription = stringResource(R.string.dialpad_paste),
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-
-            // Hero Call Button (Clean, balanced 1:1 squircle)
-            val callInteractionSource = remember { MutableInteractionSource() }
-            val isCallPressed by callInteractionSource.collectIsPressedAsState()
-            val callScale by animateFloatAsState(
-                targetValue = if (isCallPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-                animationSpec = MotionTokens.tactileKeySpring(),
-                label = "dialpad_tab_call_button_scale"
-            )
-
-            Surface(
-                onClick = {
-                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                    }
-                    if (inputValue.isEmpty()) {
-                        val lastNumber = viewModel?.getLastOutgoingNumber() ?: ""
-                        if (lastNumber.isNotBlank()) onValueChange(lastNumber)
-                    } else {
-                        viewModel?.saveLastOutgoingNumber(inputValue)
-                        onCallClick(inputValue)
-                    }
-                },
-                shape = keyShape,
-                color = getCallGreenColor(),
-                contentColor = getOnCallGreenColor(),
-                interactionSource = callInteractionSource,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(adaptive.dialActionHeight)
-                    .scale(callScale)
-                    .testTag("dialpad_call_button")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Call,
-                        contentDescription = stringResource(R.string.action_call),
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
-
-            // Backspace Button
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(adaptive.dialActionHeight),
-                contentAlignment = Alignment.Center
-            ) {
-                if (inputValue.isNotEmpty()) {
-                    val backspaceInteractionSource = remember { MutableInteractionSource() }
-                    val isBackspacePressed by backspaceInteractionSource.collectIsPressedAsState()
-                    val backspaceScale by animateFloatAsState(
-                        targetValue = if (isBackspacePressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-                        animationSpec = MotionTokens.tactileKeySpring(),
-                        label = "backspace_button_scale"
+                // Action Row: Paste | Hero Centered Call Button | Backspace
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val hasClipboardText = clipboardManager?.hasPrimaryClip() == true
+                    val pasteInteractionSource = remember { MutableInteractionSource() }
+                    val pasteScale by MotionTokens.rememberTactilePressScale(
+                        interactionSource = pasteInteractionSource,
+                        pressedScale = MotionTokens.KEY_PRESS_SCALE,
+                        label = "paste_button_scale"
                     )
 
+                    // Paste Button
                     Surface(
-                        shape = keyShape,
-                        color = if (isAmoled) Color(0xFF161616) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .scale(backspaceScale)
-                            .clip(keyShape)
-                            .combinedClickable(
-                                interactionSource = backspaceInteractionSource,
-                                indication = ripple(),
-                                onClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    }
-                                    if (viewModel != null) viewModel.backspaceDialpad()
-                                    else onValueChange(inputValue.dropLast(1))
-                                },
-                                onLongClick = {
-                                    if (viewModel?.vibrateOnClickEnabled?.value != false) {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
-                                    }
-                                    if (viewModel != null) viewModel.clearDialpad()
-                                    else onValueChange("")
+                        onClick = {
+                            if (viewModel?.vibrateOnClickEnabled?.value != false) {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
+                            }
+                            try {
+                                val clipText = clipboardManager?.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+                                val filteredDigits = clipText.filter {
+                                    it.isDigit() || it == '+' || it == '*' || it == '#' || it == ',' || it == ';'
                                 }
-                            )
+                                if (filteredDigits.isNotEmpty()) {
+                                    onValueChange(filteredDigits)
+                                } else {
+                                    Toast.makeText(context, context.getString(R.string.dialpad_invalid_clipboard), Toast.LENGTH_SHORT).show()
+                                }
+                            } catch (_: Exception) {}
+                        },
+                        shape = keyShape,
+                        color = actionKeyColor,
+                        contentColor = if (hasClipboardText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        interactionSource = pasteInteractionSource,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(adaptive.dialActionHeight)
+                            .tactileScale(pasteScale)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                contentDescription = stringResource(R.string.dialpad_clear),
-                                modifier = Modifier.size(24.dp)
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = stringResource(R.string.dialpad_paste),
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
+
+                    // Hero Call Button (Clean, balanced 1:1 squircle)
+                    val callInteractionSource = remember { MutableInteractionSource() }
+                    val callScale by MotionTokens.rememberTactilePressScale(
+                        interactionSource = callInteractionSource,
+                        pressedScale = MotionTokens.KEY_PRESS_SCALE,
+                        label = "dialpad_tab_call_button_scale"
+                    )
+
+                    Surface(
+                        onClick = {
+                            if (viewModel?.vibrateOnClickEnabled?.value != false) {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                            }
+                            if (inputValue.isEmpty()) {
+                                val lastNumber = viewModel?.getLastOutgoingNumber() ?: ""
+                                if (lastNumber.isNotBlank()) onValueChange(lastNumber)
+                            } else {
+                                viewModel?.saveLastOutgoingNumber(inputValue)
+                                onCallClick(inputValue)
+                            }
+                        },
+                        shape = keyShape,
+                        color = getCallGreenColor(),
+                        contentColor = getOnCallGreenColor(),
+                        interactionSource = callInteractionSource,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(adaptive.dialActionHeight)
+                            .tactileScale(callScale)
+                            .testTag("dialpad_call_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Call,
+                                contentDescription = stringResource(R.string.action_call),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+
+                    // Backspace Button
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(adaptive.dialActionHeight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (inputValue.isNotEmpty()) {
+                            val backspaceInteractionSource = remember { MutableInteractionSource() }
+                            val backspaceScale by MotionTokens.rememberTactilePressScale(
+                                interactionSource = backspaceInteractionSource,
+                                pressedScale = MotionTokens.KEY_PRESS_SCALE,
+                                label = "backspace_button_scale"
+                            )
+
+                            Surface(
+                                shape = keyShape,
+                                color = actionKeyColor,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .tactileScale(backspaceScale)
+                                    .clip(keyShape)
+                                    .combinedClickable(
+                                        interactionSource = backspaceInteractionSource,
+                                        indication = ripple(),
+                                        onClick = {
+                                            if (viewModel?.vibrateOnClickEnabled?.value != false) {
+                                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                            }
+                                            if (viewModel != null) viewModel.backspaceDialpad()
+                                            else onValueChange(inputValue.dropLast(1))
+                                        },
+                                        onLongClick = {
+                                            if (viewModel?.vibrateOnClickEnabled?.value != false) {
+                                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
+                                            }
+                                            if (viewModel != null) viewModel.clearDialpad()
+                                            else onValueChange("")
+                                        }
+                                    )
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Backspace,
+                                        contentDescription = stringResource(R.string.dialpad_clear),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-        }
             }
         }
 

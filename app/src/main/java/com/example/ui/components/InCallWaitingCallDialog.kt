@@ -20,8 +20,6 @@ package com.example.ui.components
 import android.telecom.Call
 import android.telecom.VideoProfile
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -50,6 +48,7 @@ import com.example.R
 import com.example.model.Contact
 import com.example.model.getAvatarShape
 import com.example.model.getInitials
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.getCallGreenColor
 import com.example.ui.theme.getDeclineRedColor
 import com.example.ui.theme.getOnCallGreenColor
@@ -151,10 +150,7 @@ fun InCallWaitingCallDialog(
                                 val target = if (swipeOffsetX.value >= 0 || velocityX > 0) 1200f else -1200f
                                 swipeOffsetX.animateTo(
                                     targetValue = target,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMedium
-                                    )
+                                    animationSpec = MotionTokens.expressivePopSpring()
                                 )
                                 dismissAndSilenceWaitingCall()
                             }
@@ -162,10 +158,7 @@ fun InCallWaitingCallDialog(
                             coroutineScope.launch {
                                 swipeOffsetX.animateTo(
                                     targetValue = 0f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMedium
-                                    )
+                                    animationSpec = MotionTokens.tactileSurfaceSpring()
                                 )
                             }
                         }

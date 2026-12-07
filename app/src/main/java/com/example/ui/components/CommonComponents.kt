@@ -36,10 +36,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,10 +48,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.AmoledOutlineVariant
+import com.example.ui.theme.AmoledSurfaceContainer
+import com.example.ui.theme.AmoledSurfaceElevated
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.SquircleShape
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
 
 @Composable
@@ -69,14 +73,14 @@ fun HeaderSearchBar(
     val isSearchActive = isSearchFocused || searchQuery.isNotEmpty()
 
     val baseContainerColor = if (isAmoled) {
-        Color(0xFF0D0D0D)
+        AmoledSurfaceContainer
     } else if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
     } else {
         MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
     val activeContainerColor = if (isAmoled) {
-        Color(0xFF141414)
+        AmoledSurfaceElevated
     } else if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
     } else {
@@ -100,7 +104,7 @@ fun HeaderSearchBar(
     val animatedBorderColor by animateColorAsState(
         targetValue = when {
             isSearchActive -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.55f else 0.38f)
-            isAmoled -> Color(0xFF1E1E1E)
+            isAmoled -> AmoledOutlineVariant
             else -> Color.Transparent
         },
         animationSpec = MotionTokens.colorSpring(),
@@ -137,7 +141,7 @@ fun HeaderSearchBar(
                 imageVector = Icons.Default.Search,
                 contentDescription = stringResource(R.string.search_placeholder),
                 tint = searchIconTint,
-                modifier = Modifier.scale(searchIconScale)
+                modifier = Modifier.tactileScale(searchIconScale)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Box(modifier = Modifier.weight(1.0f)) {
@@ -210,6 +214,38 @@ fun HeaderSearchBar(
     }
 }
 
+private data class NavTabMeta(val labelRes: Int, val icon: ImageVector)
+
+private fun resolveNavTabMeta(slotKey: String): NavTabMeta = when (slotKey) {
+    "CONTACTS" -> NavTabMeta(R.string.tab_contacts, Icons.Default.Person)
+    "DIALPAD" -> NavTabMeta(R.string.tab_dialpad, Icons.Default.Dialpad)
+    else -> NavTabMeta(R.string.tab_recents, Icons.Default.History)
+}
+
+@Composable
+private fun NavTabIcon(icon: ImageVector, label: String, scale: Float) {
+    Icon(
+        imageVector = icon,
+        contentDescription = label,
+        modifier = Modifier
+            .size(24.dp)
+            .tactileScale(scale)
+    )
+}
+
+@Composable
+private fun NavTabLabel(label: String, isSelected: Boolean) {
+    Text(
+        text = label,
+        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 2,
+        softWrap = true,
+        textAlign = TextAlign.Center,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
 @Composable
 fun BottomNavBar(
     selectedTab: Int,
@@ -217,7 +253,7 @@ fun BottomNavBar(
     tabSlots: List<String> = listOf("RECENTS", "CONTACTS", "DIALPAD")
 ) {
     val isAmoled = LocalAmoledMode.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
 
     NavigationBar(
         modifier = Modifier
@@ -226,17 +262,9 @@ fun BottomNavBar(
         containerColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surface,
         tonalElevation = if (isAmoled) 0.dp else 3.dp
     ) {
-        val items = tabSlots.mapIndexed { index, slotKey ->
-            val (labelRes, icon) = when (slotKey) {
-                "CONTACTS" -> R.string.tab_contacts to Icons.Default.Person
-                "DIALPAD" -> R.string.tab_dialpad to Icons.Default.Dialpad
-                else -> R.string.tab_recents to Icons.Default.History
-            }
-            Triple(index, slotKey to stringResource(labelRes), icon)
-        }
-
-        items.forEach { (index, keyAndLabel, icon) ->
-            val (slotKey, label) = keyAndLabel
+        tabSlots.forEachIndexed { index, slotKey ->
+            val meta = resolveNavTabMeta(slotKey)
+            val label = stringResource(meta.labelRes)
             val isSelected = selectedTab == index
             val animatedScale by animateFloatAsState(
                 targetValue = if (isSelected) MotionTokens.NAV_SELECTED_SCALE else 1.0f,
@@ -252,26 +280,8 @@ fun BottomNavBar(
                         onTabSelected(index)
                     }
                 },
-                icon = {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .scale(animatedScale)
-                    )
-                },
-                label = {
-                    Text(
-                        text = label,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 2,
-                        softWrap = true,
-                        textAlign = TextAlign.Center,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
+                icon = { NavTabIcon(meta.icon, label, animatedScale) },
+                label = { NavTabLabel(label, isSelected) },
                 modifier = Modifier.testTag("bottom_nav_item_$slotKey"),
                 selectedIconColor = MaterialTheme.colorScheme.primary,
                 selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -302,12 +312,8 @@ fun AppNavigationRail(
         Spacer(modifier = Modifier.weight(1f))
 
         tabSlots.forEachIndexed { index, slotKey ->
-            val (labelRes, icon) = when (slotKey) {
-                "CONTACTS" -> R.string.tab_contacts to Icons.Default.Person
-                "DIALPAD" -> R.string.tab_dialpad to Icons.Default.Dialpad
-                else -> R.string.tab_recents to Icons.Default.History
-            }
-            val label = stringResource(labelRes)
+            val meta = resolveNavTabMeta(slotKey)
+            val label = stringResource(meta.labelRes)
             val isSelected = selectedTab == index
             val animatedScale by animateFloatAsState(
                 targetValue = if (isSelected) MotionTokens.NAV_SELECTED_SCALE else 1.0f,
@@ -323,26 +329,8 @@ fun AppNavigationRail(
                         onTabSelected(index)
                     }
                 },
-                icon = {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .scale(animatedScale)
-                    )
-                },
-                label = {
-                    Text(
-                        text = label,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 2,
-                        softWrap = true,
-                        textAlign = TextAlign.Center,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
+                icon = { NavTabIcon(meta.icon, label, animatedScale) },
+                label = { NavTabLabel(label, isSelected) },
                 modifier = Modifier.testTag("nav_rail_item_$slotKey"),
                 selectedIconColor = MaterialTheme.colorScheme.primary,
                 selectedTextColor = MaterialTheme.colorScheme.primary,

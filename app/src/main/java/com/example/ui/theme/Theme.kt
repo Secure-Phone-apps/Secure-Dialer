@@ -32,55 +32,55 @@ val StandardShapes = UnifiedSquircleMaterialShapes
 @Composable
 fun getMissedCallColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFFF6B6B) else Color(0xFFD32F2F)
+    return if (isDark) MissedCallDark else MissedCallLight
 }
 
 @Composable
 fun getCallGreenColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF34D399) else Color(0xFF047857)
+    return if (isDark) CallGreenDark else CallGreenLight
 }
 
 @Composable
 fun getOnCallGreenColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF003822) else Color(0xFFFFFFFF)
+    return if (isDark) OnCallGreenDark else White
 }
 
 @Composable
 fun getWhatsAppAccentColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF34D399) else Color(0xFF067A37)
+    return if (isDark) CallGreenDark else WhatsAppAccentLight
 }
 
 @Composable
 fun getDeclineRedColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFF43F5E) else Color(0xFFBE123C)
+    return if (isDark) DeclineRedDark else DeclineRedLight
 }
 
 @Composable
 fun getOnDeclineRedColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF4C0519) else Color(0xFFFFFFFF)
+    return if (isDark) OnDeclineRedDark else White
 }
 
 @Composable
 fun getDialedCallColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFB0BEC5) else Color(0xFF455A64)
+    return if (isDark) DialedCallDark else DialedCallLight
 }
 
 @Composable
 fun getReceivedCallColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFF4CAF50) else Color(0xFF2E7D32)
+    return if (isDark) ReceivedCallDark else ReceivedCallLight
 }
 
 @Composable
 fun getBlockedCallColor(): Color {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) Color(0xFFFFB74D) else Color(0xFFC2410C)
+    return if (isDark) BlockedCallDark else BlockedCallLight
 }
 
 val LocalM3Expressive = staticCompositionLocalOf { true }
@@ -111,20 +111,20 @@ fun MyApplicationTheme(
     val effectiveAmoled = darkTheme && isAmoledMode
     if (effectiveAmoled) {
         colorScheme = colorScheme.copy(
-            background = Color(0xFF000000),
-            surface = Color(0xFF000000),
-            surfaceVariant = Color(0xFF141416),
+            background = Black,
+            surface = Black,
+            surfaceVariant = AmoledSurfaceVariant,
             surfaceTint = Color.Transparent,
-            outline = Color(0xFF2E2E2E),
-            outlineVariant = Color(0xFF1C1C1C),
-            surfaceContainerLowest = Color(0xFF000000),
-            surfaceContainerLow = Color(0xFF000000),
-            surfaceContainer = Color(0xFF08080A),
-            surfaceContainerHigh = Color(0xFF101012),
-            surfaceContainerHighest = Color(0xFF18181A),
-            onBackground = Color(0xFFFFFFFF),
-            onSurface = Color(0xFFFFFFFF),
-            onSurfaceVariant = Color(0xFFD4D4D8)
+            outline = AmoledOutline,
+            outlineVariant = AmoledOutlineVariant,
+            surfaceContainerLowest = Black,
+            surfaceContainerLow = Black,
+            surfaceContainer = AmoledSurfaceContainer,
+            surfaceContainerHigh = AmoledSurfaceContainerHigh,
+            surfaceContainerHighest = AmoledSurfaceContainerHighest,
+            onBackground = White,
+            onSurface = White,
+            onSurfaceVariant = AmoledOnSurfaceVariant
         )
     }
 

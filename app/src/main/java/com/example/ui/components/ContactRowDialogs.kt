@@ -29,6 +29,7 @@ import com.example.R
 import com.example.model.Contact
 import com.example.model.LabeledNumber
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.WhatsAppBrandGreen
 import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
@@ -128,7 +129,7 @@ internal fun ContactNumberPickerDialog(
                                 color = when (currentAction) {
                                     NumberPickerAction.CALL -> MaterialTheme.colorScheme.primaryContainer
                                     NumberPickerAction.MESSAGE -> MaterialTheme.colorScheme.secondaryContainer
-                                    NumberPickerAction.WHATSAPP -> Color(0xFF25D366).copy(alpha = 0.20f)
+                                    NumberPickerAction.WHATSAPP -> WhatsAppBrandGreen.copy(alpha = 0.20f)
                                 },
                                 modifier = Modifier.size(40.dp)
                             ) {

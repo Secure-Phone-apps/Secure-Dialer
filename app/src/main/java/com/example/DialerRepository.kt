@@ -32,14 +32,17 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import com.example.data.AppDatabase
 import com.example.model.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -91,15 +94,22 @@ class DialerRepository private constructor(rawContext: Context) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeContactsForCache() {
         repositoryScope.launch {
-            // Room Flow immediately emits initial dataset and auto-rebinds if AppDatabase recovers post-Direct Boot
-            try {
-                AppDatabase.databaseGeneration
-                    .flatMapLatest { dao.getAllContactsFlow() }
-                    .collectLatest { contacts ->
+            AppDatabase.databaseGeneration
+                .flatMapLatest { dao.getAllContactsFlow() }
+                .retryWhen { cause, attempt ->
+                    if (cause is CancellationException) {
+                        false
+                    } else {
+                        delay((1000L * (attempt + 1)).coerceAtMost(10_000L))
+                        true
+                    }
+                }
+                .collectLatest { contacts ->
+                    try {
                         val settings = dao.getAllSettingsList()
                         ContactCache.init(contacts, settings)
-                    }
-            } catch (_: Exception) {}
+                    } catch (_: Exception) {}
+                }
         }
     }
 
@@ -184,15 +194,9 @@ class DialerRepository private constructor(rawContext: Context) {
             throttleController = controller
 
             val observer = object : ContentObserver(observerHandler) {
-                override fun onChange(selfChange: Boolean) {
-                    onChange(selfChange, null)
-                }
-
+                override fun onChange(selfChange: Boolean) = onChange(selfChange, null)
                 override fun onChange(selfChange: Boolean, uri: Uri?) {
-                    val targets = routeChangedUriToChannels(uri)
-                    for (channel in targets) {
-                        controller.onSignal(channel)
-                    }
+                    routeChangedUriToChannels(uri).forEach(controller::onSignal)
                 }
             }
             contentObserver = observer
@@ -208,15 +212,13 @@ class DialerRepository private constructor(rawContext: Context) {
         throttleController?.cancelAll()
         throttleController = null
         contentObserver?.let { observer ->
-            try {
-                context.contentResolver.unregisterContentObserver(observer)
-            } catch (_: Exception) {}
+            try { context.contentResolver.unregisterContentObserver(observer) } catch (_: Exception) {}
             contentObserver = null
         }
     }
 
     suspend fun syncContacts(force: Boolean = false) = withContext(Dispatchers.IO) {
-        DialerSyncCoordinator.syncContacts(this@DialerRepository, context, db, dao, force) { filterRecentlyDeleted(it) }
+        DialerSyncCoordinator.syncContacts(this@DialerRepository, context, db, dao, force, ::filterRecentlyDeleted)
     }
 
     suspend fun syncCallLogs(force: Boolean = false) = withContext(Dispatchers.IO) {
@@ -267,49 +269,25 @@ class DialerRepository private constructor(rawContext: Context) {
         nickname: String = "",
         saveToPrivateVault: Boolean = false,
         syncAfter: Boolean = true
-    ) {
-        val isPrivate = saveToPrivateVault ||
-                accountType == PRIVATE_VAULT_ACCOUNT_TYPE ||
-                accountName == PRIVATE_VAULT_ACCOUNT_NAME
-
-        if (isPrivate) {
-            val combinedNote = DialerContactProviderHelper.buildCombinedPrivateNote(
-                context = context,
-                note = note,
-                organization = organization,
-                title = title,
-                birthday = birthday,
-                website = website,
-                nickname = nickname
-            )
-            val entity = DialerContactProviderHelper.buildPrivateContactEntity(
-                name = name,
-                numbers = numbers,
-                emails = emails,
-                addresses = addresses,
-                note = combinedNote
-            )
-            dao.insertPrivateContact(entity)
-            return
-        }
-
-        val ops = DialerContactProviderHelper.buildInsertContactOps(
-            name = name,
-            numbers = numbers,
-            emails = emails,
-            addresses = addresses,
-            accountName = accountName,
-            accountType = accountType,
-            note = note,
-            organization = organization,
-            title = title,
-            birthday = birthday,
-            website = website,
-            nickname = nickname
-        )
-        try { context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops) } catch (_: Exception) {}
-        if (syncAfter) syncContacts(true)
-    }
+    ) = DialerContactMutationHelper.addContactWithDetails(
+        context = context,
+        dao = dao,
+        name = name,
+        numbers = numbers,
+        emails = emails,
+        addresses = addresses,
+        accountName = accountName,
+        accountType = accountType,
+        note = note,
+        organization = organization,
+        title = title,
+        birthday = birthday,
+        website = website,
+        nickname = nickname,
+        saveToPrivateVault = saveToPrivateVault,
+        syncAfter = syncAfter,
+        onSyncContacts = { syncContacts(true) }
+    )
 
     suspend fun updateContactWithDetails(
         oldContact: Contact,
@@ -449,23 +427,13 @@ class DialerRepository private constructor(rawContext: Context) {
         )
     }
 
-    suspend fun deleteContact(number: String) {
-        val contact = dao.getContactByNumber(number)
-        if (contact != null) {
-            deleteContact(contact)
-        } else {
-            try {
-                DialerContactProviderHelper.getContactIdFromNumber(context, number)?.let { id ->
-                    context.contentResolver.delete(
-                        ContactsContract.RawContacts.CONTENT_URI,
-                        "${ContactsContract.RawContacts.CONTACT_ID} = ?",
-                        arrayOf(id)
-                    )
-                }
-            } catch (_: Exception) {}
-            syncContacts()
-        }
-    }
+    suspend fun deleteContact(number: String) = DialerContactMutationHelper.deleteContactByNumber(
+        context = context,
+        dao = dao,
+        number = number,
+        onDeleteContact = ::deleteContact,
+        onSyncContacts = { syncContacts() }
+    )
 
     suspend fun deleteCallLog(id: Int) {
         dao.deleteCallLog(id)
@@ -495,16 +463,8 @@ class DialerRepository private constructor(rawContext: Context) {
         }
     }
 
-    suspend fun toggleFavorite(number: String, isFavorite: Boolean) {
-        DialerContactProviderHelper.updateSystemContactStarred(context, number, isFavorite)
-        dao.getContactByNumber(number)?.let { matched ->
-            if (matched.isPrivateVault && matched.id < 0L) {
-                dao.updatePrivateFavoriteById(-matched.id, isFavorite)
-            } else {
-                dao.updateContact(matched.copy(favorite = isFavorite))
-            }
-        }
-    }
+    suspend fun toggleFavorite(number: String, isFavorite: Boolean) =
+        DialerContactMutationHelper.toggleFavoriteByNumber(context, dao, number, isFavorite)
 
     suspend fun insertManualCallRecord(
         name: String,

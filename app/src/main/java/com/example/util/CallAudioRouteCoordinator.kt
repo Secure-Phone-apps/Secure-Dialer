@@ -165,18 +165,24 @@ object CallAudioRouteCoordinator {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 am.clearCommunicationDevice()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.d("CallAudioRouteCoordinator", "clearCommunicationDevice not supported: ${e.message}")
+            }
         }
         try {
             @Suppress("DEPRECATION")
             am.stopBluetoothSco()
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.d("CallAudioRouteCoordinator", "stopBluetoothSco skipped: ${e.message}")
+        }
         try {
             @Suppress("DEPRECATION")
             if (am.isBluetoothScoOn) {
                 am.isBluetoothScoOn = false
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.d("CallAudioRouteCoordinator", "isBluetoothScoOn adjustment skipped: ${e.message}")
+        }
     }
 
     fun isCommunicationBluetoothDevice(deviceType: Int): Boolean {
@@ -190,6 +196,28 @@ object CallAudioRouteCoordinator {
         return deviceType == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
             deviceType == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
             deviceType == AudioDeviceInfo.TYPE_USB_HEADSET
+    }
+
+    private fun applyLegacyAudioManagerSpeakerFallback(am: AudioManager, targetRoute: Int) {
+        @Suppress("DEPRECATION")
+        try {
+            if (targetRoute == CallAudioState.ROUTE_SPEAKER) {
+                am.isSpeakerphoneOn = true
+            } else if (targetRoute == CallAudioState.ROUTE_EARPIECE) {
+                am.isSpeakerphoneOn = false
+            }
+        } catch (e: Exception) {
+            DebugLog.w("CallAudioRouteCoordinator", "Legacy AudioManager speakerphone fallback failed", e)
+        }
+    }
+
+    private fun applyLegacyCallAudioRoute(inCallService: InCallService, targetRoute: Int) {
+        try {
+            @Suppress("DEPRECATION")
+            inCallService.setAudioRoute(targetRoute)
+        } catch (e: Exception) {
+            DebugLog.w("CallAudioRouteCoordinator", "Legacy InCallService.setAudioRoute failed", e)
+        }
     }
 
     /**
@@ -210,14 +238,7 @@ object CallAudioRouteCoordinator {
             val ctx = com.example.CallManager.appContext
             val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             if (am != null) {
-                @Suppress("DEPRECATION")
-                try {
-                    if (targetRoute == CallAudioState.ROUTE_SPEAKER) {
-                        am.isSpeakerphoneOn = true
-                    } else if (targetRoute == CallAudioState.ROUTE_EARPIECE) {
-                        am.isSpeakerphoneOn = false
-                    }
-                } catch (_: Exception) {}
+                applyLegacyAudioManagerSpeakerFallback(am, targetRoute)
             }
             return
         }
@@ -226,7 +247,9 @@ object CallAudioRouteCoordinator {
             // Defensively clear stuck SCO flags when switching away from Bluetooth on OEM HALs
             try {
                 clearStaleBluetoothHal(inCallService)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.d("CallAudioRouteCoordinator", "Clearing stale BT HAL skipped: ${e.message}")
+            }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -239,10 +262,7 @@ object CallAudioRouteCoordinator {
             if (switched) return
         }
 
-        try {
-            @Suppress("DEPRECATION")
-            inCallService.setAudioRoute(targetRoute)
-        } catch (_: Exception) {}
+        applyLegacyCallAudioRoute(inCallService, targetRoute)
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

@@ -57,6 +57,47 @@ internal object CallDisconnectOrchestrator {
         onValidateWaiting()
     }
 
+    fun swapHeldAndActiveCalls(
+        currentCall: Call?,
+        heldCall: Call?,
+        allCalls: List<Call>,
+        onUpdateCall: (Call) -> Unit,
+        onNotifyCallsChanged: () -> Unit
+    ) {
+        val active = currentCall?.takeIf { it.compatState() == Call.STATE_ACTIVE }
+        val held = heldCall ?: allCalls.find { it.compatState() == Call.STATE_HOLDING }
+        if (held != null) {
+            try { active?.hold() } catch (_: Exception) {}
+            try { held.unhold() } catch (_: Exception) {}
+            onUpdateCall(held)
+            onNotifyCallsChanged()
+        }
+    }
+
+    fun splitConferenceCall(
+        call: Call,
+        onNotifyCallsChanged: () -> Unit,
+        onAutoSelectCurrentCall: () -> Unit
+    ) {
+        try {
+            call.splitFromConference()
+            onNotifyCallsChanged()
+            onAutoSelectCurrentCall()
+        } catch (_: Exception) {}
+    }
+
+    fun disconnectParticipantCall(
+        call: Call,
+        onNotifyCallsChanged: () -> Unit,
+        onAutoSelectCurrentCall: () -> Unit
+    ) {
+        try {
+            call.disconnect()
+            onNotifyCallsChanged()
+            onAutoSelectCurrentCall()
+        } catch (_: Exception) {}
+    }
+
     fun executeDisconnect(
         disconnectCoordinator: OutgoingCallDisconnectCoordinator,
         trackedCalls: List<Call>,

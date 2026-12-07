@@ -23,13 +23,13 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.telecom.TelecomManager
 import androidx.activity.result.ActivityResultLauncher
+import com.example.util.DebugLog
 
 object CallScreenPermissionHelper {
 
@@ -68,7 +68,8 @@ object CallScreenPermissionHelper {
             } else {
                 telecomDefaultPkg == context.packageName
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w("CallScreenPermissionHelper", "Failed checking default dialer status", e)
             false
         }
     }
@@ -77,7 +78,8 @@ object CallScreenPermissionHelper {
         return try {
             val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
             tm?.defaultDialerPackage
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w("CallScreenPermissionHelper", "Failed getting current default dialer package", e)
             null
         }
     }
@@ -85,7 +87,8 @@ object CallScreenPermissionHelper {
     fun areNotificationsEnabled(context: Context): Boolean {
         return try {
             androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w("CallScreenPermissionHelper", "Failed checking notification enablement", e)
             true
         }
     }
@@ -108,24 +111,61 @@ object CallScreenPermissionHelper {
         return pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
     }
 
-    fun requestIgnoreBatteryOptimizations(context: Context) {
+    private inline fun tryLaunchSettingsIntent(
+        context: Context,
+        alwaysNewTask: Boolean = false,
+        intentBuilder: () -> Intent
+    ): Boolean {
         BiometricReLockGuard.beginExternalFlow()
-        try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:${context.packageName}")
-                if (findActivity(context) == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            val intent = intentBuilder().apply {
+                if (alwaysNewTask || findActivity(context) == null) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
             }
             context.startActivity(intent)
-            return
-        } catch (_: Exception) {}
+            true
+        } catch (e: Exception) {
+            DebugLog.w("CallScreenPermissionHelper", "Failed launching settings intent", e)
+            false
+        }
+    }
 
-        try {
-            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                if (findActivity(context) == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun launchRoleOrDefaultApps(
+        context: Context,
+        intent: Intent?,
+        launcher: ActivityResultLauncher<Intent>?
+    ) {
+        if (intent != null) {
+            BiometricReLockGuard.beginExternalFlow()
+            try {
+                if (launcher != null) {
+                    launcher.launch(intent)
+                    return
+                }
+                val activity = findActivity(context)
+                if (activity != null) {
+                    activity.startActivity(intent)
+                } else {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                }
+                return
+            } catch (e: Exception) {
+                DebugLog.w("CallScreenPermissionHelper", "Failed launching role or default app intent", e)
             }
-            context.startActivity(intent)
-            return
-        } catch (_: Exception) {}
+        }
+        // Fallback for restricted OEMs (HyperOS, ColorOS, Nothing OS): open Default Apps system settings
+        openDefaultAppsSettings(context)
+    }
+
+    fun requestIgnoreBatteryOptimizations(context: Context) {
+        if (tryLaunchSettingsIntent(context) {
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                }
+            }) return
+        if (tryLaunchSettingsIntent(context) { Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) return
         openAppDetailsSettings(context)
     }
 
@@ -147,42 +187,15 @@ object CallScreenPermissionHelper {
     }
 
     fun openDefaultAppsSettings(context: Context): Boolean {
-        BiometricReLockGuard.beginExternalFlow()
-        try {
-            val defaultAppsIntent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
-                if (findActivity(context) == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(defaultAppsIntent)
-            return true
-        } catch (_: Exception) {
-            openAppDetailsSettings(context)
-            return false
+        val launched = tryLaunchSettingsIntent(context) {
+            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
         }
+        if (!launched) openAppDetailsSettings(context)
+        return launched
     }
 
     fun requestDefaultDialer(context: Context, launcher: ActivityResultLauncher<Intent>? = null) {
-        val intent = getDefaultDialerIntent(context)
-        if (intent != null) {
-            BiometricReLockGuard.beginExternalFlow()
-            try {
-                if (launcher != null) {
-                    launcher.launch(intent)
-                    return
-                }
-                val activity = findActivity(context)
-                if (activity != null) {
-                    activity.startActivity(intent)
-                    return
-                } else {
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                    return
-                }
-            } catch (_: Exception) {}
-        }
-
-        // Fallback for restricted OEMs (HyperOS, ColorOS, Nothing OS): open Default Apps system settings
-        openDefaultAppsSettings(context)
+        launchRoleOrDefaultApps(context, getDefaultDialerIntent(context), launcher)
     }
 
     fun isCallScreeningRoleHeld(context: Context): Boolean {
@@ -192,7 +205,8 @@ object CallScreenPermissionHelper {
         return try {
             val rm = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
             rm?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w("CallScreenPermissionHelper", "Failed checking call screening role", e)
             false
         }
     }
@@ -208,101 +222,49 @@ object CallScreenPermissionHelper {
     }
 
     fun requestCallScreeningRole(context: Context, launcher: ActivityResultLauncher<Intent>? = null) {
-        val intent = getCallScreeningRoleIntent(context)
-        if (intent != null) {
-            BiometricReLockGuard.beginExternalFlow()
-            try {
-                if (launcher != null) {
-                    launcher.launch(intent)
-                    return
-                }
-                val activity = findActivity(context)
-                if (activity != null) {
-                    activity.startActivity(intent)
-                    return
-                } else {
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                    return
-                }
-            } catch (_: Exception) {}
-        }
-        try {
-            val defaultAppsIntent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
-                if (findActivity(context) == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(defaultAppsIntent)
-        } catch (_: Exception) {
-            openAppDetailsSettings(context)
-        }
+        launchRoleOrDefaultApps(context, getCallScreeningRoleIntent(context), launcher)
     }
 
     fun requestOverlayPermission(context: Context) {
-        BiometricReLockGuard.beginExternalFlow()
-        try {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:${context.packageName}")
-            ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            try {
-                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(intent)
-            } catch (_: Exception) {
-                openAppDetailsSettings(context)
-            }
-        }
+        if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+            }) return
+        if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            }) return
+        openAppDetailsSettings(context)
     }
 
     fun requestFullScreenIntentPermission(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            BiometricReLockGuard.beginExternalFlow()
-            try {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                    Uri.parse("package:${context.packageName}")
-                ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                context.startActivity(intent)
-                return
-            } catch (_: Exception) {}
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            tryLaunchSettingsIntent(context, alwaysNewTask = true) {
+                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+            }
+        ) return
         openChannelNotificationSettings(context)
     }
 
     fun openChannelNotificationSettings(context: Context) {
-        BiometricReLockGuard.beginExternalFlow()
-        try {
-            val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                putExtra(Settings.EXTRA_CHANNEL_ID, "incoming_call_channel_v4")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
-            return
-        } catch (_: Exception) {}
-        try {
-            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
-            return
-        } catch (_: Exception) {}
+        if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, "incoming_call_channel_v4")
+                }
+            }) return
+        if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                }
+            }) return
         openAppDetailsSettings(context)
     }
 
     fun openAppDetailsSettings(context: Context) {
-        BiometricReLockGuard.beginExternalFlow()
-        try {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        tryLaunchSettingsIntent(context, alwaysNewTask = true) {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.fromParts("package", context.packageName, null)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
-            context.startActivity(intent)
-        } catch (_: Exception) {}
+        }
     }
 
     /**
@@ -339,7 +301,9 @@ object CallScreenPermissionHelper {
                 context.startActivity(miuiIntent)
                 return true
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.d("CallScreenPermissionHelper", "MIUI permission editor intent skipped: ${e.message}")
+        }
 
         try {
             val miuiIntentAlt = Intent("miui.intent.action.APP_PERM_EDITOR").apply {
@@ -351,7 +315,9 @@ object CallScreenPermissionHelper {
                 context.startActivity(miuiIntentAlt)
                 return true
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.d("CallScreenPermissionHelper", "MIUI alt permission editor intent skipped: ${e.message}")
+        }
 
         // 2. Delegate across Vivo / Oppo / OnePlus / Samsung / Huawei / Transsion / ASUS / AOSP
         return openOemBackgroundSettings(context)

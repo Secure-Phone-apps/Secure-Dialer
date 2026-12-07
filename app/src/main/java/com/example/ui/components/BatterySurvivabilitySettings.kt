@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.AmoledCardBorderSubtle
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.CallScreenPermissionHelper
@@ -98,7 +99,7 @@ fun BatterySurvivabilitySettings(
         else -> true
     }
 
-    val cardBorder = if (isAmoled) BorderStroke(1.dp, Color(0xFF1E1E1E)) else null
+    val cardBorder = if (isAmoled) BorderStroke(1.dp, AmoledCardBorderSubtle) else null
 
     LazyColumn(
         modifier = Modifier

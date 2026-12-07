@@ -6,14 +6,12 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -28,7 +26,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.AmoledOutline
+import com.example.ui.theme.AmoledSurfaceVariant
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.MotionTokens
@@ -47,6 +46,7 @@ import com.example.ui.theme.getBlockedCallColor
 import com.example.ui.theme.getDialedCallColor
 import com.example.ui.theme.getMissedCallColor
 import com.example.ui.theme.getReceivedCallColor
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
 import java.util.Locale
 
@@ -95,10 +95,9 @@ internal fun RecentsPermissionRequiredCard(onRequestPermission: () -> Unit) {
     val context = LocalContext.current
     val isAmoled = LocalAmoledMode.current
     val permInteraction = remember { MutableInteractionSource() }
-    val isPermPressed by permInteraction.collectIsPressedAsState()
-    val permScale by animateFloatAsState(
-        targetValue = if (isPermPressed) MotionTokens.ACTION_PRESS_SCALE else 1f,
-        animationSpec = MotionTokens.tactileKeySpring(),
+    val permScale by MotionTokens.rememberTactilePressScale(
+        interactionSource = permInteraction,
+        pressedScale = MotionTokens.ACTION_PRESS_SCALE,
         label = "recentsPermBtnScale"
     )
 
@@ -107,7 +106,7 @@ internal fun RecentsPermissionRequiredCard(onRequestPermission: () -> Unit) {
             .fillMaxWidth()
             .padding(vertical = 12.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isAmoled) Color(0xFF141416) else MaterialTheme.colorScheme.tertiaryContainer,
+            containerColor = if (isAmoled) AmoledSurfaceVariant else MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = if (isAmoled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onTertiaryContainer
         ),
         border = if (isAmoled) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)) else null,
@@ -137,7 +136,7 @@ internal fun RecentsPermissionRequiredCard(onRequestPermission: () -> Unit) {
                 interactionSource = permInteraction,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .scale(permScale),
+                    .tactileScale(permScale),
                 shape = AppShapes.Button
             ) {
                 Text(stringResource(R.string.enable_call_log_perm))
@@ -221,20 +220,16 @@ internal fun RecentsFilterAndClearBar(
                 filterOptions.forEach { item ->
                     val isSelected = currentFilter == item.filter
                     val chipInteraction = remember(item.filter) { MutableInteractionSource() }
-                    val isPressed by chipInteraction.collectIsPressedAsState()
-                    val chipScale by animateFloatAsState(
-                        targetValue = when {
-                            isPressed -> MotionTokens.KEY_PRESS_SCALE
-                            else -> 1f
-                        },
-                        animationSpec = MotionTokens.tactileKeySpring(),
+                    val chipScale by MotionTokens.rememberTactilePressScale(
+                        interactionSource = chipInteraction,
+                        pressedScale = MotionTokens.KEY_PRESS_SCALE,
                         label = "filterChipScale"
                     )
 
                     val containerColor by animateColorAsState(
                         targetValue = when {
                             isSelected -> MaterialTheme.colorScheme.primaryContainer
-                            isAmoled -> Color(0xFF141416)
+                            isAmoled -> AmoledSurfaceVariant
                             else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                         },
                         animationSpec = MotionTokens.colorSpring(),
@@ -250,7 +245,7 @@ internal fun RecentsFilterAndClearBar(
                     val borderColor by animateColorAsState(
                         targetValue = when {
                             isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.55f else 0.35f)
-                            isAmoled -> Color(0xFF28282C)
+                            isAmoled -> AmoledOutline
                             else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                         },
                         animationSpec = MotionTokens.colorSpring(),
@@ -268,7 +263,7 @@ internal fun RecentsFilterAndClearBar(
                             .testTag("recents_filter_${item.filter.name.lowercase(Locale.ROOT)}")
                             .then(if (useScrollChips) Modifier else Modifier.weight(1f))
                             .heightIn(min = 48.dp)
-                            .scale(chipScale)
+                            .tactileScale(chipScale)
                             .clip(AppShapes.Chip)
                             .background(containerColor)
                             .border(1.dp, borderColor, AppShapes.Chip)

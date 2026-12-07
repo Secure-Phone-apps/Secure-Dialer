@@ -12,12 +12,14 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.example.data.AppDatabase
+import com.example.util.DebugLog
 import com.example.util.DirectBootPrefs
 import com.example.util.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class DialerApplication : Application() {
 
@@ -32,13 +34,20 @@ class DialerApplication : Application() {
         // Fast-path coordinated non-blocking native SQLCipher preload and database warm-up
         AppDatabase.warmUpAsync(this)
 
-        try {
-            val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
-            ContextCompat.registerReceiver(
-                this,
-                object : BroadcastReceiver() {
+        if (!DirectBootPrefs.isUserUnlocked(this)) {
+            try {
+                val unregisteredFlag = AtomicBoolean(false)
+                val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
+                val receiver = object : BroadcastReceiver() {
                     override fun onReceive(context: Context?, intent: Intent?) {
                         if (intent?.action == Intent.ACTION_USER_UNLOCKED) {
+                            if (unregisteredFlag.compareAndSet(false, true)) {
+                                try {
+                                    unregisterReceiver(this)
+                                } catch (e: Exception) {
+                                    DebugLog.w("DialerApplication", "Failed to unregister ACTION_USER_UNLOCKED receiver", e)
+                                }
+                            }
                             DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
                             AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(this@DialerApplication, force = true)
                             val repo = DialerRepository.getInstance(this@DialerApplication)
@@ -47,14 +56,22 @@ class DialerApplication : Application() {
                                     repo.syncContacts(force = false)
                                     repo.syncCallLogs(force = false)
                                     ReminderScheduler.rescheduleAllPending(this@DialerApplication)
-                                } catch (_: Throwable) {}
+                                } catch (e: Throwable) {
+                                    DebugLog.w("DialerApplication", "Failed post-unlock sync or reminder scheduling", e)
+                                }
                             }
                         }
                     }
-                },
-                filter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        } catch (_: Throwable) {}
+                }
+                ContextCompat.registerReceiver(
+                    this,
+                    receiver,
+                    filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+            } catch (e: Throwable) {
+                DebugLog.w("DialerApplication", "Failed registering ACTION_USER_UNLOCKED receiver", e)
+            }
+        }
     }
 }

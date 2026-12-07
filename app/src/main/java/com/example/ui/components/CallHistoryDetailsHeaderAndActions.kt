@@ -53,6 +53,7 @@ import com.example.formatContactName
 import com.example.model.CallRecord
 import com.example.model.getAvatarShape
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.WhatsAppBrandGreen
 import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
@@ -278,7 +279,7 @@ internal fun CallHistoryQuickActionsRow(
             DetailActionItem(
                 icon = Icons.AutoMirrored.Filled.Chat,
                 label = stringResource(R.string.label_whatsapp),
-                containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
+                containerColor = WhatsAppBrandGreen.copy(alpha = 0.20f),
                 contentColor = getWhatsAppAccentColor(),
                 onClick = {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)

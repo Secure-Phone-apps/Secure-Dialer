@@ -88,7 +88,7 @@ fun RecentCallRow(
     val avatarShape = AppShapes.Avatar
 
     val searchBarColor = if (isAmoled) {
-        Color(0xFF0C0C0C)
+        MaterialTheme.colorScheme.surface
     } else if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
     } else {
@@ -96,7 +96,7 @@ fun RecentCallRow(
     }
 
     val targetContainerColor = if (isExpanded) {
-        if (isAmoled) Color(0xFF141414) else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
+        if (isAmoled) MaterialTheme.colorScheme.surfaceVariant else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
     } else {
         searchBarColor
     }
@@ -108,7 +108,7 @@ fun RecentCallRow(
     val cardBorderColor by animateColorAsState(
         targetValue = when {
             isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
-            isAmoled -> Color(0xFF1C1C1C)
+            isAmoled -> MaterialTheme.colorScheme.outlineVariant
             else -> Color.Transparent
         },
         animationSpec = MotionTokens.colorSpring(),

@@ -281,8 +281,8 @@ fun AdvancedFeaturesSettings(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Chat,
-                        contentDescription = null,
-                        tint = Color(0xFF1EBE5D),
+                        contentDescription = stringResource(R.string.label_whatsapp),
+                        tint = com.example.ui.theme.getWhatsAppAccentColor(),
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))

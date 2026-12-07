@@ -17,9 +17,7 @@
 
 package com.example.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
@@ -30,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -38,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
 
 @Composable
@@ -45,11 +43,10 @@ fun FloatingDialpadButton(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val shape = AppShapes.Keypad
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.FAB_PRESS_SCALE else 1.0f,
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.FAB_PRESS_SCALE,
         animationSpec = MotionTokens.tactileSurfaceSpring(),
         label = "dialpad_fab_scale"
     )
@@ -60,11 +57,11 @@ fun FloatingDialpadButton(
             onClick()
         },
         interactionSource = interactionSource,
-        shape = shape,
+        shape = AppShapes.Keypad,
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = Modifier
-            .scale(scale)
+            .tactileScale(scale)
             .testTag("dialpad_fab")
     ) {
         Icon(

@@ -17,20 +17,46 @@
 
 package com.example
 
+import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
+import android.net.Uri
 import android.os.Build
 import android.provider.CallLog
 import android.telephony.SubscriptionManager
 import com.example.model.CallRecord
 import com.example.model.CallType
 import com.example.model.getInitials
-import com.example.ui.theme.*
+import com.example.ui.theme.AvatarPalette
 import com.example.util.DateTimeFormatHelper
 import com.example.util.MultiSimManager
 import com.example.util.SimCallTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private fun Cursor.stringOrEmpty(index: Int): String =
+    if (index != -1) getString(index) ?: "" else ""
+
+private fun Cursor.intOrDefault(index: Int, default: Int): Int =
+    if (index != -1) getInt(index) else default
+
+private fun Cursor.longOrDefault(index: Int, default: Long = 0L): Long =
+    if (index != -1) getLong(index) else default
+
+private fun ContentResolver.queryFirstSupported(
+    uri: Uri,
+    projections: List<Array<String>>,
+    sortOrder: String? = null
+): Cursor? {
+    for (projection in projections) {
+        try {
+            return query(uri, projection, null, null, sortOrder)
+        } catch (_: Exception) {
+            // Fallback to next supported projection
+        }
+    }
+    return null
+}
 
 internal fun mapSystemCallType(systemType: Int): CallType {
     return when (systemType) {
@@ -44,7 +70,6 @@ internal fun mapSystemCallType(systemType: Int): CallType {
 
 suspend fun DialerRepository.fetchSystemCallLogs(): List<CallRecord> = withContext(Dispatchers.IO) {
     val logs = mutableListOf<CallRecord>()
-    val colors = listOf(AvatarBlue to AvatarBlueText, AvatarOrange to AvatarOrangeText, AvatarGreen to AvatarGreenText)
 
     val subIdToSlotMap = mutableMapOf<String, Int>()
     try {
@@ -111,36 +136,19 @@ suspend fun DialerRepository.fetchSystemCallLogs(): List<CallRecord> = withConte
         CallLog.Calls.PHONE_ACCOUNT_ID
     )
 
-    var cursor: Cursor? = null
-    try {
-        cursor = context.contentResolver.query(
-            CallLog.Calls.CONTENT_URI,
-            api29Projection,
-            null,
-            null,
-            "${CallLog.Calls.DATE} DESC"
-        )
-    } catch (_: Exception) {
-        try {
-            cursor = context.contentResolver.query(
-                CallLog.Calls.CONTENT_URI,
-                baseProjection,
-                null,
-                null,
-                "${CallLog.Calls.DATE} DESC"
-            )
-        } catch (_: Exception) {
-            try {
-                cursor = context.contentResolver.query(
-                    CallLog.Calls.CONTENT_URI,
-                    minimalFallbackProjection,
-                    null,
-                    null,
-                    "${CallLog.Calls.DATE} DESC"
-                )
-            } catch (_: Exception) {}
+    val projections = buildList {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            add(api29Projection)
         }
+        add(baseProjection)
+        add(minimalFallbackProjection)
     }
+
+    val cursor = context.contentResolver.queryFirstSupported(
+        uri = CallLog.Calls.CONTENT_URI,
+        projections = projections,
+        sortOrder = "${CallLog.Calls.DATE} DESC"
+    )
 
     try {
         cursor?.use { c ->
@@ -164,11 +172,11 @@ suspend fun DialerRepository.fetchSystemCallLogs(): List<CallRecord> = withConte
             }
 
             while (c.moveToNext()) {
-                val num = if (numIdx != -1) c.getString(numIdx) ?: "" else ""
-                val cachedName = if (nameIdx != -1) c.getString(nameIdx) else null
-                val presentationVal = if (presentationIdx != -1) c.getInt(presentationIdx) else CallLog.Calls.PRESENTATION_ALLOWED
-                val blockReasonVal = if (blockReasonIdx != -1) c.getInt(blockReasonIdx) else 0
-                val screeningAppVal = if (screeningAppIdx != -1) c.getString(screeningAppIdx)?.trim() ?: "" else ""
+                val num = c.stringOrEmpty(numIdx)
+                val cachedName = c.stringOrEmpty(nameIdx)
+                val presentationVal = c.intOrDefault(presentationIdx, CallLog.Calls.PRESENTATION_ALLOWED)
+                val blockReasonVal = c.intOrDefault(blockReasonIdx, 0)
+                val screeningAppVal = c.stringOrEmpty(screeningAppIdx).trim()
 
                 val rawNumTrimmed = num.trim()
                 val isNonAllowedPresentation = presentationVal == CallLog.Calls.PRESENTATION_RESTRICTED ||
@@ -188,20 +196,20 @@ suspend fun DialerRepository.fetchSystemCallLogs(): List<CallRecord> = withConte
                 val matchingContact = if (!isUnknownNum && num.isNotBlank()) ContactCache.getContact(num) else null
                 val matchingCnapName = if (!isUnknownNum && num.isNotBlank()) ContactCache.getCnapName(num) else null
 
-                val isSavedContact = (matchingContact != null) || (!cachedName.isNullOrBlank() && !cachedName.equals(num, ignoreCase = true) && !isUnknownNum)
+                val isSavedContact = (matchingContact != null) || (cachedName.isNotBlank() && !cachedName.equals(num, ignoreCase = true) && !isUnknownNum)
                 val isVerified = !isSavedContact && !matchingCnapName.isNullOrBlank()
 
                 val name = when {
                     matchingContact != null -> matchingContact.name
-                    !cachedName.isNullOrBlank() && !cachedName.equals(num, ignoreCase = true) && !isUnknownNum -> cachedName
+                    cachedName.isNotBlank() && !cachedName.equals(num, ignoreCase = true) && !isUnknownNum -> cachedName
                     !matchingCnapName.isNullOrBlank() -> matchingCnapName
                     isUnknownNum -> context.getString(R.string.unknown)
                     else -> num
                 }
 
                 val finalNum = if (isUnknownNum) "" else num
-                val dateVal = if (dateIdx != -1) c.getLong(dateIdx) else 0L
-                val phoneAccountId = if (accountIdIdx != -1) c.getString(accountIdIdx) ?: "" else ""
+                val dateVal = c.longOrDefault(dateIdx)
+                val phoneAccountId = c.stringOrEmpty(accountIdIdx)
                 val trackedSimSlot = SimCallTracker.getSimSlotForCall(context, num, dateVal)
 
                 val simSlot = MultiSimManager.resolveCallLogSimSlot(
@@ -210,13 +218,13 @@ suspend fun DialerRepository.fetchSystemCallLogs(): List<CallRecord> = withConte
                     subIdToSlotMap = subIdToSlotMap
                 )
 
-                val typeVal = if (typeIdx != -1) c.getInt(typeIdx) else CallLog.Calls.INCOMING_TYPE
+                val typeVal = c.intOrDefault(typeIdx, CallLog.Calls.INCOMING_TYPE)
                 val type = mapSystemCallType(typeVal)
-                val idVal = if (idIdx != -1) c.getInt(idIdx) else 0
-                val durVal = if (durIdx != -1) c.getLong(durIdx) else 0L
+                val idVal = c.intOrDefault(idIdx, 0)
+                val durVal = c.longOrDefault(durIdx)
 
                 val contactLabel = matchingContact?.label ?: ""
-                val pair = colors[Math.abs(name.hashCode()) % colors.size]
+                val pair = AvatarPalette.colorPairFor(name)
                 val photoUriVal = matchingContact?.photoUri ?: ""
                 logs.add(
                     CallRecord(

@@ -75,7 +75,7 @@ internal fun RecentCallRowExpandedActions(
                     DetailActionItem(
                         icon = Icons.AutoMirrored.Filled.Chat,
                         label = stringResource(R.string.label_whatsapp),
-                        containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
+                        containerColor = com.example.ui.theme.getWhatsAppAccentColor().copy(alpha = 0.20f),
                         contentColor = com.example.ui.theme.getWhatsAppAccentColor(),
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)

@@ -50,11 +50,14 @@ object FakeCallAudioStorage {
                     if (!raw.isNullOrBlank()) resolvedName = raw
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.d("FakeCallAudioStorage", "Could not query display name for custom audio URI: ${e.message}")
+        }
 
         val mimeType = try {
             resolver.getType(sourceUri)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.d("FakeCallAudioStorage", "Could not query mime type for custom audio URI: ${e.message}")
             null
         }
         val ext = resolveExtension(resolvedName, mimeType)
@@ -67,17 +70,22 @@ object FakeCallAudioStorage {
                 }
                 true
             } ?: false
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w("FakeCallAudioStorage", "Failed copying custom fake audio stream", e)
             try {
                 if (outFile.exists()) outFile.delete()
-            } catch (_: Exception) {}
+            } catch (delEx: Exception) {
+                DebugLog.w("FakeCallAudioStorage", "Failed cleaning up partial fake audio file", delEx)
+            }
             false
         }
 
         if (!copied || !outFile.exists() || outFile.length() == 0L) {
             try {
                 if (outFile.exists()) outFile.delete()
-            } catch (_: Exception) {}
+            } catch (delEx: Exception) {
+                DebugLog.w("FakeCallAudioStorage", "Failed cleaning up empty fake audio file", delEx)
+            }
             return@withContext null
         }
 
@@ -100,7 +108,8 @@ object FakeCallAudioStorage {
                 try {
                     val parsed = Uri.parse(uriStr)
                     if (parsed.scheme == "file") parsed.path else uriStr
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    DebugLog.d("FakeCallAudioStorage", "Failed parsing preserved audio URI: ${e.message}")
                     null
                 }
             }.toSet()
@@ -113,10 +122,14 @@ object FakeCallAudioStorage {
                 ) {
                     try {
                         file.delete()
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        DebugLog.w("FakeCallAudioStorage", "Failed deleting orphaned fake audio file", e)
+                    }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w("FakeCallAudioStorage", "Failed during cleanupUnusedFiles", e)
+        }
     }
 
     private fun resolveExtension(displayName: String, mimeType: String?): String {

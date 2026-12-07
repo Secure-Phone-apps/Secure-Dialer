@@ -175,7 +175,6 @@ object VcfBackupCoordinator {
         var currentOrg = ""
         var currentTitle = ""
         var currentBirthday = ""
-        var currentUrl = ""
         val currentUrls = mutableListOf<String>()
         var currentNickname = ""
         val extraFields = mutableListOf<String>()
@@ -192,7 +191,6 @@ object VcfBackupCoordinator {
             currentOrg = ""
             currentTitle = ""
             currentBirthday = ""
-            currentUrl = ""
             currentUrls.clear()
             currentNickname = ""
             extraFields.clear()
@@ -407,7 +405,6 @@ object VcfBackupCoordinator {
                 "URL" -> {
                     val urlVal = VcfEncodingUtils.decodeVcfField(header, rawValue).trim()
                     if (urlVal.isNotBlank()) {
-                        currentUrl = urlVal
                         currentUrls.add(urlVal)
                     }
                 }

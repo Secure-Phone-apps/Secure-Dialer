@@ -126,7 +126,7 @@ fun CallSystemPermissionsCard(
     val isAmoled = LocalAmoledMode.current
     val isExpressive = LocalM3Expressive.current
     val cardBgColor = when {
-        isAmoled -> Color(0xFF000000)
+        isAmoled -> MaterialTheme.colorScheme.surface
         isExpressive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
         else -> MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
     }

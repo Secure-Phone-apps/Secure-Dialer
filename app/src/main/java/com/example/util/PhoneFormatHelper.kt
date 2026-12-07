@@ -6,6 +6,7 @@
 package com.example.util
 
 import android.content.Context
+import android.os.Build
 import android.telecom.Call
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
@@ -138,13 +139,16 @@ object PhoneFormatHelper {
         val clean2 = num2.trim().removePrefix("tel:").removePrefix("TEL:").substringBefore('?').substringBefore(';')
         if (clean1.equals(clean2, ignoreCase = true)) return true
 
-        // 1. Android native PhoneNumberUtils comparison
-        @Suppress("DEPRECATION")
+        // 1. Android native PhoneNumberUtils comparison (areSamePhoneNumber on API 31+, compare fallback on < 31)
         try {
-            if (context != null) {
-                if (PhoneNumberUtils.compare(context, clean1, clean2)) return true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context != null) {
+                if (PhoneNumberUtils.areSamePhoneNumber(clean1, clean2, getCountryIso(context))) return true
+            } else {
+                @Suppress("DEPRECATION")
+                if (context != null && PhoneNumberUtils.compare(context, clean1, clean2)) return true
+                @Suppress("DEPRECATION")
+                if (PhoneNumberUtils.compare(clean1, clean2)) return true
             }
-            if (PhoneNumberUtils.compare(clean1, clean2)) return true
         } catch (_: Exception) {}
 
         // 2. Normalized digit-only comparison (strip dashes, spaces, brackets, dots, plus)

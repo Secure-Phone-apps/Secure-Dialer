@@ -88,3 +88,59 @@ val AvatarBlue = Color(0xFFD1E4FF)
 val AvatarBlueText = Color(0xFF001D36)
 val AvatarGreen = Color(0xFFD9E7CB)
 val AvatarGreenText = Color(0xFF141E0D)
+
+object AvatarPalette {
+    private val pairs = listOf(
+        AvatarBlue to AvatarBlueText,
+        AvatarOrange to AvatarOrangeText,
+        AvatarGreen to AvatarGreenText
+    )
+
+    fun colorPairFor(name: String): Pair<Color, Color> {
+        val hash = name.hashCode() and 0x7fffffff
+        return pairs[hash % pairs.size]
+    }
+}
+
+// AMOLED Surface & Border Tokens (Pure Black OLED hierarchy)
+val AmoledSurfaceContainer = Color(0xFF08080A)
+val AmoledSurfaceContainerHigh = Color(0xFF101012)
+val AmoledSurfaceContainerHighest = Color(0xFF18181A)
+val AmoledSurfaceElevated = Color(0xFF141414)
+val AmoledSurfaceVariant = Color(0xFF141416)
+val AmoledOutline = Color(0xFF2E2E2E)
+val AmoledOutlineVariant = Color(0xFF1C1C1C)
+val AmoledCardBorderSubtle = Color(0xFF1E1E1E)
+val AmoledChipBorder = Color(0xFF222222)
+val AmoledInputBorder = Color(0xFF262626)
+val AmoledDragHandle = Color(0xFF444444)
+val AmoledOnSurfaceVariant = Color(0xFFD4D4D8)
+
+// Semantic Call Status & Brand Tokens
+val MissedCallLight = Color(0xFFD32F2F)
+val MissedCallDark = Color(0xFFFF6B6B)
+val CallGreenLight = Color(0xFF047857)
+val CallGreenDark = Color(0xFF34D399)
+val OnCallGreenDark = Color(0xFF003822)
+val WhatsAppAccentLight = Color(0xFF067A37)
+val WhatsAppBrandGreen = Color(0xFF25D366)
+val DeclineRedLight = Color(0xFFBE123C)
+val DeclineRedDark = Color(0xFFF43F5E)
+val OnDeclineRedDark = Color(0xFF4C0519)
+val DialedCallLight = Color(0xFF455A64)
+val DialedCallDark = Color(0xFFB0BEC5)
+val ReceivedCallLight = Color(0xFF2E7D32)
+val ReceivedCallDark = Color(0xFF4CAF50)
+val BlockedCallLight = Color(0xFFC2410C)
+val BlockedCallDark = Color(0xFFFFB74D)
+
+// Dynamic Island Pill Tokens (always dark-capsule high contrast)
+val DynamicIslandSurface = Color(0xFF0F0F12)
+val DynamicIslandExpandedSurface = Color(0xFF141418)
+val DynamicIslandActionSurface = Color(0xFF222229)
+val DynamicIslandAvatarSurface = Color(0xFF26262D)
+val DynamicIslandGreen = Color(0xFF00E676)
+val DynamicIslandOnGreen = Color(0xFF002910)
+val DynamicIslandCyan = Color(0xFF00E5FF)
+val DynamicIslandCoral = Color(0xFFFF5252)
+val DynamicIslandDeclineRed = Color(0xFFFF1744)

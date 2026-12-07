@@ -7,10 +7,8 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.SquircleShape
 
 /**
@@ -78,7 +77,7 @@ fun SquircleSwitch(
             checked -> checkedTrackColor
             else -> uncheckedTrackColor
         },
-        animationSpec = spring<Color>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileColorSpring(),
         label = "squircle_switch_track"
     )
     val thumbColor by animateColorAsState(
@@ -88,7 +87,7 @@ fun SquircleSwitch(
             checked -> checkedThumbColor
             else -> uncheckedThumbColor
         },
-        animationSpec = spring<Color>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileColorSpring(),
         label = "squircle_switch_thumb"
     )
     val borderColor by animateColorAsState(
@@ -97,18 +96,18 @@ fun SquircleSwitch(
             checked -> Color.Transparent
             else -> MaterialTheme.colorScheme.outline
         },
-        animationSpec = spring<Color>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileColorSpring(),
         label = "squircle_switch_border"
     )
 
     val thumbSize by animateDpAsState(
         targetValue = if (checked) 24.dp else 18.dp,
-        animationSpec = spring<Dp>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileDpSpring(),
         label = "squircle_switch_thumb_size"
     )
     val thumbOffsetX by animateDpAsState(
         targetValue = if (checked) 24.dp else 6.dp,
-        animationSpec = spring<Dp>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileDpSpring(),
         label = "squircle_switch_thumb_offset"
     )
 
@@ -188,12 +187,12 @@ fun SquircleRadioButton(
             selected -> selectedColor
             else -> unselectedColor
         },
-        animationSpec = spring<Color>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileColorSpring(),
         label = "squircle_radio_ring"
     )
     val dotScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.expressivePopSpring(),
         label = "squircle_radio_dot"
     )
 
@@ -260,7 +259,7 @@ fun SquircleCheckbox(
             checked -> checkedColor
             else -> Color.Transparent
         },
-        animationSpec = spring<Color>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileColorSpring(),
         label = "squircle_checkbox_fill"
     )
     val borderColor by animateColorAsState(
@@ -269,7 +268,7 @@ fun SquircleCheckbox(
             checked -> checkedColor
             else -> uncheckedColor
         },
-        animationSpec = spring<Color>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = MotionTokens.tactileColorSpring(),
         label = "squircle_checkbox_border"
     )
 
@@ -366,58 +365,22 @@ fun RowScope.SquircleNavigationBarItem(
     unselectedIconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     unselectedTextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (selected) 64.dp else 0.dp,
-        animationSpec = spring<Dp>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "nav_bar_squircle_indicator"
+    SquircleNavItemContent(
+        selected = selected,
+        onClick = onClick,
+        icon = icon,
+        label = label,
+        indicatorMaxWidth = 64.dp,
+        outerModifier = modifier.weight(1f).padding(horizontal = 4.dp, vertical = 6.dp),
+        innerVerticalPadding = 4.dp,
+        innerHorizontalPadding = 0.dp,
+        selectedIconColor = selectedIconColor,
+        selectedTextColor = selectedTextColor,
+        indicatorColor = indicatorColor,
+        unselectedIconColor = unselectedIconColor,
+        unselectedTextColor = unselectedTextColor,
+        animationLabel = "nav_bar_squircle_indicator"
     )
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Column(
-        modifier = modifier
-            .weight(1f)
-            .minimumInteractiveComponentSize()
-            .padding(horizontal = 4.dp, vertical = 6.dp)
-            .clip(AppShapes.Button)
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = ripple(bounded = true)
-            )
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .width(64.dp)
-                .height(32.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (indicatorWidth > 2.dp) {
-                Box(
-                    modifier = Modifier
-                        .width(indicatorWidth)
-                        .height(32.dp)
-                        .clip(AppShapes.Chip)
-                        .background(indicatorColor)
-                )
-            }
-            CompositionLocalProvider(
-                LocalContentColor provides if (selected) selectedIconColor else unselectedIconColor
-            ) {
-                icon()
-            }
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        CompositionLocalProvider(
-            LocalContentColor provides if (selected) selectedTextColor else unselectedTextColor
-        ) {
-            label()
-        }
-    }
 }
 
 /**
@@ -436,17 +399,51 @@ fun SquircleNavigationRailItem(
     unselectedIconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     unselectedTextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
+    SquircleNavItemContent(
+        selected = selected,
+        onClick = onClick,
+        icon = icon,
+        label = label,
+        indicatorMaxWidth = 56.dp,
+        outerModifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+        innerVerticalPadding = 6.dp,
+        innerHorizontalPadding = 6.dp,
+        selectedIconColor = selectedIconColor,
+        selectedTextColor = selectedTextColor,
+        indicatorColor = indicatorColor,
+        unselectedIconColor = unselectedIconColor,
+        unselectedTextColor = unselectedTextColor,
+        animationLabel = "nav_rail_squircle_indicator"
+    )
+}
+
+@Composable
+private fun SquircleNavItemContent(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    label: @Composable () -> Unit,
+    indicatorMaxWidth: Dp,
+    outerModifier: Modifier,
+    innerVerticalPadding: Dp,
+    innerHorizontalPadding: Dp,
+    selectedIconColor: Color,
+    selectedTextColor: Color,
+    indicatorColor: Color,
+    unselectedIconColor: Color,
+    unselectedTextColor: Color,
+    animationLabel: String
+) {
     val indicatorWidth by animateDpAsState(
-        targetValue = if (selected) 56.dp else 0.dp,
-        animationSpec = spring<Dp>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "nav_rail_squircle_indicator"
+        targetValue = if (selected) indicatorMaxWidth else 0.dp,
+        animationSpec = MotionTokens.tactileDpSpring(),
+        label = animationLabel
     )
     val interactionSource = remember { MutableInteractionSource() }
 
     Column(
-        modifier = modifier
+        modifier = outerModifier
             .minimumInteractiveComponentSize()
-            .padding(horizontal = 6.dp, vertical = 4.dp)
             .clip(AppShapes.Button)
             .selectable(
                 selected = selected,
@@ -455,13 +452,13 @@ fun SquircleNavigationRailItem(
                 interactionSource = interactionSource,
                 indication = ripple(bounded = true)
             )
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = innerHorizontalPadding, vertical = innerVerticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .width(56.dp)
+                .width(indicatorMaxWidth)
                 .height(32.dp),
             contentAlignment = Alignment.Center
         ) {

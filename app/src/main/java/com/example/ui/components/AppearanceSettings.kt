@@ -44,6 +44,27 @@ import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 import com.example.ui.theme.AppShapes
 
+fun openSystemAppLanguageSettings(context: Context) {
+    try {
+        val intent = Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+        com.example.util.BiometricReLockGuard.beginExternalFlow()
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        com.example.util.BiometricReLockGuard.clear()
+        try {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+            }
+            com.example.util.BiometricReLockGuard.beginExternalFlow()
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            com.example.util.BiometricReLockGuard.clear()
+        }
+    }
+}
+
 @Composable
 fun AppearanceSettings(
     viewModel: DialerViewModel,
@@ -57,8 +78,7 @@ fun AppearanceSettings(
     val isM3Expressive by viewModel.isM3Expressive
 
     var showLanguageDialog by remember { mutableStateOf(false) }
-    val configuration = LocalConfiguration.current
-    var currentLangTag by remember(context, configuration) {
+    var currentLangTag by remember(context) {
         mutableStateOf(com.example.util.LocaleHelper.getPersistedLanguageTag(context))
     }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -71,7 +91,7 @@ fun AppearanceSettings(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val currentLangDesc = remember(currentLangTag, configuration) {
+    val currentLangDesc = remember(currentLangTag) {
         val found = com.example.util.LocaleHelper.SUPPORTED_LANGUAGES.find { it.tag == currentLangTag }
         if (found == null || found.tag.isEmpty()) {
             context.getString(R.string.language_system_default)
@@ -80,10 +100,17 @@ fun AppearanceSettings(
         }
     }
 
-    LazyColumn(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
+        contentAlignment = Alignment.TopCenter
     ) {
+        val maxContainerWidth = if (maxWidth >= 600.dp) 720.dp else maxWidth
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(maxContainerWidth),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
+        ) {
         // [Header] THEME & STYLING
         item {
             PreferenceHeader(stringResource(R.string.header_theme_styling))
@@ -422,24 +449,4 @@ fun AppearanceSettings(
         )
     }
 }
-
-internal fun openSystemAppLanguageSettings(context: Context) {
-    try {
-        val intent = Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        }
-        com.example.util.BiometricReLockGuard.beginExternalFlow()
-        context.startActivity(intent)
-    } catch (_: Exception) {
-        com.example.util.BiometricReLockGuard.clear()
-        try {
-            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-            }
-            com.example.util.BiometricReLockGuard.beginExternalFlow()
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            com.example.util.BiometricReLockGuard.clear()
-        }
-    }
 }

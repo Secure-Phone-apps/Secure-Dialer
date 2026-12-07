@@ -8,15 +8,12 @@ package com.example.ui.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -43,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ContactNameFormat
 import com.example.model.Contact
+import com.example.ui.theme.AmoledSurfaceElevated
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.MotionTokens
 import com.example.ui.theme.SquircleShape
@@ -275,7 +273,7 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
         .coerceIn(minBubbleTopPx, maxBubbleTopPx)
     val animatedBubbleTopPx by animateFloatAsState(
         targetValue = rawBubbleTopPx,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh),
+        animationSpec = MotionTokens.fastSnapSpring(),
         label = "contacts_fast_scroll_bubble_y"
     )
 
@@ -299,7 +297,7 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                 .size(bubbleSizeDp)
                 .testTag("contacts_fast_scroll_preview"),
             shape = SquircleShape(18.dp),
-            color = if (isAmoled) Color(0xFF141414) else MaterialTheme.colorScheme.primaryContainer,
+            color = if (isAmoled) AmoledSurfaceElevated else MaterialTheme.colorScheme.primaryContainer,
             border = if (isAmoled) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)) else null,
             tonalElevation = if (isAmoled) 0.dp else 6.dp,
             shadowElevation = if (isAmoled) 0.dp else 6.dp
@@ -307,16 +305,7 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
             Box(contentAlignment = Alignment.Center) {
                 AnimatedContent(
                     targetState = scrubbedChar ?: activeLetter.value,
-                    transitionSpec = {
-                        (scaleIn(
-                            initialScale = 0.84f,
-                            animationSpec = MotionTokens.tactileKeySpring()
-                        ) + fadeIn(animationSpec = tween(90))) togetherWith
-                            (scaleOut(
-                                targetScale = 0.86f,
-                                animationSpec = MotionTokens.modalScaleSpring()
-                            ) + fadeOut(animationSpec = tween(70)))
-                    },
+                    transitionSpec = { MotionTokens.fastLetterSwapTransition() },
                     label = "contacts_fast_scroll_letter_swap"
                 ) { letter ->
                     Text(

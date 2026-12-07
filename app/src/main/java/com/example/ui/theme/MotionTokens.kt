@@ -5,10 +5,12 @@
 
 package com.example.ui.theme
 
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -19,7 +21,15 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -87,6 +97,21 @@ object MotionTokens {
     fun colorSpring(): FiniteAnimationSpec<Color> = spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMedium
+    )
+
+    fun tactileColorSpring(): FiniteAnimationSpec<Color> = spring(
+        dampingRatio = Spring.DampingRatioLowBouncy,
+        stiffness = Spring.StiffnessMedium
+    )
+
+    fun tactileDpSpring(): FiniteAnimationSpec<Dp> = spring(
+        dampingRatio = Spring.DampingRatioMediumBouncy,
+        stiffness = Spring.StiffnessMedium
+    )
+
+    fun fastSnapSpring(): FiniteAnimationSpec<Float> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessHigh
     )
 
     fun elevationSpring(): FiniteAnimationSpec<Dp> = spring(
@@ -171,4 +196,40 @@ object MotionTokens {
                 stiffness = Spring.StiffnessMedium
             )
         ) + fadeOut(animationSpec = tween(FADE_EXIT_MS))
+
+    fun fastLetterSwapTransition(): ContentTransform =
+        (scaleIn(initialScale = 0.84f, animationSpec = tactileKeySpring()) +
+            fadeIn(animationSpec = tween(90))) togetherWith
+            (scaleOut(targetScale = 0.86f, animationSpec = modalScaleSpring()) +
+                fadeOut(animationSpec = tween(70)))
+
+    fun islandModeTransition(): ContentTransform =
+        (fadeIn(tween(FADE_ENTER_MS)) +
+            scaleIn(initialScale = 0.85f, animationSpec = tactileSurfaceSpring())) togetherWith
+            (fadeOut(tween(FADE_EXIT_MS)) +
+                scaleOut(targetScale = 0.9f, animationSpec = modalScaleSpring()))
+
+    @Composable
+    fun rememberTactilePressScale(
+        interactionSource: MutableInteractionSource,
+        pressedScale: Float = KEY_PRESS_SCALE,
+        animationSpec: FiniteAnimationSpec<Float> = tactileKeySpring(),
+        label: String = "tactile_press_scale"
+    ): State<Float> {
+        val isPressed by interactionSource.collectIsPressedAsState()
+        return animateFloatAsState(
+            targetValue = if (isPressed) pressedScale else 1.0f,
+            animationSpec = animationSpec,
+            label = label
+        )
+    }
+}
+
+/**
+ * Applies uniform press scaling in the GPU render layer (`graphicsLayer`)
+ * to avoid layout invalidation during 120 FPS spring animations.
+ */
+fun Modifier.tactileScale(scale: Float): Modifier = graphicsLayer {
+    scaleX = scale
+    scaleY = scale
 }

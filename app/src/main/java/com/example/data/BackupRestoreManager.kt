@@ -22,12 +22,12 @@ import android.net.Uri
 import android.util.Base64
 import com.example.DialerRepository
 import com.example.model.*
+import com.example.ui.theme.AvatarPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
-import java.io.ByteArrayOutputStream
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.security.SecureRandom
@@ -314,11 +314,6 @@ object BackupRestoreManager {
             json.optJSONArray("private_contacts")?.let { arr ->
                 val existing = dao.getAllPrivateContactsList()
                 val existingKeys = existing.map { "${it.name.lowercase(Locale.ROOT)}|${it.number.filter { c -> c.isDigit() }}" }.toMutableSet()
-                val colors = listOf(
-                    com.example.ui.theme.AvatarBlue to com.example.ui.theme.AvatarBlueText,
-                    com.example.ui.theme.AvatarOrange to com.example.ui.theme.AvatarOrangeText,
-                    com.example.ui.theme.AvatarGreen to com.example.ui.theme.AvatarGreenText
-                )
                 val toInsert = mutableListOf<PrivateContact>()
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
@@ -331,7 +326,7 @@ object BackupRestoreManager {
                     val numbers = converters.toLabeledNumberList(obj.optString("numbersJson", ""))
                     val emails = converters.toLabeledEmailList(obj.optString("emailsJson", ""))
                     val addresses = converters.toLabeledAddressList(obj.optString("addressesJson", ""))
-                    val pair = colors[Math.abs(name.hashCode()) % colors.size]
+                    val pair = AvatarPalette.colorPairFor(name)
                     toInsert.add(
                         PrivateContact(
                             number = number,

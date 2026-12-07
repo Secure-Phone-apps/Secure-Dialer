@@ -25,7 +25,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,8 +34,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,6 +46,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.tactileScale
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.MultiSimManager
 import com.example.util.RichHapticEngine
@@ -175,10 +173,9 @@ fun SimSelectDialog(
                             val simPreferenceKey = customLabel?.takeIf { it.isNotBlank() } ?: "SIM ${sim.slotIndex + 1}"
                             val displaySimLabel = customLabel?.takeIf { it.isNotBlank() } ?: stringResource(R.string.label_sim_slot, sim.slotIndex + 1)
                             val cardInteractionSource = remember { MutableInteractionSource() }
-                            val isCardPressed by cardInteractionSource.collectIsPressedAsState()
-                            val cardScale by animateFloatAsState(
-                                targetValue = if (isCardPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
-                                animationSpec = MotionTokens.tactileKeySpring(),
+                            val cardScale by MotionTokens.rememberTactilePressScale(
+                                interactionSource = cardInteractionSource,
+                                pressedScale = MotionTokens.ACTION_PRESS_SCALE,
                                 label = "sim_card_${sim.slotIndex + 1}_scale"
                             )
                             Surface(
@@ -190,7 +187,7 @@ fun SimSelectDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 100.dp)
-                                    .scale(cardScale)
+                                    .tactileScale(cardScale)
                                     .testTag("sim_card_${sim.slotIndex + 1}"),
                                 color = if (index == 0) {
                                     MaterialTheme.colorScheme.primaryContainer

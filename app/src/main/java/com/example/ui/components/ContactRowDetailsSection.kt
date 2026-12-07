@@ -38,6 +38,7 @@ import com.example.model.LabeledAddress
 import com.example.model.LabeledEmail
 import com.example.model.LabeledNumber
 import com.example.ui.theme.AppShapes
+import com.example.ui.theme.WhatsAppBrandGreen
 import com.example.ui.theme.getWhatsAppAccentColor
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
@@ -56,7 +57,8 @@ internal fun ContactRowExpandedDetails(
     onDeleteContact: (Contact) -> Unit,
     onMoveToPrivateVault: (Contact) -> Unit,
     onExportPrivateToSystem: (Contact) -> Unit,
-    onOpenNumberPicker: (NumberPickerAction) -> Unit
+    onOpenNumberPicker: (NumberPickerAction) -> Unit,
+    onUpdateContactNumbers: (Contact, List<LabeledNumber>) -> Unit
 ) {
     val context = LocalContext.current
     Column(
@@ -70,11 +72,13 @@ internal fun ContactRowExpandedDetails(
             color = MaterialTheme.colorScheme.outlineVariant
         )
 
-        val primaryNumber = allNumbers.firstOrNull()?.number ?: contact.number
-        val primaryLabel = allNumbers.firstOrNull()?.label ?: contact.label
+        val primaryLabeledNum = allNumbers.firstOrNull { it.isPrimary } ?: allNumbers.firstOrNull()
+        val primaryNumber = primaryLabeledNum?.number ?: contact.number
+        val primaryLabel = primaryLabeledNum?.label ?: contact.label
 
         // 1. Phone numbers section placed FIRST (Above action buttons)
         allNumbers.forEach { labeledNum ->
+            val isDefault = labeledNum.isPrimary || (allNumbers.indexOf(labeledNum) == 0 && allNumbers.none { it.isPrimary })
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -92,12 +96,46 @@ internal fun ContactRowExpandedDetails(
                             onCallClick(contact.copy(number = labeledNum.number, label = labeledNum.label))
                         }
                 ) {
-                    Text(
-                        text = localizeContactLabel(labeledNum.label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = localizeContactLabel(labeledNum.label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (isDefault) {
+                            Surface(
+                                shape = AppShapes.Chip,
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = "Default",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        } else if (allNumbers.size > 1) {
+                            TextButton(
+                                onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                                    val updatedNumbers = allNumbers.map { it.copy(isPrimary = it.number == labeledNum.number) }
+                                    onUpdateContactNumbers(contact, updatedNumbers)
+                                },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                modifier = Modifier.height(24.dp)
+                            ) {
+                                Text(
+                                    text = "Set Default",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                        }
+                    }
                     Text(
                         text = labeledNum.number,
                         style = MaterialTheme.typography.bodyMedium,
@@ -314,7 +352,7 @@ internal fun ContactRowExpandedDetails(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = itemMod,
                     onClick = {
-                        if (allNumbers.size > 1) {
+                        if (allNumbers.size > 1 && allNumbers.none { it.isPrimary }) {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onOpenNumberPicker(NumberPickerAction.CALL)
                         } else {
@@ -327,7 +365,7 @@ internal fun ContactRowExpandedDetails(
                 DetailActionItem(
                     icon = Icons.AutoMirrored.Filled.Chat,
                     label = stringResource(R.string.label_whatsapp),
-                    containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
+                    containerColor = WhatsAppBrandGreen.copy(alpha = 0.20f),
                     contentColor = getWhatsAppAccentColor(),
                     modifier = itemMod,
                     onClick = {

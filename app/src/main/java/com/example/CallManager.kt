@@ -7,7 +7,6 @@ package com.example
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -44,16 +43,7 @@ object CallManager {
     fun hasPendingOutgoingCancel(): Boolean = disconnectCoordinator.hasPendingOutgoingCancel()
     fun isInPreAttachPlacementWindow(): Boolean = disconnectCoordinator.isInPreAttachPlacementWindow()
 
-    internal fun isOutgoingCall(call: Call): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                val direction = call.details?.callDirection
-                if (direction == Call.Details.DIRECTION_OUTGOING) return true
-                if (direction == Call.Details.DIRECTION_INCOMING) return false
-            } catch (_: Exception) {}
-        }
-        return call.compatState() != Call.STATE_RINGING
-    }
+    internal fun isOutgoingCall(call: Call): Boolean = CallManagerHelper.isOutgoingCall(call)
 
     fun onInCallServiceUnbound(service: InCallService) {
         if (inCallService === service) inCallService = null
@@ -223,16 +213,10 @@ object CallManager {
         val currentList = ArrayList(_calls.value)
         _calls.value = currentList
         val liveCalls = currentList.filter { it.compatState() != Call.STATE_DISCONNECTED && !disconnectCoordinator.isPreCancelled(it) }
-        _heldCall.value = liveCalls.find { it.compatState() == Call.STATE_HOLDING }
-        val hasActive = liveCalls.any { it.compatState() == Call.STATE_ACTIVE }
-        val hasHeld = _heldCall.value != null
-        val hasMergeCapability = liveCalls.any {
-            val details = it.details
-            details != null && (details.callCapabilities and Call.Details.CAPABILITY_MERGE_CONFERENCE != 0)
-        }
-        val hasConferenceable = liveCalls.any { it.conferenceableCalls.isNotEmpty() }
-        _canMergeCalls.value = (hasActive && hasHeld) || (liveCalls.size >= 2 && (hasMergeCapability || hasConferenceable))
-        _isConferenceActive.value = liveCalls.any { isConference(it) } || isConference(_currentCall.value)
+        val snapshot = CallManagerHelper.evaluateCallsSnapshot(liveCalls, _currentCall.value)
+        _heldCall.value = snapshot.heldCall
+        _canMergeCalls.value = snapshot.canMergeCalls
+        _isConferenceActive.value = snapshot.isConferenceActive
         _callsRevision.value++
     }
 
@@ -314,33 +298,23 @@ object CallManager {
             if (_waitingCall.value == call) _waitingCall.value = null
             _callState.value = call.compatState()
             _isConferenceActive.value = _calls.value.any { it.compatState() != Call.STATE_DISCONNECTED && isConference(it) } || isConference(call)
-            _activeStartTimestamp.value = if (call.compatState() == Call.STATE_ACTIVE) {
-                if (_activeStartTimestamp.value != 0L) _activeStartTimestamp.value
-                else (call.details?.connectTimeMillis?.takeIf { it > 0L } ?: System.currentTimeMillis())
-            } else 0L
-
+            _activeStartTimestamp.value = CallManagerHelper.resolveActiveStartTimestamp(call, _activeStartTimestamp.value)
             if (call.compatState() == Call.STATE_HOLDING) {
                 try { call.unhold() } catch (_: Exception) {}
             }
 
             val ctx = appContext ?: inCallService?.applicationContext
             CallManagerCallbackHelper.applySelectedCallMetadata(
-                call = call,
-                ctx = ctx,
-                onCallerNumber = { _callerNumber.value = it },
-                onCallerName = { _callerName.value = it },
-                onCallerPhotoUri = { _callerPhotoUri.value = it },
-                onCallerLabel = { _callerLabel.value = it },
-                onSimSlotResolved = { _currentSimSlot.value = it },
-                onCallerCnapName = { _callerCnapName.value = it },
-                onPersistCnap = ::persistCnap,
-                onResolveCnapAsync = ::resolveCnapAsync,
+                call = call, ctx = ctx,
+                onCallerNumber = { _callerNumber.value = it }, onCallerName = { _callerName.value = it },
+                onCallerPhotoUri = { _callerPhotoUri.value = it }, onCallerLabel = { _callerLabel.value = it },
+                onSimSlotResolved = { _currentSimSlot.value = it }, onCallerCnapName = { _callerCnapName.value = it },
+                onPersistCnap = ::persistCnap, onResolveCnapAsync = ::resolveCnapAsync,
                 onResolveCallerDetailsAsync = ::resolveCallerDetailsAsync
             )
             validateWaitingCallState()
         } else {
-            stopDtmf()
-            releaseToneGenerator()
+            stopDtmf(); releaseToneGenerator()
             resolveDetailsJob?.cancel(); resolveDetailsJob = null
             resolveCnapJob?.cancel(); resolveCnapJob = null
             _callState.value = Call.STATE_DISCONNECTED
@@ -378,32 +352,25 @@ object CallManager {
         notifyCallsChanged()
     }
 
-    fun swapCalls() {
-        val active = _currentCall.value?.takeIf { it.compatState() == Call.STATE_ACTIVE }
-        val held = _heldCall.value ?: _calls.value.find { it.compatState() == Call.STATE_HOLDING }
-        if (held != null) {
-            try { active?.hold() } catch (_: Exception) {}
-            try { held.unhold() } catch (_: Exception) {}
-            updateCall(held)
-            notifyCallsChanged()
-        }
-    }
+    fun swapCalls() = CallDisconnectOrchestrator.swapHeldAndActiveCalls(
+        currentCall = _currentCall.value,
+        heldCall = _heldCall.value,
+        allCalls = _calls.value,
+        onUpdateCall = ::updateCall,
+        onNotifyCallsChanged = ::notifyCallsChanged
+    )
 
-    fun splitCallFromConference(call: Call) {
-        try {
-            call.splitFromConference()
-            notifyCallsChanged()
-            autoSelectCurrentCall()
-        } catch (_: Exception) {}
-    }
+    fun splitCallFromConference(call: Call) = CallDisconnectOrchestrator.splitConferenceCall(
+        call = call,
+        onNotifyCallsChanged = ::notifyCallsChanged,
+        onAutoSelectCurrentCall = ::autoSelectCurrentCall
+    )
 
-    fun disconnectParticipant(call: Call) {
-        try {
-            call.disconnect()
-            notifyCallsChanged()
-            autoSelectCurrentCall()
-        } catch (_: Exception) {}
-    }
+    fun disconnectParticipant(call: Call) = CallDisconnectOrchestrator.disconnectParticipantCall(
+        call = call,
+        onNotifyCallsChanged = ::notifyCallsChanged,
+        onAutoSelectCurrentCall = ::autoSelectCurrentCall
+    )
 
     fun updateWaitingCall(call: Call?) {
         if (call == null) {
@@ -443,55 +410,49 @@ object CallManager {
         CallAudioRouteCoordinator.routeAudio(inCallService, targetRoute, cachedEndpoints, isUserAction)
     }
 
-    fun answer() {
-        CallDisconnectOrchestrator.answerPrimaryRingingCall(
-            currentCall = _currentCall.value,
-            allCalls = _calls.value,
-            waitingCall = _waitingCall.value,
-            onUpdateCall = ::updateCall,
-            onValidateWaiting = ::validateWaitingCallState
-        )
-    }
+    fun answer() = CallDisconnectOrchestrator.answerPrimaryRingingCall(
+        currentCall = _currentCall.value,
+        allCalls = _calls.value,
+        waitingCall = _waitingCall.value,
+        onUpdateCall = ::updateCall,
+        onValidateWaiting = ::validateWaitingCallState
+    )
 
     fun rejectWaitingCall() {
         try { _waitingCall.value?.reject(false, null) } catch (_: Exception) {}
         _waitingCall.value = null
     }
 
-    fun answerWaitingCall(holdCurrent: Boolean) {
-        CallDisconnectOrchestrator.answerWaitingCallAction(
-            waitingCall = _waitingCall.value,
-            currentCall = _currentCall.value,
-            holdCurrent = holdCurrent,
-            onUpdateCall = ::updateCall,
-            onClearWaiting = { _waitingCall.value = null },
-            onValidateWaiting = ::validateWaitingCallState
-        )
-    }
+    fun answerWaitingCall(holdCurrent: Boolean) = CallDisconnectOrchestrator.answerWaitingCallAction(
+        waitingCall = _waitingCall.value,
+        currentCall = _currentCall.value,
+        holdCurrent = holdCurrent,
+        onUpdateCall = ::updateCall,
+        onClearWaiting = { _waitingCall.value = null },
+        onValidateWaiting = ::validateWaitingCallState
+    )
 
-    fun disconnect() {
-        CallDisconnectOrchestrator.executeDisconnect(
-            disconnectCoordinator = disconnectCoordinator,
-            trackedCalls = _calls.value,
-            inCallService = inCallService,
-            currentCall = _currentCall.value,
-            waitingCall = _waitingCall.value,
-            onCancelJobsAndDtmf = {
-                stopDtmf()
-                resolveDetailsJob?.cancel(); resolveDetailsJob = null
-                resolveCnapJob?.cancel(); resolveCnapJob = null
-            },
-            onClearCurrentCall = { updateCall(null) },
-            onRegisterStrayCall = { call ->
-                if (_calls.value.none { it === call }) {
-                    _calls.value = _calls.value + call
-                    try { call.registerCallback(callCallback) } catch (_: Exception) {}
-                }
-            },
-            onMarkDisconnectingState = { _callState.value = Call.STATE_DISCONNECTING },
-            onStartWatchdog = ::startDisconnectWatchdog
-        )
-    }
+    fun disconnect() = CallDisconnectOrchestrator.executeDisconnect(
+        disconnectCoordinator = disconnectCoordinator,
+        trackedCalls = _calls.value,
+        inCallService = inCallService,
+        currentCall = _currentCall.value,
+        waitingCall = _waitingCall.value,
+        onCancelJobsAndDtmf = {
+            stopDtmf()
+            resolveDetailsJob?.cancel(); resolveDetailsJob = null
+            resolveCnapJob?.cancel(); resolveCnapJob = null
+        },
+        onClearCurrentCall = { updateCall(null) },
+        onRegisterStrayCall = { call ->
+            if (_calls.value.none { it === call }) {
+                _calls.value = _calls.value + call
+                try { call.registerCallback(callCallback) } catch (_: Exception) {}
+            }
+        },
+        onMarkDisconnectingState = { _callState.value = Call.STATE_DISCONNECTING },
+        onStartWatchdog = ::startDisconnectWatchdog
+    )
 
     private fun startDisconnectWatchdog() {
         if (disconnectWatchdogJob?.isActive == true) return

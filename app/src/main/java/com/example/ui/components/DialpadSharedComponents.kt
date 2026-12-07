@@ -10,44 +10,112 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.AmoledSurfaceElevated
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.WhatsAppBrandGreen
 import com.example.ui.theme.getWhatsAppAccentColor
+import com.example.ui.theme.tactileScale
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 import com.example.util.WhatsAppHelper
+import kotlinx.coroutines.awaitCancellation
+
+@Composable
+internal fun rememberDialKeyContainerColor(expressiveAlpha: Float = 0.28f): Color {
+    val isExpressive = LocalM3Expressive.current
+    val isAmoled = LocalAmoledMode.current
+    return when {
+        isAmoled -> AmoledSurfaceElevated
+        isExpressive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = expressiveAlpha)
+        else -> MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
+    }
+}
+
+@Composable
+private fun DialpadActionChip(
+    icon: ImageVector,
+    iconTint: Color,
+    label: String,
+    containerColor: Color,
+    horizontalPadding: Dp,
+    testTagName: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = AppShapes.Chip,
+        color = containerColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag(testTagName)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = iconTint
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -62,51 +130,34 @@ internal fun DialpadUnsavedNumberActions(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val chipShape = AppShapes.Chip
+    val chipPadding = if (useFlowChips) 10.dp else 8.dp
 
     val createChip: @Composable (Modifier) -> Unit = { chipModifier ->
-        Surface(
+        DialpadActionChip(
+            icon = Icons.Default.PersonAdd,
+            iconTint = MaterialTheme.colorScheme.primary,
+            label = stringResource(R.string.dialpad_create_contact),
+            containerColor = dialKeyColor,
+            horizontalPadding = chipPadding,
+            testTagName = "${tagPrefix}_create_contact_chip",
             onClick = {
                 if (viewModel?.vibrateOnClickEnabled?.value != false) {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                 }
                 viewModel?.openAddContactWithNumber(inputValue)
             },
-            shape = chipShape,
-            color = dialKeyColor,
-            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = chipModifier
-                .heightIn(min = 48.dp)
-                .testTag("${tagPrefix}_create_contact_chip")
-        ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = if (useFlowChips) 10.dp else 8.dp,
-                    vertical = 8.dp
-                ),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PersonAdd,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = stringResource(R.string.dialpad_create_contact),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        )
     }
 
     val addExistingChip: @Composable (Modifier) -> Unit = { chipModifier ->
-        Surface(
+        DialpadActionChip(
+            icon = Icons.Default.GroupAdd,
+            iconTint = MaterialTheme.colorScheme.secondary,
+            label = stringResource(R.string.dialpad_add_to_existing),
+            containerColor = dialKeyColor,
+            horizontalPadding = chipPadding,
+            testTagName = "${tagPrefix}_add_to_existing_chip",
             onClick = {
                 if (viewModel?.vibrateOnClickEnabled?.value != false) {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
@@ -114,37 +165,8 @@ internal fun DialpadUnsavedNumberActions(
                 viewModel?.addToExistingPendingNumber?.value = inputValue
                 viewModel?.isAddToExistingSheetVisible?.value = true
             },
-            shape = chipShape,
-            color = dialKeyColor,
-            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = chipModifier
-                .heightIn(min = 48.dp)
-                .testTag("${tagPrefix}_add_to_existing_chip")
-        ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = if (useFlowChips) 10.dp else 8.dp,
-                    vertical = 8.dp
-                ),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.GroupAdd,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.secondary
-                )
-                Text(
-                    text = stringResource(R.string.dialpad_add_to_existing),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        )
     }
 
     val whatsAppChip: @Composable () -> Unit = {
@@ -155,8 +177,8 @@ internal fun DialpadUnsavedNumberActions(
                 }
                 WhatsAppHelper.openWhatsAppChat(context, inputValue)
             },
-            shape = chipShape,
-            color = Color(0xFF25D366).copy(alpha = 0.18f),
+            shape = AppShapes.Chip,
+            color = WhatsAppBrandGreen.copy(alpha = 0.18f),
             contentColor = getWhatsAppAccentColor(),
             modifier = Modifier
                 .heightIn(min = 48.dp)
@@ -267,6 +289,119 @@ internal fun DialpadClipboardDropdownMenu(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun DialpadNumberTextField(
+    currentTfv: TextFieldValue,
+    visualTransformation: VisualTransformation,
+    viewModel: DialerViewModel?,
+    onValueChange: (String) -> Unit,
+    placeholderAlpha: Float,
+    baseFontSize: TextUnit,
+    mediumFontSize: TextUnit,
+    longFontSize: TextUnit,
+    placeholderMaxLines: Int,
+    fieldTestTag: String
+) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    InterceptPlatformTextInput(
+        interceptor = { _, _ -> awaitCancellation() }
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            BasicTextField(
+                value = currentTfv,
+                onValueChange = { newTfv ->
+                    if (viewModel != null) viewModel.onDialpadTextFieldValueChange(newTfv)
+                    else onValueChange(newTfv.text)
+                },
+                visualTransformation = visualTransformation,
+                textStyle = if (currentTfv.text.isEmpty()) {
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = placeholderAlpha),
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    MaterialTheme.typography.displaySmall.copy(
+                        fontSize = when {
+                            currentTfv.text.length > 16 -> longFontSize
+                            currentTfv.text.length > 12 -> mediumFontSize
+                            else -> baseFontSize
+                        },
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                },
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { if (it.isFocused) keyboardController?.hide() }
+                    .testTag(fieldTestTag),
+                decorationBox = { innerTextField ->
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (currentTfv.text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.dialpad_enter_number),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = placeholderAlpha),
+                                textAlign = TextAlign.Center,
+                                maxLines = placeholderMaxLines
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun DialpadKeypadGrid(
+    inputValue: String,
+    onValueChange: (String) -> Unit,
+    onSpeedDialCall: (String) -> Unit,
+    speedDialMap: Map<Int, String>,
+    voicemailNumber: String,
+    verticalSpacing: Dp,
+    horizontalSpacing: Dp,
+    buttonModifier: Modifier,
+    viewModel: DialerViewModel?,
+    onPlayDtmf: ((String) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing)
+    ) {
+        for (rowIndex in 0 until 4) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing)
+            ) {
+                for (colIndex in 0 until 3) {
+                    DialButton(
+                        key = DIALPAD_KEYS[rowIndex * 3 + colIndex],
+                        inputValue = inputValue,
+                        onValueChange = onValueChange,
+                        onSpeedDialCall = onSpeedDialCall,
+                        speedDialMap = speedDialMap,
+                        voicemailNumber = voicemailNumber,
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(buttonModifier),
+                        viewModel = viewModel,
+                        onPlayDtmf = onPlayDtmf
+                    )
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DialButton(
@@ -283,23 +418,15 @@ fun DialButton(
     val context = LocalContext.current
     val fontScale = LocalDensity.current.fontScale
     val isExpressive = LocalM3Expressive.current
-    val isAmoled = LocalAmoledMode.current
 
     // Keypad buttons are permanently locked to AppShapes.Keypad (SquircleShape)
     val buttonShape = AppShapes.Keypad
-
-    val buttonColor = if (isAmoled) {
-        Color(0xFF141414)
-    } else if (isExpressive) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-    } else {
-        MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
-    }
+    val buttonColor = rememberDialKeyContainerColor()
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.KEY_PRESS_SCALE,
         animationSpec = MotionTokens.tactileKeySpring(),
         label = "dial_button_scale"
     )
@@ -307,7 +434,7 @@ fun DialButton(
     Surface(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .scale(scale)
+            .tactileScale(scale)
             .clip(buttonShape)
             .combinedClickable(
                 interactionSource = interactionSource,

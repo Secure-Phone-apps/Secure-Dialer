@@ -49,8 +49,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -78,6 +76,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.ui.theme.AmoledSurfaceContainer
+import com.example.ui.theme.AmoledSurfaceElevated
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.viewmodel.DialerViewModel
@@ -156,12 +156,12 @@ fun DefaultDialerGuideDialog(
     }
 
     val containerBg = if (isAmoled) {
-        Color(0xFF0A0A0A)
+        AmoledSurfaceContainer
     } else {
         MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
     }
     val stepCardBg = if (isAmoled) {
-        Color(0xFF141414)
+        AmoledSurfaceElevated
     } else {
         MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
     }
@@ -259,242 +259,165 @@ fun DefaultDialerGuideDialog(
 
                 // Step 1: Allow Restricted Settings (Android 13-17 / API 33+)
                 if (showRestrictedUnlockStep) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("guide_step1_restricted_settings_card"),
-                        shape = AppShapes.Card,
-                        colors = CardDefaults.cardColors(containerColor = stepCardBg),
-                        border = cardBorder
+                    GuideStepCard(
+                        testTag = "guide_step1_restricted_settings_card",
+                        stepCardBg = stepCardBg,
+                        cardBorder = cardBorder,
+                        title = stringResource(R.string.default_dialer_step1_title),
+                        description = stringResource(R.string.default_dialer_step1_desc),
+                        titleIcon = Icons.Default.AdminPanelSettings
                     ) {
-                        Column(
+                        OutlinedButton(
+                            onClick = {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                CallScreenPermissionHelper.openAppDetailsSettings(context)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .heightIn(min = 48.dp)
+                                .testTag("guide_open_app_info_button"),
+                            shape = AppShapes.Button,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AdminPanelSettings,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.default_dialer_step1_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.default_dialer_step1_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
                             )
-                            OutlinedButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    CallScreenPermissionHelper.openAppDetailsSettings(context)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("guide_open_app_info_button"),
-                                shape = AppShapes.Button,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.btn_allow_restricted_settings),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.btn_allow_restricted_settings),
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
 
                 // Step 2: Set Default Phone App / Open Default Apps
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_step2_default_phone_card"),
-                    shape = AppShapes.Card,
-                    colors = CardDefaults.cardColors(containerColor = stepCardBg),
-                    border = cardBorder
+                GuideStepCard(
+                    testTag = "guide_step2_default_phone_card",
+                    stepCardBg = stepCardBg,
+                    cardBorder = cardBorder,
+                    title = stringResource(R.string.default_dialer_step2_title),
+                    description = stringResource(R.string.default_dialer_step2_desc)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.default_dialer_step2_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.default_dialer_step2_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Button(
+                            onClick = {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                CallScreenPermissionHelper.requestDefaultDialer(context, roleLauncher)
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("guide_set_default_dialer_button"),
+                            shape = AppShapes.Button,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Button(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    CallScreenPermissionHelper.requestDefaultDialer(context, roleLauncher)
-                                },
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("guide_set_default_dialer_button"),
-                                shape = AppShapes.Button,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.btn_set_default),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    CallScreenPermissionHelper.openDefaultAppsSettings(context)
-                                },
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("guide_open_default_apps_button"),
-                                shape = AppShapes.Button,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.btn_open_default_apps),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                        systemDefaultPkg?.takeIf { it.isNotBlank() && it != context.packageName }?.let { mismatchPkg ->
                             Text(
-                                text = stringResource(
-                                    R.string.default_dialer_system_mismatch_note,
-                                    mismatchPkg
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.Medium
+                                text = stringResource(R.string.btn_set_default),
+                                fontWeight = FontWeight.Bold
                             )
                         }
+
+                        OutlinedButton(
+                            onClick = {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                CallScreenPermissionHelper.openDefaultAppsSettings(context)
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("guide_open_default_apps_button"),
+                            shape = AppShapes.Button,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.btn_open_default_apps),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    systemDefaultPkg?.takeIf { it.isNotBlank() && it != context.packageName }?.let { mismatchPkg ->
+                        Text(
+                            text = stringResource(
+                                R.string.default_dialer_system_mismatch_note,
+                                mismatchPkg
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
 
                 // Step 3: Caller ID & Spam role + Incoming Call Alert readiness
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("guide_step3_call_screening_card"),
-                    shape = AppShapes.Card,
-                    colors = CardDefaults.cardColors(containerColor = stepCardBg),
-                    border = cardBorder
+                GuideStepCard(
+                    testTag = "guide_step3_call_screening_card",
+                    stepCardBg = stepCardBg,
+                    cardBorder = cardBorder,
+                    title = stringResource(R.string.default_dialer_step3_title),
+                    description = stringResource(R.string.default_dialer_step3_desc),
+                    titleIcon = if (isCallScreeningHeld) Icons.Default.CheckCircle else Icons.Default.VerifiedUser
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        OutlinedButton(
+                            onClick = {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                CallScreenPermissionHelper.requestCallScreeningRole(context, screeningLauncher)
+                            },
+                            enabled = !isCallScreeningHeld,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("guide_set_call_screening_button"),
+                            shape = AppShapes.Button,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                         ) {
-                            Icon(
-                                imageVector = if (isCallScreeningHeld) Icons.Default.CheckCircle else Icons.Default.VerifiedUser,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
                             Text(
-                                text = stringResource(R.string.default_dialer_step3_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = stringResource(
+                                    if (isCallScreeningHeld) R.string.btn_call_screening_active
+                                    else R.string.btn_set_call_screening
+                                ),
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Text(
-                            text = stringResource(R.string.default_dialer_step3_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+
+                        if (!areAlertsReady) {
                             OutlinedButton(
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    CallScreenPermissionHelper.requestCallScreeningRole(context, screeningLauncher)
+                                    if (!CallScreenPermissionHelper.areNotificationsEnabled(context)) {
+                                        CallScreenPermissionHelper.openChannelNotificationSettings(context)
+                                    } else {
+                                        CallScreenPermissionHelper.requestFullScreenIntentPermission(context)
+                                    }
                                 },
-                                enabled = !isCallScreeningHeld,
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .testTag("guide_set_call_screening_button"),
+                                    .testTag("guide_enable_incoming_alerts_button"),
                                 shape = AppShapes.Button,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = stringResource(
-                                        if (isCallScreeningHeld) R.string.btn_call_screening_active
-                                        else R.string.btn_set_call_screening
-                                    ),
+                                    text = stringResource(R.string.btn_enable_incoming_alerts),
                                     fontWeight = FontWeight.SemiBold
                                 )
-                            }
-
-                            if (!areAlertsReady) {
-                                OutlinedButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        if (!CallScreenPermissionHelper.areNotificationsEnabled(context)) {
-                                            CallScreenPermissionHelper.openChannelNotificationSettings(context)
-                                        } else {
-                                            CallScreenPermissionHelper.requestFullScreenIntentPermission(context)
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("guide_enable_incoming_alerts_button"),
-                                    shape = AppShapes.Button,
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.NotificationsActive,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.btn_enable_incoming_alerts),
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
                             }
                         }
                     }

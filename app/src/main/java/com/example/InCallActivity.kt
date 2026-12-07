@@ -6,21 +6,18 @@
 package com.example
 
 import android.annotation.SuppressLint
-import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
-import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.telecom.Call
 import android.view.KeyEvent
-import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,13 +33,11 @@ import com.example.model.Contact
 import com.example.model.QuickResponse
 import com.example.ui.components.ActiveCallScreen
 import com.example.ui.theme.MyApplicationTheme
+import com.example.util.DebugLog
 import com.example.util.LockScreenCallPolicy
 import com.example.util.compatState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -65,15 +60,13 @@ internal data class InCallPreferences(
  * Keeps MainActivity (Contacts, Recents, Settings) strictly behind the device lock
  * while allowing instant incoming-call answering without an automatic keyguard prompt.
  */
-class InCallActivity : ComponentActivity() {
+class InCallActivity : BaseDialerActivity() {
 
     private val isDeviceLockedState = mutableStateOf(false)
     private val uiPreferencesState = mutableStateOf(InCallPreferences())
     private var sharedPrefs: SharedPreferences? = null
     private var keyguardReceiverRegistered = false
     private var prefsListenerRegistered = false
-    private var activeLocaleTag: String = ""
-    private var activeLayoutDirection: Int = android.view.View.LAYOUT_DIRECTION_LTR
 
     private val prefsChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ ->
         uiPreferencesState.value = readPreferences(sp)
@@ -85,29 +78,9 @@ class InCallActivity : ComponentActivity() {
         }
     }
 
-    override fun attachBaseContext(newBase: Context) {
-        val wrapped = com.example.util.LocaleHelper.applyLocale(newBase)
-        super.attachBaseContext(wrapped)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val initialLocale = com.example.util.LocaleHelper.getActiveLocale(this)
-        activeLocaleTag = initialLocale.toLanguageTag()
-        activeLayoutDirection = if (com.example.util.LocaleHelper.isRtlLocale(initialLocale)) {
-            android.view.View.LAYOUT_DIRECTION_RTL
-        } else {
-            android.view.View.LAYOUT_DIRECTION_LTR
-        }
         CallManager.appContext = applicationContext
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
-
-        if (!BuildConfig.DEBUG) {
-            window.setFlags(
-                WindowManager.LayoutParams.FLAG_SECURE,
-                WindowManager.LayoutParams.FLAG_SECURE
-            )
-        }
 
         enableEdgeToEdge()
         LockScreenCallPolicy.applyLockScreenWindowFlags(
@@ -158,12 +131,15 @@ class InCallActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = emptyList<QuickResponse>())
             val quickResponses = remember(quickResponseEntities) { quickResponseEntities.map { it.message } }
 
-            // Only expose full contact list for Add Call picker once the keyguard is unlocked
-            val contactsFlow = remember(dao, uiPrefs.isLastNameFirst) {
-                dao.getAllContactsFlow(uiPrefs.isLastNameFirst)
+            // Only subscribe to full contact list for Add Call picker once the keyguard is unlocked
+            val contactsFlow = remember(dao, uiPrefs.isLastNameFirst, isDeviceLocked) {
+                if (isDeviceLocked) {
+                    flowOf(emptyList<Contact>())
+                } else {
+                    dao.getAllContactsFlow(uiPrefs.isLastNameFirst)
+                }
             }
-            val allContacts by contactsFlow.collectAsStateWithLifecycle(initialValue = emptyList<Contact>())
-            val visibleContacts = if (isDeviceLocked) emptyList() else allContacts
+            val visibleContacts by contactsFlow.collectAsStateWithLifecycle(initialValue = emptyList<Contact>())
 
             var resolvedName by remember { mutableStateOf("") }
             LaunchedEffect(callerNumber, callerName, callerCnapName) {
@@ -255,7 +231,12 @@ class InCallActivity : ComponentActivity() {
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                                     try {
                                         repository.saveCallNote(number, content)
-                                    } catch (_: Exception) {}
+                                    } catch (e: Exception) {
+                                        DebugLog.w("InCallActivity", "Failed to save call note", e)
+                                        runOnUiThread {
+                                            Toast.makeText(this@InCallActivity, getString(R.string.file_save_failed), Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -277,7 +258,6 @@ class InCallActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
         CallManager.setInCallUiVisible(true)
         LockScreenCallPolicy.applyLockScreenWindowFlags(
             activity = this,
@@ -292,7 +272,6 @@ class InCallActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
         CallManager.setInCallUiVisible(true)
         refreshLockState()
         refreshPreferences()
@@ -447,7 +426,9 @@ class InCallActivity : ComponentActivity() {
                     ContextCompat.RECEIVER_NOT_EXPORTED
                 )
                 keyguardReceiverRegistered = true
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w("InCallActivity", "Failed to register keyguard state receiver", e)
+            }
         }
     }
 
@@ -455,26 +436,10 @@ class InCallActivity : ComponentActivity() {
         if (keyguardReceiverRegistered) {
             try {
                 unregisterReceiver(keyguardStateReceiver)
-            } catch (_: Exception) {}
-            keyguardReceiverRegistered = false
-        }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        val targetLocale = com.example.util.LocaleHelper.resolveEffectiveLocale(this, newConfig)
-        val newTag = targetLocale.toLanguageTag()
-        val newDirection = if (com.example.util.LocaleHelper.isRtlLocale(targetLocale)) {
-            android.view.View.LAYOUT_DIRECTION_RTL
-        } else {
-            android.view.View.LAYOUT_DIRECTION_LTR
-        }
-        if (!newTag.equals(activeLocaleTag, ignoreCase = true) || newDirection != activeLayoutDirection) {
-            activeLocaleTag = newTag
-            activeLayoutDirection = newDirection
-            if (!isFinishing && !isDestroyed) {
-                recreate()
+            } catch (e: Exception) {
+                DebugLog.w("InCallActivity", "Failed to unregister keyguard state receiver", e)
             }
+            keyguardReceiverRegistered = false
         }
     }
 

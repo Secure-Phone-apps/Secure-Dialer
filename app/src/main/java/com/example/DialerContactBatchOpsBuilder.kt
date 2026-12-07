@@ -10,12 +10,7 @@ import android.content.Context
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import com.example.model.*
-import com.example.ui.theme.AvatarBlue
-import com.example.ui.theme.AvatarBlueText
-import com.example.ui.theme.AvatarGreen
-import com.example.ui.theme.AvatarGreenText
-import com.example.ui.theme.AvatarOrange
-import com.example.ui.theme.AvatarOrangeText
+import com.example.ui.theme.AvatarPalette
 import java.util.Locale
 
 internal object DialerContactBatchOpsBuilder {
@@ -54,8 +49,7 @@ internal object DialerContactBatchOpsBuilder {
             ?: numbers.firstOrNull()?.label
             ?: "Mobile"
         val cleanName = name.trim().ifBlank { primaryNumber.ifBlank { "Unknown" } }
-        val colors = listOf(AvatarBlue to AvatarBlueText, AvatarOrange to AvatarOrangeText, AvatarGreen to AvatarGreenText)
-        val pair = colors[Math.abs(cleanName.hashCode()) % colors.size]
+        val pair = AvatarPalette.colorPairFor(cleanName)
         return PrivateContact(
             id = id,
             number = primaryNumber,

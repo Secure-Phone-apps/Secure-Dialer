@@ -177,6 +177,24 @@ class MyInCallService : InCallService() {
         return false
     }
 
+    private fun isLiveNotificationState(state: Int): Boolean = when (state) {
+        Call.STATE_ACTIVE,
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING,
+        Call.STATE_NEW,
+        Call.STATE_SELECT_PHONE_ACCOUNT,
+        Call.STATE_HOLDING -> true
+        else -> false
+    }
+
+    private fun isKeyguardActiveCallState(state: Int): Boolean = when (state) {
+        Call.STATE_ACTIVE,
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING,
+        Call.STATE_HOLDING -> true
+        else -> false
+    }
+
     private fun initiateIncomingOrPresent(call: Call) {
         if (call.compatState() == Call.STATE_DISCONNECTED ||
             blockedRejectedCalls.contains(call) ||
@@ -233,17 +251,9 @@ class MyInCallService : InCallService() {
                             FlashLightManager.stopFlashing(this@MyInCallService)
                         }
 
-                        val liveNotificationStates = listOf(
-                            Call.STATE_ACTIVE,
-                            Call.STATE_DIALING,
-                            Call.STATE_CONNECTING,
-                            Call.STATE_NEW,
-                            Call.STATE_SELECT_PHONE_ACCOUNT,
-                            Call.STATE_HOLDING
-                        )
                         val skipIncomingPreRing = (state == Call.STATE_NEW || state == Call.STATE_SELECT_PHONE_ACCOUNT) &&
                             isIncomingInitializingCall(c)
-                        if (state in liveNotificationStates && !skipIncomingPreRing && !CallManager.isDisconnectRequested(c)) {
+                        if (isLiveNotificationState(state) && !skipIncomingPreRing && !CallManager.isDisconnectRequested(c)) {
                             audioCoordinator.stopRinging()
                             audioCoordinator.stopCallWaitingTone()
                             if (CallManager.waitingCall.value === c) {
@@ -278,7 +288,7 @@ class MyInCallService : InCallService() {
                         }
 
                         if (state == Call.STATE_ACTIVE) wasRinging = false
-                    } catch (_: Throwable) {}
+                    } catch (_: Exception) {}
                 }
             }
             serviceCallbacks[call] = callback
@@ -292,7 +302,7 @@ class MyInCallService : InCallService() {
             } else if (!isIncomingInitializingCall(call)) {
                 presentAllowedCall(call, num)
             }
-        } catch (_: Throwable) {}
+        } catch (_: Exception) {}
     }
 
     private fun presentAllowedCall(call: Call, num: String) {
@@ -307,7 +317,7 @@ class MyInCallService : InCallService() {
             DynamicIslandOverlayManager.startCallMonitoring(this)
             InCallNotificationCoordinator.persistCnapIfPresent(applicationContext, serviceScope, call)
             handleCallState(call)
-        } catch (_: Throwable) {}
+        } catch (_: Exception) {}
     }
 
     override fun onCallRemoved(call: Call) {
@@ -341,7 +351,7 @@ class MyInCallService : InCallService() {
                     nm.cancel(NOTIFICATION_ID_ACTIVE)
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (_: Exception) {}
     }
 
     override fun onAvailableCallEndpointsChanged(availableEndpoints: MutableList<CallEndpoint>) {
@@ -405,13 +415,7 @@ class MyInCallService : InCallService() {
                 FlashLightManager.stopFlashing(this)
                 if (!CallManager.isDisconnectRequested(call)) {
                     showActiveCallNotification(call)
-                    if (state in listOf(
-                            Call.STATE_ACTIVE,
-                            Call.STATE_DIALING,
-                            Call.STATE_CONNECTING,
-                            Call.STATE_HOLDING
-                        )
-                    ) {
+                    if (isKeyguardActiveCallState(state)) {
                         val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                         if (km?.isKeyguardLocked == true) {
                             callCoordinator.launchCallScreen(answerOnLaunch = false)

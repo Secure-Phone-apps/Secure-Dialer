@@ -275,10 +275,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var preferredSim = strPref("preferred_sim", "Ask")
     var voicemailNumber = mutableStateOf("")
 
-    val blockedNumbers = mutableStateListOf<String>()
-    val quickResponses = mutableStateListOf<String>()
-    val speedDialMap = mutableStateMapOf<Int, String>()
-
     var hasContactsPermission = mutableStateOf(false)
     var hasCallLogPermission = mutableStateOf(false)
     var hasNotificationPermission = mutableStateOf(false)
@@ -438,6 +434,9 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         oldContact: Contact, name: String, numbers: List<LabeledNumber>, emails: List<LabeledEmail> = emptyList(),
         addresses: List<LabeledAddress> = emptyList(), accountName: String = "", accountType: String = "", note: String? = null
     ) = contactsCoordinator.updateContactWithDetails(oldContact, name, numbers, emails, addresses, accountName, accountType, note)
+
+    fun updateContactNumbers(contact: Contact, numbers: List<LabeledNumber>) =
+        contactsCoordinator.updateContactNumbers(contact, numbers)
 
     fun saveCallNote(number: String, note: String) = spamAndBackupCoordinator.saveCallNote(number, note)
     suspend fun getCallNote(number: String): CallNote? = spamAndBackupCoordinator.getCallNote(number)

@@ -165,8 +165,8 @@ fun BluetoothDevicePickerSheet(
         list
     }
 
-    val backgroundColor = if (isAmoled) Color(0xFF101010) else MaterialTheme.colorScheme.surface
-    val containerColor = if (isAmoled) Color(0xFF181818) else MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+    val backgroundColor = if (isAmoled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface
+    val containerColor = if (isAmoled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

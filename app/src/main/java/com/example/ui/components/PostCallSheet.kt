@@ -95,7 +95,7 @@ fun PostCallSheet(
     )
 
     val cardColor = if (isAmoled) {
-        Color(0xFF141414)
+        MaterialTheme.colorScheme.surfaceVariant
     } else if (isExpressive) {
         MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
     } else {
@@ -249,7 +249,7 @@ fun PostCallSheet(
                     PostCallActionChip(
                         icon = Icons.AutoMirrored.Filled.Chat,
                         label = stringResource(R.string.whatsapp_standard),
-                        containerColor = Color(0xFF25D366).copy(alpha = 0.20f),
+                        containerColor = getWhatsAppAccentColor().copy(alpha = 0.20f),
                         contentColor = getWhatsAppAccentColor(),
                         modifier = chipModifier,
                         testTag = "post_call_whatsapp"

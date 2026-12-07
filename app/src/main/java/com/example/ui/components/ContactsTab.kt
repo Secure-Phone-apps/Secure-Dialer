@@ -107,8 +107,18 @@ fun ContactsTabContent(
         }
     }
 
+    val usePagedContacts = !showOnlyFavorites && contactsPaged.itemCount > 0
+
     // Unified contacts pipeline eliminates duplicate filtering
-    val activeContactsList = remember(allContacts, showOnlyFavorites, sortedFavorites, selectedAccountFilter, searchQuery, nameFormat) {
+    val activeContactsList = remember(
+        allContacts,
+        showOnlyFavorites,
+        sortedFavorites,
+        selectedAccountFilter,
+        searchQuery,
+        nameFormat,
+        usePagedContacts
+    ) {
         val baseList = if (showOnlyFavorites) {
             sortedFavorites
         } else if (selectedAccountFilter.isBlank()) {
@@ -131,7 +141,11 @@ fun ContactsTabContent(
                     it.note.contains(queryTrimmed, ignoreCase = true)
             }
         }
-        queryFiltered.sortedBy { com.example.getContactSortKey(it.name, nameFormat) }
+        if (showOnlyFavorites || (usePagedContacts && queryTrimmed.isEmpty())) {
+            queryFiltered
+        } else {
+            queryFiltered.sortedBy { com.example.getContactSortKey(it.name, nameFormat) }
+        }
     }
 
     val selectedContactsList = remember(selectedContactIds, activeContactsList, sortedFavorites) {
@@ -139,41 +153,36 @@ fun ContactsTabContent(
         pool.filter { it.id in selectedContactIds }
     }
 
-    val alphabet = remember(activeContactsList, nameFormat) {
-        val uniqueLetters = activeContactsList.asSequence()
-            .map { com.example.formatContactName(it.name, nameFormat).trim() }
-            .filter { it.isNotEmpty() }
-            .map { it.first().uppercaseChar() }
-            .distinct()
-            .toList()
+    val (alphabet, letterToIndex) = remember(activeContactsList, nameFormat) {
+        val uniqueLetters = HashSet<Char>()
+        val indexMap = HashMap<Char, Int>()
+        var hasNonLetter = false
+        for (i in activeContactsList.indices) {
+            val formatted = com.example.formatContactName(activeContactsList[i].name, nameFormat).trim()
+            val firstChar = formatted.firstOrNull()?.uppercaseChar()
+            if (firstChar != null) {
+                if (firstChar.isLetter()) {
+                    uniqueLetters.add(firstChar)
+                } else {
+                    hasNonLetter = true
+                }
+            }
+            val mapKey = if (firstChar != null && firstChar.isLetter()) firstChar else '#'
+            if (!indexMap.containsKey(mapKey)) {
+                indexMap[mapKey] = i
+            }
+        }
 
-        val letterChars = uniqueLetters.filter { it.isLetter() }.sorted()
-        val otherChars = uniqueLetters.filter { !it.isLetter() }
-
-        val result = mutableListOf<Char>()
+        val letterChars = uniqueLetters.sorted()
+        val result = ArrayList<Char>(letterChars.size + 1)
         result.addAll(letterChars)
-        if (otherChars.isNotEmpty() || result.isEmpty()) {
+        if (hasNonLetter || result.isEmpty()) {
             result.add('#')
         }
 
-        if (result.size <= 1) ('A'..'Z').toList() + '#' else result
+        val finalAlphabet = if (result.size <= 1) ('A'..'Z').toList() + '#' else result
+        finalAlphabet to indexMap
     }
-
-    val letterToIndex = remember(activeContactsList, nameFormat) {
-        val map = HashMap<Char, Int>()
-        for (i in activeContactsList.indices) {
-            val contact = activeContactsList[i]
-            val formatted = com.example.formatContactName(contact.name, nameFormat).trim()
-            val firstChar = formatted.firstOrNull()?.uppercaseChar() ?: '#'
-            val key = if (firstChar.isLetter()) firstChar else '#'
-            if (!map.containsKey(key)) {
-                map[key] = i
-            }
-        }
-        map
-    }
-
-    val usePagedContacts = !showOnlyFavorites && contactsPaged.itemCount > 0
 
     val activeLetter = remember(listState, alphabet, showOnlyFavorites, usePagedContacts, sortedFavorites, activeContactsList, contactsPaged, nameFormat) {
         derivedStateOf {

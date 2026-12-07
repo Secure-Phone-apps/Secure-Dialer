@@ -17,12 +17,8 @@
 
 package com.example.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -30,7 +26,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -44,12 +39,13 @@ import androidx.compose.ui.unit.sp
 import com.example.CallManager
 import com.example.R
 import com.example.model.getAvatarShape
+import com.example.ui.theme.AmoledOutlineVariant
+import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.LocalAmoledMode
-import com.example.ui.theme.LocalM3Expressive
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
-import com.example.ui.theme.AppShapes
 
 private data class KeypadItem(val digit: String, val letters: String)
 
@@ -82,7 +78,7 @@ fun InCallKeypad(
             .fillMaxWidth()
             .padding(if (adaptive.isTightVerticalSpace) 6.dp else 16.dp),
         shape = MaterialTheme.shapes.large,
-        border = if (isAmoled) BorderStroke(1.dp, Color(0xFF222222)) else null,
+        border = if (isAmoled) BorderStroke(1.dp, AmoledOutlineVariant) else null,
         colors = CardDefaults.cardColors(
             containerColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
         )
@@ -178,7 +174,7 @@ fun InCallKeypad(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("in_call_keypad_close_button"),
-                    shape = AppShapes.Button
+                shape = AppShapes.Button
             ) {
                 Text(
                     text = stringResource(R.string.close),
@@ -199,25 +195,15 @@ fun InCallKeypadButton(
 ) {
     val context = LocalContext.current
     val fontScale = LocalDensity.current.fontScale
-    val isExpressive = LocalM3Expressive.current
     val buttonShape = getAvatarShape(avatarShapeType)
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) MotionTokens.KEY_PRESS_SCALE else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
+    val scale by MotionTokens.rememberTactilePressScale(
+        interactionSource = interactionSource,
+        pressedScale = MotionTokens.KEY_PRESS_SCALE,
         label = "keypad_button_scale"
     )
-
-    val isAmoled = LocalAmoledMode.current
-    val buttonColor = if (isAmoled) {
-        Color(0xFF141414)
-    } else if (isExpressive) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-    } else {
-        MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
-    }
+    val buttonColor = rememberDialKeyContainerColor(expressiveAlpha = 0.15f)
 
     Surface(
         onClick = {
@@ -225,7 +211,7 @@ fun InCallKeypadButton(
             onClick()
         },
         interactionSource = interactionSource,
-        modifier = modifier.scale(scale),
+        modifier = modifier.tactileScale(scale),
         shape = buttonShape,
         color = buttonColor,
         contentColor = MaterialTheme.colorScheme.primary,

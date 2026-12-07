@@ -26,52 +26,46 @@ import com.example.model.AppSetting
 import com.example.model.Contact
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
 object ContactCache {
-    private val fullNumMap = ConcurrentHashMap<String, Contact>()
-    private val suffix10Map = ConcurrentHashMap<String, Contact>()
-    private val suffix9Map = ConcurrentHashMap<String, Contact>()
-    private val suffix8Map = ConcurrentHashMap<String, Contact>()
-    private val suffix7Map = ConcurrentHashMap<String, Contact>()
+    private data class IndexSnapshot(
+        val fullNumMap: Map<String, Contact>,
+        val suffixMaps: Map<Int, Map<String, Contact>>,
+        val cnapMap: Map<String, String>,
+        val cnapSuffixMaps: Map<Int, Map<String, String>>
+    )
 
-    private val cnapMap = ConcurrentHashMap<String, String>()
-    private val cnapSuffix10Map = ConcurrentHashMap<String, String>()
-    private val cnapSuffix9Map = ConcurrentHashMap<String, String>()
-    private val cnapSuffix8Map = ConcurrentHashMap<String, String>()
-    private val cnapSuffix7Map = ConcurrentHashMap<String, String>()
+    @Volatile
+    private var snapshot = IndexSnapshot(
+        fullNumMap = emptyMap(),
+        suffixMaps = (7..10).associateWith { emptyMap() },
+        cnapMap = emptyMap(),
+        cnapSuffixMaps = (7..10).associateWith { emptyMap() }
+    )
 
-    // LruCache for persistent photo uri memory caching & bitmap acceleration
-    private val photoMemoryCache = android.util.LruCache<String, String>(100)
-
+    @Synchronized
     fun init(contacts: List<Contact>, settings: List<AppSetting>) {
-        fullNumMap.clear()
-        suffix10Map.clear()
-        suffix9Map.clear()
-        suffix8Map.clear()
-        suffix7Map.clear()
+        val newFull = HashMap<String, Contact>()
+        val newSuffixes = mutableMapOf<Int, MutableMap<String, Contact>>()
+        for (i in 7..10) newSuffixes[i] = HashMap()
 
         for (contact in contacts) {
             for (labeledNum in contact.getAllNumbers()) {
                 val clean = labeledNum.number.filter { it.isDigit() }
                 if (clean.isEmpty()) continue
-                fullNumMap[clean] = contact
+                newFull[clean] = contact
                 val len = clean.length
-                if (len >= 10) suffix10Map[clean.takeLast(10)] = contact
-                if (len >= 9) suffix9Map[clean.takeLast(9)] = contact
-                if (len >= 8) suffix8Map[clean.takeLast(8)] = contact
-                if (len >= 7) suffix7Map[clean.takeLast(7)] = contact
+                for (i in 7..10) {
+                    if (len >= i) {
+                        newSuffixes[i]?.put(clean.takeLast(i), contact)
+                    }
+                }
             }
         }
-        initCnapFromSettings(settings)
-    }
 
-    fun initCnapFromSettings(settings: List<AppSetting>) {
-        cnapMap.clear()
-        cnapSuffix10Map.clear()
-        cnapSuffix9Map.clear()
-        cnapSuffix8Map.clear()
-        cnapSuffix7Map.clear()
+        val newCnap = HashMap<String, String>()
+        val newCnapSuffixes = mutableMapOf<Int, MutableMap<String, String>>()
+        for (i in 7..10) newCnapSuffixes[i] = HashMap()
         val prefix = "cnap_"
 
         for (setting in settings) {
@@ -79,62 +73,109 @@ object ContactCache {
                 val cleanKey = setting.key.substring(prefix.length).filter { it.isDigit() }
                 if (cleanKey.isNotEmpty()) {
                     val name = setting.value
-                    cnapMap[cleanKey] = name
+                    newCnap[cleanKey] = name
                     val len = cleanKey.length
-                    if (len >= 10) cnapSuffix10Map[cleanKey.takeLast(10)] = name
-                    if (len >= 9) cnapSuffix9Map[cleanKey.takeLast(9)] = name
-                    if (len >= 8) cnapSuffix8Map[cleanKey.takeLast(8)] = name
-                    if (len >= 7) cnapSuffix7Map[cleanKey.takeLast(7)] = name
+                    for (i in 7..10) {
+                        if (len >= i) {
+                            newCnapSuffixes[i]?.put(cleanKey.takeLast(i), name)
+                        }
+                    }
                 }
             }
         }
+
+        snapshot = IndexSnapshot(
+            fullNumMap = newFull,
+            suffixMaps = newSuffixes,
+            cnapMap = newCnap,
+            cnapSuffixMaps = newCnapSuffixes
+        )
     }
 
+    @Synchronized
+    fun initCnapFromSettings(settings: List<AppSetting>) {
+        val current = snapshot
+        val newCnap = HashMap(current.cnapMap)
+        val newCnapSuffixes = (7..10).associateWith { len ->
+            HashMap(current.cnapSuffixMaps[len].orEmpty())
+        }
+        val prefix = "cnap_"
+
+        for (setting in settings) {
+            if (setting.key.startsWith(prefix)) {
+                val cleanKey = setting.key.substring(prefix.length).filter { it.isDigit() }
+                if (cleanKey.isNotEmpty()) {
+                    val name = setting.value
+                    newCnap[cleanKey] = name
+                    val len = cleanKey.length
+                    for (i in 7..10) {
+                        if (len >= i) {
+                            newCnapSuffixes[i]?.put(cleanKey.takeLast(i), name)
+                        }
+                    }
+                }
+            }
+        }
+
+        snapshot = current.copy(cnapMap = newCnap, cnapSuffixMaps = newCnapSuffixes)
+    }
+
+    @Synchronized
     fun putCnapName(number: String, cnapName: String) {
         val clean = number.filter { it.isDigit() }
         if (clean.isEmpty() || cnapName.isBlank()) return
 
-        cnapMap[clean] = cnapName
+        val current = snapshot
+        val newCnap = HashMap(current.cnapMap).apply { put(clean, cnapName) }
+        val newCnapSuffixes = (7..10).associateWith { len ->
+            HashMap(current.cnapSuffixMaps[len].orEmpty())
+        }
         val len = clean.length
-        if (len >= 10) cnapSuffix10Map[clean.takeLast(10)] = cnapName
-        if (len >= 9) cnapSuffix9Map[clean.takeLast(9)] = cnapName
-        if (len >= 8) cnapSuffix8Map[clean.takeLast(8)] = cnapName
-        if (len >= 7) cnapSuffix7Map[clean.takeLast(7)] = cnapName
+        for (i in 7..10) {
+            if (len >= i) {
+                newCnapSuffixes[i]?.put(clean.takeLast(i), cnapName)
+            }
+        }
+
+        snapshot = current.copy(cnapMap = newCnap, cnapSuffixMaps = newCnapSuffixes)
     }
 
     fun getContact(number: String): Contact? {
         val clean = number.filter { it.isDigit() }
         if (clean.isEmpty()) return null
-        val len = clean.length
+        val current = snapshot
 
-        // Universal cascading suffix matching across 10, 9, 8, 7 digits
-        return fullNumMap[clean]
-            ?: (if (len >= 10) suffix10Map[clean.takeLast(10)] else null)
-            ?: (if (len >= 9) suffix9Map[clean.takeLast(9)] else null)
-            ?: (if (len >= 8) suffix8Map[clean.takeLast(8)] else null)
-            ?: (if (len >= 7) suffix7Map[clean.takeLast(7)] else null)
+        current.fullNumMap[clean]?.let { return it }
+        val len = clean.length
+        for (i in 10 downTo 7) {
+            if (len >= i) {
+                current.suffixMaps[i]?.get(clean.takeLast(i))?.let { return it }
+            }
+        }
+        return null
     }
 
     fun getCnapName(number: String): String? {
         val clean = number.filter { it.isDigit() }
         if (clean.isEmpty()) return null
-        val len = clean.length
+        val current = snapshot
 
-        // FIXED: Resilient cascading fallback
-        return cnapMap[clean]
-            ?: (if (len >= 10) cnapSuffix10Map[clean.takeLast(10)] else null)
-            ?: (if (len >= 8) cnapSuffix8Map[clean.takeLast(8)] else null)
-            ?: (if (len >= 7) cnapSuffix7Map[clean.takeLast(7)] else null)
+        current.cnapMap[clean]?.let { return it }
+        val len = clean.length
+        for (i in 10 downTo 7) {
+            if (len >= i) {
+                current.cnapSuffixMaps[i]?.get(clean.takeLast(i))?.let { return it }
+            }
+        }
+        return null
     }
 }
 
 fun getContactNameFromNumber(context: Context, number: String): String? {
     if (number.isBlank()) return null
 
-    // 1. O(1) in-memory cache lookup (non-blocking)
     ContactCache.getContact(number)?.name?.let { return it }
 
-    // 2. Query System Contacts Provider
     return try {
         val safeContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try { context.createAttributionContext("default") } catch (_: Exception) { context }
@@ -172,7 +213,6 @@ suspend fun getSavedCnapName(context: Context, number: String): String? {
         try {
             val clean = number.filter { it.isDigit() }
             val db = AppDatabase.getDatabase(context)
-            // FIXED: Targeted single-row lookup instead of dumping the whole settings table
             val direct = db.dialerDao().getSetting("cnap_$clean")
             if (!direct.isNullOrBlank()) {
                 ContactCache.putCnapName(clean, direct)
@@ -187,9 +227,13 @@ suspend fun getSavedCnapName(context: Context, number: String): String? {
     }
 }
 
-fun getSavedCnapNameSync(context: Context, number: String): String? {
+fun getSavedCnapNameSync(
+    @Suppress("UNUSED_PARAMETER") context: Context,
+    number: String
+): String? = getSavedCnapNameSync(number)
+
+fun getSavedCnapNameSync(number: String): String? {
     if (number.isBlank()) return null
-    // FIXED: Non-blocking in-memory resolution only on synchronous Telephony path
     return ContactCache.getCnapName(number)
 }
 
@@ -202,7 +246,6 @@ fun formatContactName(rawName: String, format: ContactNameFormat): String {
     val trimmed = rawName.trim()
     if (trimmed.isEmpty()) return ""
 
-    // If already comma-separated like "Smith, John"
     if (trimmed.contains(",")) {
         val parts = trimmed.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.size >= 2) {
@@ -216,7 +259,6 @@ fun formatContactName(rawName: String, format: ContactNameFormat): String {
         return trimmed
     }
 
-    // Space-separated like "John Smith" or "John Michael Smith"
     val parts = trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (parts.size <= 1) return trimmed
 

@@ -138,7 +138,6 @@ fun GeneralSettings(
     val isDefaultDialer = viewModel.isDefaultDialer.value
     var searchQuery by remember { mutableStateOf("") }
 
-    val configuration = LocalConfiguration.current
     val catAppearance = context.getString(R.string.search_cat_appearance)
     val catSoundGestures = context.getString(R.string.search_cat_sound_gestures)
     val catSimCalling = context.getString(R.string.search_cat_sim_calling)
@@ -148,7 +147,7 @@ fun GeneralSettings(
     val catAdvancedTools = context.getString(R.string.search_cat_advanced_tools)
     val catPrivacyAbout = context.getString(R.string.search_cat_privacy_about)
 
-    val settingsIndex = remember(configuration, context) {
+    val settingsIndex = remember(context) {
         listOf(
             // 1. APPEARANCE
             SettingsSearchItem("Appearance Settings", context.getString(R.string.search_item_appearance), context.getString(R.string.search_desc_appearance), catAppearance, 1, Icons.Default.Palette),
@@ -233,11 +232,18 @@ fun GeneralSettings(
         }
     }
 
-    LazyColumn(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentAlignment = Alignment.TopCenter
     ) {
+        val maxContainerWidth = if (maxWidth >= 600.dp) 720.dp else maxWidth
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(maxContainerWidth),
+            contentPadding = PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
         item {
             SettingsSearchBar(
                 searchQuery = searchQuery,
@@ -503,4 +509,5 @@ fun GeneralSettings(
             }
         }
     }
+}
 }

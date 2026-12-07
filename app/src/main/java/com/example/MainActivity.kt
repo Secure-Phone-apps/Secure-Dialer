@@ -21,12 +21,8 @@ import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.media.AudioManager
 import android.os.Bundle
 import android.view.KeyEvent
-import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -48,7 +44,7 @@ import com.example.util.VaultBiometricAuthHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : BaseDialerActivity() {
 
     private val viewModel: DialerViewModel by viewModels()
     private val isAppAuthenticated = mutableStateOf(false)
@@ -56,31 +52,10 @@ class MainActivity : ComponentActivity() {
     private var suppressAutoAuthUntilStop = false
     private var isAppStopped = false
     private var isLaunchedForCall = false
-    private var activeLocaleTag: String = ""
-    private var activeLayoutDirection: Int = android.view.View.LAYOUT_DIRECTION_LTR
-
-
-    override fun attachBaseContext(newBase: Context) {
-        val wrapped = com.example.util.LocaleHelper.applyLocale(newBase)
-        super.attachBaseContext(wrapped)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val initialLocale = com.example.util.LocaleHelper.getActiveLocale(this)
-        activeLocaleTag = initialLocale.toLanguageTag()
-        activeLayoutDirection = if (com.example.util.LocaleHelper.isRtlLocale(initialLocale)) {
-            android.view.View.LAYOUT_DIRECTION_RTL
-        } else {
-            android.view.View.LAYOUT_DIRECTION_LTR
-        }
         CallManager.appContext = applicationContext
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
-
-        // Protect PII from OS switcher task snapshots
-        if (!BuildConfig.DEBUG) {
-            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        }
 
         // FIXED: Do not restore authentication across process recreation if biometric lock is enabled
         if (savedInstanceState != null && !viewModel.isBiometricLockEnabled.value) {
@@ -129,7 +104,6 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(lifecycleOwner) {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                        updateDefaultDialerStatus(context)
                         val isFake = viewModel.isFakeCallActive.value
                         if (isFake) {
                             isAppAuthenticated.value = true
@@ -149,10 +123,6 @@ class MainActivity : ComponentActivity() {
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-            }
-
-            LaunchedEffect(Unit) {
-                updateDefaultDialerStatus(context)
             }
 
             LaunchedEffect(isAppAuthenticated.value) {
@@ -236,7 +206,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
         CallManager.setAppInForeground(true)
         BiometricReLockGuard.onActivityResume()
         updateDefaultDialerStatus(this)
@@ -254,7 +223,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
         CallManager.setMainActivityInForeground(true)
         val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         val isDeviceLocked = keyguardManager?.isKeyguardLocked == true
@@ -364,24 +332,6 @@ class MainActivity : ComponentActivity() {
                 isLaunchedForCall = true
             }
         )
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        val targetLocale = com.example.util.LocaleHelper.resolveEffectiveLocale(this, newConfig)
-        val newTag = targetLocale.toLanguageTag()
-        val newDirection = if (com.example.util.LocaleHelper.isRtlLocale(targetLocale)) {
-            android.view.View.LAYOUT_DIRECTION_RTL
-        } else {
-            android.view.View.LAYOUT_DIRECTION_LTR
-        }
-        if (!newTag.equals(activeLocaleTag, ignoreCase = true) || newDirection != activeLayoutDirection) {
-            activeLocaleTag = newTag
-            activeLayoutDirection = newDirection
-            if (!isFinishing && !isDestroyed) {
-                recreate()
-            }
-        }
     }
 
     @SuppressLint("RestrictedApi")

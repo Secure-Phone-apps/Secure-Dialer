@@ -42,6 +42,9 @@ import com.example.R
 import com.example.model.Contact
 import com.example.model.getAvatarShape
 import com.example.model.getInitials
+import com.example.ui.theme.AmoledDragHandle
+import com.example.ui.theme.AmoledInputBorder
+import com.example.ui.theme.AmoledSurfaceElevated
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.viewmodel.DialerViewModel
@@ -82,7 +85,7 @@ fun AddToExistingContactSheet(
         containerColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surface,
         dragHandle = {
             BottomSheetDefaults.DragHandle(
-                color = if (isAmoled) Color(0xFF444444) else MaterialTheme.colorScheme.outlineVariant
+                color = if (isAmoled) AmoledDragHandle else MaterialTheme.colorScheme.outlineVariant
             )
         },
         shape = AppShapes.BottomSheet
@@ -156,10 +159,10 @@ fun AddToExistingContactSheet(
                 singleLine = true,
                 shape = AppShapes.Card,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = if (isAmoled) Color(0xFF141414) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                    unfocusedContainerColor = if (isAmoled) Color(0xFF141414) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    focusedContainerColor = if (isAmoled) AmoledSurfaceElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                    unfocusedContainerColor = if (isAmoled) AmoledSurfaceElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = if (isAmoled) Color(0xFF262626) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    unfocusedBorderColor = if (isAmoled) AmoledInputBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 ),
                 modifier = Modifier.fillMaxWidth()
             )

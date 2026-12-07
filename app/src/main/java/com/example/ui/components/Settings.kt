@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.AmoledCardBorderSubtle
 import com.example.ui.theme.LocalAdaptiveLayout
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.LocalM3Expressive
@@ -84,7 +85,7 @@ fun SettingsPanel(
     val isExpressive = LocalM3Expressive.current
     val isAmoled = LocalAmoledMode.current
     val cardBgColor = if (isAmoled) {
-        Color(0xFF000000)
+        Color.Black
     } else if (isExpressive) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
     } else {
@@ -253,7 +254,7 @@ fun HighlightableCard(
     val cardBorder = if (isHighlighted) {
         BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
     } else if (isAmoled) {
-        BorderStroke(1.dp, Color(0xFF1E1E1E))
+        BorderStroke(1.dp, AmoledCardBorderSubtle)
     } else {
         null
     }

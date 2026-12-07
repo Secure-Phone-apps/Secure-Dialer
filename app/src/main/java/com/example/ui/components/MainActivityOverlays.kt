@@ -6,10 +6,8 @@
 package com.example.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -45,10 +42,44 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.DatabaseIntegrityStatus
+import com.example.ui.theme.AmoledSurfaceVariant
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.LocalAmoledMode
 import com.example.ui.theme.MotionTokens
+import com.example.ui.theme.tactileScale
 import com.example.util.RichHapticEngine
+
+@Composable
+private fun IntegrityAlertDialog(
+    title: String,
+    description: String,
+    confirmLabel: String,
+    buttonTestTag: String,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(title) },
+        text = { Text(description) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    onConfirm()
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag(buttonTestTag),
+                shape = AppShapes.Button
+            ) {
+                Text(confirmLabel)
+            }
+        },
+        shape = AppShapes.Dialog
+    )
+}
 
 @Composable
 internal fun MainActivityIntegrityDialogs(
@@ -56,82 +87,37 @@ internal fun MainActivityIntegrityDialogs(
     onRetryRecovery: () -> Unit,
     onDismissQuarantine: () -> Unit
 ) {
-    val context = LocalContext.current
-
     when (integrityStatus) {
         is DatabaseIntegrityStatus.TransientKeystoreError -> {
-            AlertDialog(
+            IntegrityAlertDialog(
+                title = stringResource(R.string.db_keystore_locked_title),
+                description = stringResource(R.string.db_keystore_locked_desc),
+                confirmLabel = stringResource(R.string.btn_retry),
+                buttonTestTag = "db_keystore_retry_button",
                 onDismissRequest = {},
-                title = { Text(stringResource(R.string.db_keystore_locked_title)) },
-                text = { Text(stringResource(R.string.db_keystore_locked_desc)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            onRetryRecovery()
-                        },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("db_keystore_retry_button"),
-                        shape = AppShapes.Button
-                    ) {
-                        Text(stringResource(R.string.btn_retry))
-                    }
-                },
-                shape = AppShapes.Dialog
+                onConfirm = onRetryRecovery
             )
         }
 
         is DatabaseIntegrityStatus.NativeCryptoLoadError -> {
-            AlertDialog(
+            IntegrityAlertDialog(
+                title = stringResource(R.string.db_native_crypto_error_title),
+                description = stringResource(R.string.db_native_crypto_error_desc),
+                confirmLabel = stringResource(R.string.btn_retry),
+                buttonTestTag = "db_native_crypto_retry_button",
                 onDismissRequest = {},
-                title = { Text(stringResource(R.string.db_native_crypto_error_title)) },
-                text = { Text(stringResource(R.string.db_native_crypto_error_desc)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            onRetryRecovery()
-                        },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("db_native_crypto_retry_button"),
-                        shape = AppShapes.Button
-                    ) {
-                        Text(stringResource(R.string.btn_retry))
-                    }
-                },
-                shape = AppShapes.Dialog
+                onConfirm = onRetryRecovery
             )
         }
 
         is DatabaseIntegrityStatus.CorruptedQuarantined -> {
-            AlertDialog(
+            IntegrityAlertDialog(
+                title = stringResource(R.string.db_quarantined_title),
+                description = stringResource(R.string.db_quarantined_desc, integrityStatus.backupFileName),
+                confirmLabel = stringResource(R.string.close),
+                buttonTestTag = "db_quarantine_close_button",
                 onDismissRequest = onDismissQuarantine,
-                title = { Text(stringResource(R.string.db_quarantined_title)) },
-                text = {
-                    Text(
-                        stringResource(
-                            R.string.db_quarantined_desc,
-                            integrityStatus.backupFileName
-                        )
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            onDismissQuarantine()
-                        },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("db_quarantine_close_button"),
-                        shape = AppShapes.Button
-                    ) {
-                        Text(stringResource(R.string.close))
-                    }
-                },
-                shape = AppShapes.Dialog
+                onConfirm = onDismissQuarantine
             )
         }
 
@@ -155,10 +141,9 @@ internal fun MainActivityBiometricLockScreen(
     }
 
     val unlockInteraction = remember { MutableInteractionSource() }
-    val isUnlockPressed by unlockInteraction.collectIsPressedAsState()
-    val unlockScale by animateFloatAsState(
-        targetValue = if (isUnlockPressed) MotionTokens.ACTION_PRESS_SCALE else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
+    val unlockScale by MotionTokens.rememberTactilePressScale(
+        interactionSource = unlockInteraction,
+        pressedScale = MotionTokens.ACTION_PRESS_SCALE,
         label = "biometricUnlockButtonScale"
     )
 
@@ -176,7 +161,7 @@ internal fun MainActivityBiometricLockScreen(
             ) {
                 Surface(
                     shape = AppShapes.Avatar,
-                    color = if (isAmoled) Color(0xFF141416) else MaterialTheme.colorScheme.primaryContainer,
+                    color = if (isAmoled) AmoledSurfaceVariant else MaterialTheme.colorScheme.primaryContainer,
                     border = BorderStroke(
                         1.dp,
                         if (isAmoled) {
@@ -188,7 +173,7 @@ internal fun MainActivityBiometricLockScreen(
                     tonalElevation = if (isAmoled) 0.dp else 4.dp,
                     modifier = Modifier
                         .size(96.dp)
-                        .scale(badgePopScale.value)
+                        .tactileScale(badgePopScale.value)
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
@@ -229,7 +214,7 @@ internal fun MainActivityBiometricLockScreen(
                     modifier = Modifier
                         .fillMaxWidth(0.7f)
                         .heightIn(min = 48.dp)
-                        .scale(unlockScale)
+                        .tactileScale(unlockScale)
                         .testTag("unlock_dialer_button"),
                     shape = AppShapes.Button
                 ) {

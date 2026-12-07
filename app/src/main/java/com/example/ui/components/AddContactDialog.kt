@@ -240,11 +240,20 @@ fun AddContactDialog(
                         expressiveFieldColors = expressiveFieldColors,
                         onNumberChange = { phoneInputs[index] = phoneItem.copy(rawNumber = it) },
                         onLabelChange = { phoneInputs[index] = phoneItem.copy(label = it) },
+                        onSetPrimary = {
+                            phoneInputs.indices.forEach { i ->
+                                phoneInputs[i] = phoneInputs[i].copy(isPrimary = i == index)
+                            }
+                        },
                         onRemoveOrClear = {
                             if (phoneInputs.size > 1) {
+                                val wasPrimary = phoneItem.isPrimary
                                 phoneInputs.removeAt(index)
+                                if (wasPrimary && phoneInputs.isNotEmpty()) {
+                                    phoneInputs[0] = phoneInputs[0].copy(isPrimary = true)
+                                }
                             } else {
-                                phoneInputs[0] = phoneItem.copy(rawNumber = "")
+                                phoneInputs[0] = phoneItem.copy(rawNumber = "", isPrimary = true)
                             }
                         }
                     )
@@ -357,7 +366,7 @@ fun AddContactDialog(
                         LabeledNumber(
                             number = p.rawNumber.trim(),
                             label = p.label.ifBlank { "Mobile" },
-                            isPrimary = idx == 0
+                            isPrimary = p.isPrimary || (idx == 0 && phoneInputs.none { it.isPrimary })
                         )
                     }
                     val emailsList = emailInputs.filter { it.email.trim().isNotEmpty() }.map {

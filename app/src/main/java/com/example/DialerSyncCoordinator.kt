@@ -17,12 +17,7 @@ import com.example.model.CallRecord
 import com.example.model.CallType
 import com.example.model.Contact
 import com.example.model.getInitials
-import com.example.ui.theme.AvatarBlue
-import com.example.ui.theme.AvatarBlueText
-import com.example.ui.theme.AvatarGreen
-import com.example.ui.theme.AvatarGreenText
-import com.example.ui.theme.AvatarOrange
-import com.example.ui.theme.AvatarOrangeText
+import com.example.ui.theme.AvatarPalette
 import com.example.util.DateTimeFormatHelper
 import com.example.util.DirectBootPrefs
 import com.example.util.SimCallTracker
@@ -244,8 +239,7 @@ internal object DialerSyncCoordinator {
         } catch (_: Exception) {}
 
         try {
-            val colors = listOf(AvatarBlue to AvatarBlueText, AvatarOrange to AvatarOrangeText, AvatarGreen to AvatarGreenText)
-            val pair = colors[Math.abs(name.hashCode()) % colors.size]
+            val pair = AvatarPalette.colorPairFor(name)
             val localId = if (insertedSystemUri == null) {
                 (dao.getMinCallLogId() ?: 0).coerceAtMost(0) - 1
             } else {
