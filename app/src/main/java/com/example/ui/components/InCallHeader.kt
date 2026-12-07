@@ -416,17 +416,13 @@ fun InCallHeader(
                             Button(
                                 onClick = {
                                     if (heldCall != null) {
-                                        try {
-                                            val activeCall = CallManager.currentCall.value
-                                            activeCall?.hold()
-                                            CallManager.updateCall(heldCall)
-                                        } catch (_: Exception) {}
+                                        CallManager.swapCalls(heldCall)
                                     } else {
                                         onSimulatedSwap?.invoke()
                                     }
                                 },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.heightIn(min = 48.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("incall_swap_btn"),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.secondary,
                                     contentColor = MaterialTheme.colorScheme.onSecondary

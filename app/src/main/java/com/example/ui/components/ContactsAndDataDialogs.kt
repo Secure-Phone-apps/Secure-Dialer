@@ -5,24 +5,18 @@
 
 package com.example.ui.components
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.ContactNameFormat
 import com.example.R
@@ -31,56 +25,6 @@ import com.example.model.PRIVATE_VAULT_ACCOUNT_TYPE
 import com.example.ui.theme.AppShapes
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
-
-@Composable
-internal fun ExportBackupPasswordDialog(
-    passwordInput: String,
-    onPasswordChange: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirmSave: (CharArray) -> Unit
-) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.backup_export_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.backup_export_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = passwordInput,
-                    onValueChange = onPasswordChange,
-                    label = { Text(stringResource(R.string.backup_password_label)) },
-                    placeholder = { Text(stringResource(R.string.optional_note_label)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                    onConfirmSave(passwordInput.toCharArray())
-                },
-                shape = AppShapes.Button
-            ) {
-                Text(stringResource(R.string.btn_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
-                Text(stringResource(R.string.btn_cancel))
-            }
-        },
-        shape = AppShapes.Dialog
-    )
-}
 
 @Composable
 internal fun ContactsToDisplayDialog(
@@ -174,9 +118,10 @@ internal fun ContactsToDisplayDialog(
                 }
             }
         },
-        confirmButton = {
+        confirmButton = {},
+        dismissButton = {
             TextButton(onClick = onDismiss, shape = AppShapes.Button) {
-                Text(stringResource(R.string.close))
+                Text(stringResource(R.string.btn_cancel))
             }
         },
         shape = AppShapes.Dialog
@@ -275,9 +220,10 @@ internal fun DefaultAccountDialog(
                 }
             }
         },
-        confirmButton = {
+        confirmButton = {},
+        dismissButton = {
             TextButton(onClick = onDismiss, shape = AppShapes.Button) {
-                Text(stringResource(R.string.close))
+                Text(stringResource(R.string.btn_cancel))
             }
         },
         shape = AppShapes.Dialog
@@ -339,187 +285,6 @@ internal fun NameFormatDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.name_format_last_name_first))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
-                Text(stringResource(R.string.close))
-            }
-        },
-        shape = AppShapes.Dialog
-    )
-}
-
-@Composable
-internal fun RestorePasswordPromptDialog(
-    passwordInput: String,
-    onPasswordChange: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirmRestore: (CharArray) -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.backup_password_label)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.backup_restore_desc),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                OutlinedTextField(
-                    value = passwordInput,
-                    onValueChange = onPasswordChange,
-                    label = { Text(stringResource(R.string.backup_password_label)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirmRestore(passwordInput.toCharArray()) },
-                shape = AppShapes.Button
-            ) {
-                Text(stringResource(R.string.backup_restore_btn))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = AppShapes.Button) {
-                Text(stringResource(R.string.close))
-            }
-        },
-        shape = AppShapes.Dialog
-    )
-}
-
-@Composable
-internal fun VcfImportDestinationDialog(
-    viewModel: DialerViewModel,
-    rawVcf: String,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Default.UploadFile,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = { Text(stringResource(R.string.vcf_import_dest_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.vcf_import_dest_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Surface(
-                    onClick = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                        onDismiss()
-                        viewModel.importContactsVcfDetailed(
-                            rawData = rawVcf,
-                            saveToPrivateVault = true
-                        ) { res ->
-                            Toast.makeText(
-                                context,
-                                if (res.importedCount > 0) {
-                                    context.getString(R.string.vcf_imported_summary, res.importedCount)
-                                } else {
-                                    context.getString(R.string.file_read_failed)
-                                },
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                    modifier = Modifier.fillMaxWidth().testTag("vcf_import_dest_private_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_private),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_private_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    onClick = {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                        onDismiss()
-                        val defName = viewModel.defaultContactAccountName.value.takeUnless { it == PRIVATE_VAULT_ACCOUNT_NAME } ?: ""
-                        val defType = viewModel.defaultContactAccountType.value.takeUnless { it == PRIVATE_VAULT_ACCOUNT_TYPE } ?: ""
-                        viewModel.importContactsVcfDetailed(
-                            rawData = rawVcf,
-                            saveToPrivateVault = false,
-                            accountName = defName,
-                            accountType = defType
-                        ) { res ->
-                            Toast.makeText(
-                                context,
-                                if (res.importedCount > 0) {
-                                    context.getString(R.string.vcf_imported_summary, res.importedCount)
-                                } else {
-                                    context.getString(R.string.file_read_failed)
-                                },
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth().testTag("vcf_import_dest_system_btn")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Contacts,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_system),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.vcf_import_dest_system_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
                 }
             }
         },

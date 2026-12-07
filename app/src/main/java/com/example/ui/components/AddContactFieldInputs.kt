@@ -112,8 +112,11 @@ internal fun AddContactPhoneInputRow(
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onSetPrimary()
                         },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        modifier = Modifier.height(28.dp).padding(end = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 48.dp)
+                            .padding(end = 4.dp)
                     ) {
                         Text(
                             text = "Set Default",

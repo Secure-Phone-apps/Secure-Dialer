@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">इस डिवाइस पर क्रेडेंशियल पुष्टि उपलब्ध नहीं है</string>
     <string name="vault_auth_no_activity">डिवाइस क्रेडेंशियल पुष्टि के लिए सक्रिय स्क्रीन आवश्यक है</string>
     <string name="vault_auth_failed">डिवाइस क्रेडेंशियल सत्यापित करने में असमर्थ</string>
+    <string name="invalid_block_rule_toast">कम से कम एक अंक वाला मान्य फ़ोन नंबर या पैटर्न दर्ज करें</string>
+    <string name="backup_private_vault_plaintext_warning">अनएन्क्रिप्टेड बैकअप में प्राइवेट वॉल्ट संपर्क शामिल नहीं होते हैं। प्राइवेट वॉल्ट का बैकअप लेने के लिए पासवर्ड जोड़ें।</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">यह एक vCard (.vcf) फ़ाइल है। इसके बजाय नीचे संपर्क आयात करें (.vcf) का उपयोग करें।</string>
 </resources>

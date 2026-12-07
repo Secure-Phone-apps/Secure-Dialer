@@ -29,6 +29,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.example.R
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -65,10 +67,18 @@ object VaultBiometricAuthHelper {
         onSuccess: () -> Unit,
         onError: (String) -> Unit = {}
     ) {
+        if (activity.isFinishing || activity.isDestroyed) {
+            onError(activity.getString(R.string.vault_auth_no_activity))
+            return
+        }
         val resolvedTitle = title?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.vault_auth_title)
         val resolvedSubtitle = subtitle?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.vault_auth_subtitle)
         val keyguardManager = activity.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-        val isDeviceSecure = keyguardManager?.isDeviceSecure == true
+        if (keyguardManager == null) {
+            onError(activity.getString(R.string.vault_auth_unavailable))
+            return
+        }
+        val isDeviceSecure = keyguardManager.isDeviceSecure
 
         if (!isDeviceSecure) {
             // No lockscreen PIN/pattern/fingerprint configured on the device
@@ -199,8 +209,16 @@ object VaultBiometricAuthHelper {
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        if (activity.isFinishing || activity.isDestroyed) {
+            onError(activity.getString(R.string.vault_auth_no_activity))
+            return
+        }
+        if (keyguardManager == null) {
+            onError(activity.getString(R.string.vault_auth_unavailable))
+            return
+        }
         val intent = try {
-            keyguardManager?.createConfirmDeviceCredentialIntent(title, subtitle)
+            keyguardManager.createConfirmDeviceCredentialIntent(title, subtitle)
         } catch (t: Throwable) {
             onError(t.localizedMessage ?: activity.getString(R.string.vault_auth_unavailable))
             return
@@ -218,7 +236,29 @@ object VaultBiometricAuthHelper {
 
         val registryKey = "vault_device_credential_${requestCounter.incrementAndGet()}"
         var launcher: ActivityResultLauncher<Intent>? = null
+        var destroyObserver: LifecycleEventObserver? = null
+
+        val cleanupObserver = {
+            destroyObserver?.let { obs ->
+                try {
+                    activity.lifecycle.removeObserver(obs)
+                } catch (_: Throwable) {}
+            }
+            destroyObserver = null
+        }
+
         try {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    try {
+                        launcher?.unregister()
+                    } catch (_: Throwable) {}
+                    cleanupObserver()
+                }
+            }
+            destroyObserver = observer
+            activity.lifecycle.addObserver(observer)
+
             launcher = activity.activityResultRegistry.register(
                 registryKey,
                 ActivityResultContracts.StartActivityForResult()
@@ -226,7 +266,10 @@ object VaultBiometricAuthHelper {
                 try {
                     launcher?.unregister()
                 } catch (_: Throwable) {}
-                if (result.resultCode == Activity.RESULT_OK) {
+                cleanupObserver()
+                if (activity.isDestroyed) {
+                    onError(activity.getString(R.string.vault_auth_no_activity))
+                } else if (result.resultCode == Activity.RESULT_OK) {
                     onSuccess()
                 } else {
                     onError(activity.getString(R.string.vault_auth_cancelled))
@@ -234,9 +277,11 @@ object VaultBiometricAuthHelper {
             }
             launcher.launchWithReLockBypass(intent)
         } catch (t: Throwable) {
+            BiometricReLockGuard.clear()
             try {
                 launcher?.unregister()
             } catch (_: Throwable) {}
+            cleanupObserver()
             onError(t.localizedMessage ?: activity.getString(R.string.vault_auth_failed))
         }
     }

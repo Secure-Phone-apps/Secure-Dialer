@@ -5,10 +5,13 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.annotation.VisibleForTesting
 import java.io.File
+import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.ProviderException
 import java.security.SecureRandom
+import java.security.UnrecoverableKeyException
 import java.util.Arrays
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -110,11 +113,21 @@ object DatabaseKeyManager {
                 )
             }
 
-            // Only clear wrapped key when hardware key was genuinely permanently invalidated/deleted
+            // Only clear wrapped key and orphaned/invalidated Keystore entry when permanently invalidated
             prefs.edit().remove(ENCRYPTED_DB_KEY).remove(GCM_IV).commit()
+            try {
+                if (keyStore.containsAlias(KEY_ALIAS)) {
+                    keyStore.deleteEntry(KEY_ALIAS)
+                }
+            } catch (_: Exception) {}
         } else if (encryptedKeyBase64 != null || ivBase64 != null) {
             // Partial prefs entry missing half the pair; clean broken pair before regeneration
             prefs.edit().remove(ENCRYPTED_DB_KEY).remove(GCM_IV).commit()
+            try {
+                if (keyStore.containsAlias(KEY_ALIAS)) {
+                    keyStore.deleteEntry(KEY_ALIAS)
+                }
+            } catch (_: Exception) {}
         }
 
         // 4. Generate new 256-bit database passphrase
@@ -122,24 +135,40 @@ object DatabaseKeyManager {
         val rawDbKey = ByteArray(32)
         secureRandom.nextBytes(rawDbKey)
 
-        try {
-            val secretKey = getOrCreateMasterKey(keyStore)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey)
-            val iv = cipher.iv
-            val encryptedKey = cipher.doFinal(rawDbKey)
+        var lastGenError: Exception? = null
+        for (attempt in 0 until 2) {
+            try {
+                val secretKey = getOrCreateMasterKey(keyStore)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+                val iv = cipher.iv
+                val encryptedKey = cipher.doFinal(rawDbKey)
 
-            prefs.edit()
-                .putString(ENCRYPTED_DB_KEY, Base64.encodeToString(encryptedKey, Base64.NO_WRAP))
-                .putString(GCM_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
-                .commit()
+                prefs.edit()
+                    .putString(ENCRYPTED_DB_KEY, Base64.encodeToString(encryptedKey, Base64.NO_WRAP))
+                    .putString(GCM_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+                    .commit()
 
-            cachedKey = rawDbKey.copyOf()
-            return rawDbKey.copyOf()
-        } catch (e: Exception) {
-            Arrays.fill(rawDbKey, 0.toByte())
-            throw TransientKeystoreException("Hardware-backed master key generation failed.", e)
+                cachedKey = rawDbKey.copyOf()
+                return rawDbKey.copyOf()
+            } catch (e: Exception) {
+                lastGenError = e
+                val isInvalidOrOrphan = e is KeyPermanentlyInvalidatedException ||
+                    e is InvalidKeyException ||
+                    e is UnrecoverableKeyException
+                if (attempt == 0 && isInvalidOrOrphan) {
+                    try {
+                        if (keyStore.containsAlias(KEY_ALIAS)) {
+                            keyStore.deleteEntry(KEY_ALIAS)
+                        }
+                    } catch (_: Exception) {}
+                    continue
+                }
+                break
+            }
         }
+        Arrays.fill(rawDbKey, 0.toByte())
+        throw TransientKeystoreException("Hardware-backed master key generation failed.", lastGenError)
     }
 
     private fun getOrCreateMasterKey(keyStore: KeyStore): SecretKey {
@@ -174,6 +203,9 @@ object DatabaseKeyManager {
         keyGenerator.init(builder.build())
         return keyGenerator.generateKey()
     }
+
+    @VisibleForTesting
+    internal fun hasCachedKeyForTesting(): Boolean = cachedKey != null
 
     /**
      * Call this when the app process is being destroyed or the user locks the vault

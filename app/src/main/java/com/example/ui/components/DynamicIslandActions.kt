@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -187,7 +188,8 @@ fun DynamicIslandActionButton(
             contentColor = contentColor,
             border = BorderStroke(1.dp, borderColor),
             modifier = Modifier
-                .size(44.dp)
+                .minimumInteractiveComponentSize()
+                .size(48.dp)
                 .tactileScale(scale)
                 .clip(AppShapes.Keypad)
                 .clickable(

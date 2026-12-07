@@ -25,23 +25,54 @@ fun parseHexColor(hex: String, fallback: Color = Color(0xFF68A500)): Color {
     }
 }
 
+fun compositeOver(foreground: Color, background: Color): Color {
+    val a = foreground.alpha
+    return Color(
+        red = foreground.red * a + background.red * (1f - a),
+        green = foreground.green * a + background.green * (1f - a),
+        blue = foreground.blue * a + background.blue * (1f - a),
+        alpha = 1f
+    )
+}
+
+fun ensureWcagOnColor(background: Color, fallbackDark: Color = Color(0xFF090D16), fallbackLight: Color = Color.White): Color {
+    return if (background.luminance() > 0.179f) fallbackDark else fallbackLight
+}
+
+fun checkContrast(foreground: Color, background: Color): Color {
+    val l1 = maxOf(foreground.luminance(), background.luminance())
+    val l2 = minOf(foreground.luminance(), background.luminance())
+    val ratio = (l1 + 0.05f) / (l2 + 0.05f)
+    return if (ratio >= 4.5f) foreground else ensureWcagOnColor(background)
+}
+
 fun getCustomSeedColorScheme(hex: String, darkTheme: Boolean): ColorScheme {
     val seed = parseHexColor(hex)
-    val onSeed = if (seed.luminance() > 0.179f) Color(0xFF090D16) else Color.White
+    val baseBg = if (darkTheme) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val onSeed = ensureWcagOnColor(seed)
+
+    val pCont = if (darkTheme) seed.copy(alpha = 0.35f) else seed.copy(alpha = 0.20f)
+    val sCont = if (darkTheme) seed.copy(alpha = 0.25f) else seed.copy(alpha = 0.15f)
+    val tCont = if (darkTheme) seed.copy(alpha = 0.30f) else seed.copy(alpha = 0.18f)
+
+    val onPCont = ensureWcagOnColor(compositeOver(pCont, baseBg))
+    val onSCont = ensureWcagOnColor(compositeOver(sCont, baseBg))
+    val onTCont = ensureWcagOnColor(compositeOver(tCont, baseBg))
+
     return if (darkTheme) {
         darkColorScheme(
             primary = seed,
             onPrimary = onSeed,
-            primaryContainer = seed.copy(alpha = 0.35f),
-            onPrimaryContainer = Color.White,
+            primaryContainer = pCont,
+            onPrimaryContainer = onPCont,
             secondary = seed.copy(alpha = 0.85f),
             onSecondary = onSeed,
-            secondaryContainer = seed.copy(alpha = 0.25f),
-            onSecondaryContainer = Color.White,
+            secondaryContainer = sCont,
+            onSecondaryContainer = onSCont,
             tertiary = seed.copy(alpha = 0.90f),
             onTertiary = onSeed,
-            tertiaryContainer = seed.copy(alpha = 0.30f),
-            onTertiaryContainer = Color.White,
+            tertiaryContainer = tCont,
+            onTertiaryContainer = onTCont,
             background = Color(0xFF000000),
             surface = Color(0xFF0C0D0E),
             surfaceVariant = seed.copy(alpha = 0.18f),
@@ -52,16 +83,16 @@ fun getCustomSeedColorScheme(hex: String, darkTheme: Boolean): ColorScheme {
         lightColorScheme(
             primary = seed,
             onPrimary = onSeed,
-            primaryContainer = seed.copy(alpha = 0.20f),
-            onPrimaryContainer = Color.Black,
+            primaryContainer = pCont,
+            onPrimaryContainer = onPCont,
             secondary = seed,
             onSecondary = onSeed,
-            secondaryContainer = seed.copy(alpha = 0.15f),
-            onSecondaryContainer = Color.Black,
+            secondaryContainer = sCont,
+            onSecondaryContainer = onSCont,
             tertiary = seed,
             onTertiary = onSeed,
-            tertiaryContainer = seed.copy(alpha = 0.18f),
-            onTertiaryContainer = Color.Black,
+            tertiaryContainer = tCont,
+            onTertiaryContainer = onTCont,
             background = Color(0xFFFFFFFF),
             surface = Color(0xFFFAFAFA),
             surfaceVariant = seed.copy(alpha = 0.12f),
@@ -72,23 +103,24 @@ fun getCustomSeedColorScheme(hex: String, darkTheme: Boolean): ColorScheme {
 }
 
 fun getExpressiveColorScheme(colorScheme: ColorScheme, darkTheme: Boolean): ColorScheme {
-    return if (darkTheme) {
-        colorScheme.copy(
-            primaryContainer = colorScheme.primary.copy(alpha = 0.35f),
-            onPrimaryContainer = Color.White,
-            secondaryContainer = colorScheme.secondary.copy(alpha = 0.30f),
-            onSecondaryContainer = Color.White,
-            surfaceVariant = colorScheme.primary.copy(alpha = 0.18f),
-            tertiaryContainer = colorScheme.tertiary.copy(alpha = 0.30f)
-        )
-    } else {
-        colorScheme.copy(
-            primaryContainer = colorScheme.primary.copy(alpha = 0.22f),
-            secondaryContainer = colorScheme.secondary.copy(alpha = 0.22f),
-            surfaceVariant = colorScheme.primary.copy(alpha = 0.12f),
-            tertiaryContainer = colorScheme.tertiary.copy(alpha = 0.20f)
-        )
-    }
+    val baseBg = if (darkTheme) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val pCont = if (darkTheme) colorScheme.primary.copy(alpha = 0.35f) else colorScheme.primary.copy(alpha = 0.22f)
+    val sCont = if (darkTheme) colorScheme.secondary.copy(alpha = 0.30f) else colorScheme.secondary.copy(alpha = 0.22f)
+    val tCont = if (darkTheme) colorScheme.tertiary.copy(alpha = 0.30f) else colorScheme.tertiary.copy(alpha = 0.20f)
+
+    val onPCont = ensureWcagOnColor(compositeOver(pCont, baseBg))
+    val onSCont = ensureWcagOnColor(compositeOver(sCont, baseBg))
+    val onTCont = ensureWcagOnColor(compositeOver(tCont, baseBg))
+
+    return colorScheme.copy(
+        primaryContainer = pCont,
+        onPrimaryContainer = onPCont,
+        secondaryContainer = sCont,
+        onSecondaryContainer = onSCont,
+        surfaceVariant = if (darkTheme) colorScheme.primary.copy(alpha = 0.18f) else colorScheme.primary.copy(alpha = 0.12f),
+        tertiaryContainer = tCont,
+        onTertiaryContainer = onTCont
+    )
 }
 
 private fun schemeFromPalette(
@@ -110,30 +142,50 @@ private fun schemeFromPalette(
     surfaceVariant: Long,
     onSurface: Long,
     outline: Long
-): ColorScheme = if (darkTheme) {
-    darkColorScheme(
-        primary = Color(primary), onPrimary = Color(onPrimary),
-        primaryContainer = Color(primaryContainer), onPrimaryContainer = Color(onPrimaryContainer),
-        secondary = Color(secondary), onSecondary = Color(onSecondary),
-        secondaryContainer = Color(secondaryContainer), onSecondaryContainer = Color(onSecondaryContainer),
-        tertiary = Color(tertiary), onTertiary = Color(onTertiary),
-        tertiaryContainer = Color(tertiaryContainer), onTertiaryContainer = Color(onTertiaryContainer),
-        background = Color(background), surface = Color(surface),
-        surfaceVariant = Color(surfaceVariant), onSurface = Color(onSurface),
-        outline = Color(outline)
-    )
-} else {
-    lightColorScheme(
-        primary = Color(primary), onPrimary = Color(onPrimary),
-        primaryContainer = Color(primaryContainer), onPrimaryContainer = Color(onPrimaryContainer),
-        secondary = Color(secondary), onSecondary = Color(onSecondary),
-        secondaryContainer = Color(secondaryContainer), onSecondaryContainer = Color(onSecondaryContainer),
-        tertiary = Color(tertiary), onTertiary = Color(onTertiary),
-        tertiaryContainer = Color(tertiaryContainer), onTertiaryContainer = Color(onTertiaryContainer),
-        background = Color(background), surface = Color(surface),
-        surfaceVariant = Color(surfaceVariant), onSurface = Color(onSurface),
-        outline = Color(outline)
-    )
+): ColorScheme {
+    val pCol = Color(primary)
+    val onPCol = checkContrast(Color(onPrimary), pCol)
+    val pContCol = Color(primaryContainer)
+    val onPContCol = checkContrast(Color(onPrimaryContainer), pContCol)
+
+    val sCol = Color(secondary)
+    val onSCol = checkContrast(Color(onSecondary), sCol)
+    val sContCol = Color(secondaryContainer)
+    val onSContCol = checkContrast(Color(onSecondaryContainer), sContCol)
+
+    val tCol = Color(tertiary)
+    val onTCol = checkContrast(Color(onTertiary), tCol)
+    val tContCol = Color(tertiaryContainer)
+    val onTContCol = checkContrast(Color(onTertiaryContainer), tContCol)
+
+    val surfCol = Color(surface)
+    val onSurfCol = checkContrast(Color(onSurface), surfCol)
+
+    return if (darkTheme) {
+        darkColorScheme(
+            primary = pCol, onPrimary = onPCol,
+            primaryContainer = pContCol, onPrimaryContainer = onPContCol,
+            secondary = sCol, onSecondary = onSCol,
+            secondaryContainer = sContCol, onSecondaryContainer = onSContCol,
+            tertiary = tCol, onTertiary = onTCol,
+            tertiaryContainer = tContCol, onTertiaryContainer = onTContCol,
+            background = Color(background), surface = surfCol,
+            surfaceVariant = Color(surfaceVariant), onSurface = onSurfCol,
+            outline = Color(outline)
+        )
+    } else {
+        lightColorScheme(
+            primary = pCol, onPrimary = onPCol,
+            primaryContainer = pContCol, onPrimaryContainer = onPContCol,
+            secondary = sCol, onSecondary = onSCol,
+            secondaryContainer = sContCol, onSecondaryContainer = onSContCol,
+            tertiary = tCol, onTertiary = onTCol,
+            tertiaryContainer = tContCol, onTertiaryContainer = onTContCol,
+            background = Color(background), surface = surfCol,
+            surfaceVariant = Color(surfaceVariant), onSurface = onSurfCol,
+            outline = Color(outline)
+        )
+    }
 }
 
 fun getColorSchemeForTheme(

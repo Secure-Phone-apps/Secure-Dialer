@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">تأكيد بيانات اعتماد الجهاز غير متاح على هذا الجهاز</string>
     <string name="vault_auth_no_activity">يتطلب تأكيد بيانات اعتماد الجهاز شاشة نشطة</string>
     <string name="vault_auth_failed">تعذر التحقق من بيانات اعتماد الجهاز</string>
+    <string name="invalid_block_rule_toast">أدخل رقم هاتف صالحاً أو نمطاً يحتوي على رقم واحد على الأقل</string>
+    <string name="backup_private_vault_plaintext_warning">تستثني النسخ الاحتياطية غير المشفرة جهات اتصال الخزينة الخاصة. أضف كلمة مرور لحفظ الخزينة الخاصة.</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">هذا ملف vCard (.vcf). استخدم خيار استيراد جهات الاتصال (.vcf) أدناه بدلاً من ذلك.</string>
 </resources>

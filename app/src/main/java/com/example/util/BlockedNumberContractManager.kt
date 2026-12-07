@@ -35,6 +35,16 @@ import kotlinx.coroutines.withContext
 object BlockedNumberContractManager {
 
     /**
+     * Rejects empty, punctuation-only, or bare wildcard rules (e.g. "*", "***", "+*")
+     * that would silently match and block every incoming/outgoing call.
+     */
+    fun isValidBlockRule(rulePattern: String): Boolean {
+        val rule = rulePattern.trim()
+        if (rule.isEmpty()) return false
+        return rule.any { it.isLetterOrDigit() }
+    }
+
+    /**
      * Pure deterministic matcher supporting:
      * - Exact trimmed matches
      * - Formatted vs digit-normalized matches (e.g. "+1 (555) 123-4567" vs "5551234567")
@@ -44,7 +54,7 @@ object BlockedNumberContractManager {
     fun matchesRule(candidateNumber: String, rulePattern: String): Boolean {
         val candidate = candidateNumber.trim()
         val rule = rulePattern.trim()
-        if (candidate.isEmpty() || rule.isEmpty()) return false
+        if (candidate.isEmpty() || !isValidBlockRule(rule)) return false
 
         if (candidate.equals(rule, ignoreCase = true)) return true
 
@@ -219,7 +229,7 @@ object BlockedNumberContractManager {
     suspend fun blockNumber(context: Context, number: String, dao: DialerDao? = null): Boolean =
         withContext(Dispatchers.IO) {
             val trimmed = number.trim()
-            if (trimmed.isEmpty()) return@withContext false
+            if (!isValidBlockRule(trimmed)) return@withContext false
 
             // Never block emergency numbers
             try {

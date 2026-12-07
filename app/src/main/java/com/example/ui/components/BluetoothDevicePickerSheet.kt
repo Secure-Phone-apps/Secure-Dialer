@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,8 @@ fun BluetoothDevicePickerSheet(
     val cardShape = AppShapes.Card
 
     val audioState by CallManager.audioState.collectAsStateWithLifecycle()
+    val availableEndpoints by CallManager.availableEndpoints.collectAsStateWithLifecycle()
+    val currentCallEndpoint by CallManager.currentCallEndpoint.collectAsStateWithLifecycle()
     val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
     val supportedMask = audioState?.supportedRouteMask ?: 0
 
@@ -75,9 +78,7 @@ fun BluetoothDevicePickerSheet(
         mutableStateOf(prefs.getString("preferred_bluetooth_id", "") ?: "")
     }
 
-    val availableEndpoints = CallManager.getAvailableEndpointsSnapshot()
-
-    val devices = remember(currentRoute, supportedMask, availableEndpoints, preferredBluetoothId) {
+    val devices = remember(currentRoute, supportedMask, availableEndpoints, currentCallEndpoint, preferredBluetoothId) {
         val list = mutableListOf<AudioDeviceItem>()
 
         // 1. Earpiece
@@ -122,14 +123,19 @@ fun BluetoothDevicePickerSheet(
         // 4. Bluetooth endpoints (API 34+) or fallback bluetooth
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val btEndpoints = availableEndpoints.filterIsInstance<CallEndpoint>().filter { it.endpointType == CallEndpoint.TYPE_BLUETOOTH }
+            val activeEndpoint = currentCallEndpoint as? CallEndpoint
             if (btEndpoints.isNotEmpty()) {
                 for (ep in btEndpoints) {
-                    val id = ep.toString()
-                    val isCurr = currentRoute == CallAudioState.ROUTE_BLUETOOTH
+                    val id = ep.identifier.toString()
+                    val isCurr = if (activeEndpoint != null) {
+                        activeEndpoint.identifier == ep.identifier
+                    } else {
+                        currentRoute == CallAudioState.ROUTE_BLUETOOTH && btEndpoints.size == 1
+                    }
                     list.add(
                         AudioDeviceItem(
                             id = id,
-                            name = ep.endpointName.toString().takeIf { !it.isBlank() } ?: "Bluetooth Device",
+                            name = ep.endpointName.toString().takeIf { !it.isBlank() } ?: context.getString(R.string.bluetooth),
                             type = CallAudioState.ROUTE_BLUETOOTH,
                             isCurrent = isCurr,
                             isBluetooth = true,
@@ -218,7 +224,10 @@ fun BluetoothDevicePickerSheet(
                         )
                     }
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.desc_collapse),
@@ -244,15 +253,13 @@ fun BluetoothDevicePickerSheet(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clip(cardShape)
+                            .testTag("audio_device_${device.id}")
                             .clickable {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                if (device.rawEndpoint != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                    CallAudioRouteCoordinator.Api34EndpointBridge.tryRequestEndpoint(
-                                        CallManager.inCallService ?: return@clickable,
-                                        availableEndpoints,
-                                        CallAudioRouteCoordinator.ENDPOINT_TYPE_BLUETOOTH
-                                    )
+                                if (device.rawEndpoint != null) {
+                                    CallManager.routeToEndpoint(device.rawEndpoint, device.type, isUserAction = true)
                                 } else {
                                     CallManager.routeAudio(device.type, isUserAction = true)
                                 }
@@ -307,7 +314,10 @@ fun BluetoothDevicePickerSheet(
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                         preferredBluetoothId = if (isPreferred) "" else device.id
                                         prefs.edit().putString("preferred_bluetooth_id", preferredBluetoothId).apply()
-                                    }
+                                    },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("audio_device_preferred_${device.id}")
                                 ) {
                                     Icon(
                                         imageVector = if (isPreferred) Icons.Default.Star else Icons.Default.StarBorder,

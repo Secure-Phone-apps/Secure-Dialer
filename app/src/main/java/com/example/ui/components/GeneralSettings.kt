@@ -88,7 +88,7 @@ fun SettingsSearchBar(
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 4.dp)
-                .height(44.dp),
+                .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(

@@ -7,10 +7,13 @@ package com.example
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
 import android.telecom.InCallService
 import android.telecom.TelecomManager
+import androidx.compose.runtime.Immutable
 import com.example.model.PostCallData
 import com.example.util.CallAudioRouteCoordinator
 import com.example.util.CallDisconnectOrchestrator
@@ -24,10 +27,29 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.lang.ref.WeakReference
+
+@Immutable
+data class FakeCallOverlayState(
+    val isActive: Boolean = false,
+    val callerName: String = "",
+    val callerNumber: String = "",
+    val fakeState: String = "RINGING",
+    val startTimestampMs: Long = 0L,
+    val voiceType: String = "NONE",
+    val audioUri: String? = null
+)
+
+enum class FakeCallOverlayAction {
+    ANSWER,
+    HANG_UP
+}
 
 object CallManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -71,8 +93,29 @@ object CallManager {
     private val _isInCallUiVisible = MutableStateFlow(false)
     val isInCallUiVisible: StateFlow<Boolean> = _isInCallUiVisible.asStateFlow()
 
+    private val _isInAppPillVisible = MutableStateFlow(false)
+    val isInAppPillVisible: StateFlow<Boolean> = _isInAppPillVisible.asStateFlow()
+
     private val _isAppInForeground = MutableStateFlow(false)
     val isAppInForeground: StateFlow<Boolean> = _isAppInForeground.asStateFlow()
+
+    private val _fakeCallOverlayState = MutableStateFlow(FakeCallOverlayState())
+    val fakeCallOverlayState: StateFlow<FakeCallOverlayState> = _fakeCallOverlayState.asStateFlow()
+
+    private val _fakeCallOverlayActions = MutableSharedFlow<FakeCallOverlayAction>(extraBufferCapacity = 8)
+    val fakeCallOverlayActions: SharedFlow<FakeCallOverlayAction> = _fakeCallOverlayActions.asSharedFlow()
+
+    fun setInAppPillVisible(visible: Boolean) {
+        _isInAppPillVisible.value = visible
+    }
+
+    fun updateFakeCallOverlayState(state: FakeCallOverlayState) {
+        _fakeCallOverlayState.value = state
+    }
+
+    fun dispatchFakeCallOverlayAction(action: FakeCallOverlayAction) {
+        _fakeCallOverlayActions.tryEmit(action)
+    }
 
     fun setMainActivityInForeground(inForeground: Boolean) {
         _isMainActivityInForeground.value = inForeground
@@ -174,6 +217,12 @@ object CallManager {
     @Volatile
     private var cachedEndpoints: List<Any> = emptyList()
 
+    private val _availableEndpoints = MutableStateFlow<List<Any>>(emptyList())
+    val availableEndpoints: StateFlow<List<Any>> = _availableEndpoints.asStateFlow()
+
+    private val _currentCallEndpoint = MutableStateFlow<Any?>(null)
+    val currentCallEndpoint: StateFlow<Any?> = _currentCallEndpoint.asStateFlow()
+
     private var inCallServiceRef: WeakReference<InCallService>? = null
 
     var inCallService: InCallService?
@@ -185,6 +234,8 @@ object CallManager {
             } else {
                 _audioState.value = null
                 cachedEndpoints = emptyList()
+                _availableEndpoints.value = emptyList()
+                _currentCallEndpoint.value = null
                 CallAudioRouteCoordinator.clearUserIntent()
             }
         }
@@ -352,9 +403,9 @@ object CallManager {
         notifyCallsChanged()
     }
 
-    fun swapCalls() = CallDisconnectOrchestrator.swapHeldAndActiveCalls(
+    fun swapCalls(preferredHeldCall: Call? = null) = CallDisconnectOrchestrator.swapHeldAndActiveCalls(
         currentCall = _currentCall.value,
-        heldCall = _heldCall.value,
+        heldCall = preferredHeldCall ?: _heldCall.value,
         allCalls = _calls.value,
         onUpdateCall = ::updateCall,
         onNotifyCallsChanged = ::notifyCallsChanged
@@ -403,11 +454,38 @@ object CallManager {
     }
 
     fun updateAudioState(state: CallAudioState?) { _audioState.value = state }
-    fun updateAvailableEndpoints(endpoints: List<Any>) { cachedEndpoints = endpoints }
+    fun updateAvailableEndpoints(endpoints: List<Any>) {
+        cachedEndpoints = endpoints
+        _availableEndpoints.value = endpoints
+    }
+    fun updateCurrentCallEndpoint(endpoint: Any?) {
+        _currentCallEndpoint.value = endpoint
+    }
     fun getAvailableEndpointsSnapshot(): List<Any> = cachedEndpoints
 
     fun routeAudio(targetRoute: Int, isUserAction: Boolean = true) {
         CallAudioRouteCoordinator.routeAudio(inCallService, targetRoute, cachedEndpoints, isUserAction)
+    }
+
+    fun routeToEndpoint(endpoint: Any?, fallbackRoute: Int, isUserAction: Boolean = true) {
+        val service = inCallService
+        if (isUserAction) {
+            CallAudioRouteCoordinator.noteUserRequestedRoute(fallbackRoute)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            service != null &&
+            endpoint is CallEndpoint
+        ) {
+            if (fallbackRoute != CallAudioState.ROUTE_BLUETOOTH) {
+                try {
+                    CallAudioRouteCoordinator.clearStaleBluetoothHal(service)
+                } catch (_: Exception) {}
+            }
+            if (CallAudioRouteCoordinator.Api34EndpointBridge.tryRequestSpecificEndpoint(service, endpoint)) {
+                return
+            }
+        }
+        routeAudio(fallbackRoute, isUserAction = isUserAction)
     }
 
     fun answer() = CallDisconnectOrchestrator.answerPrimaryRingingCall(

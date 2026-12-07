@@ -90,7 +90,7 @@ internal fun initiateMainScreenCall(
     val isEmergency = CallManager.isEmergencyNumber(number, context)
     val isUssd = UssdManager.isMmiOrUssdCode(number)
 
-    if (isUssd) {
+    if (isUssd && !isEmergency) {
         val simAccounts = MultiSimManager.getActiveSimAccounts(context)
         if (targetSim == "Ask" && simAccounts.size > 1) {
             onShowSimSelect(name.ifEmpty { number }, number)
@@ -111,7 +111,7 @@ internal fun initiateMainScreenCall(
         }
     }
 
-    if (BlockedNumberContractManager.matchesAnyRule(number, blockedNumbers, context)) {
+    if (!isEmergency && BlockedNumberContractManager.matchesAnyRule(number, blockedNumbers, context)) {
         Toast.makeText(context, context.getString(R.string.call_blocked_toast), Toast.LENGTH_LONG).show()
         return
     }

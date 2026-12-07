@@ -58,12 +58,14 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
 
     @Test
     fun backupEncryptedDetectionHandlesPrettyCompactPlaintextAndBase64() {
-        assertTrue(isBackupPayloadEncrypted("""{"version":3,"encrypted":true}"""))
-        assertTrue(isBackupPayloadEncrypted("{\n  \"version\": 3,\n  \"encrypted\": true,\n  \"payload\": \"abc\"\n}"))
+        val validV2Envelope = """{"version":3,"encrypted":true,"v":2,"salt":"AAAAAAAAAAAAAAAAAAAAAA==","iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}"""
+        val validV1Base64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        assertTrue(isBackupPayloadEncrypted(validV2Envelope))
+        assertTrue(isBackupPayloadEncrypted(validV1Base64))
         assertFalse(isBackupPayloadEncrypted("""{"version":3,"encrypted":false,"blocked_numbers":[]}"""))
         assertFalse(isBackupPayloadEncrypted("{\n  \"version\": 3,\n  \"app_settings\": []\n}"))
-        assertTrue(isBackupPayloadEncrypted("U2FsdGVkX19encryptedBase64Payload=="))
-        assertTrue(isBackupPayloadEncrypted("{corrupt-json"))
+        assertFalse(isBackupPayloadEncrypted("BEGIN:VCARD\nVERSION:3.0\nFN:Alice\nEND:VCARD"))
+        assertFalse(isBackupPayloadEncrypted("{corrupt-json"))
     }
 
     @Test

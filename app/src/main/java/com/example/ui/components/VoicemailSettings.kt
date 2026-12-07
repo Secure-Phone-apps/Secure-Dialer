@@ -19,7 +19,9 @@ package com.example.ui.components
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Phone
@@ -35,9 +37,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.SquircleShape
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
-import com.example.ui.theme.SquircleShape
 
 @Composable
 fun VoicemailSettings(
@@ -46,79 +48,87 @@ fun VoicemailSettings(
 ) {
     val context = LocalContext.current
     val currentVoicemail by viewModel.voicemailNumber
-    // FIXED: Buffer input locally so typing doesn't write to SQLite on every keystroke
+    val scrollState = rememberScrollState()
     var voicemailInput by remember(currentVoicemail) { mutableStateOf(currentVoicemail) }
 
-    Column(
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        Surface(
-            modifier = Modifier.size(96.dp),
-            shape = SquircleShape(16.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.Voicemail,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = stringResource(R.string.settings_voicemail_setup_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.voicemail_setup_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // FIXED: Phone keyboard type enabled
-        OutlinedTextField(
-            value = voicemailInput,
-            onValueChange = { voicemailInput = it },
-            label = { Text(stringResource(R.string.voicemail_directory_number)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(
-            onClick = {
-                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                viewModel.updateVoicemailNumber(voicemailInput.trim())
-                Toast.makeText(context, context.getString(R.string.save_voicemail_number), Toast.LENGTH_SHORT).show()
-                onBackToGeneral()
-            },
+        Column(
             modifier = Modifier
+                .widthIn(max = 600.dp)
                 .fillMaxWidth()
-                .height(48.dp),
-            shape = MaterialTheme.shapes.small
+                .verticalScroll(scrollState)
+                .imePadding()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Default.Check, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.save_voicemail_number), fontWeight = FontWeight.SemiBold)
+            Surface(
+                modifier = Modifier.size(96.dp),
+                shape = SquircleShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Voicemail,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = stringResource(R.string.settings_voicemail_setup_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.voicemail_setup_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            OutlinedTextField(
+                value = voicemailInput,
+                onValueChange = { voicemailInput = it },
+                label = { Text(stringResource(R.string.voicemail_directory_number)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                    viewModel.updateVoicemailNumber(voicemailInput.trim())
+                    Toast.makeText(context, context.getString(R.string.voicemail_number_saved), Toast.LENGTH_SHORT).show()
+                    onBackToGeneral()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = MaterialTheme.shapes.small
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.save_voicemail_number), fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

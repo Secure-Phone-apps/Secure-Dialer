@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,6 +39,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.CallManager
+import com.example.FakeCallOverlayAction
+import com.example.FakeCallOverlayState
 import com.example.model.CallType
 import com.example.model.PostCallData
 import com.example.ui.components.ActiveCallScreen
@@ -82,7 +86,91 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
             systemCallState == Call.STATE_DISCONNECTING ||
             systemCallState == Call.STATE_HOLDING
 
-    if (isCallActive && isCallMinimized && isDynamicIsland && isPlacedOrAnswered && (!speakerOnly || isSpeakerOn)) {
+    val isFakeCallActive by viewModel.isFakeCallActive
+    val fakeCallerName by viewModel.fakeCallerName
+    val fakeCallerNumber by viewModel.fakeCallerNumber
+    val fakeCallState by viewModel.fakeCallState
+    val fakeVoiceType by viewModel.fakeCallVoiceType
+    val fakeAudioUri by viewModel.fakeCallAudioUri
+
+    fun cleanupAndEndFakeCall(logCall: Boolean) {
+        viewModel.clearSimulatedMultiCallState()
+        FakeCallVoicePlayer.stop(context)
+        try {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
+        } catch (_: Exception) {}
+        if (logCall) {
+            val durationSeconds = if (fakeCallState == "ACTIVE" && viewModel.fakeCallStartTimestamp > 0L) {
+                (System.currentTimeMillis() - viewModel.fakeCallStartTimestamp) / 1000
+            } else {
+                0L
+            }
+            val callType = if (fakeCallState == "ACTIVE") CallType.INCOMING else CallType.MISSED
+            viewModel.logFakeCall(fakeCallerName, fakeCallerNumber, callType, durationSeconds)
+        }
+        viewModel.fakeCallStartTimestamp = 0L
+        viewModel.isFakeCallActive.value = false
+        viewModel.fakeCallState.value = "DISCONNECTED"
+    }
+
+    LaunchedEffect(
+        isFakeCallActive,
+        fakeCallerName,
+        fakeCallerNumber,
+        fakeCallState,
+        fakeVoiceType,
+        fakeAudioUri
+    ) {
+        CallManager.updateFakeCallOverlayState(
+            FakeCallOverlayState(
+                isActive = isFakeCallActive,
+                callerName = fakeCallerName,
+                callerNumber = fakeCallerNumber,
+                fakeState = fakeCallState,
+                startTimestampMs = viewModel.fakeCallStartTimestamp,
+                voiceType = fakeVoiceType,
+                audioUri = fakeAudioUri
+            )
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        CallManager.fakeCallOverlayActions.collect { action ->
+            if (!viewModel.isFakeCallActive.value) return@collect
+            when (action) {
+                FakeCallOverlayAction.ANSWER -> {
+                    try {
+                        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
+                    } catch (_: Exception) {}
+                    if (viewModel.fakeCallStartTimestamp == 0L) {
+                        viewModel.fakeCallStartTimestamp = System.currentTimeMillis()
+                    }
+                    viewModel.fakeCallState.value = "ACTIVE"
+                }
+                FakeCallOverlayAction.HANG_UP -> {
+                    cleanupAndEndFakeCall(logCall = true)
+                }
+            }
+        }
+    }
+
+    val showRealInAppPill = isCallActive && isCallMinimized && isDynamicIsland && isPlacedOrAnswered && (!speakerOnly || isSpeakerOn)
+    val showFakeInAppPill = !showRealInAppPill &&
+        isFakeCallActive &&
+        isCallMinimized &&
+        isDynamicIsland &&
+        (fakeCallState == "RINGING" || fakeCallState == "ACTIVE") &&
+        (fakeCallState == "RINGING" || !speakerOnly || isSpeakerOn)
+    val showAnyInAppPill = showRealInAppPill || showFakeInAppPill
+
+    DisposableEffect(showAnyInAppPill) {
+        CallManager.setInAppPillVisible(showAnyInAppPill)
+        onDispose {
+            CallManager.setInAppPillVisible(false)
+        }
+    }
+
+    if (showRealInAppPill) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -107,12 +195,36 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
                 }
             )
         }
+    } else if (showFakeInAppPill) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 8.dp)
+                .align(Alignment.TopCenter)
+        ) {
+            DynamicIslandPill(
+                callerName = fakeCallerName,
+                callerNumber = fakeCallerNumber,
+                callState = if (fakeCallState == "ACTIVE") Call.STATE_ACTIVE else Call.STATE_RINGING,
+                audioState = systemAudioState,
+                startTimestampOverrideMs = viewModel.fakeCallStartTimestamp,
+                onExpandToFullScreen = onExpandCall,
+                onAnswer = {
+                    try {
+                        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
+                    } catch (_: Exception) {}
+                    if (viewModel.fakeCallStartTimestamp == 0L) {
+                        viewModel.fakeCallStartTimestamp = System.currentTimeMillis()
+                    }
+                    viewModel.fakeCallState.value = "ACTIVE"
+                },
+                onHangUp = {
+                    cleanupAndEndFakeCall(logCall = true)
+                }
+            )
+        }
     }
-
-    val isFakeCallActive by viewModel.isFakeCallActive
-    val fakeCallerName by viewModel.fakeCallerName
-    val fakeCallerNumber by viewModel.fakeCallerNumber
-    val fakeCallState by viewModel.fakeCallState
 
     AnimatedVisibility(
         visible = isSettingsVisible && !isFakeCallActive && (!isCallActive || isCallMinimized),
@@ -132,7 +244,7 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
     }
 
     AnimatedVisibility(
-        visible = (isCallActive && !isCallMinimized && !isInCallUiVisible) || isFakeCallActive,
+        visible = (isCallActive && !isCallMinimized && !isInCallUiVisible) || (isFakeCallActive && !isCallMinimized),
         enter = fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)) +
             scaleIn(initialScale = 0.95f, animationSpec = MotionTokens.modalScaleSpring()),
         exit = fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS)) +
@@ -141,26 +253,6 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
         val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
         val quickResponsesEntities by viewModel.quickResponsesFlow.collectAsStateWithLifecycle()
         val quickResponses = remember(quickResponsesEntities) { quickResponsesEntities.map { it.message } }
-
-        fun cleanupAndEndFakeCall(logCall: Boolean) {
-            viewModel.clearSimulatedMultiCallState()
-            FakeCallVoicePlayer.stop(context)
-            try {
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(9999)
-            } catch (_: Exception) {}
-            if (logCall) {
-                val durationSeconds = if (fakeCallState == "ACTIVE" && viewModel.fakeCallStartTimestamp > 0L) {
-                    (System.currentTimeMillis() - viewModel.fakeCallStartTimestamp) / 1000
-                } else {
-                    0L
-                }
-                val callType = if (fakeCallState == "ACTIVE") CallType.INCOMING else CallType.MISSED
-                viewModel.logFakeCall(fakeCallerName, fakeCallerNumber, callType, durationSeconds)
-            }
-            viewModel.fakeCallStartTimestamp = 0L
-            viewModel.isFakeCallActive.value = false
-            viewModel.fakeCallState.value = "DISCONNECTED"
-        }
 
         ActiveCallScreen(
             contactName = if (isFakeCallActive) fakeCallerName else callingContactName,
@@ -201,9 +293,10 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
             onSaveNote = { content ->
                 viewModel.saveCallNote(if (isFakeCallActive) fakeCallerNumber else callingContactNumber, content)
             },
-            onMinimize = if (isFakeCallActive) null else onMinimizeCall,
+            onMinimize = onMinimizeCall,
             avatarShapeType = viewModel.avatarShapeType.value,
             isPocketProtectionEnabled = viewModel.isPocketProtectionEnabled.value,
+            isFlipToSilenceEnabled = viewModel.flipToSilenceEnabled.value,
             isFake = isFakeCallActive,
             fakeState = fakeCallState,
             fakeAudioUri = viewModel.fakeCallAudioUri.value,

@@ -28,12 +28,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.BackupPayloadFormat
 import com.example.data.BackupRestoreManager
 import com.example.model.PRIVATE_VAULT_ACCOUNT_NAME
 import com.example.ui.viewmodel.DialerViewModel
@@ -49,7 +51,7 @@ fun ContactsAndDataSettings(
     highlightedTitle: String? = null
 ) {
     val context = LocalContext.current
-    val timestamp = remember { SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) }
+    fun getFreshTimestamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
 
     var showContactsToDisplayDialog by remember { mutableStateOf(false) }
     var showDefaultAccountDialog by remember { mutableStateOf(false) }
@@ -94,17 +96,26 @@ fun ContactsAndDataSettings(
         if (uri != null) {
             viewModel.readTextFromUri(uri) { content ->
                 if (!content.isNullOrBlank()) {
-                    val isEncrypted = BackupRestoreManager.isBackupPayloadEncrypted(content)
-                    if (isEncrypted) {
-                        pendingEncryptedRestoreContent = content
-                        showPasswordPromptDialog = true
-                    } else {
-                        viewModel.importBackup(content, "") { success ->
-                            if (success) {
-                                Toast.makeText(context, context.getString(R.string.backup_restored_success_toast), Toast.LENGTH_LONG).show()
-                            } else {
-                                Toast.makeText(context, context.getString(R.string.backup_restore_failed_toast), Toast.LENGTH_LONG).show()
+                    when (BackupRestoreManager.detectBackupFormat(content)) {
+                        BackupPayloadFormat.ENCRYPTED_V2,
+                        BackupPayloadFormat.ENCRYPTED_V1 -> {
+                            pendingEncryptedRestoreContent = content
+                            showPasswordPromptDialog = true
+                        }
+                        BackupPayloadFormat.PLAINTEXT_JSON -> {
+                            viewModel.importBackup(content, "") { success ->
+                                if (success) {
+                                    Toast.makeText(context, context.getString(R.string.backup_restored_success_toast), Toast.LENGTH_LONG).show()
+                                } else {
+                                    Toast.makeText(context, context.getString(R.string.backup_restore_failed_toast), Toast.LENGTH_LONG).show()
+                                }
                             }
+                        }
+                        BackupPayloadFormat.VCARD -> {
+                            Toast.makeText(context, context.getString(R.string.backup_restore_vcard_wrong_importer_toast), Toast.LENGTH_LONG).show()
+                        }
+                        BackupPayloadFormat.INVALID -> {
+                            Toast.makeText(context, context.getString(R.string.backup_restore_failed_toast), Toast.LENGTH_LONG).show()
                         }
                     }
                 } else {
@@ -144,10 +155,15 @@ fun ContactsAndDataSettings(
         }
     }
 
-    LazyColumn(
+    Box(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 32.dp)
+        contentAlignment = Alignment.TopCenter
     ) {
+        Box(modifier = Modifier.widthIn(max = 600.dp)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 32.dp)
+            ) {
         // [Header] CONTACTS MANAGEMENT
         item {
             PreferenceHeader(stringResource(R.string.header_contacts_management))
@@ -314,7 +330,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.settings_export_contacts_vcard),
                     subtitle = stringResource(R.string.vcf_migration_desc),
                     onClick = {
-                        saveVcfLauncher.launchWithReLockBypass("contacts_$timestamp.vcf")
+                        saveVcfLauncher.launchWithReLockBypass("contacts_${getFreshTimestamp()}.vcf")
                     },
                     icon = Icons.Default.Contacts,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
@@ -346,6 +362,8 @@ fun ContactsAndDataSettings(
             }
         }
     }
+        }
+    }
 
     if (showExportPasswordDialog) {
         ExportBackupPasswordDialog(
@@ -360,7 +378,7 @@ fun ContactsAndDataSettings(
                 showExportPasswordDialog = false
                 viewModel.exportBackup(chars) { data ->
                     pendingBackupData = data
-                    saveBackupFileLauncher.launchWithReLockBypass("dialer_backup_$timestamp.json")
+                    saveBackupFileLauncher.launchWithReLockBypass("dialer_backup_${getFreshTimestamp()}.json")
                 }
             }
         )

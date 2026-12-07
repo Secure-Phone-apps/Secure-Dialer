@@ -302,10 +302,15 @@ abstract class AppDatabase : RoomDatabase() {
                 Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
                     .build()
             } catch (e: Throwable) {
-                // Emergency crash shield for telecom services while preserving existing files on disk
-                _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
-                    e.message ?: "Encrypted database open interrupted"
-                )
+                val dbFile = appContext.getDatabasePath(DATABASE_NAME)
+                if (isDeviceUserUnlocked(appContext) && e !is UnsatisfiedLinkError && dbFile.exists()) {
+                    val backupName = quarantineDatabaseFiles(dbFile)
+                    _integrityStatus.value = DatabaseIntegrityStatus.CorruptedQuarantined(backupName)
+                } else {
+                    _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
+                        e.message ?: "Encrypted database open interrupted"
+                    )
+                }
                 Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
                     .build()
             }

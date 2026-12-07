@@ -275,6 +275,7 @@
     <string name="settings_voicemail_setup_title">Voicemail Setup</string>
     <string name="voicemail_setup_desc">Set the phone number to trigger when you long-press key \'1\' on the dialpad.</string>
     <string name="save_voicemail_number">Save Voicemail Number</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
 
     <!-- Settings - Call Blocking, Spam Database & Offline Protection -->
     <string name="settings_blocked_numbers">Blocked Numbers</string>
@@ -288,6 +289,11 @@
     <string name="unblock">Unblock</string>
     <string name="block_number">Block number</string>
     <string name="unblock_number">Unblock number</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Call Blocked</string>
     <string name="settings_spam_protection">Offline Spam Protection</string>
     <string name="local_offline_protection">Local Offline Protection</string>
@@ -828,4 +834,7 @@
     <string name="vault_auth_unavailable">Device credential confirmation is unavailable on this device</string>
     <string name="vault_auth_no_activity">Device credential confirmation requires an active screen</string>
     <string name="vault_auth_failed">Unable to verify device credentials</string>
+    <string name="invalid_block_rule_toast">Enter a valid phone number or pattern with at least one digit</string>
+    <string name="backup_private_vault_plaintext_warning">Unencrypted backups exclude Private Vault contacts. Add a password to back up your Private Vault.</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">This is a vCard (.vcf) file. Use Import Contacts (.vcf) below instead.</string>
 </resources>

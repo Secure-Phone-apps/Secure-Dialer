@@ -23,6 +23,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -41,21 +43,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.ui.theme.SquircleShape
 import com.example.ui.viewmodel.DialerViewModel
+import com.example.util.BlockedNumberContractManager
 import com.example.util.RichHapticEngine
 import com.example.util.launchWithReLockBypass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.example.ui.theme.SquircleShape
 
 @Composable
 fun BlockListSettings(
     viewModel: DialerViewModel,
-    cardBgColor: Color
+    cardBgColor: Color,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val timestamp = remember { SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date()) }
+    fun getFreshTimestamp(): String = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())
     val blockedNumbersEntities by viewModel.blockedNumbersFlow.collectAsStateWithLifecycle()
     var newBlockedInput by remember { mutableStateOf("") }
 
@@ -91,179 +95,192 @@ fun BlockListSettings(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        // FIXED: Added Phone keyboard type for numerical input
-        OutlinedTextField(
-            value = newBlockedInput,
-            onValueChange = { newBlockedInput = it },
-            label = { Text(stringResource(R.string.enter_number_to_block)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Phone,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            trailingIcon = {
-                if (newBlockedInput.isNotEmpty()) {
-                    SquircleIconButton(onClick = { newBlockedInput = "" }) {
-                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.dialpad_clear))
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Button(
-            onClick = {
-                val trimmed = newBlockedInput.trim()
-                if (trimmed.isNotBlank()) {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
-                    viewModel.addBlockedNumber(trimmed)
-                    newBlockedInput = ""
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = MaterialTheme.shapes.small
-        ) {
-            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.block_this_number), fontWeight = FontWeight.SemiBold)
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                    saveBlocklistLauncher.launchWithReLockBypass("blocked_numbers_$timestamp.txt")
-                },
+        Box(modifier = Modifier.widthIn(max = 600.dp)) {
+            LazyColumn(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp),
-                shape = MaterialTheme.shapes.small
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    stringResource(R.string.btn_export_blocklist),
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                item(key = "input_section") {
+                    Column {
+                        OutlinedTextField(
+                            value = newBlockedInput,
+                            onValueChange = { newBlockedInput = it },
+                            label = { Text(stringResource(R.string.enter_number_to_block)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Phone,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            trailingIcon = {
+                                if (newBlockedInput.isNotEmpty()) {
+                                    SquircleIconButton(onClick = { newBlockedInput = "" }) {
+                                        Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.dialpad_clear))
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.small
+                        )
 
-            OutlinedButton(
-                onClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                    openBlocklistLauncher.launchWithReLockBypass(arrayOf("text/plain", "text/csv", "application/json", "*/*"))
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp),
-                shape = MaterialTheme.shapes.small
-            ) {
-                Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    stringResource(R.string.btn_import_blocklist),
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+                        Spacer(modifier = Modifier.height(10.dp))
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = stringResource(R.string.blocked_callers_header),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (blockedNumbersEntities.isEmpty()) {
-            SettingsEmptyState(
-                icon = Icons.Default.Block,
-                title = stringResource(R.string.no_blocked_numbers_title),
-                description = stringResource(R.string.no_blocked_numbers_desc),
-                tintColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-            )
-        } else {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // FIXED: Direct entity iteration eliminates redundant list mapping allocations
-                blockedNumbersEntities.forEach { blockedItem ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        colors = CardDefaults.cardColors(containerColor = cardBgColor)
-                    ) {
-                        Row(
+                        Button(
+                            onClick = {
+                                val trimmed = newBlockedInput.trim()
+                                if (trimmed.isNotBlank()) {
+                                    if (!BlockedNumberContractManager.isValidBlockRule(trimmed)) {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
+                                        Toast.makeText(context, context.getString(R.string.invalid_block_rule_toast), Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
+                                        viewModel.addBlockedNumber(trimmed)
+                                        newBlockedInput = ""
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .height(48.dp),
+                            shape = MaterialTheme.shapes.small
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
+                            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.block_this_number), fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                    saveBlocklistLauncher.launchWithReLockBypass("blocked_numbers_${getFreshTimestamp()}.txt")
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
+                                shape = MaterialTheme.shapes.small
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(SquircleShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Phone,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = blockedItem.number,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
+                                    stringResource(R.string.btn_export_blocklist),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            SquircleIconButton(onClick = {
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                viewModel.removeBlockedNumber(blockedItem.number)
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = stringResource(R.string.unblock),
-                                    tint = MaterialTheme.colorScheme.error
+
+                            OutlinedButton(
+                                onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                    openBlocklistLauncher.launchWithReLockBypass(arrayOf("text/plain", "text/csv", "application/json", "*/*"))
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.btn_import_blocklist),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                            text = stringResource(R.string.blocked_callers_header),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                }
+
+                if (blockedNumbersEntities.isEmpty()) {
+                    item(key = "empty_state") {
+                        SettingsEmptyState(
+                            icon = Icons.Default.Block,
+                            title = stringResource(R.string.no_blocked_numbers_title),
+                            description = stringResource(R.string.no_blocked_numbers_desc),
+                            tintColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        )
+                    }
+                } else {
+                    items(blockedNumbersEntities, key = { it.number }) { blockedItem ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(containerColor = cardBgColor)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(SquircleShape(12.dp))
+                                            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Phone,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = blockedItem.number,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                SquircleIconButton(onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                    viewModel.removeBlockedNumber(blockedItem.number)
+                                    Toast.makeText(context, context.getString(R.string.number_unblocked), Toast.LENGTH_SHORT).show()
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.btn_unblock),
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
                         }
                     }

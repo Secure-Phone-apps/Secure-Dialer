@@ -23,6 +23,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.filled.Call
@@ -104,14 +106,9 @@ fun InCallWaitingCallDialog(
         }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     AlertDialog(
-        onDismissRequest = {
-            if (waitingCall != null) {
-                CallManager.updateWaitingCall(null)
-            } else {
-                onSimulatedDecline?.invoke()
-            }
-        },
+        onDismissRequest = { dismissAndSilenceWaitingCall() },
         modifier = Modifier
             .testTag("call_waiting_dialog")
             .offset { IntOffset(swipeOffsetX.value.roundToInt(), 0) }
@@ -192,9 +189,11 @@ fun InCallWaitingCallDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -273,57 +272,109 @@ fun InCallWaitingCallDialog(
             }
         },
         confirmButton = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        if (waitingCall != null) {
-                            CallManager.answerWaitingCall(holdCurrent = false)
-                        } else {
-                            onSimulatedEndAnswer?.invoke()
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Text(stringResource(R.string.btn_end_answer), fontWeight = FontWeight.SemiBold)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val useVerticalStack = maxWidth < 360.dp || density.fontScale >= 1.25f
+                val endAnswerButton: @Composable (Modifier) -> Unit = { btnModifier ->
+                    OutlinedButton(
+                        onClick = {
+                            CallManager.silenceWaitingToneOnly()
+                            if (waitingCall != null) {
+                                CallManager.answerWaitingCall(holdCurrent = false)
+                            } else {
+                                onSimulatedEndAnswer?.invoke()
+                            }
+                        },
+                        modifier = btnModifier
+                            .heightIn(min = 48.dp)
+                            .testTag("waiting_end_answer_btn"),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Text(
+                            text = stringResource(R.string.btn_end_answer),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                val answerHoldButton: @Composable (Modifier) -> Unit = { btnModifier ->
+                    Button(
+                        onClick = {
+                            CallManager.silenceWaitingToneOnly()
+                            if (waitingCall != null) {
+                                CallManager.answerWaitingCall(holdCurrent = true)
+                            } else {
+                                onSimulatedAnswerHold?.invoke()
+                            }
+                        },
+                        modifier = btnModifier
+                            .heightIn(min = 48.dp)
+                            .testTag("waiting_answer_hold_btn"),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = getCallGreenColor(),
+                            contentColor = getOnCallGreenColor()
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.btn_answer_hold),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                val declineButton: @Composable (Modifier) -> Unit = { btnModifier ->
+                    Button(
+                        onClick = {
+                            CallManager.silenceWaitingToneOnly()
+                            if (waitingCall != null) {
+                                CallManager.rejectWaitingCall()
+                            } else {
+                                onSimulatedDecline?.invoke()
+                            }
+                        },
+                        modifier = btnModifier
+                            .heightIn(min = 48.dp)
+                            .testTag("waiting_decline_btn"),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = getDeclineRedColor(),
+                            contentColor = getOnDeclineRedColor()
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.btn_decline),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
-                Button(
-                    onClick = {
-                        if (waitingCall != null) {
-                            CallManager.answerWaitingCall(holdCurrent = true)
-                        } else {
-                            onSimulatedAnswerHold?.invoke()
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = getCallGreenColor(),
-                        contentColor = getOnCallGreenColor()
-                    )
-                ) {
-                    Text(stringResource(R.string.btn_answer_hold), fontWeight = FontWeight.Bold)
-                }
-            }
-        },
-        dismissButton = {
-            Button(
-                onClick = {
-                    if (waitingCall != null) {
-                        CallManager.rejectWaitingCall()
-                    } else {
-                        onSimulatedDecline?.invoke()
+                if (useVerticalStack) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        answerHoldButton(Modifier.fillMaxWidth())
+                        endAnswerButton(Modifier.fillMaxWidth())
+                        declineButton(Modifier.fillMaxWidth())
                     }
-                },
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = getDeclineRedColor(),
-                    contentColor = getOnDeclineRedColor()
-                )
-            ) {
-                Text(stringResource(R.string.btn_decline), fontWeight = FontWeight.Bold)
+                } else {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        declineButton(Modifier)
+                        endAnswerButton(Modifier)
+                        answerHoldButton(Modifier)
+                    }
+                }
             }
         }
     )

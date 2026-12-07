@@ -50,33 +50,50 @@ class CallGestureSensorManager(
     private var faceDownStartTime = 0L
     private var hasFlippedThisCall = false
     private var isFlipEnabled = false
+    private var isShakeEnabled = false
 
-    fun startListening() {
-        if (isListening || sensorManager == null) return
+    fun startListening(
+        enableProximity: Boolean = true,
+        enableFlipToSilence: Boolean? = null,
+        enableShake: Boolean = false
+    ) {
+        if (sensorManager == null) return
+        if (isListening) {
+            stopListening()
+        }
         wasFaceUp = false
         faceDownStartTime = 0L
         hasFlippedThisCall = false
 
-        // PERF FIX: Read preference once at start instead of 60 times a second inside onSensorChanged
-        isFlipEnabled = prefs.getBoolean("flip_to_silence_enabled", false)
+        isFlipEnabled = enableFlipToSilence ?: prefs.getBoolean("flip_to_silence_enabled", false)
+        isShakeEnabled = enableShake
 
-        proximitySensor?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
-        }
-
-        // Only register power-hungry accelerometer if gesture features are enabled
-        if (isFlipEnabled) {
-            accelerometer?.let {
-                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        var registeredAny = false
+        if (enableProximity) {
+            proximitySensor?.let {
+                if (sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)) {
+                    registeredAny = true
+                }
             }
         }
-        isListening = true
+
+        // Only register accelerometer when flip-to-silence or shake is actively requested
+        if (isFlipEnabled || isShakeEnabled) {
+            accelerometer?.let {
+                if (sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)) {
+                    registeredAny = true
+                }
+            }
+        }
+        isListening = registeredAny
     }
 
     fun stopListening() {
         if (!isListening || sensorManager == null) return
         sensorManager.unregisterListener(this)
         isListening = false
+        isFlipEnabled = false
+        isShakeEnabled = false
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -91,6 +108,7 @@ class CallGestureSensorManager(
                 onProximityChanged(isNear)
             }
             Sensor.TYPE_ACCELEROMETER -> {
+                if (!isFlipEnabled && !isShakeEnabled) return
                 val x = event.values.getOrNull(0) ?: 0f
                 val y = event.values.getOrNull(1) ?: 0f
                 val z = event.values.getOrNull(2) ?: 0f
@@ -114,13 +132,15 @@ class CallGestureSensorManager(
                     }
                 }
 
-                // 2. Check Shake
-                val gForce = sqrt((x * x + y * y + z * z).toDouble()).toFloat() / SensorManager.GRAVITY_EARTH
-                if (gForce > 2.7f) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastShakeTime > 1500) {
-                        lastShakeTime = now
-                        onShake()
+                // 2. Check Shake only when explicitly enabled
+                if (isShakeEnabled) {
+                    val gForce = sqrt((x * x + y * y + z * z).toDouble()).toFloat() / SensorManager.GRAVITY_EARTH
+                    if (gForce > 2.7f) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastShakeTime > 1500) {
+                            lastShakeTime = now
+                            onShake()
+                        }
                     }
                 }
             }

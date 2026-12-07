@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">A confirmação de credenciais não está disponível neste dispositivo</string>
     <string name="vault_auth_no_activity">A confirmação de credenciais requer uma tela ativa</string>
     <string name="vault_auth_failed">Não foi possível verificar as credenciais do dispositivo</string>
+    <string name="invalid_block_rule_toast">Insira um número válido ou padrão com pelo menos um dígito</string>
+    <string name="backup_private_vault_plaintext_warning">Backups sem criptografia excluem contatos do Cofre Privado. Adicione uma senha para proteger o Cofre Privado.</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">Este é um arquivo vCard (.vcf). Use Importar contatos (.vcf) abaixo.</string>
 </resources>

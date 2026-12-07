@@ -80,6 +80,7 @@ fun ActiveCallScreen(
     onMinimize: (() -> Unit)? = null,
     avatarShapeType: String = "circular",
     isPocketProtectionEnabled: Boolean = false,
+    isFlipToSilenceEnabled: Boolean? = null,
     isFake: Boolean = false,
     fakeState: String = "RINGING",
     fakeAudioUri: String? = null,
@@ -179,17 +180,26 @@ fun ActiveCallScreen(
         }
     }
 
+    val resolvedFlipToSilence = isFlipToSilenceEnabled ?: remember(context) {
+        com.example.util.DirectBootPrefs.getPrefs(context, "dialer_prefs")
+            .getBoolean("flip_to_silence_enabled", false)
+    }
+
     var isNear by remember { mutableStateOf(false) }
     val isHeadsetOn = remember(audioState) { audioState?.route == CallAudioState.ROUTE_WIRED_HEADSET }
     val isEarpieceActive = (audioState?.route == CallAudioState.ROUTE_EARPIECE) ||
         (audioState == null && !isSpeakerOn && !isBluetoothOn && !isHeadsetOn)
     val shouldActivateProximity = isEarpieceActive && !isSpeakerOn && !isBluetoothOn && !isHeadsetOn &&
-        (currentCallState in listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_RINGING))
+        (
+            currentCallState in listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING) ||
+                (currentCallState == Call.STATE_RINGING && isPocketProtectionEnabled)
+            )
 
     InCallProximityAndGestureEffects(
         context = context,
         shouldActivateProximity = shouldActivateProximity,
         currentCallState = currentCallState,
+        isFlipToSilenceEnabled = resolvedFlipToSilence,
         onNearChanged = { isNear = it }
     )
 

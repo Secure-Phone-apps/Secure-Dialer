@@ -188,7 +188,7 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
                     302,
                     Intent(Intent.ACTION_DIAL).apply {
                         setPackage(context.packageName)
-                        data = Uri.parse("tel:$validCallbackNumber")
+                        data = Uri.fromParts("tel", validCallbackNumber, null)
                     },
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )

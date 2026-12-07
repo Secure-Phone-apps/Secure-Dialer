@@ -307,23 +307,20 @@ object CallAudioRouteCoordinator {
             return CallAudioState(isMuted, currentRoute, mask)
         }
 
-        fun tryRequestEndpoint(
+        fun tryRequestSpecificEndpoint(
             inCallService: InCallService,
-            endpointsRaw: List<Any>,
-            targetEndpointType: Int
+            targetEndpoint: CallEndpoint
         ): Boolean {
-            val endpoints = endpointsRaw.filterIsInstance<CallEndpoint>()
-            val match = endpoints.firstOrNull { it.endpointType == targetEndpointType } ?: return false
             return try {
                 inCallService.requestCallEndpointChange(
-                    match,
+                    targetEndpoint,
                     ContextCompat.getMainExecutor(inCallService),
                     object : OutcomeReceiver<Void, CallEndpointException> {
                         override fun onResult(result: Void?) {}
                         override fun onError(error: CallEndpointException) {
                             try {
                                 @Suppress("DEPRECATION")
-                                inCallService.setAudioRoute(mapEndpointTypeToRoute(targetEndpointType))
+                                inCallService.setAudioRoute(mapEndpointTypeToRoute(targetEndpoint.endpointType))
                             } catch (_: Exception) {}
                         }
                     }
@@ -332,6 +329,16 @@ object CallAudioRouteCoordinator {
             } catch (_: Exception) {
                 false
             }
+        }
+
+        fun tryRequestEndpoint(
+            inCallService: InCallService,
+            endpointsRaw: List<Any>,
+            targetEndpointType: Int
+        ): Boolean {
+            val endpoints = endpointsRaw.filterIsInstance<CallEndpoint>()
+            val match = endpoints.firstOrNull { it.endpointType == targetEndpointType } ?: return false
+            return tryRequestSpecificEndpoint(inCallService, match)
         }
     }
 }

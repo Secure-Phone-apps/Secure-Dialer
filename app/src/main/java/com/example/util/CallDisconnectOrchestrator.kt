@@ -64,8 +64,9 @@ internal object CallDisconnectOrchestrator {
         onUpdateCall: (Call) -> Unit,
         onNotifyCallsChanged: () -> Unit
     ) {
-        val active = currentCall?.takeIf { it.compatState() == Call.STATE_ACTIVE }
-        val held = heldCall ?: allCalls.find { it.compatState() == Call.STATE_HOLDING }
+        val held = heldCall ?: allCalls.firstOrNull { it.compatState() == Call.STATE_HOLDING }
+        val active = currentCall?.takeIf { it !== held && it.compatState() == Call.STATE_ACTIVE }
+            ?: allCalls.firstOrNull { it !== held && it.compatState() == Call.STATE_ACTIVE }
         if (held != null) {
             try { active?.hold() } catch (_: Exception) {}
             try { held.unhold() } catch (_: Exception) {}

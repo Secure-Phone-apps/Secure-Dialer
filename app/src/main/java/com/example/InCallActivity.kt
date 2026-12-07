@@ -52,6 +52,7 @@ internal data class InCallPreferences(
     val avatarShapeType: String = "squircle",
     val callNotesEnabled: Boolean = true,
     val isPocketProtectionEnabled: Boolean = false,
+    val isFlipToSilenceEnabled: Boolean = false,
     val isLastNameFirst: Boolean = false
 )
 
@@ -118,6 +119,7 @@ class InCallActivity : BaseDialerActivity() {
             val avatarShapeType = uiPrefs.avatarShapeType
             val callNotesEnabled = uiPrefs.callNotesEnabled
             val isPocketProtectionEnabled = uiPrefs.isPocketProtectionEnabled
+            val isFlipToSilenceEnabled = uiPrefs.isFlipToSilenceEnabled
 
             val currentCall by CallManager.currentCall.collectAsStateWithLifecycle()
             val allCalls by CallManager.calls.collectAsStateWithLifecycle()
@@ -250,7 +252,8 @@ class InCallActivity : BaseDialerActivity() {
                         }
                     },
                     avatarShapeType = avatarShapeType,
-                    isPocketProtectionEnabled = isPocketProtectionEnabled
+                    isPocketProtectionEnabled = isPocketProtectionEnabled,
+                    isFlipToSilenceEnabled = isFlipToSilenceEnabled
                 )
             }
         }
@@ -259,6 +262,7 @@ class InCallActivity : BaseDialerActivity() {
     override fun onStart() {
         super.onStart()
         CallManager.setInCallUiVisible(true)
+        (CallManager.inCallService as? MyInCallService)?.refreshIncomingNotificationIfRinging()
         LockScreenCallPolicy.applyLockScreenWindowFlags(
             activity = this,
             showWhenLocked = true,
@@ -273,6 +277,7 @@ class InCallActivity : BaseDialerActivity() {
     override fun onResume() {
         super.onResume()
         CallManager.setInCallUiVisible(true)
+        (CallManager.inCallService as? MyInCallService)?.refreshIncomingNotificationIfRinging()
         refreshLockState()
         refreshPreferences()
     }
@@ -384,6 +389,7 @@ class InCallActivity : BaseDialerActivity() {
             avatarShapeType = sp.getString("avatar_shape_type", "squircle") ?: "squircle",
             callNotesEnabled = sp.getBoolean("is_call_notes_enabled", true),
             isPocketProtectionEnabled = sp.getBoolean("is_pocket_protection_enabled", false),
+            isFlipToSilenceEnabled = sp.getBoolean("flip_to_silence_enabled", false),
             isLastNameFirst = sp.getString("contact_name_format", "FIRST_NAME_FIRST") == "LAST_NAME_FIRST"
         )
     }

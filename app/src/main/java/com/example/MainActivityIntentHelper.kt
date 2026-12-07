@@ -44,6 +44,10 @@ internal object MainActivityIntentHelper {
                 viewModel.isCallMinimized.value = false
                 onFakeCallLaunched()
             }
+        } else if (intent.getBooleanExtra("RESUME_FAKE_CALL", false) && viewModel.isFakeCallActive.value) {
+            viewModel.isSettingsVisible.value = false
+            viewModel.isCallMinimized.value = false
+            onFakeCallLaunched()
         }
 
         if (intent.getBooleanExtra("ANSWER_ON_LAUNCH", false) || intent.action == MyInCallService.ACTION_ANSWER) {

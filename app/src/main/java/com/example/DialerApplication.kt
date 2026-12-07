@@ -7,11 +7,13 @@ package com.example
 
 import android.app.Application
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.example.data.AppDatabase
+import com.example.data.DatabaseKeyManager
 import com.example.util.DebugLog
 import com.example.util.DirectBootPrefs
 import com.example.util.ReminderScheduler
@@ -72,6 +74,13 @@ class DialerApplication : Application() {
             } catch (e: Throwable) {
                 DebugLog.w("DialerApplication", "Failed registering ACTION_USER_UNLOCKED receiver", e)
             }
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            DatabaseKeyManager.wipeInMemoryKey()
         }
     }
 }

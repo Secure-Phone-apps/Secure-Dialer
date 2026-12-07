@@ -102,7 +102,7 @@ internal fun ContactNumberPickerDialog(
                                     NumberPickerAction.MESSAGE -> {
                                         try {
                                             val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                                data = Uri.parse("smsto:${labeledNum.number}")
+                                                data = Uri.fromParts("smsto", labeledNum.number, null)
                                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                             }
                                             context.startActivity(intent)

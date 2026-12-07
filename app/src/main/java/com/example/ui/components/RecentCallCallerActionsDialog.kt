@@ -378,7 +378,7 @@ internal fun RecentCallCallerActionsDialog(
 internal fun openSmsComposer(context: Context, number: String) {
     try {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("smsto:$number")
+            data = Uri.fromParts("smsto", number, null)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         context.startActivity(intent)

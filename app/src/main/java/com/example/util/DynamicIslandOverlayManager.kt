@@ -17,6 +17,7 @@
 
 package com.example.util
 
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.ComponentCallbacks
 import android.content.Context
@@ -45,8 +46,12 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.BuildConfig
 import com.example.CallManager
+import com.example.FakeCallOverlayAction
+import com.example.FakeCallOverlayState
 import com.example.InCallActivity
+import com.example.MainActivity
 import com.example.ui.components.DynamicIslandPill
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.*
@@ -149,11 +154,21 @@ object DynamicIslandOverlayManager {
         return computeTopSafeInsetPx(context, wm, windowInsets) + marginBelowCutout
     }
 
+    private data class RealOverlaySnapshot(
+        val call: android.telecom.Call?,
+        val callState: Int,
+        val inForeground: Boolean,
+        val inAppPillVisible: Boolean,
+        val audioRoute: Int?
+    )
+
     private data class MonitorState(
         val call: android.telecom.Call?,
         val callState: Int,
         val inForeground: Boolean,
-        val audioRoute: Int?
+        val inAppPillVisible: Boolean,
+        val audioRoute: Int?,
+        val fakeCall: FakeCallOverlayState
     )
 
     private data class OverlayThemePrefs(
@@ -176,59 +191,117 @@ object DynamicIslandOverlayManager {
         )
     }
 
+    internal fun computeOverlayWindowFlags(isDebug: Boolean = BuildConfig.DEBUG): Int {
+        val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        return if (isDebug) {
+            baseFlags
+        } else {
+            baseFlags or WindowManager.LayoutParams.FLAG_SECURE
+        }
+    }
+
+    internal fun isDeviceOverlaySupported(context: Context): Boolean {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        return am?.isLowRamDevice != true
+    }
+
+    internal fun shouldShowOverlayWindow(
+        isRealCallActive: Boolean,
+        realCallState: Int,
+        isFakeCallActive: Boolean,
+        fakeCallState: String,
+        inForeground: Boolean,
+        inAppPillVisible: Boolean,
+        isEnabled: Boolean,
+        speakerOnly: Boolean,
+        audioRoute: Int?,
+        canDraw: Boolean,
+        isKeyguardLocked: Boolean,
+        isDeviceSupported: Boolean
+    ): Boolean {
+        if (!isDeviceSupported || !isEnabled || !canDraw || inForeground || inAppPillVisible || isKeyguardLocked) {
+            return false
+        }
+        val isSpeaker = audioRoute == CallAudioState.ROUTE_SPEAKER
+        if (isRealCallActive) {
+            val isCallPlacedOrAnswered = realCallState == android.telecom.Call.STATE_RINGING ||
+                realCallState == android.telecom.Call.STATE_ACTIVE ||
+                realCallState == android.telecom.Call.STATE_DIALING ||
+                realCallState == android.telecom.Call.STATE_CONNECTING ||
+                realCallState == android.telecom.Call.STATE_NEW ||
+                realCallState == android.telecom.Call.STATE_SELECT_PHONE_ACCOUNT ||
+                realCallState == android.telecom.Call.STATE_DISCONNECTING ||
+                realCallState == android.telecom.Call.STATE_HOLDING
+            if (isCallPlacedOrAnswered) {
+                val isRinging = realCallState == android.telecom.Call.STATE_RINGING
+                return isRinging || !speakerOnly || isSpeaker
+            }
+        }
+        if (isFakeCallActive && (fakeCallState == "RINGING" || fakeCallState == "ACTIVE")) {
+            val isRinging = fakeCallState == "RINGING"
+            return isRinging || !speakerOnly || isSpeaker
+        }
+        return false
+    }
+
     fun canDrawOverlay(context: Context): Boolean {
-        return Settings.canDrawOverlays(context)
+        return isDeviceOverlaySupported(context) && Settings.canDrawOverlays(context)
     }
 
     fun startCallMonitoring(context: Context) {
         monitorJob?.cancel()
         monitorJob = scope.launch {
             combine(
-                CallManager.currentCall,
-                CallManager.callState,
-                CallManager.isAppInForeground,
-                CallManager.audioState
-            ) { call, state, inForeground, audio ->
-                MonitorState(call, state, inForeground, audio?.route)
+                combine(
+                    CallManager.currentCall,
+                    CallManager.callState,
+                    CallManager.isAppInForeground,
+                    CallManager.isInAppPillVisible,
+                    CallManager.audioState
+                ) { call, state, inForeground, inAppPillVisible, audio ->
+                    RealOverlaySnapshot(call, state, inForeground, inAppPillVisible, audio?.route)
+                },
+                CallManager.fakeCallOverlayState
+            ) { real, fake ->
+                MonitorState(
+                    call = real.call,
+                    callState = real.callState,
+                    inForeground = real.inForeground,
+                    inAppPillVisible = real.inAppPillVisible,
+                    audioRoute = real.audioRoute,
+                    fakeCall = fake
+                )
             }.collectLatest { state ->
-                val call = state.call
-                val callState = state.callState
-                val inForeground = state.inForeground
+                val appContext = context.applicationContext ?: context
+                val isSupported = isDeviceOverlaySupported(appContext)
+                val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
+                val isEnabled = prefs.getBoolean("is_dynamic_island_enabled", true)
+                val speakerOnly = prefs.getBoolean("is_dynamic_island_speaker_only", false)
 
-                val isCallPlacedOrAnswered = call != null && (
-                    callState == android.telecom.Call.STATE_RINGING ||
-                    callState == android.telecom.Call.STATE_ACTIVE ||
-                    callState == android.telecom.Call.STATE_DIALING ||
-                    callState == android.telecom.Call.STATE_CONNECTING ||
-                    callState == android.telecom.Call.STATE_NEW ||
-                    callState == android.telecom.Call.STATE_SELECT_PHONE_ACCOUNT ||
-                    callState == android.telecom.Call.STATE_DISCONNECTING ||
-                    callState == android.telecom.Call.STATE_HOLDING
+                // PRIVACY FIX: Do not float caller PII over a locked device keyguard
+                val km = appContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                val isLocked = km?.isKeyguardLocked == true
+
+                val shouldShow = shouldShowOverlayWindow(
+                    isRealCallActive = state.call != null,
+                    realCallState = state.callState,
+                    isFakeCallActive = state.fakeCall.isActive,
+                    fakeCallState = state.fakeCall.fakeState,
+                    inForeground = state.inForeground,
+                    inAppPillVisible = state.inAppPillVisible,
+                    isEnabled = isEnabled,
+                    speakerOnly = speakerOnly,
+                    audioRoute = state.audioRoute,
+                    canDraw = canDrawOverlay(appContext),
+                    isKeyguardLocked = isLocked,
+                    isDeviceSupported = isSupported
                 )
 
-                if (isCallPlacedOrAnswered) {
-                    val appContext = context.applicationContext
-                    val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
-                    val isEnabled = prefs.getBoolean("is_dynamic_island_enabled", true)
-                    val speakerOnly = prefs.getBoolean("is_dynamic_island_speaker_only", false)
-
-                    // PRIVACY FIX: Do not float caller PII over a locked device keyguard
-                    val km = appContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-                    val isLocked = km?.isKeyguardLocked == true
-
-                    if (isEnabled && canDrawOverlay(appContext) && !inForeground && !isLocked) {
-                        val isRinging = callState == android.telecom.Call.STATE_RINGING
-                        val isSpeaker = state.audioRoute == CallAudioState.ROUTE_SPEAKER
-                        if (isRinging || !speakerOnly || isSpeaker) {
-                            showOverlay(appContext)
-                        } else {
-                            hideOverlay(appContext)
-                        }
-                    } else {
-                        hideOverlay(appContext)
-                    }
+                if (shouldShow) {
+                    showOverlay(appContext)
                 } else {
-                    hideOverlay(context.applicationContext)
+                    hideOverlay(appContext)
                 }
             }
         }
@@ -241,7 +314,7 @@ object DynamicIslandOverlayManager {
     }
 
     fun showOverlay(context: Context) {
-        if (overlayComposeView != null || !canDrawOverlay(context)) return
+        if (overlayComposeView != null || !isDeviceOverlaySupported(context) || !canDrawOverlay(context)) return
 
         try {
             val appCtx = context.applicationContext ?: context
@@ -253,8 +326,7 @@ object DynamicIslandOverlayManager {
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                computeOverlayWindowFlags(),
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -339,6 +411,7 @@ object DynamicIslandOverlayManager {
                         isAmoledMode = themePrefs.isAmoledMode,
                         isM3Expressive = themePrefs.isM3Expressive
                     ) {
+                        val currentCall by CallManager.currentCall.collectAsStateWithLifecycle()
                         val callerName by CallManager.callerName.collectAsStateWithLifecycle()
                         val callerNumber by CallManager.callerNumber.collectAsStateWithLifecycle()
                         val callerPhotoUri by CallManager.callerPhotoUri.collectAsStateWithLifecycle()
@@ -346,15 +419,26 @@ object DynamicIslandOverlayManager {
                         val callState by CallManager.callState.collectAsStateWithLifecycle()
                         val audioState by CallManager.audioState.collectAsStateWithLifecycle()
                         val currentSimSlot by CallManager.currentSimSlot.collectAsStateWithLifecycle()
+                        val fakeCall by CallManager.fakeCallOverlayState.collectAsStateWithLifecycle()
+
+                        val isServingFakeCall = currentCall == null && fakeCall.isActive
+                        val resolvedCallerName = if (isServingFakeCall) fakeCall.callerName else callerName
+                        val resolvedCallerNumber = if (isServingFakeCall) fakeCall.callerNumber else callerNumber
+                        val resolvedCallState = if (isServingFakeCall) {
+                            if (fakeCall.fakeState == "ACTIVE") android.telecom.Call.STATE_ACTIVE else android.telecom.Call.STATE_RINGING
+                        } else {
+                            callState
+                        }
 
                         DynamicIslandPill(
-                            callerName = callerName,
-                            callerNumber = callerNumber,
-                            callState = callState,
+                            callerName = resolvedCallerName,
+                            callerNumber = resolvedCallerNumber,
+                            callState = resolvedCallState,
                             audioState = audioState,
-                            photoUri = callerPhotoUri,
-                            callerLabel = callerLabel,
-                            simSlot = currentSimSlot,
+                            photoUri = if (isServingFakeCall) "" else callerPhotoUri,
+                            callerLabel = if (isServingFakeCall) "" else callerLabel,
+                            simSlot = if (isServingFakeCall) 1 else currentSimSlot,
+                            startTimestampOverrideMs = if (isServingFakeCall) fakeCall.startTimestampMs else null,
                             onExpandedChange = { expanded ->
                                 isCurrentlyExpanded = expanded
                                 refreshOverlayGeometry(this@apply, null)
@@ -364,20 +448,35 @@ object DynamicIslandOverlayManager {
                                 refreshOverlayGeometry(overlayComposeView ?: this@apply, null)
                             },
                             onExpandToFullScreen = {
-                                val intent = Intent(context, InCallActivity::class.java).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                    putExtra("SHOW_CALL_SCREEN", true)
-                                    putExtra("EXTRA_NAVIGATE_TO_INCALL", true)
+                                val intent = if (isServingFakeCall) {
+                                    Intent(appCtx, MainActivity::class.java).apply {
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                        putExtra("RESUME_FAKE_CALL", true)
+                                    }
+                                } else {
+                                    Intent(appCtx, InCallActivity::class.java).apply {
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                        putExtra("SHOW_CALL_SCREEN", true)
+                                        putExtra("EXTRA_NAVIGATE_TO_INCALL", true)
+                                    }
                                 }
-                                context.startActivity(intent)
-                                hideOverlay(context)
+                                appCtx.startActivity(intent)
+                                hideOverlay(appCtx)
                             },
                             onAnswer = {
-                                CallManager.answer()
+                                if (isServingFakeCall) {
+                                    CallManager.dispatchFakeCallOverlayAction(FakeCallOverlayAction.ANSWER)
+                                } else {
+                                    CallManager.answer()
+                                }
                             },
                             onHangUp = {
-                                CallManager.disconnect()
-                                hideOverlay(context)
+                                if (isServingFakeCall) {
+                                    CallManager.dispatchFakeCallOverlayAction(FakeCallOverlayAction.HANG_UP)
+                                } else {
+                                    CallManager.disconnect()
+                                }
+                                hideOverlay(appCtx)
                             }
                         )
                     }

@@ -159,7 +159,7 @@ internal object OutgoingCallPlacementCoordinator {
 
         currentCall?.disconnect()
         try {
-            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
                 putExtra("sms_body", textMessage)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }

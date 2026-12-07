@@ -98,7 +98,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         appContext,
                         reminderId + 100000,
                         Intent(Intent.ACTION_DIAL).apply {
-                            data = Uri.parse("tel:$targetNumber")
+                            data = Uri.fromParts("tel", targetNumber, null)
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         },
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

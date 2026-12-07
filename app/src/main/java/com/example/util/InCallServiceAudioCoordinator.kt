@@ -89,6 +89,8 @@ class InCallServiceAudioCoordinator(
         cachedApi34Endpoints.clear()
         cachedApi34CurrentEndpoint = null
         cachedApi34Muted = null
+        CallManager.updateAvailableEndpoints(emptyList())
+        CallManager.updateCurrentCallEndpoint(null)
     }
 
     fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
@@ -106,6 +108,7 @@ class InCallServiceAudioCoordinator(
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             cachedApi34CurrentEndpoint = callEndpoint
+            CallManager.updateCurrentCallEndpoint(callEndpoint)
             val typedList = cachedApi34Endpoints.filterIsInstance<CallEndpoint>()
             val synthesized = CallAudioRouteCoordinator.Api34EndpointBridge.synthesizeCallAudioState(
                 previousState = CallManager.audioState.value,

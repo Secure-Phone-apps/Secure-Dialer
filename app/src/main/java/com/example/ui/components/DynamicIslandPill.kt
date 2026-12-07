@@ -84,7 +84,8 @@ fun DynamicIslandPill(
     simSlot: Int = 1,
     onAnswer: (() -> Unit)? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    onMinimizedChange: ((Boolean) -> Unit)? = null
+    onMinimizedChange: ((Boolean) -> Unit)? = null,
+    startTimestampOverrideMs: Long? = null
 ) {
     var isExpanded by remember { mutableStateOf(false) }
     var isMinimized by remember { mutableStateOf(false) }
@@ -107,6 +108,7 @@ fun DynamicIslandPill(
     val animOffsetY = remember { Animatable(0f) }
 
     val activeStartTimestamp by CallManager.activeStartTimestamp.collectAsStateWithLifecycle()
+    val effectiveStartTimestamp = startTimestampOverrideMs ?: activeStartTimestamp
     var tickTrigger by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(callState) {
@@ -118,9 +120,9 @@ fun DynamicIslandPill(
         }
     }
 
-    val callDurationSec = remember(activeStartTimestamp, tickTrigger, callState) {
+    val callDurationSec = remember(effectiveStartTimestamp, tickTrigger, callState) {
         if (callState == Call.STATE_ACTIVE) {
-            val start = if (activeStartTimestamp > 0L) activeStartTimestamp else System.currentTimeMillis()
+            val start = if (effectiveStartTimestamp > 0L) effectiveStartTimestamp else System.currentTimeMillis()
             ((System.currentTimeMillis() - start) / 1000).coerceAtLeast(0L).toInt()
         } else {
             0

@@ -160,17 +160,31 @@ internal object InCallNotificationCoordinator {
             )
         }
 
+        val inCallUiVisible = CallManager.isInCallUiVisible.value
+
         if (isCallWaiting) {
             val title = service.getString(R.string.call_waiting_title)
             val text = "$displayName\n${service.getString(R.string.call_waiting_notice)}"
-            return NotificationCompat.Builder(service, MyInCallService.CHANNEL_INCOMING)
+            val waitingChannelId = if (inCallUiVisible) {
+                MyInCallService.CHANNEL_INCOMING_SHADE
+            } else {
+                MyInCallService.CHANNEL_INCOMING
+            }
+            val waitingPriority = if (inCallUiVisible) {
+                NotificationCompat.PRIORITY_LOW
+            } else {
+                NotificationCompat.PRIORITY_MAX
+            }
+            return NotificationCompat.Builder(service, waitingChannelId)
                 .setSmallIcon(android.R.drawable.sym_call_incoming)
                 .setContentTitle(title)
                 .setContentText(service.getString(R.string.notif_incoming_call_from, displayName))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setPriority(waitingPriority)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setSilent(inCallUiVisible)
+                .setOnlyAlertOnce(inCallUiVisible)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setContentIntent(contentIntent)
@@ -179,12 +193,18 @@ internal object InCallNotificationCoordinator {
                 .build()
         }
 
-        val channelId = if (decision.useSilentShadeNotification) {
+        val demoteHeadsUp = decision.useSilentShadeNotification || inCallUiVisible
+        val channelId = if (demoteHeadsUp) {
             MyInCallService.CHANNEL_INCOMING_SHADE
         } else {
             MyInCallService.CHANNEL_INCOMING
         }
-        val priority = NotificationCompat.PRIORITY_MAX
+        val priority = when {
+            inCallUiVisible -> NotificationCompat.PRIORITY_LOW
+            decision.useSilentShadeNotification -> NotificationCompat.PRIORITY_DEFAULT
+            else -> NotificationCompat.PRIORITY_MAX
+        }
+        val shouldAttachFullScreenIntent = decision.attachFullScreenIntent && !inCallUiVisible
 
         return try {
             val caller = Person.Builder().setName(displayName).setKey(safeKey).build()
@@ -199,11 +219,13 @@ internal object InCallNotificationCoordinator {
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                .setSilent(demoteHeadsUp)
+                .setOnlyAlertOnce(inCallUiVisible)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setContentIntent(contentIntent)
                 .also {
-                    if (decision.attachFullScreenIntent) {
+                    if (shouldAttachFullScreenIntent) {
                         it.setFullScreenIntent(contentIntent, true)
                     }
                 }
@@ -219,13 +241,15 @@ internal object InCallNotificationCoordinator {
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+                .setSilent(demoteHeadsUp)
+                .setOnlyAlertOnce(inCallUiVisible)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setContentIntent(contentIntent)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, service.getString(R.string.btn_decline), declinePendingIntent)
                 .addAction(android.R.drawable.sym_action_call, service.getString(R.string.btn_answer), answerPendingIntent)
                 .also {
-                    if (decision.attachFullScreenIntent) {
+                    if (shouldAttachFullScreenIntent) {
                         it.setFullScreenIntent(contentIntent, true)
                     }
                 }

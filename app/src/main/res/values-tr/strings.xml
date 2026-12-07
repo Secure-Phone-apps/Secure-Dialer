@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">Bu cihazda kimlik bilgisi doğrulaması kullanılamıyor</string>
     <string name="vault_auth_no_activity">Kimlik bilgisi doğrulaması için etkin bir ekran gerekiyor</string>
     <string name="vault_auth_failed">Cihaz kimlik bilgileri doğrulanamadı</string>
+    <string name="invalid_block_rule_toast">En az bir rakam içeren geçerli bir telefon numarası veya desen girin</string>
+    <string name="backup_private_vault_plaintext_warning">Şifrelenmemiş yedekler Özel Kasa kişilerini içermez. Özel Kasayı yedeklemek için bir parola ekleyin.</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">Bu bir vCard (.vcf) dosyasıdır. Bunun yerine aşağıdaki Kişileri İçe Aktar (.vcf) seçeneğini kullanın.</string>
 </resources>

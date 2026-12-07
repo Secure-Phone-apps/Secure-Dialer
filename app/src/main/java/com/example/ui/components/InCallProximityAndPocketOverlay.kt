@@ -46,6 +46,7 @@ internal fun InCallProximityAndGestureEffects(
     context: Context,
     shouldActivateProximity: Boolean,
     currentCallState: Int,
+    isFlipToSilenceEnabled: Boolean = false,
     onNearChanged: (Boolean) -> Unit
 ) {
     val powerManager = remember(context) {
@@ -74,8 +75,17 @@ internal fun InCallProximityAndGestureEffects(
     }
 
     val latestCallState by rememberUpdatedState(currentCallState)
+    val shouldListenFlip = isFlipToSilenceEnabled && currentCallState == Call.STATE_RINGING
+    val shouldListenSensors = shouldActivateProximity || shouldListenFlip
 
-    DisposableEffect(Unit) {
+    DisposableEffect(shouldActivateProximity, shouldListenFlip) {
+        if (!shouldListenSensors) {
+            onNearChanged(false)
+            return@DisposableEffect onDispose {}
+        }
+        if (!shouldActivateProximity) {
+            onNearChanged(false)
+        }
         val gestureManager = CallGestureSensorManager(
             context = context,
             onProximityChanged = onNearChanged,
@@ -85,8 +95,15 @@ internal fun InCallProximityAndGestureEffects(
                 }
             }
         )
-        gestureManager.startListening()
-        onDispose { gestureManager.stopListening() }
+        gestureManager.startListening(
+            enableProximity = shouldActivateProximity,
+            enableFlipToSilence = shouldListenFlip,
+            enableShake = false
+        )
+        onDispose {
+            gestureManager.stopListening()
+            onNearChanged(false)
+        }
     }
 }
 
@@ -95,7 +112,7 @@ internal fun BoxScope.InCallPocketLockOverlay(
     isVisible: Boolean,
     isPocketProtectionEnabled: Boolean
 ) {
-    if (!isVisible) return
+    if (!isVisible || !isPocketProtectionEnabled) return
     Box(
         modifier = Modifier
             .fillMaxSize()

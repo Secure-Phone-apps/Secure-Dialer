@@ -23,6 +23,7 @@ import android.util.Base64
 import com.example.DialerRepository
 import com.example.model.*
 import com.example.ui.theme.AvatarPalette
+import com.example.util.BlockedNumberContractManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -40,17 +41,82 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
+enum class BackupPayloadFormat {
+    ENCRYPTED_V2,
+    ENCRYPTED_V1,
+    PLAINTEXT_JSON,
+    VCARD,
+    INVALID
+}
+
 object BackupRestoreManager {
 
-    fun isBackupPayloadEncrypted(content: String): Boolean {
-        val trimmed = content.trim()
-        if (!trimmed.startsWith("{")) return true
-        return try {
-            val json = JSONObject(trimmed)
-            json.optBoolean("encrypted", false)
-        } catch (_: Exception) {
-            true
+    internal const val PBKDF2_ITERATIONS = 600_000
+    internal const val LEGACY_PBKDF2_ITERATIONS_250K = 250_000
+    internal const val LEGACY_PBKDF2_ITERATIONS_10K = 10_000
+
+    private val KNOWN_BACKUP_KEYS = listOf(
+        "blocked_numbers",
+        "speed_dial",
+        "quick_responses",
+        "app_settings",
+        "call_notes",
+        "spam_numbers",
+        "call_reminders",
+        "private_contacts",
+        "version"
+    )
+
+    private fun isBase64Char(ch: Char): Boolean {
+        return ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch == '+' || ch == '/' || ch == '='
+    }
+
+    fun detectBackupFormat(content: String): BackupPayloadFormat {
+        val sanitized = content.removePrefix("\uFEFF").trim()
+        if (sanitized.isEmpty()) return BackupPayloadFormat.INVALID
+
+        val startsWithVcard = sanitized.startsWith("BEGIN:VCARD", ignoreCase = true) ||
+            sanitized.lineSequence().take(5).any { it.trim().equals("BEGIN:VCARD", ignoreCase = true) }
+        if (startsWithVcard) {
+            return BackupPayloadFormat.VCARD
         }
+
+        if (sanitized.startsWith("{")) {
+            return try {
+                val json = JSONObject(sanitized)
+                if (json.optBoolean("encrypted", false)) {
+                    val hasEnvelope = json.optString("salt", "").isNotBlank() &&
+                        json.optString("iv", "").isNotBlank() &&
+                        json.optString("ciphertext", "").isNotBlank()
+                    if (hasEnvelope) BackupPayloadFormat.ENCRYPTED_V2 else BackupPayloadFormat.INVALID
+                } else if (KNOWN_BACKUP_KEYS.any { json.has(it) }) {
+                    BackupPayloadFormat.PLAINTEXT_JSON
+                } else {
+                    BackupPayloadFormat.INVALID
+                }
+            } catch (_: Exception) {
+                BackupPayloadFormat.INVALID
+            }
+        }
+
+        if (sanitized.any { it.isWhitespace() && it != '\n' && it != '\r' }) {
+            return BackupPayloadFormat.INVALID
+        }
+        val compact = sanitized.replace("\n", "").replace("\r", "")
+        if (compact.length < 56 || compact.any { !isBase64Char(it) }) {
+            return BackupPayloadFormat.INVALID
+        }
+        return try {
+            val decoded = Base64.decode(compact, Base64.NO_WRAP)
+            if (decoded.size >= 44) BackupPayloadFormat.ENCRYPTED_V1 else BackupPayloadFormat.INVALID
+        } catch (_: Exception) {
+            BackupPayloadFormat.INVALID
+        }
+    }
+
+    fun isBackupPayloadEncrypted(content: String): Boolean {
+        val format = detectBackupFormat(content)
+        return format == BackupPayloadFormat.ENCRYPTED_V2 || format == BackupPayloadFormat.ENCRYPTED_V1
     }
 
     suspend fun writeTextToUri(context: Context, uri: Uri, content: String): Boolean = withContext(Dispatchers.IO) {
@@ -90,6 +156,10 @@ object BackupRestoreManager {
     suspend fun importBlockedNumbers(context: Context, rawData: String): Int = withContext(Dispatchers.IO) {
         try {
             val dao = AppDatabase.getDatabase(context).dialerDao()
+            val existingRules = dao.getBlockedNumbersList()
+                .map { it.number.trim() }
+                .filter { it.isNotEmpty() }
+                .toMutableSet()
             var count = 0
             val trimmed = rawData.trim()
 
@@ -102,7 +172,7 @@ object BackupRestoreManager {
                     }
                     for (i in 0 until array.length()) {
                         val num = array.optString(i, "").trim()
-                        if (num.isNotBlank()) {
+                        if (BlockedNumberContractManager.isValidBlockRule(num) && existingRules.add(num)) {
                             dao.insertBlockedNumber(BlockedNumber(number = num))
                             count++
                         }
@@ -115,10 +185,12 @@ object BackupRestoreManager {
                     .map { it.trim().replace("\"", "") }
                     .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("//") }
                     .map { if (it.contains(",")) it.split(",")[0].trim() else it }
-                    .filter { it.length >= 2 }
-                    .forEach {
-                        dao.insertBlockedNumber(BlockedNumber(number = it))
-                        count++
+                    .filter { it.length >= 2 && BlockedNumberContractManager.isValidBlockRule(it) }
+                    .forEach { rule ->
+                        if (existingRules.add(rule)) {
+                            dao.insertBlockedNumber(BlockedNumber(number = rule))
+                            count++
+                        }
                     }
             }
             count
@@ -146,6 +218,11 @@ object BackupRestoreManager {
         val nickname: String
     )
 
+    private fun normalizeDedupNumberKey(rawNumber: String): String {
+        val digits = rawNumber.filter { it.isDigit() }
+        return if (digits.isNotEmpty()) digits else rawNumber.trim().lowercase(Locale.ROOT)
+    }
+
     suspend fun exportBackup(context: Context, password: String = ""): String {
         val chars = password.toCharArray()
         return exportBackup(context, chars)
@@ -155,6 +232,7 @@ object BackupRestoreManager {
         try {
             val dao = AppDatabase.getDatabase(context).dialerDao()
             val converters = Converters()
+            val hasPassword = passwordChars.any { !it.isWhitespace() && it != '\u0000' }
 
             val json = JSONObject().apply {
                 put("version", 3)
@@ -212,26 +290,29 @@ object BackupRestoreManager {
                     }
                 })
 
-                put("private_contacts", JSONArray().apply {
-                    dao.getAllPrivateContactsList().forEach { pc ->
-                        put(JSONObject().apply {
-                            put("name", pc.name)
-                            put("number", pc.number)
-                            put("label", pc.label)
-                            put("favorite", pc.favorite)
-                            put("email", pc.email)
-                            put("photoUri", pc.photoUri)
-                            put("note", pc.note)
-                            put("numbersJson", converters.fromLabeledNumberList(pc.numbers))
-                            put("emailsJson", converters.fromLabeledEmailList(pc.emails))
-                            put("addressesJson", converters.fromLabeledAddressList(pc.addresses))
-                        })
-                    }
-                })
+                if (hasPassword) {
+                    put("private_contacts", JSONArray().apply {
+                        dao.getAllPrivateContactsList().forEach { pc ->
+                            put(JSONObject().apply {
+                                put("name", pc.name)
+                                put("number", pc.number)
+                                put("label", pc.label)
+                                put("favorite", pc.favorite)
+                                put("email", pc.email)
+                                put("photoUri", pc.photoUri)
+                                put("note", pc.note)
+                                put("numbersJson", converters.fromLabeledNumberList(pc.numbers))
+                                put("emailsJson", converters.fromLabeledEmailList(pc.emails))
+                                put("addressesJson", converters.fromLabeledAddressList(pc.addresses))
+                            })
+                        }
+                    })
+                } else {
+                    put("private_contacts_excluded_from_plaintext", true)
+                }
             }
 
             val jsonString = json.toString(2)
-            val hasPassword = passwordChars.any { !it.isWhitespace() && it != '\u0000' }
             if (hasPassword) encryptData(jsonString, passwordChars) else jsonString
         } finally {
             passwordChars.fill('\u0000')
@@ -247,17 +328,33 @@ object BackupRestoreManager {
         val dao = AppDatabase.getDatabase(context).dialerDao()
         val converters = Converters()
         try {
+            val format = detectBackupFormat(rawData)
+            if (format == BackupPayloadFormat.VCARD || format == BackupPayloadFormat.INVALID) {
+                return@withContext false
+            }
+
             val hasPassword = passwordChars.any { !it.isWhitespace() && it != '\u0000' }
-            val jsonString = if (hasPassword) {
-                decryptData(rawData, passwordChars)
-            } else {
-                if (rawData.trim().startsWith("{")) rawData else decryptData(rawData, passwordChars)
+            val jsonString = when (format) {
+                BackupPayloadFormat.PLAINTEXT_JSON -> rawData.removePrefix("\uFEFF").trim()
+                BackupPayloadFormat.ENCRYPTED_V2,
+                BackupPayloadFormat.ENCRYPTED_V1 -> {
+                    if (!hasPassword) return@withContext false
+                    decryptData(rawData, passwordChars)
+                }
+                BackupPayloadFormat.VCARD,
+                BackupPayloadFormat.INVALID -> return@withContext false
             }
 
             val json = JSONObject(jsonString)
 
             json.optJSONArray("blocked_numbers")?.let { arr ->
-                for (i in 0 until arr.length()) dao.insertBlockedNumber(BlockedNumber(arr.getString(i)))
+                val existingBlocked = dao.getBlockedNumbersList().map { it.number.trim() }.toMutableSet()
+                for (i in 0 until arr.length()) {
+                    val rule = arr.optString(i, "").trim()
+                    if (BlockedNumberContractManager.isValidBlockRule(rule) && existingBlocked.add(rule)) {
+                        dao.insertBlockedNumber(BlockedNumber(rule))
+                    }
+                }
             }
 
             json.optJSONArray("speed_dial")?.let { arr ->
@@ -268,7 +365,15 @@ object BackupRestoreManager {
             }
 
             json.optJSONArray("quick_responses")?.let { arr ->
-                for (i in 0 until arr.length()) dao.insertQuickResponse(QuickResponse(message = arr.getString(i)))
+                val existingQuick = dao.getQuickResponsesList()
+                    .map { it.message.trim().lowercase(Locale.ROOT) }
+                    .toMutableSet()
+                for (i in 0 until arr.length()) {
+                    val message = arr.optString(i, "").trim()
+                    if (message.isNotEmpty() && existingQuick.add(message.lowercase(Locale.ROOT))) {
+                        dao.insertQuickResponse(QuickResponse(message = message))
+                    }
+                }
             }
 
             json.optJSONArray("app_settings")?.let { arr ->
@@ -279,35 +384,62 @@ object BackupRestoreManager {
             }
 
             json.optJSONArray("call_notes")?.let { arr ->
+                val existingNotes = dao.getAllCallNotesList()
+                    .map { normalizeDedupNumberKey(it.number) to it.note.trim() }
+                    .toMutableSet()
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
-                    dao.insertCallNote(
-                        CallNote(
-                            number = obj.getString("number"),
-                            note = obj.getString("note"),
-                            lastUpdated = obj.optLong("lastUpdated", System.currentTimeMillis())
+                    val number = obj.optString("number", "").trim()
+                    val note = obj.optString("note", "").trim()
+                    if (number.isNotEmpty() && note.isNotEmpty() &&
+                        existingNotes.add(normalizeDedupNumberKey(number) to note)
+                    ) {
+                        dao.insertCallNote(
+                            CallNote(
+                                number = number,
+                                note = note,
+                                lastUpdated = obj.optLong("lastUpdated", System.currentTimeMillis())
+                            )
                         )
-                    )
+                    }
                 }
             }
 
             json.optJSONArray("spam_numbers")?.let { arr ->
+                val existingSpam = dao.getAllSpamNumbersList().map { it.number.trim() }.toMutableSet()
                 val spamList = mutableListOf<SpamNumber>()
-                for (i in 0 until arr.length()) spamList.add(SpamNumber(arr.getString(i)))
-                dao.insertSpamNumbers(spamList)
+                for (i in 0 until arr.length()) {
+                    val spamNum = arr.optString(i, "").trim()
+                    if (spamNum.isNotEmpty() && existingSpam.add(spamNum)) {
+                        spamList.add(SpamNumber(spamNum))
+                    }
+                }
+                if (spamList.isNotEmpty()) {
+                    dao.insertSpamNumbers(spamList)
+                }
             }
 
             json.optJSONArray("call_reminders")?.let { arr ->
+                val existingReminders = dao.getAllRemindersList()
+                    .map { Triple(normalizeDedupNumberKey(it.number), it.reminderTime, it.note.trim()) }
+                    .toMutableSet()
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
-                    dao.insertReminder(
-                        CallReminder(
-                            number = obj.getString("number"),
-                            name = obj.optString("contactName", ""),
-                            reminderTime = obj.getLong("reminderTime"),
-                            note = obj.optString("note", "")
+                    val number = obj.optString("number", "").trim()
+                    val reminderTime = obj.getLong("reminderTime")
+                    val note = obj.optString("note", "").trim()
+                    if (number.isNotEmpty() &&
+                        existingReminders.add(Triple(normalizeDedupNumberKey(number), reminderTime, note))
+                    ) {
+                        dao.insertReminder(
+                            CallReminder(
+                                number = number,
+                                name = obj.optString("contactName", ""),
+                                reminderTime = reminderTime,
+                                note = note
+                            )
                         )
-                    )
+                    }
                 }
             }
 
@@ -354,6 +486,8 @@ object BackupRestoreManager {
             true
         } catch (_: Exception) {
             false
+        } finally {
+            passwordChars.fill('\u0000')
         }
     }
 
@@ -409,7 +543,7 @@ object BackupRestoreManager {
         val iv = ByteArray(12).also { random.nextBytes(it) }
 
         val key = try {
-            deriveKey(passwordChars, salt, 250000)
+            deriveKey(passwordChars, salt, PBKDF2_ITERATIONS)
         } finally {
             passwordChars.fill('\u0000')
         }
@@ -417,38 +551,63 @@ object BackupRestoreManager {
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
 
         val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-        val combined = ByteArray(salt.size + iv.size + encrypted.size)
-
-        System.arraycopy(salt, 0, combined, 0, salt.size)
-        System.arraycopy(iv, 0, combined, salt.size, iv.size)
-        System.arraycopy(encrypted, 0, combined, salt.size + iv.size, encrypted.size)
-
-        return Base64.encodeToString(combined, Base64.NO_WRAP)
+        return JSONObject().apply {
+            put("encrypted", true)
+            put("v", 2)
+            put("kdf", "PBKDF2WithHmacSHA256")
+            put("iterations", PBKDF2_ITERATIONS)
+            put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            put("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+        }.toString()
     }
 
-    private fun decryptData(cipherText: String, passwordChars: CharArray): String {
-        val combined = Base64.decode(cipherText, Base64.DEFAULT)
-        if (combined.size < 28) throw IllegalArgumentException("Corrupt backup payload")
-
-        val salt = ByteArray(16)
-        val iv = ByteArray(12)
-        val encrypted = ByteArray(combined.size - 28)
-
-        System.arraycopy(combined, 0, salt, 0, 16)
-        System.arraycopy(combined, 16, iv, 0, 12)
-        System.arraycopy(combined, 28, encrypted, 0, encrypted.size)
-
+    private fun decryptData(cipherPayload: String, passwordChars: CharArray): String {
+        val sanitized = cipherPayload.removePrefix("\uFEFF").trim()
         return try {
-            try {
-                val key = deriveKey(passwordChars, salt, 250000)
+            if (sanitized.startsWith("{")) {
+                val json = JSONObject(sanitized)
+                if (!json.optBoolean("encrypted", false)) {
+                    throw IllegalArgumentException("Payload is not marked encrypted")
+                }
+                val iterations = json.optInt("iterations", PBKDF2_ITERATIONS)
+                if (iterations !in 10_000..2_000_000) {
+                    throw IllegalArgumentException("Unsupported PBKDF2 iteration count: $iterations")
+                }
+                val salt = Base64.decode(json.getString("salt"), Base64.NO_WRAP)
+                val iv = Base64.decode(json.getString("iv"), Base64.NO_WRAP)
+                val encrypted = Base64.decode(json.getString("ciphertext"), Base64.NO_WRAP)
+                if (salt.size < 8 || iv.size != 12 || encrypted.size < 16) {
+                    throw IllegalArgumentException("Corrupt encrypted backup envelope")
+                }
+                val key = deriveKey(passwordChars, salt, iterations)
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
                 String(cipher.doFinal(encrypted), Charsets.UTF_8)
-            } catch (_: Exception) {
-                val legacyKey = deriveKey(passwordChars, salt, 10000)
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.DECRYPT_MODE, legacyKey, GCMParameterSpec(128, iv))
-                String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            } else {
+                val compact = sanitized.replace("\n", "").replace("\r", "")
+                val combined = Base64.decode(compact, Base64.NO_WRAP)
+                if (combined.size < 44) throw IllegalArgumentException("Corrupt backup payload")
+
+                val salt = ByteArray(16)
+                val iv = ByteArray(12)
+                val encrypted = ByteArray(combined.size - 28)
+
+                System.arraycopy(combined, 0, salt, 0, 16)
+                System.arraycopy(combined, 16, iv, 0, 12)
+                System.arraycopy(combined, 28, encrypted, 0, encrypted.size)
+
+                try {
+                    val key = deriveKey(passwordChars, salt, LEGACY_PBKDF2_ITERATIONS_250K)
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+                    String(cipher.doFinal(encrypted), Charsets.UTF_8)
+                } catch (_: Exception) {
+                    val legacyKey = deriveKey(passwordChars, salt, LEGACY_PBKDF2_ITERATIONS_10K)
+                    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(Cipher.DECRYPT_MODE, legacyKey, GCMParameterSpec(128, iv))
+                    String(cipher.doFinal(encrypted), Charsets.UTF_8)
+                }
             }
         } finally {
             passwordChars.fill('\u0000')

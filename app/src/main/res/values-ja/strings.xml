@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">このデバイスでは認証情報の確認を利用できません</string>
     <string name="vault_auth_no_activity">認証情報の確認にはアクティブな画面が必要です</string>
     <string name="vault_auth_failed">デバイス認証情報を確認できませんでした</string>
+    <string name="invalid_block_rule_toast">1桁以上の数字を含む有効な電話番号またはパターンを入力してください</string>
+    <string name="backup_private_vault_plaintext_warning">暗号化されていないバックアップにはプライベート保管庫の連絡先が含まれません。パスワードを設定してバックアップしてください。</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">これは vCard (.vcf) ファイルです。下の「連絡先をインポート (.vcf)」を使用してください。</string>
 </resources>

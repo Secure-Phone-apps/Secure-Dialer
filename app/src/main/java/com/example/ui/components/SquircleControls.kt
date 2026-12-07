@@ -127,9 +127,6 @@ fun SquircleSwitch(
         Modifier
     }
 
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val signedOffset = if (isRtl) -thumbOffsetX else thumbOffsetX
-
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
@@ -153,7 +150,7 @@ fun SquircleSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = signedOffset)
+                    .offset(x = thumbOffsetX)
                     .size(thumbSize)
                     .clip(thumbShape)
                     .background(thumbColor),
@@ -213,7 +210,7 @@ fun SquircleRadioButton(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .size(40.dp)
+            .size(48.dp)
             .clip(AppShapes.FullSquircle)
             .then(selectModifier),
         contentAlignment = Alignment.Center
@@ -289,7 +286,7 @@ fun SquircleCheckbox(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .size(40.dp)
+            .size(48.dp)
             .clip(AppShapes.FullSquircle)
             .then(toggleModifier),
         contentAlignment = Alignment.Center

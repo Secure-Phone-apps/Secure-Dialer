@@ -95,7 +95,7 @@ internal fun VoicemailCallingAccountsRow(
                             onClick = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 try {
-                                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$voicemailInput")).apply {
+                                    val dialIntent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", voicemailInput.trim(), null)).apply {
                                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                     }
                                     BiometricReLockGuard.beginExternalFlow()

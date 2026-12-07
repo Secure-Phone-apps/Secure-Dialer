@@ -17,6 +17,7 @@
 
 package com.example.ui.components
 
+import android.content.Context
 import android.telecom.Call
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -46,7 +47,27 @@ import com.example.model.getInitials
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.getDeclineRedColor
 import com.example.ui.theme.getOnDeclineRedColor
+import com.example.util.PhoneFormatHelper
 import com.example.util.RichHapticEngine
+
+internal fun findConferenceParticipantCall(
+    allCalls: List<Call>,
+    number: String,
+    context: Context
+): Call? {
+    val activeList = allCalls.filter { it.compatState() != Call.STATE_DISCONNECTED }
+    val conferenceCall = activeList.find { it.children.isNotEmpty() || CallManager.isConference(it) }
+    val children = conferenceCall?.children.orEmpty()
+    val pools = listOf(children, activeList)
+    for (pool in pools) {
+        pool.firstOrNull { candidate ->
+            val candidateNum = PhoneFormatHelper.extractPhoneNumber(candidate)
+            (candidateNum.isNotBlank() && PhoneFormatHelper.isSameCaller(candidateNum, number, context)) ||
+                candidate.details?.handle?.schemeSpecificPart == number
+        }?.let { return it }
+    }
+    return null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -178,18 +199,15 @@ fun ConferenceParticipantManagementSheet(
                                         if (isFake) {
                                             onSimulatedSplitParticipant?.invoke(number)
                                         } else {
-                                            val activeList = allCalls.filter { it.compatState() != Call.STATE_DISCONNECTED }
-                                            val conferenceCall = activeList.find { it.children.isNotEmpty() || CallManager.isConference(it) }
-                                            val targetChild = conferenceCall?.children?.find {
-                                                it.details?.handle?.schemeSpecificPart == number
-                                            } ?: activeList.find { it.details?.handle?.schemeSpecificPart == number }
-
+                                            val targetChild = findConferenceParticipantCall(allCalls, number, context)
                                             if (targetChild != null) {
                                                 CallManager.splitCallFromConference(targetChild)
                                             }
                                         }
                                     },
-                                    modifier = Modifier.testTag("participant_split_$number")
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("participant_split_$number")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.UnfoldLess,
@@ -206,18 +224,15 @@ fun ConferenceParticipantManagementSheet(
                                         if (isFake) {
                                             onSimulatedDropParticipant?.invoke(number)
                                         } else {
-                                            val activeList = allCalls.filter { it.compatState() != Call.STATE_DISCONNECTED }
-                                            val conferenceCall = activeList.find { it.children.isNotEmpty() || CallManager.isConference(it) }
-                                            val targetChild = conferenceCall?.children?.find {
-                                                it.details?.handle?.schemeSpecificPart == number
-                                            } ?: activeList.find { it.details?.handle?.schemeSpecificPart == number }
-
+                                            val targetChild = findConferenceParticipantCall(allCalls, number, context)
                                             if (targetChild != null) {
                                                 CallManager.disconnectParticipant(targetChild)
                                             }
                                         }
                                     },
-                                    modifier = Modifier.testTag("participant_drop_$number")
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("participant_drop_$number")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CallEnd,

@@ -38,7 +38,9 @@ object VcfBackupCoordinator {
         contactsOverride: List<Contact>? = null
     ): String = withContext(Dispatchers.IO) {
         try {
-            val contacts = contactsOverride ?: AppDatabase.getDatabase(context).dialerDao().getAllContactsList()
+            val contacts = contactsOverride ?: AppDatabase.getDatabase(context).dialerDao()
+                .getAllContactsList()
+                .filterNot { it.isPrivateVault }
             buildString {
                 contacts.forEach { contact ->
                     append("BEGIN:VCARD\r\nVERSION:3.0\r\n")

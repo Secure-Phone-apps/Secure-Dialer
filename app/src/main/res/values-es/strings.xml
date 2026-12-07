@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">La confirmación de credenciales no está disponible en este dispositivo</string>
     <string name="vault_auth_no_activity">La confirmación de credenciales requiere una pantalla activa</string>
     <string name="vault_auth_failed">No se pudieron verificar las credenciales del dispositivo</string>
+    <string name="invalid_block_rule_toast">Introduce un número válido o un patrón con al menos un dígito</string>
+    <string name="backup_private_vault_plaintext_warning">Las copias sin cifrar excluyen los contactos de la Bóveda Privada. Añade una contraseña para respaldar la Bóveda Privada.</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">Este archivo es una vCard (.vcf). Usa Importar contactos (.vcf) abajo.</string>
 </resources>

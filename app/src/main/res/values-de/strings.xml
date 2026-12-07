@@ -765,4 +765,7 @@
     <string name="vault_auth_unavailable">Geräte-Entsperrung ist auf diesem Gerät nicht verfügbar</string>
     <string name="vault_auth_no_activity">Bestätigung der Gerätedaten erfordert einen aktiven Bildschirm</string>
     <string name="vault_auth_failed">Geräte-Anmeldedaten konnten nicht überprüft werden</string>
+    <string name="invalid_block_rule_toast">Bitte eine gültige Rufnummer oder ein Muster mit mindestens einer Ziffer eingeben</string>
+    <string name="backup_private_vault_plaintext_warning">Unverschlüsselte Backups schließen Kontakte im Privaten Tresor aus. Vergeben Sie ein Passwort, um den Privaten Tresor zu sichern.</string>
+    <string name="backup_restore_vcard_wrong_importer_toast">Dies ist eine vCard-Datei (.vcf). Nutzen Sie stattdessen Kontakte importieren (.vcf) unten.</string>
 </resources>

@@ -125,8 +125,10 @@ internal fun ContactRowExpandedDetails(
                                     val updatedNumbers = allNumbers.map { it.copy(isPrimary = it.number == labeledNum.number) }
                                     onUpdateContactNumbers(contact, updatedNumbers)
                                 },
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                modifier = Modifier.height(24.dp)
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Text(
                                     text = "Set Default",
@@ -392,7 +394,7 @@ internal fun ContactRowExpandedDetails(
                         } else {
                             try {
                                 val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                    data = Uri.parse("smsto:$primaryNumber")
+                                    data = Uri.fromParts("smsto", primaryNumber, null)
                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                 }
                                 context.startActivity(intent)

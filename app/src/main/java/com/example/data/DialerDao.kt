@@ -242,8 +242,10 @@ interface DialerDao {
     suspend fun deleteBlockedNumber(blockedNumber: BlockedNumber)
 
     @Query(
-        "SELECT EXISTS(SELECT 1 FROM blocked_numbers WHERE number = :number " +
-            "OR (:number LIKE REPLACE(REPLACE(REPLACE(REPLACE(number, '\\', '\\\\'), '%', '\\%'), '_', '\\_'), '*', '%') ESCAPE '\\'))"
+        "SELECT EXISTS(SELECT 1 FROM blocked_numbers WHERE " +
+            "LENGTH(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(number, '*', ''), '+', ''), '-', ''), ' ', ''), '(', ''), ')', '')) > 0 " +
+            "AND (number = :number " +
+            "OR (:number LIKE REPLACE(REPLACE(REPLACE(REPLACE(number, '\\', '\\\\'), '%', '\\%'), '_', '\\_'), '*', '%') ESCAPE '\\')))"
     )
     suspend fun isBlockedSql(number: String): Boolean
 

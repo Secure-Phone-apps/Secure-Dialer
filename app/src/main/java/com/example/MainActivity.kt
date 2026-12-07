@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.data.AppDatabase
 import com.example.data.DatabaseIntegrityStatus
+import com.example.data.DatabaseKeyManager
 import com.example.ui.MainScreen
 import com.example.ui.components.MainActivityBiometricLockScreen
 import com.example.ui.components.MainActivityIntegrityDialogs
@@ -202,6 +203,12 @@ class MainActivity : BaseDialerActivity() {
         CallManager.setAppInForeground(false)
         isAppStopped = true
         suppressAutoAuthUntilStop = false
+        if (viewModel.isBiometricLockEnabled.value &&
+            !viewModel.isFakeCallActive.value &&
+            !BiometricReLockGuard.isExternalFlowPendingForTesting()
+        ) {
+            DatabaseKeyManager.wipeInMemoryKey()
+        }
     }
 
     override fun onResume() {
@@ -240,6 +247,7 @@ class MainActivity : BaseDialerActivity() {
                     isKeyguardLocked = isDeviceLocked
                 )
             ) {
+                DatabaseKeyManager.wipeInMemoryKey()
                 isAppAuthenticated.value = false
             }
         }
@@ -284,6 +292,7 @@ class MainActivity : BaseDialerActivity() {
             isLaunchedForCall = false
             viewModel.isLaunchedForCall.value = false
             if (viewModel.isBiometricLockEnabled.value) {
+                DatabaseKeyManager.wipeInMemoryKey()
                 isAppAuthenticated.value = false
             }
             finishAndRemoveTask()

@@ -286,6 +286,7 @@ internal class InCallServiceCallCoordinator(
         registerScreenOff: () -> Unit,
         unregisterScreenOff: () -> Unit,
         onRingingStarted: (Long) -> Unit,
+        onPresentationDecisionResolved: (IncomingCallPresentationDecision) -> Unit = {},
         showIncomingNotification: (Call, Boolean, IncomingCallPresentationDecision) -> Boolean
     ) {
         registerScreenOff()
@@ -335,6 +336,7 @@ internal class InCallServiceCallCoordinator(
             isScreenInteractive = isScreenInteractive,
             isKeyguardLocked = isKeyguardLocked
         )
+        onPresentationDecisionResolved(decision)
 
         onRingingStarted(android.os.SystemClock.elapsedRealtime())
         FlashLightManager.startFlashing(service)

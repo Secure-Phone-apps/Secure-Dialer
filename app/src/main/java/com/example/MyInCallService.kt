@@ -50,6 +50,8 @@ class MyInCallService : InCallService() {
         Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap()))
     private val mainHandler = Handler(Looper.getMainLooper())
     private var ringingStartedAtMs: Long = 0L
+    @Volatile
+    private var lastRingingPresentationDecision: IncomingCallPresentationDecision? = null
 
     private val audioCoordinator = InCallServiceAudioCoordinator(this, mainHandler, serviceScope)
     private val callCoordinator by lazy {
@@ -64,7 +66,16 @@ class MyInCallService : InCallService() {
                     CallManager.waitingCall.value?.compatState() == Call.STATE_RINGING
                 val prefs = DirectBootPrefs.getPrefs(this@MyInCallService, LockScreenCallPolicy.PREFS_NAME)
                 val pocketProtection = prefs.getBoolean("is_pocket_protection_enabled", false)
-                if (hasRingingCall && elapsedSinceRing >= 1500L && !(pocketProtection && !CallManager.isInCallUiVisible.value)) {
+                val decision = lastRingingPresentationDecision
+                val isNotificationMode = decision != null && !decision.launchFullScreenUi
+                if (shouldSilenceRingerOnScreenOff(
+                        hasRingingCall = hasRingingCall,
+                        elapsedSinceRingMs = elapsedSinceRing,
+                        pocketProtectionEnabled = pocketProtection,
+                        isInCallUiVisible = CallManager.isInCallUiVisible.value,
+                        isNotificationDisplayMode = isNotificationMode
+                    )
+                ) {
                     silence()
                 }
             }
@@ -99,6 +110,7 @@ class MyInCallService : InCallService() {
         audioCoordinator.stopRinging()
         FlashLightManager.stopFlashing(this)
         unregisterScreenOffReceiver()
+        lastRingingPresentationDecision = null
     }
 
     @Synchronized
@@ -117,6 +129,32 @@ class MyInCallService : InCallService() {
         if (liveCall != null && !CallManager.isDisconnectRequested(liveCall)) {
             showActiveCallNotification(liveCall)
         }
+    }
+
+    internal fun refreshIncomingNotificationIfRinging() {
+        val waiting = CallManager.waitingCall.value?.takeIf { it.compatState() == Call.STATE_RINGING }
+        if (waiting != null) {
+            showIncomingCallNotification(
+                call = waiting,
+                isCallWaiting = true,
+                decision = IncomingCallPresentationDecision(false, false, false, false)
+            )
+            return
+        }
+        val ringingCall = CallManager.currentCall.value?.takeIf { it.compatState() == Call.STATE_RINGING }
+            ?: CallManager.calls.value.firstOrNull { it.compatState() == Call.STATE_RINGING }
+            ?: return
+        if (CallManager.isDisconnectRequested(ringingCall) || blockedRejectedCalls.contains(ringingCall)) return
+        val decision = lastRingingPresentationDecision ?: run {
+            val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+            LockScreenCallPolicy.resolveIncomingCallPresentation(
+                context = this,
+                isScreenInteractive = pm?.isInteractive ?: true,
+                isKeyguardLocked = km?.isKeyguardLocked ?: false
+            )
+        }
+        showIncomingCallNotification(ringingCall, isCallWaiting = false, decision = decision)
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -397,6 +435,7 @@ class MyInCallService : InCallService() {
                     registerScreenOff = ::registerScreenOffReceiver,
                     unregisterScreenOff = ::unregisterScreenOffReceiver,
                     onRingingStarted = { ringingStartedAtMs = it },
+                    onPresentationDecisionResolved = { lastRingingPresentationDecision = it },
                     showIncomingNotification = ::showIncomingCallNotification
                 )
             }
@@ -407,6 +446,7 @@ class MyInCallService : InCallService() {
             Call.STATE_SELECT_PHONE_ACCOUNT,
             Call.STATE_HOLDING -> {
                 unregisterScreenOffReceiver()
+                lastRingingPresentationDecision = null
                 audioCoordinator.stopRinging()
                 audioCoordinator.stopCallWaitingTone()
                 if (CallManager.waitingCall.value === call) {
@@ -425,6 +465,7 @@ class MyInCallService : InCallService() {
             }
             Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> {
                 unregisterScreenOffReceiver()
+                lastRingingPresentationDecision = null
                 audioCoordinator.stopRinging()
                 audioCoordinator.stopCallWaitingTone()
                 FlashLightManager.stopFlashing(this)
@@ -478,5 +519,17 @@ class MyInCallService : InCallService() {
         const val EXTRA_SHOW_CALL = "SHOW_CALL_SCREEN"
         const val EXTRA_ANSWER = "ANSWER_ON_LAUNCH"
         const val EXTRA_ANSWER_WAITING = "ANSWER_WAITING_ON_LAUNCH"
+
+        internal fun shouldSilenceRingerOnScreenOff(
+            hasRingingCall: Boolean,
+            elapsedSinceRingMs: Long,
+            pocketProtectionEnabled: Boolean,
+            isInCallUiVisible: Boolean,
+            isNotificationDisplayMode: Boolean
+        ): Boolean {
+            if (!hasRingingCall || elapsedSinceRingMs < 1500L) return false
+            if (isNotificationDisplayMode) return true
+            return !pocketProtectionEnabled || isInCallUiVisible
+        }
     }
 }

@@ -284,7 +284,7 @@ fun PostCallSheet(
                     ) {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         try {
-                            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${data.number}")).apply {
+                            val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", data.number, null)).apply {
                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                             }
                             context.startActivity(intent)

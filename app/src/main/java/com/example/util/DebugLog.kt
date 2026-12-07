@@ -20,7 +20,8 @@ object DebugLog {
     internal var debugOverrideForTests: Boolean? = null
 
     private val emailRegex = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
-    private val telSmsUriRegex = Regex("(?i)(?:tel|smsto|sms|mailto):[^\\s,;)]+")
+    private val piiUriRegex = Regex("(?i)(?:tel|smsto|sms|mailto|content|file):[^\\s,;)]+")
+    private val contactNameRegex = Regex("(?i)\\b(contact|caller)\\s+(?:name\\s*[:=]\\s*)?(?-i:[A-Z][A-Za-z.'-]*(?:\\s+[A-Z][A-Za-z.'-]*){0,2})")
     private val phoneOrIccidRegex = Regex("\\+?(?:\\d[\\s\\-().]*){5,}\\d")
 
     internal fun isLoggingEnabled(): Boolean = debugOverrideForTests ?: BuildConfig.DEBUG
@@ -29,8 +30,9 @@ object DebugLog {
     internal fun sanitizeMessage(message: String): String {
         if (message.isEmpty()) return ""
         return message
-            .replace(telSmsUriRegex, "<redacted-uri>")
+            .replace(piiUriRegex, "<redacted-uri>")
             .replace(emailRegex, "<redacted-email>")
+            .replace(contactNameRegex) { match -> "${match.groupValues[1]} <redacted-name>" }
             .replace(phoneOrIccidRegex, "<redacted-number>")
     }
 

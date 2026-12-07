@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.getCallGreenColor
+import com.example.ui.theme.getOnCallGreenColor
 import com.example.util.RichHapticEngine
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +64,7 @@ internal fun RecentCallRowSwipeWrapper(
                 SwipeToDismissBoxValue.EndToStart -> {
                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                     try {
-                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).apply {
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
                         context.startActivity(intent)
@@ -104,10 +105,11 @@ internal fun RecentCallRowSwipeWrapper(
                 contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
             ) {
                 if (direction == SwipeToDismissBoxValue.StartToEnd) {
+                    val onCallColor = getOnCallGreenColor()
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Call, contentDescription = stringResource(R.string.action_swipe_call), tint = Color.White)
+                        Icon(Icons.Default.Call, contentDescription = stringResource(R.string.action_swipe_call), tint = onCallColor)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_swipe_call), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_swipe_call), color = onCallColor, fontWeight = FontWeight.Bold)
                     }
                 } else if (direction == SwipeToDismissBoxValue.EndToStart) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
