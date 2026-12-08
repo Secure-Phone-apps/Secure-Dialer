@@ -22,7 +22,7 @@ To keep Secure Dialer completely private, lightweight, and trustworthy, all cont
 ### Requirements
 * **Android Studio** (Koala or newer recommended)
 * **JDK 17**
-* **SDK Compatibility:** Android 7.0 (API 24) to Android 15/16 (API 36)
+* **SDK Compatibility:** Android 9.0 (API 28) to Android 15/16 (API 36)
 
 ### Quick Build & Test Commands
 ```bash

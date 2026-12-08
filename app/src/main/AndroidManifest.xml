@@ -199,7 +199,7 @@
             </intent-filter>
         </service>
 
-        <!-- Telecom Missed Call Notification Delegation (API 24+ / Android 7-17+) -->
+        <!-- Telecom Missed Call Notification Delegation (API 28+ / Android 9-17+) -->
         <receiver
             android:name=".util.MissedCallNotificationReceiver"
             android:permission="android.permission.MODIFY_PHONE_STATE"

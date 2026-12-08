@@ -271,7 +271,7 @@ fun PrivacySecurityAboutSettings(
                     title = stringResource(R.string.settings_contribute_github),
                     subtitle = stringResource(R.string.settings_support_desc),
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com")).apply {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Secure-Phone-apps/Secure-Dialer")).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
                         try {

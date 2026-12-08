@@ -12,13 +12,13 @@ Even if someone gets physical access to your phone or if another app is trying t
 - **Engine:** `net.sqlcipher.database`
 - **Encryption:** Full AES-256 database encryption at rest.
 - **Key Generation:** A 256-bit cryptographic key is generated on first launch using `SecureRandom`.
-- **Key Protection (Hardware Keystore):** The database passphrase is encrypted using `AES/GCM/NoPadding` and stored in private app preferences, with its master key locked inside your phone's hardware **Android KeyStore** (TEE / StrongBox). This means keys cannot be extracted from device memory or file dumps.
+- **Key Protection (Hardware Keystore & Direct Boot):** The database passphrase is encrypted using `AES/GCM/NoPadding` and stored in Android's Device Protected Storage (`createDeviceProtectedStorageContext()`), with its master key locked inside your phone's hardware **Android KeyStore** (StrongBox HSM when available, falling back to TEE). This enables safe Direct Boot operation while preventing key extraction from device memory or file dumps.
 
 ### B. Secure Password-Protected Backups
-When you export your settings and data:
-- **Key Derivation (PBKDF2):** Your custom password is converted into a 256-bit AES key using **PBKDF2 with HmacSHA256** and **10,000 iterations**.
+When you export your settings and data (`dialer_backup_<timestamp>.json`):
+- **Key Derivation (PBKDF2):** Your custom password is converted into a 256-bit AES key using **PBKDF2 with HmacSHA256** and **600,000 iterations** (with backward-compatible decryption for legacy backups).
 - **Random Salt:** A unique 16-byte random salt is generated with `SecureRandom` for every backup file.
-- **Authenticated Encryption (AES-GCM):** The backup file is encrypted using AES in Galois/Counter Mode (`AES/GCM/NoPadding`) with a fresh 12-byte IV per backup, providing tamper-proof authentication.
+- **Authenticated Encryption (AES-GCM):** The backup payload is encrypted using AES in Galois/Counter Mode (`AES/GCM/NoPadding`) with a fresh 12-byte IV per backup inside an `ENCRYPTED_V2` JSON envelope, providing tamper-proof authentication. Private contacts are excluded from unencrypted exports unless password protection is enabled.
 
 ---
 

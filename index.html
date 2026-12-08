@@ -11,20 +11,20 @@
     <meta name="keywords" content="Secure Dialer, Android Dialer, Open Source Dialer, FOSS Dialer, Google Dialer Alternative, Samsung Dialer Replacement, Fossify Dialer Alternative, Truecaller Alternative, Offline Call Blocker, Private Dialer, Material 3 Expressive, Jetpack Compose Dialer">
     <meta name="author" content="Secure Phone Apps">
     
-    <!-- SoftwareApplication JSON-LD Structured Data for Search Engines & AI Models -->
+    <!-- SoftwareApplication JSON-LD Structured Data for Search Engines -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "Secure Dialer",
-      "operatingSystem": "Android 7.0 to Android 16 (API 24-36)",
+      "operatingSystem": "Android 9.0 to Android 16 (API 28-36)",
       "applicationCategory": "UtilitiesApplication",
       "offers": {
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "USD"
       },
-      "description": "A 100% offline, privacy-first open-source Android dialer built with Jetpack Compose. Zero internet permissions, zero telemetry, on-device AES-256 encryption, T9 search, and built-in offline spam protection.",
+      "description": "A 100% offline, privacy-first open-source Android dialer built with Jetpack Compose. Zero internet permissions, zero telemetry, on-device AES-256 encryption, Private Contacts Vault, T9 search, and built-in offline spam protection.",
       "license": "https://opensource.org/licenses/GPL-3.0",
       "url": "https://secure-phone-apps.github.io/Secure-Dialer/",
       "downloadUrl": "https://github.com/Secure-Phone-apps/Secure-Dialer/releases",
@@ -34,12 +34,12 @@
       ],
       "featureList": [
         "100% Offline with zero internet permissions",
-        "Encrypted call notes & backups with AES-256 SQLCipher",
-        "Smart T9 multilingual dialpad search",
-        "Offline pattern-based spam screening",
-        "Discrete fake call escape simulator",
+        "Encrypted Private Contacts Vault, call notes, & backups with AES-256 SQLCipher",
+        "Smart T9 multilingual dialpad search across 11 languages",
+        "Offline pattern-based spam screening & Block Unknown/Private Calls",
+        "Fake Call Simulator with date/time scheduling & offline voice audio playback",
         "WhatsApp & WhatsApp Business smart auto-detection & account chooser",
-        "Material 3 Expressive UI with dynamic color support"
+        "Material 3 Expressive UI with Dynamic Color, AMOLED Pure Black & Custom HEX Seed themes"
       ],
       "author": {
         "@type": "Organization",
@@ -271,7 +271,7 @@
                         <div class="text-xs text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider">SQLCipher DB</div>
                     </div>
                     <div>
-                        <div class="font-display font-extrabold text-2xl text-emerald-700 dark:text-emerald-400">10</div>
+                        <div class="font-display font-extrabold text-2xl text-emerald-700 dark:text-emerald-400">11</div>
                         <div class="text-xs text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider">Languages</div>
                     </div>
                     <div>
@@ -588,8 +588,8 @@
                             <!-- Row 7: Biometric & Shield -->
                             <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-850/40 transition-colors">
                                 <td class="py-4 px-6 font-semibold text-slate-900 dark:text-white">
-                                    <div class="font-display font-bold">Biometric Vault & Screen Shield</div>
-                                    <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Fingerprint authentication and FLAG_SECURE recents screenshot blocker</div>
+                                    <div class="font-display font-bold">Biometric App Lock &amp; Screen Shield</div>
+                                    <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">Fingerprint lock, Require Unlock to Answer toggle, and FLAG_SECURE shield</div>
                                 </td>
                                 <td class="py-4 px-6 bg-emerald-500/10 dark:bg-emerald-950/40 border-x-2 border-emerald-500/30 text-center">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-sm">
@@ -617,34 +617,34 @@
                                 </td>
                             </tr>
 
-                            <!-- Row 8: Call Recording -->
+                            <!-- Row 8: Private Contacts Vault -->
                             <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-850/40 transition-colors">
                                 <td class="py-4 px-6 font-semibold text-slate-900 dark:text-white">
-                                    <div class="font-display font-bold">Local Call Recording Engine</div>
-                                    <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">4-tier audio pipeline, sweet-spot tuning, and in-app variable scrubber</div>
+                                    <div class="font-display font-bold">Encrypted Private Contacts Vault</div>
+                                    <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400">SQLCipher-isolated contacts hidden from other apps + batch VCF tools</div>
                                 </td>
                                 <td class="py-4 px-6 bg-emerald-500/10 dark:bg-emerald-950/40 border-x-2 border-emerald-500/30 text-center">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-sm">
                                         <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                                        4-Tier Fallback + Scrubber
+                                        Vault + Batch VCF
                                     </span>
                                 </td>
                                 <td class="py-4 px-5 text-center">
                                     <span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs font-medium">
                                         <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
-                                        Restricted / Locked
+                                        Shared System Pool
                                     </span>
                                 </td>
                                 <td class="py-4 px-5 text-center">
                                     <span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs font-medium">
                                         <svg class="w-3.5 h-3.5 text-rose-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
-                                        Paid Subscriptions / Ads
+                                        Cloud Synced / Harvested
                                     </span>
                                 </td>
                                 <td class="py-4 px-5 text-center">
                                     <span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 text-xs font-medium">
                                         <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                                        Basic Single Source
+                                        System Contacts Only
                                     </span>
                                 </td>
                             </tr>
@@ -722,7 +722,7 @@
                                 <td class="py-4 px-6 bg-emerald-500/10 dark:bg-emerald-950/40 border-x-2 border-emerald-500/30 text-center">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 shadow-sm">
                                         <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                                        API 24 to 36 (Android 7–16)
+                                        API 28 to 36 (Android 9–16)
                                     </span>
                                 </td>
                                 <td class="py-4 px-5 text-center">
@@ -758,7 +758,7 @@
                 <span class="text-sm font-display font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest">Interface Showcase</span>
                 <h2 class="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 dark:text-white tracking-tight">Elegantly Responsive Design</h2>
                 <p class="text-slate-700 dark:text-slate-200 leading-relaxed">
-                    Designed purely with Jetpack Compose following modern Material 3 guidelines. Enjoy custom shapes, dynamic typography, adaptive grid alignments, and absolute clarity.
+                    Designed purely with Jetpack Compose following modern Material 3 Expressive guidelines. Enjoy unified Squircle geometry, Dynamic Color &amp; custom HEX accent themes, adaptive grid alignments, and absolute clarity.
                 </p>
             </div>
 
@@ -891,21 +891,21 @@
                     </div>
                     <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Outgoing Caller ID (CLIR)</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Withhold your phone number so recipients see Private/Unknown. Includes carrier presets (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">#31#</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">*67</code>, UK, Japan), system SIM settings shortcut, and strict emergency bypass protection.
+                        Withhold your phone number so recipients see Private/Unknown. Includes carrier presets (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">#31#</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">*67</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">141</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">184</code>), system SIM settings shortcut, and strict emergency bypass protection.
                     </p>
                 </div>
 
                 <!-- Feature 3 -->
                 <div class="p-6 bg-white dark:bg-darkbg-800 rounded-2xl border border-gray-200 dark:border-slate-800 space-y-4">
                     <div class="p-3 bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 rounded-xl w-fit">
-                        <!-- Mic Audio Record Icon -->
+                        <!-- Encrypted Vault Icon -->
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Call Recording & Biometric Vault</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Private Contacts Vault &amp; VCF Tools</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Record calls locally with 4-tier audio fallback and sweet-spot auto-tuning. Includes in-app variable scrubber (0.5x-2.0x), self-healing orphan disk recovery, and biometric fingerprint protection.
+                        Store confidential contacts inside SQLCipher (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">private_contacts</code>) completely hidden from third-party apps. Includes multi-select batch actions to Move to Vault, Copy to Device, or import/export <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">.vcf</code> files.
                     </p>
                 </div>
 
@@ -917,9 +917,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Biometric App Lock & Window Shield</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Biometric App Lock &amp; Window Shield</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Secure app entry with native <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">BiometricPrompt</code> keyguard. Built with <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">FLAG_SECURE</code> to block screenshots and recents-overview snoopers.
+                        Secure app entry with native <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">BiometricPrompt</code> keyguard plus a <strong>Require Unlock to Answer Calls</strong> toggle. Built with <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">FLAG_SECURE</code> to block screenshots and recents snoopers.
                     </p>
                 </div>
 
@@ -931,9 +931,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Conference & Call Waiting</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Conference &amp; Incoming Call Display</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Merge multiple ongoing calls into an active conference line (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">Call.conference()</code>), swap lines smoothly, and manage incoming call waiting alerts without dropping connections.
+                        Merge multi-party calls (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">Call.conference()</code>), swap lines smoothly, and configure separate Incoming Call Display modes for Active Screen vs. Screen Off / Locked.
                     </p>
                 </div>
 
@@ -945,9 +945,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Dynamic Island & Floating Pill</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Dynamic Island &amp; Floating Pill</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Multitask effortlessly with a compact floating status pill that displays active call duration and provides quick speakerphone toggles when navigating outside the active call.
+                        Multitask effortlessly with a compact floating status pill (with optional speaker-only visibility) that displays active call duration and provides quick speaker, mute, and tap-to-expand controls.
                     </p>
                 </div>
 
@@ -959,9 +959,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Fake Call Escape Simulator</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Fake Call &amp; Voice Simulator</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Set custom delayed multi-call sequences with personalized caller names and numbers. Answering simulates an active call with timer counters to help discreetly exit uncomfortable meetings.
+                        Schedule simulated incoming calls by delay timer or exact Date &amp; Time via <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">AlarmManager</code>, including sequential repeats, call waiting tests, and offline TTS scripts or local voice audio on answer.
                     </p>
                 </div>
 
@@ -973,9 +973,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Dual-SIM & Speed Dial</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Dual-SIM Labels &amp; Speed Dial</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Seamless SIM selection prompts on outgoing calls with customizable primary carrier lines. T9 speed dial maps indices `1` through `9` to dial your key contacts immediately.
+                        Seamless SIM selection prompts with custom Dual-SIM card labels and primary carrier defaults. Long-press speed dial maps keys <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">2</code> through <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">9</code> (with voicemail on <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">1</code>).
                     </p>
                 </div>
 
@@ -987,9 +987,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">AMOLED True Black & Ergonomics</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">AMOLED Pure Black &amp; Custom HEX</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        True `#000000` AMOLED dark theme for maximum OLED battery savings, customizable avatar shapes, pocket proximity touch protection, and flip-to-silence ringer gestures.
+                        True <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">#000000</code> AMOLED dark theme, Dynamic Color, Custom HEX Accent Seed picker, unified Squircle geometry, and customizable bottom navigation tabs.
                     </p>
                 </div>
 
@@ -1001,9 +1001,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Private In-Call Notes & History</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Post-Call Actions, Notes &amp; Analytics</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Attach encrypted notes directly to contacts or specific calls. Search private notes seamlessly through call logs, track duration analytics, and schedule callback reminders without cloud leaks.
+                        Encrypted per-call notes, offline Call Log Summary Analytics, exact callback reminders, and Post-Call Quick Actions with configurable auto-dismiss countdowns (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">3s</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">5s</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">10s</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">Never</code>).
                     </p>
                 </div>
 
@@ -1015,9 +1015,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Pocket Protection & Sensor Gestures</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">Pocket Guard &amp; OEM Survivability</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Hardware proximity sensor powers immediate display-off near your ear (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">WAKE_LOCK</code>) to eliminate accidental touches. Flip device face-down to instantly silence incoming ringers during meetings.
+                        Proximity sensor protection (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">WAKE_LOCK</code>) prevents accidental touches, flip-to-silence quiets incoming rings, and an OEM Battery Survivability Guide stops HyperOS/OneUI/ColorOS background kills.
                     </p>
                 </div>
 
@@ -1029,9 +1029,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">10 Offline Community Localizations</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">11 Offline Community Localizations</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Complete interface coverage in English, Polish, German, Spanish, French, Hindi, Japanese, Portuguese, Arabic, and Chinese. Full RTL &amp; LTR layout support with zero cloud translation dependencies.
+                        Complete parity across English, Polish, German, Spanish, French, Hindi, Japanese, Portuguese, Arabic, Chinese, and Turkish with Android 13+ Per-App Language Picker and full RTL layout support.
                     </p>
                 </div>
             </div>
@@ -1113,24 +1113,24 @@
                 <!-- Perm 6 -->
                 <div class="p-6 bg-gray-50 dark:bg-darkbg-900/60 rounded-2xl border border-gray-200 dark:border-slate-850 space-y-3">
                     <div class="flex items-center gap-3">
-                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">RECORD_AUDIO</span>
+                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">READ_PHONE_STATE / _NUMBERS</span>
                     </div>
-                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">In-Call Audio Recording</h3>
+                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Dual-SIM &amp; Call State</h3>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Captures audio for user-initiated call recordings. <br>
-                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Microphone accessed locally only during active recordings; never streamed or shared.
+                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Detects active call status and Dual-SIM slot labels for routing. <br>
+                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Processed locally in device memory only.
                     </p>
                 </div>
 
                 <!-- Perm 7 -->
                 <div class="p-6 bg-gray-50 dark:bg-darkbg-900/60 rounded-2xl border border-gray-200 dark:border-slate-850 space-y-3">
                     <div class="flex items-center gap-3">
-                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">MODIFY_AUDIO_SETTINGS</span>
+                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">MODIFY_AUDIO_SETTINGS / BT</span>
                     </div>
-                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Dynamic Audio Routing</h3>
+                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Dynamic Audio &amp; Bluetooth Routing</h3>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Routes call audio between earpiece, speakerphone, and Bluetooth. <br>
-                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Native AOSP telephony audio routing only.
+                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Routes call audio between earpiece, speakerphone, and Bluetooth headsets (<code class="font-mono text-[11px]">BLUETOOTH_CONNECT</code>). <br>
+                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Standard voice audio routing only; no Bluetooth scanning/tracking.
                     </p>
                 </div>
 
@@ -1141,19 +1141,19 @@
                     </div>
                     <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">High-Priority Call Alerts</h3>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Wakes the screen and displays incoming call alerts over lockscreen. <br>
-                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Ensures incoming calls ring cleanly and visibly.
+                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Displays full-screen incoming call UI over lockscreen when screen is off or locked. <br>
+                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Respects user active/screen-off Incoming Call Display settings.
                     </p>
                 </div>
 
                 <!-- Perm 9 -->
                 <div class="p-6 bg-gray-50 dark:bg-darkbg-900/60 rounded-2xl border border-gray-200 dark:border-slate-850 space-y-3">
                     <div class="flex items-center gap-3">
-                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">POST_NOTIFICATIONS</span>
+                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">POST_NOTIFICATIONS / FGS</span>
                     </div>
-                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Ongoing Call Status</h3>
+                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Ongoing Call &amp; Reminder Status</h3>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Shows ongoing call controls and missed call badges in status bar. <br>
+                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Displays call controls, callback reminders, and foreground <code class="font-mono text-[11px]">phoneCall</code> service status. <br>
                         <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Local system notifications only.
                     </p>
                 </div>
@@ -1173,24 +1173,24 @@
                 <!-- Perm 11 -->
                 <div class="p-6 bg-gray-50 dark:bg-darkbg-900/60 rounded-2xl border border-gray-200 dark:border-slate-850 space-y-3">
                     <div class="flex items-center gap-3">
-                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">WAKE_LOCK</span>
+                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">USE_BIOMETRIC / WAKE_LOCK</span>
                     </div>
-                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Ear-Proximity Screen Off</h3>
+                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Biometric Lock &amp; Proximity</h3>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Powers the proximity sensor to turn screen off near your ear. <br>
-                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Hardware proximity trigger only; prevents accidental face touches.
+                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Locks app access via fingerprint/PIN and turns screen off near your ear during calls. <br>
+                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Zero biometric data stored; local hardware triggers only.
                     </p>
                 </div>
 
                 <!-- Perm 12 -->
                 <div class="p-6 bg-gray-50 dark:bg-darkbg-900/60 rounded-2xl border border-gray-200 dark:border-slate-850 space-y-3">
                     <div class="flex items-center gap-3">
-                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">DISABLE_KEYGUARD</span>
+                        <span class="text-xs font-mono px-2 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg font-bold">SCHEDULE_EXACT_ALARM / BOOT</span>
                     </div>
-                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Direct Lockscreen Answer</h3>
+                    <h3 class="font-display font-bold text-md text-slate-900 dark:text-white">Exact Reminders &amp; Direct Boot</h3>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Enables answering incoming calls directly over the lockscreen. <br>
-                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Answers calls without unlocking the keyguard or exposing phone data.
+                        <span class="font-bold text-slate-900 dark:text-white">Why:</span> Fires scheduled callbacks &amp; fake calls accurately via <code class="font-mono text-[11px]">AlarmManager</code> and reschedules on boot. <br>
+                        <span class="font-bold text-emerald-800 dark:text-emerald-300">Security Guarantee:</span> Strictly offline alarms; includes optional battery exemption guide.
                     </p>
                 </div>
             </div>
@@ -1224,7 +1224,7 @@
             </div>
 
             <div class="grid md:grid-cols-2 gap-6">
-                <!-- Guideline 1: Legal -->
+                <!-- Guideline 1: Private Vault Isolation -->
                 <div class="p-6 bg-white dark:bg-darkbg-800 rounded-2xl border border-gray-200 dark:border-slate-800 space-y-3">
                     <div class="flex items-center gap-3">
                         <div class="p-2 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl">
@@ -1232,10 +1232,10 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                             </svg>
                         </div>
-                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">1. Call Recording Legal Compliance</h3>
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">1. Private Contacts Vault vs. System Address Book</h3>
                     </div>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Telephony recording laws vary significantly worldwide (including one-party vs. two-party / all-party consent laws in jurisdictions like California or Germany). You are solely responsible for ensuring you comply with all local statutes and disclosure requirements before initiating call recordings.
+                        Standard contacts use Android's shared <code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">ContactsContract</code> provider. Entries placed in the <strong>Private Contacts Vault</strong> stay isolated inside SQLCipher (<code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">private_contacts</code>) and are excluded from unencrypted JSON exports unless password protection is enabled.
                     </p>
                 </div>
 
@@ -1265,7 +1265,7 @@
                         <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">3. Zero-Knowledge Cryptographic Recovery</h3>
                     </div>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Local database encryption (SQLCipher AES-256) and encrypted <code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">.enc</code> configuration archives utilize industry-standard cryptographic algorithms without backdoors or recovery escrow. If you assign and subsequently forget an encryption password, the data cannot be decrypted or recovered.
+                        Local database encryption (SQLCipher AES-256) and password-protected JSON backup archives (<code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">ENCRYPTED_V2</code> with 600,000 PBKDF2-HMAC-SHA256 iterations + AES-GCM) utilize standard cryptography without backdoors or recovery escrow. If you forget a backup password, the data cannot be recovered.
                     </p>
                 </div>
 
@@ -1277,10 +1277,10 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
                             </svg>
                         </div>
-                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">4. Carrier CLIR Network Limitations</h3>
+                        <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">4. Carrier CLIR &amp; OEM Battery Rules</h3>
                     </div>
                     <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                        While Secure Dialer prepends standard 3GPP carrier MMI prefixes (<code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">#31#</code>, <code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">*67</code>, etc.) to suppress outgoing caller ID, your specific mobile operator or roaming agreement may enforce account-level rules governing whether private numbers are permitted on the cellular network.
+                        While Secure Dialer prepends standard 3GPP carrier MMI prefixes (<code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">#31#</code>, <code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">*67</code>, <code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">141</code>, <code class="font-mono text-emerald-800 dark:text-emerald-400 font-semibold">184</code>), your mobile operator governs network-level support. On aggressive OEM skins, review the in-app <strong>OEM Battery Survivability Guide</strong> so calls never sleep.
                     </p>
                 </div>
             </div>
@@ -1321,7 +1321,7 @@ gradle :app:testDebugUnitTest
 gradle :app:assembleDebug
 
 <span class="text-slate-400"># 4. Compiled APK binary location:</span>
-<span class="text-emerald-400">app/build/outputs/apk/debug/app-debug.apk</span></code></pre>
+<span class="text-emerald-400">app/build/outputs/apk/debug/</span></code></pre>
             </div>
         </div>
     </section>
@@ -1360,7 +1360,7 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-2" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        Yes! Your local database is fully encrypted using **SQLCipher** and a dynamically generated **AES-256 database master key** via <code>DatabaseKeyManager</code>. This master key is generated with cryptographically strong <code>SecureRandom</code> and protected using hardware-backed <strong>Android KeyStore</strong> (using AES in GCM mode with no padding). Even on rooted devices, your private dialer database is safeguarded against unauthorized extractions.
+                        Yes! Your local database is fully encrypted using <strong>SQLCipher</strong> and a dynamically generated <strong>AES-256 database master key</strong> via <code>DatabaseKeyManager</code>. This master key is generated with cryptographically strong <code>SecureRandom</code>, protected inside hardware-backed <strong>Android KeyStore</strong> (StrongBox / TEE) via <code>AES/GCM/NoPadding</code>, and persisted in Device Protected Storage for Direct Boot safety.
                     </div>
                 </div>
 
@@ -1373,7 +1373,7 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-3" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        Yes. Secure Dialer is fully compliant with modern Android requirements to act as your **Default Phone Handler**. It implements a custom native <code>InCallService</code> (via <code>MyInCallService.kt</code>) and <code>CallManager</code> to fully display incoming/outgoing calling overlays, control speakers, toggle microphones, and process dialing signals locally.
+                        Yes. Secure Dialer is fully compliant with modern Android requirements to act as your <strong>Default Phone Handler</strong>. It implements a custom native <code>InCallService</code> (via <code>MyInCallService.kt</code>) and <code>CallManager</code> to fully display incoming/outgoing calling overlays, control speakers, toggle microphones, and process dialing signals locally.
                     </div>
                 </div>
 
@@ -1416,7 +1416,7 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-6" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        Instead of relying on heavy cloud push servers that track when you return calls, Secure Dialer leverages standard on-device **Android WorkManager** or local system alarm scheduler frameworks. Reminders are scheduled locally and trigger localized push alerts directly on your operating system at the exact specified time, requiring zero battery-draining socket connections.
+                        Instead of relying on cloud push servers, Secure Dialer uses Android's native <strong>AlarmManager</strong> (<code>SCHEDULE_EXACT_ALARM</code> with <code>ReminderAlarmReceiver</code> and <code>BootCompletedReceiver</code>) to schedule exact on-device alerts and automatically restore them across device reboots with zero network connections.
                     </div>
                 </div>
 
@@ -1468,7 +1468,7 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-10" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        Yes! Secure Dialer features a password-protected **Local Backup & Export** engine inside Settings (powered by <code>BackupRestoreManager</code>). This engine compiles your blocklist, configurations, and speed-dials into an encrypted payload using **PBKDF2 derivation** and **AES-GCM encryption** keys generated from your custom password. You can export this backup string as a text file and restore it securely on another device.
+                        Yes! Secure Dialer features a password-protected <strong>Local Backup &amp; Export</strong> engine inside <strong>Settings &rarr; Contacts &amp; Data</strong> (powered by <code>BackupRestoreManager</code>). It compiles your settings, blocklist, notes, reminders, speed dials, and Private Contacts Vault into a <code>dialer_backup_*.json</code> file encrypted using <strong>PBKDF2WithHmacSHA256 (600,000 iterations)</strong> and <strong>AES-GCM</strong> (<code>ENCRYPTED_V2</code>).
                     </div>
                 </div>
 
@@ -1481,7 +1481,7 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-11" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        No. Secure Dialer contains **zero ads, zero tracking scripts, and zero analytical trackers** (such as Firebase Analytics or AdMob). The app is completely free, does not offer premium subscriptions, and respects your privacy absolutely from the core architecture up.
+                        No. Secure Dialer contains <strong>zero ads, zero tracking scripts, and zero analytical trackers</strong> (such as Firebase Analytics or AdMob). The app is completely free, does not offer premium subscriptions, and respects your privacy absolutely from the core architecture up.
                     </div>
                 </div>
 
@@ -1494,7 +1494,7 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-12" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        The codebase is **100% open source under the GPLv3 license**. We invite privacy advocates, cybersecurity firms, and open-source developers to fully audit our repository, check the Room SQL database schemas, inspect the KeyStore encryption classes, verify the complete lack of internet permissions, and compile their own build from source.
+                        The codebase is <strong>100% open source under the GPLv3 license</strong>. We invite privacy advocates, cybersecurity firms, and open-source developers to fully audit our repository, check the Room SQL database schemas, inspect the KeyStore encryption classes, verify the complete lack of internet permissions, and compile their own build from source.
                     </div>
                 </div>
 
@@ -1507,20 +1507,20 @@ gradle :app:assembleDebug
                         </svg>
                     </button>
                     <div id="faq-ans-13" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        When enabled, Secure Dialer automatically formats standard 3GPP carrier MMI prefixes (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">#31#</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">*67</code>, etc.) onto dialed numbers so recipients see Private/Unknown. Crucially, the app includes an <strong>automated emergency bypass</strong>: whenever you dial an emergency number (like 911, 112, or 999), all number-withholding prefixes are immediately stripped to guarantee that location and subscriber telemetry reach first responders without delay.
+                        When enabled, Secure Dialer automatically formats standard 3GPP carrier MMI prefixes (<code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">#31#</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">*67</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">141</code>, <code class="font-mono text-xs text-emerald-800 dark:text-emerald-400 font-semibold">184</code>) onto dialed numbers so recipients see Private/Unknown. Crucially, the app includes an <strong>automated emergency bypass</strong>: whenever you dial an emergency number (like 911, 112, or 999), all number-withholding prefixes are immediately stripped to guarantee that location and subscriber telemetry reach first responders without delay.
                     </div>
                 </div>
 
                 <!-- FAQ Item 14 -->
                 <div class="border border-gray-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-950/60 overflow-hidden transition-all duration-200">
                     <button onclick="toggleFaq(14)" class="w-full flex items-center justify-between p-5 text-left font-display font-bold text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 focus:outline-none">
-                        <span class="text-sm sm:text-base">How does the Call Recording engine protect my audio files?</span>
+                        <span class="text-sm sm:text-base">What do the Incoming Call Display Modes &amp; Direct Boot protection do?</span>
                         <svg id="faq-icon-14" class="w-5 h-5 text-slate-400 dark:text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
                     </button>
                     <div id="faq-ans-14" class="hidden px-5 pb-5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-850/50 pt-3">
-                        Call recordings are stored exclusively within the application's private sandbox directory, shielded from third-party media scanners or cloud gallery indexers. You can additionally protect playback behind a <strong>biometric fingerprint lock</strong>. The recording pipeline uses a resilient 4-tier audio source fallback system and includes <strong>self-healing disk recovery</strong> that detects and indexes orphaned recordings even after unexpected power loss or device reboots.
+                        In <strong>Settings &rarr; Sound &amp; Gestures &rarr; Incoming Call Display</strong>, you can independently choose <em>Notification Banner</em> while actively using your phone and <em>Full Screen</em> when the screen is off or locked. Combined with <strong>Device Protected Storage</strong> for database key storage, Direct Boot ensures calling, call screening, and lockscreen alerts remain operational even right after a device reboot before first unlock.
                     </div>
                 </div>
 
@@ -1709,17 +1709,17 @@ gradle :app:assembleDebug
                 },
                 'contacts': {
                     badge: "CONTACT MANAGEMENT",
-                    title: "Encrypted Address Book",
-                    desc: "An isolated, sandboxed digital directory for managing friends, family, and colleagues. Features advanced privacy controls and batch cleaner diagnostics.",
+                    title: "Encrypted Address Book &amp; Private Vault",
+                    desc: "An isolated, SQLCipher-protected directory alongside your system address book. Includes storage filters, multi-select batch operations, and offline vCard migration.",
                     features: [
                         {
-                            title: "Local Database Partitioning",
-                            desc: "Save highly confidential contacts inside the encrypted local database, ensuring other apps with 'Read Contacts' permission have no access to them.",
+                            title: "Private Contacts Vault",
+                            desc: "Save confidential contacts inside the encrypted local SQLCipher database (private_contacts), ensuring external apps with 'Read Contacts' permission cannot read them.",
                             icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>`
                         },
                         {
-                            title: "Diagnostics & Deduplication",
-                            desc: "Perform quick local audits to identify and merge duplicate numbers, delete orphaned area codes, and maintain a highly polished, clean directory.",
+                            title: "Multi-Select Batch Operations",
+                            desc: "Long-press contacts to multi-select and Move to Private Vault, Copy to Device Account, export selected vCards, or batch delete entries safely.",
                             icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>`
                         },
                         {
@@ -1789,13 +1789,13 @@ gradle :app:assembleDebug
                             icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"></path></svg>`
                         },
                         {
-                            title: "Biometric Vault & Screen Shield",
-                            desc: "Authenticate app access and call recordings with fingerprint verification, fortified by FLAG_SECURE window protection.",
+                            title: "Biometric App Lock & Screen Shield",
+                            desc: "Authenticate app entry with BiometricPrompt and toggle Require Unlock to Answer Calls, fortified by FLAG_SECURE window protection.",
                             icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>`
                         },
                         {
-                            title: "Dynamic Color & Appearance",
-                            desc: "Toggle modern Material 3 expressive shapes and customized dark mode preferences tailored to your individual aesthetics.",
+                            title: "Dynamic Color, AMOLED & Custom HEX",
+                            desc: "Switch between Material You Dynamic Color, Pure Black #000000 AMOLED, and custom HEX accent seeds with unified Squircle styling.",
                             icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M14 12a2 2 0 11-4 0 2 2 0 014 0z"></svg>`
                         },
                         {
@@ -1906,20 +1906,20 @@ gradle :app:assembleDebug
                                     <li><strong>Engine:</strong> <code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">net.sqlcipher.database</code> community edition.</li>
                                     <li><strong>Algorithm:</strong> Full-database transparent AES-256 encryption.</li>
                                     <li><strong>Key Generation:</strong> A cryptographically secure 256-bit key is generated dynamically on first boot using <code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">java.security.SecureRandom</code>.</li>
-                                    <li><strong>Key Storage:</strong> The generated database passphrase is encrypted via <code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">AES/GCM/NoPadding</code> and stored in SharedPreferences.</li>
-                                    <li><strong>Key Protection (Android Keystore):</strong> The encryption key is managed using the hardware-backed <strong>Android Keystore System</strong> under alias <code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">DialerDbMasterKey</code>, isolating it from extraction.</li>
+                                    <li><strong>Key Storage (Direct Boot):</strong> The generated database passphrase is encrypted via <code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">AES/GCM/NoPadding</code> and stored inside Android Device Protected Storage (<code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">createDeviceProtectedStorageContext()</code>).</li>
+                                    <li><strong>Key Protection (Android Keystore):</strong> The master key is managed using hardware-backed <strong>Android Keystore</strong> (StrongBox HSM / TEE) under alias <code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">DialerDbMasterKey</code>, isolating it from extraction.</li>
                                 </ul>
                             </div>
                             
                             <div class="p-4 bg-gray-50 dark:bg-slate-850 rounded-2xl border border-gray-100 dark:border-slate-800/60">
                                 <h5 class="font-bold text-slate-900 dark:text-white text-sm mb-1.5">B. Cryptographically Secure Backups</h5>
-                                <p class="text-xs mb-2 text-slate-600 dark:text-slate-400">Backups are fully encrypted prior to export:</p>
+                                <p class="text-xs mb-2 text-slate-600 dark:text-slate-400">Password-protected JSON exports (<code class="font-mono text-[11px]">ENCRYPTED_V2</code>) are encrypted prior to export:</p>
                                 <ul class="list-disc pl-5 text-xs space-y-1.5 text-slate-600 dark:text-slate-400">
                                     <li><strong>Key Derivation (PBKDF2):</strong> User passwords converted via PBKDF2 with HmacSHA256 (<code class="font-mono bg-gray-200/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">PBKDF2WithHmacSHA256</code>).</li>
-                                    <li><strong>Work Factor:</strong> <code class="font-mono">10,000</code> iterations to prevent offline brute-force attempts.</li>
-                                    <li><strong>Salt Generation:</strong> Unique 16-byte random salt generated via <code class="font-mono text-[11px]">SecureRandom</code> for every session.</li>
+                                    <li><strong>Work Factor:</strong> <code class="font-mono">600,000</code> iterations to resist offline brute-force attacks (with backward-compatible legacy decryption).</li>
+                                    <li><strong>Salt Generation:</strong> Unique 16-byte random salt generated via <code class="font-mono text-[11px]">SecureRandom</code> for every backup.</li>
                                     <li><strong>Payload Encryption:</strong> Encrypted using AES in Galois/Counter Mode (<code class="font-mono text-[11px]">AES/GCM/NoPadding</code>) with a unique, non-repeating 12-byte IV.</li>
-                                    <li><strong>Integrity Validation:</strong> GCM provides authenticated encryption (AEAD), blocking tampering or modification.</li>
+                                    <li><strong>Integrity Validation:</strong> GCM provides authenticated encryption (AEAD), blocking tampering or modification. Private contacts are excluded unless password encryption is enabled.</li>
                                 </ul>
                             </div>
                         </div>
@@ -1981,7 +1981,7 @@ gradle :app:assembleDebug
                     <div>
                         <h4 class="text-md font-display font-bold text-slate-900 dark:text-white mb-3">🚀 Setting Up the Development Environment</h4>
                         <div class="p-4 bg-slate-950 rounded-2xl border border-slate-850 text-slate-300 font-mono text-xs">
-                            <p class="text-slate-500"># Prerequisites: Android Studio (Koala), JDK 17, SDK 24-36</p>
+                            <p class="text-slate-500"># Prerequisites: Android Studio (Koala+), JDK 17, SDK 28-36</p>
                             <p class="mt-2 text-slate-500"># Clone the repository:</p>
                             <p class="text-emerald-400">git clone https://github.com/Secure-Phone-apps/Secure-Dialer.git</p>
                             <p class="mt-2 text-slate-500"># Run or assemble debug APK:</p>
@@ -2018,10 +2018,51 @@ gradle :app:assembleDebug
                 <div class="space-y-6">
                     <p class="text-xs text-slate-500">All notable updates and releases of the Secure Dialer application are documented here.</p>
                     
-                    <!-- v1.8.0 -->
+                    <!-- v2.0.0 -->
                     <div class="border-l-2 border-brand-500 pl-4 space-y-2">
                         <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 text-xs bg-brand-500 text-white font-bold rounded">v1.8.0</span>
+                            <span class="px-2 py-0.5 text-xs bg-brand-500 text-white font-bold rounded">v2.0.0</span>
+                            <span class="text-xs text-slate-500">2026-12-08</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white text-sm">Private Contacts Vault, 600k PBKDF2 Backups, Direct Boot &amp; Fake Call Voice Upgrades</h4>
+                        <ul class="list-disc pl-5 text-xs text-slate-600 dark:text-slate-400 space-y-1 leading-relaxed">
+                            <li><strong>Removal of Call Recording &amp; RECORD_AUDIO:</strong> Removed local call recording to maintain strict least-privilege permissions across Android 9–16 (API 28–36).</li>
+                            <li><strong>600,000 PBKDF2 Encrypted Backups &amp; Direct Boot:</strong> Upgraded JSON backup encryption (<code>ENCRYPTED_V2</code>) to 600,000 PBKDF2-HMAC-SHA256 iterations and stored database keys in Device Protected Storage backed by StrongBox/TEE KeyStore.</li>
+                            <li><strong>Private Contacts Vault &amp; Batch VCF Tools:</strong> Added isolated encrypted contact storage, multi-select batch vault/device transfers, and direct VCF import/export.</li>
+                            <li><strong>Fake Call Voice, Date/Time &amp; Call Waiting Simulator:</strong> Added exact Date/Time <code>AlarmManager</code> triggers, sequential repeats, call waiting tests, and offline TTS/local audio voice playback, plus Require Unlock to Answer Calls and Post-Call Quick Actions.</li>
+                        </ul>
+                    </div>
+
+                    <!-- v1.9.1 -->
+                    <div class="border-l-2 border-slate-300 dark:border-slate-700 pl-4 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-xs bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded">v1.9.1</span>
+                            <span class="text-xs text-slate-500">2026-11-23</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white text-sm">Incoming Call Display Controls &amp; Screen-Off Notification Race Fix</h4>
+                        <ul class="list-disc pl-5 text-xs text-slate-600 dark:text-slate-400 space-y-1 leading-relaxed">
+                            <li><strong>Active vs. Screen-Off Display Modes:</strong> Added independent preferences for incoming calls when Screen is Active (<code>Notification Banner</code>) vs. Screen is Off/Locked (<code>Full Screen</code>).</li>
+                            <li><strong>Eliminated Duplicate Banner Wake Race:</strong> Evaluated interactive &amp; keyguard state before acquiring WakeLocks so screen-off full-screen calls never spawn competing HUN banners.</li>
+                        </ul>
+                    </div>
+
+                    <!-- v1.9.0 -->
+                    <div class="border-l-2 border-slate-300 dark:border-slate-700 pl-4 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-xs bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded">v1.9.0</span>
+                            <span class="text-xs text-slate-500">2026-11-22</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white text-sm">11-Language Localization, Block Unknown Calls &amp; 120 FPS Polish</h4>
+                        <ul class="list-disc pl-5 text-xs text-slate-600 dark:text-slate-400 space-y-1 leading-relaxed">
+                            <li><strong>Block Unknown &amp; Private Calls:</strong> Added screening for restricted, hidden, and unknown numbers with emergency bypass protection.</li>
+                            <li><strong>11-Language Parity &amp; Per-App Locale Picker:</strong> Added Turkish localization, registered all 11 locales in <code>locales_config.xml</code>, and fixed Japan CLIR code (<code>184</code>).</li>
+                        </ul>
+                    </div>
+
+                    <!-- v1.8.0 -->
+                    <div class="border-l-2 border-slate-300 dark:border-slate-700 pl-4 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-xs bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded">v1.8.0</span>
                             <span class="text-xs text-slate-500">2026-11-03</span>
                         </div>
                         <h4 class="font-bold text-slate-900 dark:text-white text-sm">WhatsApp Multi-Account & Contacts Action Integration</h4>
@@ -2030,7 +2071,6 @@ gradle :app:assembleDebug
                             <li><strong>Intelligent Package Auto-Detection:</strong> Auto-detects whether standard WhatsApp or WhatsApp Business is installed, opening single installations instantly without prompt dialogs.</li>
                             <li><strong>In-App Multi-Account Chooser:</strong> Dedicated Material 3 choice dialog with optional "Remember choice" preferences when both WhatsApp Personal and Business apps are present.</li>
                             <li><strong>Default WhatsApp Account Settings:</strong> Reconfigurable Default WhatsApp Account control added to Settings &gt; Advanced Tools (<code>Always Ask</code>, <code>WhatsApp</code>, <code>Business</code>).</li>
-                            <li><strong>10-Language Translation Parity:</strong> Complete translation synchronization across all 10 supported languages and AndroidManifest <code>&lt;queries&gt;</code> package declarations.</li>
                         </ul>
                     </div>
 
@@ -2246,37 +2286,37 @@ free programs, and that you know you can do these things.</pre>
             }, 300);
         }
 
-        let latestTag = 'v1.8.0';
+        let latestTag = 'v2.0.0';
 
         const apkDetails = {
             'universal': {
-                fileName: 'secure-dialer-v1.8.0-universal.apk',
-                size: '15.8 MB',
-                hash: 'ef4aed489f02c21bb47984fdb38e0e33715170396913a4017e6ab9e89e5b10ae',
+                fileName: 'secure-dialer-v2.0.0-universal.apk',
+                size: 'Universal',
+                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
                 desc: 'Includes all CPU architectures. Works on any device.'
             },
             'arm64': {
-                fileName: 'secure-dialer-v1.8.0-arm64-v8a.apk',
-                size: '6.4 MB',
-                hash: '542f7bb265c03009b458cfd60c1c9e613b1d2d252c0e4a683cb26d211092e1b9',
+                fileName: 'secure-dialer-v2.0.0-arm64-v8a.apk',
+                size: '64-bit ARM',
+                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
                 desc: 'For modern 64-bit phones (e.g., Pixel, Samsung S-series, newer devices).'
             },
             'arm32': {
-                fileName: 'secure-dialer-v1.8.0-armeabi-v7a.apk',
-                size: '5.1 MB',
-                hash: '635146a90f27b9ad036e4716ab7b09c9391f47d74974029dc0413ea1a641696e',
+                fileName: 'secure-dialer-v2.0.0-armeabi-v7a.apk',
+                size: '32-bit ARM',
+                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
                 desc: 'For older 32-bit Android phones and legacy devices.'
             },
             'x86_64': {
-                fileName: 'secure-dialer-v1.8.0-x86_64.apk',
-                size: '6.8 MB',
-                hash: '508f1d3b51d303dddfdea8ca7390c77114d179d30a4cf44fadfe8c8566d3bbd3',
+                fileName: 'secure-dialer-v2.0.0-x86_64.apk',
+                size: '64-bit x86',
+                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
                 desc: 'For 64-bit Android emulators running on modern computer hardware.'
             },
             'x86': {
-                fileName: 'secure-dialer-v1.8.0-x86.apk',
-                size: '6.3 MB',
-                hash: '62a122c4aa20af522512082e4602972e9058e846316c26e15220bd5a08bccda8',
+                fileName: 'secure-dialer-v2.0.0-x86.apk',
+                size: '32-bit x86',
+                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
                 desc: 'For older 32-bit computer-based Android emulators.'
             }
         };
@@ -2690,11 +2730,11 @@ free programs, and that you know you can do these things.</pre>
                             <div class="flex items-start justify-between gap-4">
                                 <div class="space-y-0.5">
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Selected Package File</p>
-                                    <p id="active-download-name" class="font-display font-bold text-base text-slate-900 dark:text-white">secure-dialer-v1.8.0-universal.apk</p>
+                                    <p id="active-download-name" class="font-display font-bold text-base text-slate-900 dark:text-white">secure-dialer-v2.0.0-universal.apk</p>
                                 </div>
                                 <div class="text-right space-y-0.5">
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Size</p>
-                                    <p id="active-download-size" class="font-mono font-bold text-base text-emerald-600 dark:text-emerald-400">15.8 MB</p>
+                                    <p id="active-download-size" class="font-mono font-bold text-base text-emerald-600 dark:text-emerald-400">Universal</p>
                                 </div>
                             </div>
                             
@@ -2709,7 +2749,7 @@ free programs, and that you know you can do these things.</pre>
                                         <span class="text-[11px] text-slate-500 dark:text-slate-400">Copy</span>
                                     </button>
                                 </div>
-                                <p id="active-download-hash" class="font-mono text-[10px] break-all select-all text-slate-600 dark:text-slate-400 leading-snug bg-slate-100 dark:bg-slate-900 px-3 py-2 rounded-xl border border-gray-200/40 dark:border-slate-800/40">ef4aed489f02c21bb47984fdb38e0e33715170396913a4017e6ab9e89e5b10ae</p>
+                                <p id="active-download-hash" class="font-mono text-[10px] break-all select-all text-slate-600 dark:text-slate-400 leading-snug bg-slate-100 dark:bg-slate-900 px-3 py-2 rounded-xl border border-gray-200/40 dark:border-slate-800/40">Fetched automatically from checksums.txt on GitHub Releases</p>
                             </div>
                         </div>
 
@@ -2762,7 +2802,7 @@ free programs, and that you know you can do these things.</pre>
                                 </div>
                                 <div class="flex gap-3">
                                     <span class="flex-shrink-0 w-5.5 h-5.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold">2</span>
-                                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><span class="font-bold text-slate-800 dark:text-slate-200">Launch APK:</span> Open your "Downloads" list and click <code class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[10px]" id="active-download-filename-step">secure-dialer-v1.8.0-universal.apk</code>.</p>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><span class="font-bold text-slate-800 dark:text-slate-200">Launch APK:</span> Open your "Downloads" list and click <code class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[10px]" id="active-download-filename-step">secure-dialer-v2.0.0-universal.apk</code>.</p>
                                 </div>
                                 <div class="flex gap-3">
                                     <span class="flex-shrink-0 w-5.5 h-5.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold">3</span>

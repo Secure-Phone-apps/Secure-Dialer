@@ -84,7 +84,7 @@ I built **Secure Dialer** with a simple, uncompromising conviction: **your phone
 I wanted an app that is:
 * **Honest and respectful:** No cloud logins, no forced permissions, no artificial telemetry.
 * **Modern and tactile:** Powered by Material 3 Expressive spring physics, adaptive dynamic colors, and fluid 120Hz frame pacing.
-* **Dependable on every device:** Built with defensive, offline-first architecture that runs smoothly on the latest Android 15/16 flagships, de-Googled custom ROMs (GrapheneOS, LineageOS, CalyxOS), and legacy phones alike.
+* **Dependable on every device:** Built with defensive, offline-first architecture that runs smoothly on the latest Android 15/16 flagships, de-Googled custom ROMs (GrapheneOS, LineageOS, CalyxOS), and Android 9+ devices alike.
 
 ---
 
@@ -98,11 +98,11 @@ I wanted an app that is:
 | **On-Device Database Encryption** | **Yes (SQLCipher AES-256)** | Plaintext SQLite | Stored on Cloud Servers | Plaintext SQLite |
 | **Hardware Key Protection** | **Yes (Android KeyStore)** | No | No | No |
 | **Outgoing Caller ID (CLIR) Masking** | **Yes (Carrier Codes + Bypass)**| Basic | Cloud-dependent | Limited |
-| **Biometric App & Recording Vault** | **Yes (BiometricPrompt)** | No | No | No |
-| **Local Call Recording Engine** | **Yes (Offline M4A + Scrubber)**| Restricted / Cloud | Uploads / Ads | Basic |
+| **Biometric App Lock & Screen Shield** | **Yes (BiometricPrompt)** | No | No | No |
+| **Encrypted Private Contacts Vault** | **Yes (SQLCipher + Direct Boot)** | No | Cloud-only | No |
 | **Conference & Waiting Call Control** | **Yes (Multi-line Merge)** | Yes | Yes | Limited |
 | **Material 3 Expressive UI** | **Yes (Jetpack Compose)** | Stock Material | Cluttered / Ads | Classic M2 / M3 |
-| **Works on Older & Newer Phones** | **Yes (API 24 to 36)** | OEM Restricted | Heavy resource usage | Yes |
+| **Android OS Compatibility** | **Yes (API 28 to 36)** | OEM Restricted | Heavy resource usage | Yes |
 
 ---
 
@@ -111,18 +111,19 @@ I wanted an app that is:
 
 | Capability | How It Works Under the Hood | How It Protects You |
 | :--- | :--- | :--- |
-| **Outgoing Caller ID (CLIR)** | Automatically formats carrier MMI codes (`#31#`, `*67`, etc.) before passing to baseband. Includes direct shortcut to system SIM hardware accounts. | Shields your private phone number from unknown businesses or service providers when making outgoing calls. |
-| **Biometric App Lock & Shield** | Hardware-authenticated `BiometricPrompt` keyguard. In release builds, `FLAG_SECURE` blocks screen capture and recents overview. | Prevents friends, family, or strangers from snooping through your call history or reading private contact notes. |
-| **Offline Call Recording** | Multi-tier audio fallback (`VOICE_RECOGNITION` $\rightarrow$ `MIC` $\rightarrow$ `VOICE_COMMUNICATION` $\rightarrow$ `DEFAULT`) saving high-clarity AAC/M4A locally. | Keeps sensitive business and legal audio records completely on-device without third-party cloud listeners. |
-| **Self-Healing Recording Vault** | Optional biometric lock on recording playback with variable speed scrubbing and automatic recovery of orphaned files on disk. | Protects recorded audio from unauthorized playback and guarantees zero dropped recordings after abrupt power cuts. |
-| **Offline Spam Screening** | Native Android `CallScreeningService` evaluates incoming numbers locally against encrypted blocklists in under 5ms. | Blocks annoying robocalls, telemarketers, and hidden numbers without sending your address book to a server. |
+| **Outgoing Caller ID (CLIR)** | Automatically formats carrier MMI codes (`#31#`, `*67`, `141`, `184`, or custom prefix) before passing to baseband. Includes direct shortcut to system SIM hardware accounts. | Shields your private phone number from unknown businesses or service providers when making outgoing calls. |
+| **Biometric App Lock & Shield** | Hardware-authenticated `BiometricPrompt` keyguard plus **Require Unlock to Answer Calls** toggle. In release builds, `FLAG_SECURE` blocks screen capture and recents overview. | Prevents unauthorized access to your call history, private contacts, or lock-screen call answering. |
+| **Private Contacts Vault & VCF Tools** | Isolated SQLCipher contact storage (`private_contacts`) invisible to third-party apps, with batch multi-select tools (Move to Vault, Copy to Device, VCF export/import). | Keeps sensitive numbers completely segregated from cloud-synced system address books and external apps. |
+| **Direct Boot & Encrypted Backups** | Database key wrapped via StrongBox/TEE `AndroidKeyStore` in Device Protected Storage; backups use JSON or `ENCRYPTED_V2` (`PBKDF2WithHmacSHA256`, 600,000 iterations, `AES/GCM/NoPadding`). | Keeps calling and reminders active before first unlock while safeguarding manual backups without escrow. |
+| **Offline Spam Screening** | Native Android `CallScreeningService` evaluates incoming numbers locally against encrypted blocklists in under 5ms, plus **Block Unknown & Private Calls**. | Blocks annoying robocalls, telemarketers, and hidden numbers without sending your address book to a server. |
 | **Emergency Safety Override** | Hardware baseband check detects emergency numbers (`911`, `112`, `999`, etc.) and automatically bypasses CLIR masking. | Guarantees that urgent emergency calls are never withheld and always transmit location telemetry to first responders. |
-| **Conference & Waiting Calls** | Multi-line call merging (`Call.conference()`), line swapping, and non-intrusive call waiting alerts. | Provides seamless business and multi-party calling capabilities without commercial telephony subscriptions. |
-| **Smart T9 Predictive Dialpad** | Instant on-device index matching names and numbers as you tap digits; supports dual-SIM account selection per call. | Allows rapid dialing in milliseconds without cloud search requests or lag. |
-| **Dynamic Island & Floating Pill** | Minimized floating overlay status indicator when navigating outside active calls; includes speaker-only toggle. | Keep track of ongoing call duration and audio state while multitasking in other apps. |
-| **Pocket Protection & Gestures** | Proximity sensor detects pocket placement to disable accidental touches; flip phone face-down to silence ringers. | Eliminates accidental face hangups and prevents loud ring interruptions during meetings. |
-| **WhatsApp Multi-Account & Actions** | Package inspector auto-detects standard WhatsApp (`com.whatsapp`) and Business (`com.whatsapp.w4b`), offering instant 1-tap launching or in-app account chooser dialogs. | Instant messaging from contacts and recents cards without requiring contacts to be saved or sharing account graphs. |
-| **AMOLED True Black & Themes** | Pure `#000000` surface themes, customizable avatar shapes (Squircle, Hexagon, Rounded Square), and custom tab ordering. | Maximizes OLED battery life and tailors the calling interface to your aesthetic workflow. |
+| **Conference & Waiting Calls** | Multi-line call merging (`Call.conference()`), line swapping, and non-intrusive call waiting alerts with active vs. screen-off Incoming Call Display controls. | Provides seamless business and multi-party calling capabilities without commercial telephony subscriptions. |
+| **Smart T9 Predictive Dialpad** | Instant on-device index matching names and numbers as you tap digits; supports Dual-SIM custom account labels and per-call SIM selection. | Allows rapid dialing in milliseconds without cloud search requests or lag. |
+| **Fake Call & Voice Simulator** | Scheduled simulated calls via `AlarmManager` (timer delay or exact Date & Time, sequential repeats, call waiting tests) with offline TTS voice scripts or local audio playback. | Provides a realistic discreet exit strategy during awkward meetings or emergencies with zero network traffic. |
+| **Dynamic Island & Post-Call Actions** | Minimized floating call pill over other apps (with speaker-only option), Post-Call Quick Actions with auto-dismiss countdown, and offline Call Log Summary Analytics. | Track active calls, jot encrypted notes, or schedule exact callback reminders effortlessly. |
+| **Pocket Protection & Gestures** | Proximity sensor detects pocket placement to disable accidental touches; flip phone face-down or press volume keys to silence ringers; OEM Battery Survivability Guide. | Eliminates accidental face hangups, prevents loud ring interruptions, and prevents OEMs from killing background services. |
+| **WhatsApp Multi-Account & Actions** | Package inspector auto-detects standard WhatsApp (`com.whatsapp`) and Business (`com.whatsapp.w4b`), offering instant 1-tap launching or in-app account chooser dialogs. | Instant messaging from contacts and recents cards without uploading contacts or sharing account graphs. |
+| **AMOLED True Black & Themes** | Pure `#000000` surface themes, Dynamic Color, Custom HEX Accent Seed picker, unified Squircle design, and custom tab ordering. | Maximizes OLED battery life and tailors the calling interface to your exact visual workflow. |
 
 ---
 
@@ -138,13 +139,17 @@ To operate as your phone's **Default Dialer & InCallService**, Android requires 
 | **`CALL_PHONE`** | Connects phone calls when tapping numbers or speed dials. | Passes calls directly to your SIM carrier. |
 | **`READ_CALL_LOG`** | Displays incoming, outgoing, and missed call logs. | Kept strictly on-device. |
 | **`WRITE_CALL_LOG`** | Clears call logs or removes specific entries. | Modifies local logs on your device only. |
-| **`RECORD_AUDIO`** | Captures audio for user-initiated call recordings. | Microphone is accessed locally during calls; never streamed. |
-| **`MODIFY_AUDIO_SETTINGS`**| Routes audio between earpiece, speakerphone, and Bluetooth. | Standard audio routing for voice calls. |
-| **`USE_FULL_SCREEN_INTENT`**| Wakes the screen and displays incoming call alerts over lockscreen. | Ensures incoming calls ring cleanly and visibly. |
-| **`POST_NOTIFICATIONS`**| Shows ongoing call controls and missed call badges in status bar. | Local system notifications only. |
-| **`SYSTEM_ALERT_WINDOW`**| Renders the minimized in-call pill / Dynamic Island overlay. | Enables floating call controls while using other apps. |
-| **`WAKE_LOCK`** | Powers the proximity sensor to turn screen off near your ear. | Prevents accidental face touches during calls. |
-| **`DISABLE_KEYGUARD`** | Enables answering incoming calls directly over the lockscreen. | Answers calls without unlocking the keyguard first. |
+| **`READ_PHONE_STATE` / `READ_PHONE_NUMBERS`** | Reads Dual-SIM slot metadata, call state, and SIM line labels. | Processed strictly in memory for SIM routing. |
+| **`MODIFY_AUDIO_SETTINGS`** | Routes audio between earpiece, speakerphone, and Bluetooth. | Standard audio routing for voice calls. |
+| **`USE_BIOMETRIC`** | Locks app access via fingerprint, face, or device PIN. | Hardware keystore authentication; zero biometric data stored. |
+| **`BLUETOOTH_CONNECT` (`BLUETOOTH` / `ADMIN` $\le$ API 30)** | Routes call audio cleanly to paired wireless headsets and car kits. | Audio accessory routing only; no scanning/location tracking. |
+| **`USE_FULL_SCREEN_INTENT`** | Displays full-screen incoming call UI over lockscreen (when enabled). | Ensures incoming calls ring cleanly and visibly. |
+| **`POST_NOTIFICATIONS`** | Shows ongoing call controls, missed call badges, and callback reminders. | Local system notifications only. |
+| **`SYSTEM_ALERT_WINDOW`** | Renders the minimized in-call pill / Dynamic Island overlay. | Enables floating call controls while using other apps. |
+| **`SCHEDULE_EXACT_ALARM` / `RECEIVE_BOOT_COMPLETED`** | Fires scheduled Callback Reminders & Fake Calls on time and reschedules after reboot. | Local `AlarmManager` scheduling only; Direct Boot aware. |
+| **`FOREGROUND_SERVICE` / `_PHONE_CALL`** | Keeps active `InCallService` and simulated voice playback alive under Android 14+. | Prevents OS suspension during active phone calls. |
+| **`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`** | Optional user prompt to prevent aggressive OEM battery killers from dropping calls. | Keeps incoming call screening responsive on MIUI/OneUI/ColorOS. |
+| **`WAKE_LOCK`** | Powers proximity screen-off during calls and prevents mid-call CPU sleep. | Prevents accidental face touches and audio dropouts during calls. |
 | **`VIBRATE`** | Provides tactile feedback for keypad taps and call actions. | Hardware haptics only. |
 
 > [!NOTE]
@@ -155,9 +160,9 @@ To operate as your phone's **Default Dialer & InCallService**, Android requires 
 <a id="guidelines"></a>
 ## <img src="https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/gavel/materialsymbolsoutlined/gavel_24px.svg" width="22" height="22" alt="" valign="middle" /> Important Guidelines & Disclaimers
 
-> [!WARNING]
-> ### 1. Call Recording Legal Compliance
-> Telephony recording laws vary significantly worldwide (including one-party vs. two-party / all-party consent laws in jurisdictions like California or Germany). You are solely responsible for ensuring you comply with all local statutes and disclosure requirements before initiating call recordings.
+> [!NOTE]
+> ### 1. Private Contacts Vault vs. System Address Book
+> Standard contacts interact with Android's native `ContactsContract` provider (which syncs with any external account you already configured). Entries stored inside Secure Dialer's **Private Contacts Vault** reside exclusively inside the SQLCipher-encrypted local database (`private_contacts`), cannot be seen by third-party apps, and are excluded from unencrypted JSON exports unless password protection is enabled.
 
 > [!IMPORTANT]
 > ### 2. Emergency Calling Priority (911 / 112 / 999)
@@ -165,11 +170,11 @@ To operate as your phone's **Default Dialer & InCallService**, Android requires 
 
 > [!CAUTION]
 > ### 3. Zero-Knowledge Cryptographic Recovery
-> Local database encryption (SQLCipher AES-256) and encrypted `.enc` configuration archives utilize industry-standard cryptographic algorithms without backdoors or recovery escrow. If you assign and subsequently forget an encryption password, the data cannot be decrypted or recovered.
+> Local database encryption (SQLCipher AES-256) and password-protected JSON backup archives (`ENCRYPTED_V2` with `PBKDF2WithHmacSHA256` at 600,000 iterations + `AES/GCM/NoPadding`) utilize industry-standard cryptographic algorithms without backdoors or recovery escrow. If you assign and subsequently forget an encryption password, the backup cannot be decrypted or recovered.
 
 > [!NOTE]
-> ### 4. Carrier CLIR Network Limitations
-> While Secure Dialer prepends standard 3GPP carrier MMI prefixes (`#31#`, `*67`, etc.) to suppress outgoing caller ID, your specific mobile operator or roaming agreement may enforce account-level rules governing whether private numbers are permitted on the cellular network.
+> ### 4. Carrier CLIR & OEM Battery Rules
+> While Secure Dialer prepends standard 3GPP carrier MMI prefixes (`#31#`, `*67`, `141`, `184`, etc.) to suppress outgoing caller ID, your mobile operator governs network-level support. On aggressive OEM skins (HyperOS, OneUI, ColorOS, FuntouchOS), review the in-app **Background & OEM Battery Survivability Guide** to ensure incoming call alerts never sleep.
 
 ---
 
@@ -195,9 +200,9 @@ No. Secure Dialer queries and updates your phone's native local <code>ContactsCo
 </details>
 
 <details>
-<summary><b>Why don't third-party music players or gallery apps see my call recordings?</b></summary>
+<summary><b>How does the Private Contacts Vault isolate contacts from other apps?</b></summary>
 <br>
-This is intentional privacy-by-design. Audio recordings are stored in the application's private, encrypted sandbox directory (and can be additionally protected by your biometric fingerprint). This prevents rogue apps, cloud photo uploaders, or music indexers from scanning sensitive calls. If you wish to make recordings accessible to external apps, simply enable "Auto-Export to Downloads" in Call Recording Settings.
+Entries created in or moved to the Private Contacts Vault are stored exclusively inside Secure Dialer's SQLCipher-encrypted Room database (<code>private_contacts</code>) rather than Android's shared <code>ContactsContract</code> provider. Other apps and cloud address-book sync adapters cannot read them, and unencrypted JSON exports automatically omit them unless you encrypt your backup with a strong password.
 </details>
 
 ---
@@ -223,15 +228,16 @@ Download signed release APKs directly from our **[GitHub Releases Page](https://
 
 | APK File Name | Target Architecture | Which Devices Use This? |
 | :--- | :--- | :--- |
-| **`secure-dialer-v1.9.0-arm64-v8a.apk`** | 64-bit ARM (`arm64-v8a`) | **Recommended for 95%+ of modern smartphones** (Pixel, Samsung, OnePlus, Xiaomi). |
-| **`secure-dialer-v1.9.0-armeabi-v7a.apk`** | 32-bit ARM (`armeabi-v7a`) | Older 32-bit Android phones and legacy entry-level hardware. |
-| **`secure-dialer-v1.9.0-x86_64.apk`** | 64-bit x86 (`x86_64`) | Android Emulators, ChromeOS devices, and Android-x86 PC setups. |
-| **`secure-dialer-v1.9.0-universal.apk`** | All Architectures (Fat APK) | Universal build compatible with any supported Android device. |
+| **`secure-dialer-v2.0.0-arm64-v8a.apk`** | 64-bit ARM (`arm64-v8a`) | **Recommended for 95%+ of modern smartphones** (Pixel, Samsung, OnePlus, Xiaomi). |
+| **`secure-dialer-v2.0.0-armeabi-v7a.apk`** | 32-bit ARM (`armeabi-v7a`) | Older 32-bit Android phones and legacy entry-level hardware. |
+| **`secure-dialer-v2.0.0-x86_64.apk`** | 64-bit x86 (`x86_64`) | 64-bit Android Emulators, ChromeOS devices, and Android-x86 PC setups. |
+| **`secure-dialer-v2.0.0-x86.apk`** | 32-bit x86 (`x86`) | Legacy 32-bit x86 tablets and emulators. |
+| **`secure-dialer-v2.0.0-universal.apk`** | All Architectures (Fat APK) | Universal build compatible with any supported Android device. |
 
 #### Verify Package Integrity (SHA-256)
 To verify that your downloaded APK matches the official build byte-for-byte:
 ```bash
-sha256sum secure-dialer-v1.9.0-arm64-v8a.apk
+sha256sum secure-dialer-v2.0.0-arm64-v8a.apk
 ```
 Compare the resulting hash with the published `checksums.txt` file on the release page.
 

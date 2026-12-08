@@ -11,8 +11,8 @@ body:
     id: app-version
     attributes:
       label: Secure Dialer Version
-      description: What version of Secure Dialer are you using? (e.g. v1.3.3)
-      placeholder: "e.g., v1.3.3"
+      description: What version of Secure Dialer are you using? (e.g. v2.0.0)
+      placeholder: "e.g., v2.0.0"
     validations:
       required: true
   - type: dropdown
@@ -21,13 +21,14 @@ body:
       label: Android Version
       description: Select your Android OS version
       options:
+        - "Android 16 (API 36)"
         - "Android 15 (API 35)"
         - "Android 14 (API 34)"
         - "Android 13 (API 33)"
         - "Android 12 / 12L (API 31/32)"
         - "Android 11 (API 30)"
         - "Android 10 (API 29)"
-        - "Android 9 Pie or older (API 24-28)"
+        - "Android 9 Pie (API 28)"
         - "Custom ROM / GrapheneOS / CalyxOS / LineageOS"
     validations:
       required: true

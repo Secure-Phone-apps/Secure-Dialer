@@ -28,7 +28,7 @@ Secure Dialer was built with a strict rule: **Zero internet permissions.**
 * **Offline Spam Screening:** Local regex and prefix-based call blocking without external server lookups.
 * **Encrypted Backups & Notes:** AES-256 SQLCipher encryption for your call notes, private contacts, and local backups.
 * **Fake Call Simulator:** A discreet escape tool to trigger realistic incoming call rings when you need to step away from a meeting or situation.
-* **Wide Compatibility:** Works seamlessly from Android 7.0 (Nougat) all the way up to Android 16.
+* **Wide Compatibility:** Works seamlessly from Android 9.0 (Pie) all the way up to Android 16.
 
 ### 🔗 Links:
 * **GitHub Repository:** https://github.com/Secure-Phone-apps/Secure-Dialer

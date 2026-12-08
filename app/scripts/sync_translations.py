@@ -69,7 +69,7 @@ NEW_TRANSLATIONS = {
         'settings_clir_prefix_gsm': 'GSM-Standard (#31#)',
         'settings_clir_prefix_us': 'Nordamerika (*67)',
         'settings_clir_prefix_uk': 'Großbritannien (141)',
-        'settings_clir_prefix_japan': 'Japan (1831)',
+        'settings_clir_prefix_japan': 'Japan (184)',
         'settings_clir_prefix_custom': 'Benutzerdefiniertes Präfix',
         'settings_clir_custom_label': 'Geben Sie den CLIR-Präfixcode Ihres Netzanbieters ein',
         'settings_pure_black_sub_disabled_dark': 'Echtes #000000 Schwarz für maximale OLED-Energieeinsparung (aktiviert Dunkles Design)'
@@ -122,7 +122,7 @@ NEW_TRANSLATIONS = {
         'settings_clir_prefix_gsm': 'Estándar GSM (#31#)',
         'settings_clir_prefix_us': 'Norteamérica (*67)',
         'settings_clir_prefix_uk': 'Reino Unido (141)',
-        'settings_clir_prefix_japan': 'Japón (1831)',
+        'settings_clir_prefix_japan': 'Japón (184)',
         'settings_clir_prefix_custom': 'Prefijo personalizado',
         'settings_clir_custom_label': 'Introduce el código de prefijo CLIR de tu operador',
         'settings_pure_black_sub_disabled_dark': 'Negro puro #000000 para ahorro máximo en pantallas OLED (activa el tema oscuro)'
@@ -175,7 +175,7 @@ NEW_TRANSLATIONS = {
         'settings_clir_prefix_gsm': 'Standard GSM (#31#)',
         'settings_clir_prefix_us': 'Amérique du Nord (*67)',
         'settings_clir_prefix_uk': 'Royaume-Uni (141)',
-        'settings_clir_prefix_japan': 'Japon (1831)',
+        'settings_clir_prefix_japan': 'Japon (184)',
         'settings_clir_prefix_custom': 'Préfixe personnalisé',
         'settings_clir_custom_label': 'Saisissez le préfixe CLIR de votre opérateur',
         'settings_pure_black_sub_disabled_dark': 'Noir pur #000000 pour une économie maximale sur écran OLED (active le thème sombre)'

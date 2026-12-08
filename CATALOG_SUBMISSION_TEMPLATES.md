@@ -8,7 +8,7 @@ Submit this at: https://gitlab.com/IzzyOnDroid/repo/-/issues/new
 
 ```yaml
 Name: Secure Dialer
-PackageName: com.aistudio.securedialer
+PackageName: io.github.securephoneapps.securedialer
 Summary: 100% offline, privacy-first FOSS Android dialer & contacts manager
 Description: |-
   Secure Dialer is a modern, privacy-focused open-source dialer and local contacts manager.

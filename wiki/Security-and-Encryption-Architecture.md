@@ -20,14 +20,15 @@ All custom call notes, speed dial shortcuts, local contact cards, and blacklists
 
 ### How Encryption Keys are Managed:
 1. **Android KeyStore:** On first launch, Secure Dialer communicates with the hardware-backed **Android KeyStore System**.
-2. **Hardware Enclave:** A 256-bit AES master key is generated inside your device's secure hardware enclave (**TEE / StrongBox**).
-3. **Encrypted at Rest:** The database passphrase is encrypted using `AES/GCM/NoPadding` and stored in private app storage. Keys cannot be extracted even with file-system dumps.
-4. **Full Page Encryption:** SQLCipher encrypts all database pages on disk using **AES-256 in GCM mode**.
+2. **Hardware Enclave:** A 256-bit AES master key (`DialerDbMasterKey`) is generated inside your device's secure hardware enclave (**StrongBox HSM** when available, falling back to **TEE**).
+3. **Encrypted at Rest (Direct Boot Safe):** The random 256-bit database passphrase is encrypted using `AES/GCM/NoPadding` and stored inside Android Device Protected Storage (`createDeviceProtectedStorageContext()`), keeping calling and reminders functional immediately after boot without exposing raw keys.
+4. **Full Database Encryption:** SQLCipher encrypts all database pages on disk using **AES-256** (`net.zetetic:sqlcipher-android`).
+5. **Password-Protected JSON Backups:** Manual encrypted exports (`ENCRYPTED_V2`) derive keys using **PBKDF2WithHmacSHA256 (600,000 iterations)** with per-backup random salts/IVs and `AES/GCM/NoPadding` authenticated encryption.
 
 ```text
 ┌──────────────────────────────┐        ┌────────────────────────────┐        ┌──────────────────────────────┐
 │   Encrypted Local Database   │ ◄────► │   SQLCipher DB Engine      │ ◄────► │  Android KeyStore System     │
-│   (AES-256 on device disk)   │        │     (AES-256 GCM)          │        │  (Hardware TEE / StrongBox)  │
+│   (AES-256 on device disk)   │        │   (AES-256 Page Cipher)    │        │  (StrongBox HSM / TEE + GCM) │
 └──────────────────────────────┘        └────────────────────────────┘        └──────────────────────────────┘
 ```
 
@@ -54,7 +55,7 @@ Instead of uploading caller numbers to cloud databases like commercial caller ID
 
 | Potential Threat | How Secure Dialer Protects You |
 | :--- | :--- |
-| **Physical Theft / Device Dump** | Database files on flash storage are encrypted with AES-256 GCM; master keys are locked in hardware KeyStore. |
+| **Physical Theft / Device Dump** | Database files on flash storage are encrypted with SQLCipher AES-256; master keys are locked in StrongBox/TEE KeyStore with AES-GCM wrapping. |
 | **Malicious Apps on Same Device** | Android sandbox UID isolation prevents other apps from reading Secure Dialer's private storage folder. |
 | **Network Sniffing / Wi-Fi Snooping** | The app has no internet permission, so 0 bytes are transmitted over Wi-Fi or cellular networks. |
 | **Cloud Leaks & Server Hacks** | There is no cloud server. We never host, store, or see your data. |

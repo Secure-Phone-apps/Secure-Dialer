@@ -2,6 +2,20 @@
 
 All notable changes, fixes, and release milestones for Secure Dialer are documented here.
 
+## [2.0.0] - 2026-12-08
+
+### Security, Privacy & Cryptographic Upgrades
+- **Removal of Call Recording & `RECORD_AUDIO` Permission**: Removed local call recording and the `android.permission.RECORD_AUDIO` permission to uphold strict least-privilege standards across Android 9–16 (`DROP TABLE IF EXISTS call_recordings` in `MIGRATION_11_12`).
+- **600,000 PBKDF2 Backup Encryption**: Upgraded password-protected JSON backups (`ENCRYPTED_V2`) to **PBKDF2WithHmacSHA256 at 600,000 iterations** with per-backup 16-byte `SecureRandom` salt and 12-byte IV (`AES/GCM/NoPadding`), while preserving backward-compatible decryption for legacy backups. Private contacts are excluded from unencrypted exports.
+- **Direct Boot Device-Protected Key Storage**: Moved encrypted database passphrase storage into `createDeviceProtectedStorageContext()` backed by StrongBox HSM / TEE Android KeyStore master keys (`DialerDbMasterKey`), keeping calling, caller screening, and reminders operational after reboot before first unlock.
+- **Lock-Screen Calling Control**: Added **Require Unlock to Answer Calls** toggle (alongside `android:showWhenLocked` without `DISABLE_KEYGUARD`) so users choose whether calls can be answered over the lock screen.
+
+### Contacts Vault, Fake Call Simulator & UX Polish
+- **Private Contacts Vault & Multi-Select Operations**: Added an isolated encrypted Private Contacts Vault in SQLCipher with batch multi-select actions (Move to Private Vault, Copy to Device, VCF Export, Batch Delete) and direct VCF import into either the Private Vault or a Device Account.
+- **Fake Call Simulator Enhancements**: Added exact Date & Time scheduling (via `AlarmManager`), sequential call repeats, Call Waiting & multi-call simulation testing, and simulated incoming voice audio playback via offline TTS scripts (Office, Family, Friend) or user-selected local audio files.
+- **Post-Call Actions, Call Log Analytics & Custom Themes**: Added Post-Call Quick Actions with configurable auto-dismiss countdown (`3s`, `5s`, `10s`, `Never`), interactive Call Log Summary Analytics, Custom HEX Accent Seed picker, Dual-SIM custom labels, and an OEM Battery & Autostart Survivability Guide.
+- **Platform Baseline**: Raised `minSdk` to **28 (Android 9.0 Pie)** with `targetSdk` 36, `versionCode` 18, and 5-ABI release splits (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`, `universal`).
+
 ## [1.9.1] - 2026-11-23
 
 ### Incoming Call Display Controls & Screen-Off Notification Race Fix

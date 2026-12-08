@@ -22,7 +22,7 @@ Android requires any app that displays incoming call screens and controls phone 
 ### How do I enable Call Screening?
 1. Go to **Settings** -> **Apps** -> **Default Apps**.
 2. Tap **Caller ID & Spam App** and select **Secure Dialer**.
-3. Inside Secure Dialer, tap **Settings** -> **Call Screening & Blocklist** and toggle on your desired blocking options (block private numbers, block unknown numbers, or custom blocklist).
+3. Inside Secure Dialer, tap **Settings** -> **Call Blocking & Screening** and toggle on your desired blocking options (block private & unknown numbers, or custom blocklist).
 
 ---
 
@@ -30,8 +30,8 @@ Android requires any app that displays incoming call screens and controls phone 
 
 ### Does Secure Dialer support Dual-SIM phones?
 Yes! Secure Dialer detects both SIM slots automatically. When you tap a number or contact to call:
-* A clean SIM dialog appears letting you pick **SIM 1** or **SIM 2**.
-* You can also set a default preferred SIM in **Settings** if you always call from one card.
+* A clean SIM dialog appears letting you pick **SIM 1** or **SIM 2** (with custom SIM labels supported).
+* You can also set a default preferred SIM in **Settings** -> **Calling Accounts & SIM** if you always call from one card.
 
 ---
 
@@ -45,8 +45,8 @@ Yes, **100%**. Secure Dialer was built with privacy and de-Googled systems in mi
 ## 💾 Backing Up Your Data
 
 ### How do I backup my settings and blocklists?
-1. In Secure Dialer, open **Settings** -> **Data & Backup**.
-2. Tap **Export Encrypted Backup** and save the file to your device storage.
+1. In Secure Dialer, open **Settings** -> **Contacts & Data**.
+2. Tap **Export Encrypted Backup** (`dialer_backup_<timestamp>.json`) and save the file to your device storage.
 3. To restore on another phone, tap **Import Backup** and enter your password.
 
 ---
