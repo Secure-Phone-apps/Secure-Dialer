@@ -20,7 +20,7 @@ val robolectricSdkConfigs = listOf(
   }
 }
 
-val prepareRobolectricSdks by tasks.registering(Sync::class) {
+val prepareRobolectricSdks = tasks.register<Sync>("prepareRobolectricSdks") {
   robolectricSdkConfigs.forEach { from(it) }
   into(robolectricDepsDir)
 }
