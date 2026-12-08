@@ -5,6 +5,39 @@ plugins {
   alias(libs.plugins.roborazzi)
 }
 
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+val robolectricSdkConfigs = listOf(
+  libs.robolectric.sdk28,
+  libs.robolectric.sdk33,
+  libs.robolectric.sdk34
+).mapIndexed { idx, sdkDep ->
+  configurations.create("robolectricSdk$idx") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+  }.also { cfg ->
+    dependencies.add(cfg.name, sdkDep)
+  }
+}
+
+val prepareRobolectricSdks by tasks.registering(Sync::class) {
+  robolectricSdkConfigs.forEach { from(it) }
+  into(robolectricDepsDir)
+}
+
+class RobolectricOfflineArgsProvider(
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  val sdkFiles: ConfigurableFileCollection,
+  @get:Internal
+  val sdkDir: DirectoryProperty
+) : CommandLineArgumentProvider {
+  override fun asArguments(): Iterable<String> = listOf(
+    "-Drobolectric.offline=true",
+    "-Drobolectric.dependency.dir=${sdkDir.get().asFile.absolutePath}"
+  )
+}
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -94,6 +127,12 @@ android {
       all {
         it.forkEvery = 1
         it.maxParallelForks = 1
+        it.jvmArgumentProviders.add(
+          RobolectricOfflineArgsProvider(
+            sdkFiles = objects.fileCollection().from(prepareRobolectricSdks),
+            sdkDir = objects.directoryProperty().convention(robolectricDepsDir)
+          )
+        )
       }
     }
   }
