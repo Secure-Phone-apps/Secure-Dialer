@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">Sesli Mesaj Kurulumu</string>
     <string name="voicemail_setup_desc">Tuş takımında \'1\' tuşuna uzun basıldığında tetiklenecek telefon numarasını ayarlayın.</string>
     <string name="save_voicemail_number">Sesli Mesaj Numarasını Kaydet</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Engellenen Numaralar</string>
     <string name="settings_blocked_numbers_sub">Kısıtlanmış gelen arayanları yönet</string>
     <string name="enter_number_to_block">Engellenecek Numarayı Girin</string>
@@ -244,6 +245,11 @@
     <string name="unblock">Engeli Kaldır</string>
     <string name="block_number">Numarayı engelle</string>
     <string name="unblock_number">Numaranın engelini kaldır</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Arama Engellendi</string>
     <string name="settings_spam_protection">Çevrimdışı Spam Koruması</string>
     <string name="local_offline_protection">Yerel Çevrimdışı Koruma</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">En az bir rakam içeren geçerli bir telefon numarası veya desen girin</string>
     <string name="backup_private_vault_plaintext_warning">Şifrelenmemiş yedekler Özel Kasa kişilerini içermez. Özel Kasayı yedeklemek için bir parola ekleyin.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Bu bir vCard (.vcf) dosyasıdır. Bunun yerine aşağıdaki Kişileri İçe Aktar (.vcf) seçeneğini kullanın.</string>
+
 </resources>

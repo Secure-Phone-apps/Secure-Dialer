@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">Konfiguracja poczty głosowej</string>
     <string name="voicemail_setup_desc">Ustaw numer telefonu, który zostanie wybrany po długim naciśnięciu klawisza „1” na klawiaturze numerycznej.</string>
     <string name="save_voicemail_number">Zapisz numer poczty głosowej</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Zablokowane numery</string>
     <string name="settings_blocked_numbers_sub">Zarządzaj zastrzeżonymi połączeniami przychodzącymi</string>
     <string name="enter_number_to_block">Wpisz numer do zablokowania</string>
@@ -244,6 +245,11 @@
     <string name="unblock">Odblokuj</string>
     <string name="block_number">Zablokuj numer</string>
     <string name="unblock_number">Odblokuj numer</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Połączenie zablokowane</string>
     <string name="settings_spam_protection">Ochrona przed spamem offline</string>
     <string name="local_offline_protection">Lokalna ochrona offline</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">Wpisz prawidłowy numer lub wzorzec zawierający co najmniej jedną cyfrę</string>
     <string name="backup_private_vault_plaintext_warning">Nieszyfrowane kopie pomijają kontakty z Prywatnego sejfu. Dodaj hasło, aby utworzyć kopię Prywatnego sejfu.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">To jest plik vCard (.vcf). Użyj opcji Importuj kontakty (.vcf) poniżej.</string>
+
 </resources>

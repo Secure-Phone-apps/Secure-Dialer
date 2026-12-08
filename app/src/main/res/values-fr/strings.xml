@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">Configuration messagerie</string>
     <string name="voicemail_setup_desc">Définissez le numéro à appeler en maintenant la touche \'1\' enfoncée.</string>
     <string name="save_voicemail_number">Enregistrer le numéro</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Numéros bloqués</string>
     <string name="settings_blocked_numbers_sub">Gérer les appelants entrants restreints</string>
     <string name="enter_number_to_block">Entrer le numéro à bloquer</string>
@@ -244,6 +245,11 @@
     <string name="unblock">Débloquer</string>
     <string name="block_number">Bloquer le numéro</string>
     <string name="unblock_number">Débloquer le numéro</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Appel bloqué</string>
     <string name="settings_spam_protection">Protection Anti-Spam hors ligne</string>
     <string name="local_offline_protection">Protection locale hors ligne</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">Saisissez un numéro valide ou un motif contenant au moins un chiffre</string>
     <string name="backup_private_vault_plaintext_warning">Les sauvegardes non chiffrées excluent les contacts du Coffre privé. Ajoutez un mot de passe pour sauvegarder le Coffre privé.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Il s\'agit d\'un fichier vCard (.vcf). Utilisez Importer des contacts (.vcf) ci-dessous.</string>
+
 </resources>

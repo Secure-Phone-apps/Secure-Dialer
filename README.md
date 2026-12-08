@@ -5,11 +5,11 @@
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/releases"><img src="https://img.shields.io/github/v/release/Secure-Phone-apps/Secure-Dialer?style=flat&logo=github&color=22C55E&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Secure-Phone-apps/Secure-Dialer/ci.yml?branch=main&style=flat&logo=github&label=build" alt="Build Status" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/releases"><img src="https://img.shields.io/github/downloads/Secure-Phone-apps/Secure-Dialer/total?style=flat&logo=github&color=00BCD4&label=downloads" alt="Total Downloads" /></a>
-  <a href="https://developer.android.com/about/versions/nougat/android-7.0"><img src="https://img.shields.io/badge/API-24%2B-22C55E?style=flat&logo=android&logoColor=white&labelColor=15803D" alt="Android API Support 24+" /></a>
+  <a href="https://developer.android.com/about/versions/pie/android-9.0"><img src="https://img.shields.io/badge/API-28%2B-22C55E?style=flat&logo=android&logoColor=white&labelColor=15803D" alt="Android API Support 28+" /></a>
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-2.0-8A2BE2?style=flat&logo=kotlin&logoColor=white" alt="Kotlin 2.0" /></a>
   <a href="https://developer.android.com/develop/ui/compose"><img src="https://img.shields.io/badge/Compose-M3-4285F4?style=flat&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer"><img src="https://img.shields.io/badge/Permissions-0_Internet%20%7C%20100%25%20Offline-10B981?style=flat&logo=android&logoColor=white" alt="0 Internet Permissions" /></a>
-  <a href="https://github.com/Secure-Phone-apps/Secure-Dialer"><img src="https://img.shields.io/badge/Locales-10_Languages-6366F1?style=flat&logo=translate&logoColor=white" alt="10 Languages Supported" /></a>
+  <a href="https://github.com/Secure-Phone-apps/Secure-Dialer"><img src="https://img.shields.io/badge/Locales-11_Languages-6366F1?style=flat&logo=translate&logoColor=white" alt="11 Languages Supported" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-A3E635?style=flat&logo=opensourceinitiative&logoColor=white" alt="Open Source FOSS GPLv3" /></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FSecure-Phone-apps%2FSecure-Dialer"><img src="https://img.shields.io/badge/Obtainium-Add_App-00BCD4?style=flat&logo=android&logoColor=white" alt="Install via Obtainium" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/discussions"><img src="https://img.shields.io/badge/Community-Discussions-1F6FEB?style=flat&logo=github&logoColor=white" alt="GitHub Discussions" /></a>
@@ -240,7 +240,7 @@ Compare the resulting hash with the published `checksums.txt` file on the releas
 <a id="translations"></a>
 ## <img src="https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/translate/materialsymbolsoutlined/translate_24px.svg" width="22" height="22" alt="" valign="middle" /> Community Translations
 
-Secure Dialer currently supports 10 languages: **English, Polish, German, Spanish, French, Hindi, Japanese, Portuguese, Arabic, and Chinese**.
+Secure Dialer currently supports 11 languages: **English, Polish, German, Spanish, French, Hindi, Japanese, Portuguese, Arabic, Chinese, and Turkish**.
 
 We welcome community contributions to bring Secure Dialer to more languages and keep existing translations accurate!
 * No coding experience required.

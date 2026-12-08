@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">语音信箱设置</string>
     <string name="voicemail_setup_desc">设置长按拨号盘上的“1”键时拨出的电话号码。</string>
     <string name="save_voicemail_number">保存语音信箱号码</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">已拦截号码</string>
     <string name="settings_blocked_numbers_sub">管理被限制的来电号码</string>
     <string name="enter_number_to_block">输入要拦截的号码</string>
@@ -244,6 +245,11 @@
     <string name="unblock">取消拦截</string>
     <string name="block_number">拦截该号码</string>
     <string name="unblock_number">取消拦截该号码</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 已拦截来电</string>
     <string name="settings_spam_protection">离线骚扰防护</string>
     <string name="local_offline_protection">本地离线防护</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">请输入包含至少一位数字的有效号码或规则</string>
     <string name="backup_private_vault_plaintext_warning">未加密备份不包含隐私保险库联系人。请设置密码以备份隐私保险库。</string>
     <string name="backup_restore_vcard_wrong_importer_toast">这是 vCard (.vcf) 文件。请改用下方的“导入联系人 (.vcf)”。</string>
+
 </resources>

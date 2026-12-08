@@ -82,8 +82,11 @@ android {
     buildConfig = true
   }
   lint {
-    checkReleaseBuilds = false
-    abortOnError = false
+    checkReleaseBuilds = true
+    abortOnError = true
+    checkDependencies = true
+    htmlReport = true
+    xmlReport = true
     disable += "ExtraTranslation"
   }
   testOptions {
@@ -91,7 +94,7 @@ android {
       isIncludeAndroidResources = true
       all {
         it.forkEvery = 1
-        it.maxParallelForks = 1
+        it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
         val roboTmp = layout.buildDirectory.dir("tmp/robolectric-native").get().asFile
         roboTmp.mkdirs()
         it.systemProperty("java.io.tmpdir", roboTmp.absolutePath)

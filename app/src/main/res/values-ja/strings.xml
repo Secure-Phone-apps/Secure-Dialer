@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">留守電設定</string>
     <string name="voicemail_setup_desc">ダイヤルパッドの「1」を長押しした時の発信先番号を設定します。</string>
     <string name="save_voicemail_number">留守電番号を保存</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">着信拒否番号</string>
     <string name="settings_blocked_numbers_sub">拒否リストの管理</string>
     <string name="enter_number_to_block">ブロックする電話番号を入力</string>
@@ -244,6 +245,11 @@
     <string name="unblock">ブロック解除</string>
     <string name="block_number">番号をブロック</string>
     <string name="unblock_number">ブロック解除</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 着信拒否されました</string>
     <string name="settings_spam_protection">オフライン迷惑電話対策</string>
     <string name="local_offline_protection">ローカルオフライン保護</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">1桁以上の数字を含む有効な電話番号またはパターンを入力してください</string>
     <string name="backup_private_vault_plaintext_warning">暗号化されていないバックアップにはプライベート保管庫の連絡先が含まれません。パスワードを設定してバックアップしてください。</string>
     <string name="backup_restore_vcard_wrong_importer_toast">これは vCard (.vcf) ファイルです。下の「連絡先をインポート (.vcf)」を使用してください。</string>
+
 </resources>

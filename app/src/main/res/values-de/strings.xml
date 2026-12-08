@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">Anrufbeantworter-Einrichtung</string>
     <string name="voicemail_setup_desc">Legen Sie die Nummer fest, die beim langen Drücken der Taste \'1\' angerufen wird.</string>
     <string name="save_voicemail_number">Anrufbeantworter-Nummer speichern</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Blockierte Nummern</string>
     <string name="settings_blocked_numbers_sub">Eingehende Anrufe verwalten</string>
     <string name="enter_number_to_block">Nummer zum Blockieren eingeben</string>
@@ -244,6 +245,11 @@
     <string name="unblock">Entsperren</string>
     <string name="block_number">Blockieren</string>
     <string name="unblock_number">Freigeben</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Anruf blockiert</string>
     <string name="settings_spam_protection">Spam-Schutz</string>
     <string name="local_offline_protection">Offline-Schutz</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">Bitte eine gültige Rufnummer oder ein Muster mit mindestens einer Ziffer eingeben</string>
     <string name="backup_private_vault_plaintext_warning">Unverschlüsselte Backups schließen Kontakte im Privaten Tresor aus. Vergeben Sie ein Passwort, um den Privaten Tresor zu sichern.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Dies ist eine vCard-Datei (.vcf). Nutzen Sie stattdessen Kontakte importieren (.vcf) unten.</string>
+
 </resources>

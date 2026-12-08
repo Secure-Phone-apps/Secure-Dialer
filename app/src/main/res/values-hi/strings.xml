@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">वॉइसमेल सेटअप</string>
     <string name="voicemail_setup_desc">डायलपैड पर \'1\' दबाकर रखने पर कॉल करने के लिए नंबर सेट करें।</string>
     <string name="save_voicemail_number">वॉइसमेल नंबर सहेजें</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">ब्लॉक किए गए नंबर</string>
     <string name="settings_blocked_numbers_sub">प्रतिबंधित आने वाले कॉल प्रबंधित करें</string>
     <string name="enter_number_to_block">ब्लॉक करने के लिए नंबर दर्ज करें</string>
@@ -244,6 +245,11 @@
     <string name="unblock">अनब्लॉक करें</string>
     <string name="block_number">नंबर ब्लॉक करें</string>
     <string name="unblock_number">नंबर अनब्लॉक करें</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 कॉल ब्लॉक की गई</string>
     <string name="settings_spam_protection">ऑफ़लाइन स्पैम सुरक्षा</string>
     <string name="local_offline_protection">स्थानीय ऑफ़लाइन सुरक्षा</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">कम से कम एक अंक वाला मान्य फ़ोन नंबर या पैटर्न दर्ज करें</string>
     <string name="backup_private_vault_plaintext_warning">अनएन्क्रिप्टेड बैकअप में प्राइवेट वॉल्ट संपर्क शामिल नहीं होते हैं। प्राइवेट वॉल्ट का बैकअप लेने के लिए पासवर्ड जोड़ें।</string>
     <string name="backup_restore_vcard_wrong_importer_toast">यह एक vCard (.vcf) फ़ाइल है। इसके बजाय नीचे संपर्क आयात करें (.vcf) का उपयोग करें।</string>
+
 </resources>

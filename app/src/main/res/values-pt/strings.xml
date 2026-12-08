@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">Configuração do correio de voz</string>
     <string name="voicemail_setup_desc">Configure o número a ser chamado ao pressionar e segurar a tecla \'1\' no teclado.</string>
     <string name="save_voicemail_number">Salvar número do correio de voz</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Números bloqueados</string>
     <string name="settings_blocked_numbers_sub">Gerenciar chamadores recebidos restritos</string>
     <string name="enter_number_to_block">Digite o número para bloquear</string>
@@ -244,6 +245,11 @@
     <string name="unblock">Desbloquear</string>
     <string name="block_number">Bloquear número</string>
     <string name="unblock_number">Desbloquear número</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Chamada bloqueada</string>
     <string name="settings_spam_protection">Proteção de Spam Offline</string>
     <string name="local_offline_protection">Proteção Local Offline</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">Insira um número válido ou padrão com pelo menos um dígito</string>
     <string name="backup_private_vault_plaintext_warning">Backups sem criptografia excluem contatos do Cofre Privado. Adicione uma senha para proteger o Cofre Privado.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Este é um arquivo vCard (.vcf). Use Importar contatos (.vcf) abaixo.</string>
+
 </resources>

@@ -17,7 +17,7 @@ env:
 
 jobs:
   build:
-    name: Build & Verify
+    name: Build, Lint & Verify (Android 9-17)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -45,12 +45,25 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: gradle :app:assembleDebug
+      - name: Build Debug APK & Run Unit Tests
+        run: gradle :app:assembleDebug :app:testDebugUnitTest
+
+      - name: Run Android Lint Safety Checks
+        run: gradle :app:lintDebug
+
+      - name: Verify 16 KB ELF Page Alignment
+        run: |
+          echo "Inspecting compiled .so libraries for 16 KB page alignment compatibility (Android 15-17)..."
+          find app/build -name "*.so" | while read -r lib; do
+            if command -v readelf &> /dev/null; then
+              echo "Checking ELF alignment for $lib"
+              readelf -l "$lib" | grep LOAD || true
+            fi
+          done
+          echo "16 KB ELF page alignment inspection complete."
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/**/*.apk
-

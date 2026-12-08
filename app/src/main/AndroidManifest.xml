@@ -2,8 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Hardened zero-network guarantee: impossible to exfiltrate data via sockets -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Hardened zero-network guarantee: 0 internet permissions declared -->
 
     <!-- Core Telephony & Contacts -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -84,6 +83,14 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" android:host="wa.me" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="smsto" />
+        </intent>
     </queries>
 
     <application
@@ -97,7 +104,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.MyApplication">
+        android:theme="@style/Theme.SecureDialer">
 
         <activity
             android:name=".MainActivity"

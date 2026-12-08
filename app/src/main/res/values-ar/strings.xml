@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">إعداد البريد الصوتي</string>
     <string name="voicemail_setup_desc">حدد الرقم للاتصال به عند الضغط المطول على المفتاح \'1\'.</string>
     <string name="save_voicemail_number">حفظ رقم البريد الصوتي</string>
+    <string name="voicemail_number_saved">تم حفظ رقم البريد الصوتي</string>
     <string name="settings_blocked_numbers">الأرقام المحظورة</string>
     <string name="settings_blocked_numbers_sub">إدارة المتصلين الواردين المقيدين</string>
     <string name="enter_number_to_block">أدخل الرقم لحظره</string>
@@ -244,6 +245,11 @@
     <string name="unblock">إلغاء الحظر</string>
     <string name="block_number">حظر الرقم</string>
     <string name="unblock_number">إلغاء حظر الرقم</string>
+    <string name="number_unblocked">تم إلغاء حظر الرقم</string>
+    <string name="btn_unblock">إلغاء الحظر</string>
+    <string name="btn_export_csv">تصدير CSV</string>
+    <string name="btn_import_csv">استيراد CSV</string>
+    <string name="add_number_manually_header">إضافة رقم يدوياً</string>
     <string name="call_blocked_toast">🚫 تم حظر المكالمة</string>
     <string name="settings_spam_protection">الحماية من الإزعاج دون اتصال</string>
     <string name="local_offline_protection">حماية محلية دون اتصال</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">أدخل رقم هاتف صالحاً أو نمطاً يحتوي على رقم واحد على الأقل</string>
     <string name="backup_private_vault_plaintext_warning">تستثني النسخ الاحتياطية غير المشفرة جهات اتصال الخزينة الخاصة. أضف كلمة مرور لحفظ الخزينة الخاصة.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">هذا ملف vCard (.vcf). استخدم خيار استيراد جهات الاتصال (.vcf) أدناه بدلاً من ذلك.</string>
+
 </resources>

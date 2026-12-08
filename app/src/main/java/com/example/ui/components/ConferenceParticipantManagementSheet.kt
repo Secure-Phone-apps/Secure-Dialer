@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -222,7 +223,7 @@ fun ConferenceParticipantManagementSheet(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
                                         if (isFake) {
-                                            onSimulatedDropParticipant?.invoke(number)
+                                             onSimulatedDropParticipant?.invoke(number)
                                         } else {
                                             val targetChild = findConferenceParticipantCall(allCalls, number, context)
                                             if (targetChild != null) {
@@ -233,7 +234,7 @@ fun ConferenceParticipantManagementSheet(
                                     modifier = Modifier
                                         .size(48.dp)
                                         .testTag("participant_drop_$number")
-                                ) {
+                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CallEnd,
                                         contentDescription = "Drop participant",

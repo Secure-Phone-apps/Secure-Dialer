@@ -233,6 +233,7 @@
     <string name="settings_voicemail_setup_title">Configuración del buzón de voz</string>
     <string name="voicemail_setup_desc">Configure el número para llamar al mantener presionada la tecla \'1\' en el teclado.</string>
     <string name="save_voicemail_number">Guardar número de correo de voz</string>
+    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Números bloqueados</string>
     <string name="settings_blocked_numbers_sub">Gestionar llamadas entrantes restringidas</string>
     <string name="enter_number_to_block">Ingrese el número a bloquear</string>
@@ -244,6 +245,11 @@
     <string name="unblock">Desbloquear</string>
     <string name="block_number">Bloquear número</string>
     <string name="unblock_number">Desbloquear número</string>
+    <string name="number_unblocked">Number unblocked</string>
+    <string name="btn_unblock">Unblock</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="btn_import_csv">Import CSV</string>
+    <string name="add_number_manually_header">Add Number Manually</string>
     <string name="call_blocked_toast">🚫 Llamada bloqueada</string>
     <string name="settings_spam_protection">Protección contra Spam sin conexión</string>
     <string name="local_offline_protection">Protección local sin conexión</string>
@@ -768,4 +774,5 @@
     <string name="invalid_block_rule_toast">Introduce un número válido o un patrón con al menos un dígito</string>
     <string name="backup_private_vault_plaintext_warning">Las copias sin cifrar excluyen los contactos de la Bóveda Privada. Añade una contraseña para respaldar la Bóveda Privada.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Este archivo es una vCard (.vcf). Usa Importar contactos (.vcf) abajo.</string>
+
 </resources>
