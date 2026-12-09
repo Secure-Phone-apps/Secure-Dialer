@@ -125,8 +125,9 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        it.maxHeapSize = "768m"
         it.forkEvery = 1
-        it.maxParallelForks = 1
+        it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 2)
         it.jvmArgumentProviders.add(
           RobolectricOfflineArgsProvider(
             sdkFiles = objects.fileCollection().from(prepareRobolectricSdks),
