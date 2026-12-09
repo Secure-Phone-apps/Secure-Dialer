@@ -230,10 +230,7 @@
     <string name="send_quick_response">💬 إرسال رد سريع</string>
     <string name="settings_voicemail_num">رقم البريد الصوتي</string>
     <string name="settings_voicemail_num_sub">تكوين هدف الاتصال السريع 1</string>
-    <string name="settings_voicemail_setup_title">إعداد البريد الصوتي</string>
-    <string name="voicemail_setup_desc">حدد الرقم للاتصال به عند الضغط المطول على المفتاح \'1\'.</string>
     <string name="save_voicemail_number">حفظ رقم البريد الصوتي</string>
-    <string name="voicemail_number_saved">تم حفظ رقم البريد الصوتي</string>
     <string name="settings_blocked_numbers">الأرقام المحظورة</string>
     <string name="settings_blocked_numbers_sub">إدارة المتصلين الواردين المقيدين</string>
     <string name="enter_number_to_block">أدخل الرقم لحظره</string>
@@ -255,7 +252,6 @@
     <string name="local_offline_protection">حماية محلية دون اتصال</string>
     <string name="spam_entries_label">إدخالات الإزعاج</string>
     <string name="spam_numbers_blocked">تم حظر %1$d رقماً</string>
-    <string name="add_spam_manually_title">إضافة رقم مزعج يدوياً</string>
     <string name="label_phone_number_hint">رقم الهاتف</string>
     <string name="label_spam_label_hint">التصنيف</string>
     <string name="btn_add_to_offline_db">إضافة إلى قاعدة البيانات المحلية</string>
@@ -263,11 +259,8 @@
     <string name="blocklist_empty_desc">قم باستيراد قائمة حظر CSV أو أضف الأرقام يدوياً لحظر المتطفلين محلياً.</string>
     <string name="blocked_offline_numbers_title">الأرقಂ المحظورة دون اتصال</string>
     <string name="btn_clear_all">مسح الكل</string>
-    <string name="spam_csv_placeholder">18005550199,تسويق هاتفي مزعج\n18885550122,متصل احتيالي</string>
     <string name="btn_export_blocklist">تصدير قائمة الحظر</string>
     <string name="btn_import_blocklist">استيراد قائمة الحظر</string>
-    <string name="btn_export_spam_csv">تصدير أرقام السبام (CSV)</string>
-    <string name="btn_import_spam_file">استيراد ملف السبام</string>
     <string name="blocklist_import_count_success">تم استيراد %1$d رقم محظور بنجاح!</string>
     <string name="spam_import_count_success">تم استيراد %1$d رقم سبام بنجاح!</string>
     <string name="settings_dynamic_island_title">كبسولة الجزيرة التفاعلية (Dynamic Island)</string>
@@ -429,7 +422,6 @@
     <string name="settings_support_title">دعم Secure Dialer</string>
     <string name="settings_support_desc">Secure Dialer مجاني 100%، مفتوح المصدر، بدون إعلانات ويهتم بالخصوصية. إذا وجدت التطبيق مفيداً، فكّر في المساهمة بالكود أو إرسال الترجمات أو دعم تطوير أدوات مجانية وآمنة.</string>
     <string name="settings_contribute_github">المساهمة على GitHub</string>
-    <string name="about_version_telemetry">الإصدار %1$s • انعدام تام لجمع البيانات</string>
     <string name="btn_cancel">إلغاء</string>
     <string name="btn_save">حفظ</string>
     <string name="btn_delete">حذف</string>
@@ -518,7 +510,6 @@
     <string name="btn_open_app_details_settings">فتح معلومات التطبيق في النظام</string>
     <string name="settings_rename_sims">إعادة تسمية شرائح SIM</string>
     <string name="settings_rename_sims_sub">تخصيص أسماء الشرائح للعمل والشخصي وغيرها.</string>
-    <string name="dialog_rename_sim_title">إعادة تسمية شريحة SIM</string>
     <string name="dialog_rename_sim_prompt">أدخل تسمية مخصصة لـ %1$s</string>
     <string name="sim_label_placeholder">مثال: العمل، شخصي</string>
     <string name="toast_sim_renamed">تمت إعادة تسمية شريحة SIM بنجاح</string>
@@ -670,10 +661,8 @@
     <string name="notif_channel_active_desc">عناصر التحكم بالمكالمة الجارية</string>
     <string name="notif_channel_missed_name">المكالمات الفائتة</string>
     <string name="notif_channel_missed_desc">إشعارات المكالمات الفائتة</string>
-    <string name="desc_pause">إيقاف مؤقت</string>
     <string name="desc_expand">توسيع</string>
     <string name="desc_collapse">طي</string>
-    <string name="desc_open_dialpad">فتح لوحة الاتصال</string>
     <string name="desc_minimize_call">تصغير المكالمة</string>
     <string name="dynamic_island_full_screen">ملء الشاشة</string>
     <string name="toast_call_merged">تم دمج المكالمة</string>
@@ -778,5 +767,21 @@
     <string name="about_license_label">الترخيص: %1$s</string>
     <string name="about_signing_sha256_label">بصمة التوقيع SHA-256 (انقر للنسخ):\n%1$s</string>
     <string name="about_fingerprint_copied">تم نسخ بصمة التوقيع SHA-256</string>
-
+    <string name="unit_day">يوم</string>
+    <string name="conference_participants_count">%1$d مشاركين</string>
+    <string name="desc_split_call">فصل المكالمة</string>
+    <string name="desc_drop_participant">إنهاء مشاركة المتصل</string>
+    <string name="palette_expressive_lime">ليموني حيوي</string>
+    <string name="palette_electric_indigo">نيلي كهربائي</string>
+    <string name="palette_teal_breeze">نسيم التركواز</string>
+    <string name="palette_sunset_gold">ذهب الغروب</string>
+    <string name="palette_burgundy_plum">برقوقي خمرى</string>
+    <string name="palette_oceanic_sapphire">ياقوت محيطي</string>
+    <string name="palette_burnt_terracotta">فخار محروق</string>
+    <string name="palette_sleek_slate">إردواز أنيق</string>
+    <string name="palette_rose_magenta">وردي أرجواني</string>
+    <string name="palette_sky_cyan">سماوي ساطع</string>
+    <string name="palette_violet_bloom">زهرة بنفسجية</string>
+    <string name="palette_custom_seed">لون مخصص (%1$s)</string>
+    <string name="bluetooth_audio">صوت بلوتوث</string>
 </resources>

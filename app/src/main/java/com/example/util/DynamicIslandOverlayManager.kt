@@ -317,7 +317,8 @@ object DynamicIslandOverlayManager {
         if (overlayComposeView != null || !isDeviceOverlaySupported(context) || !canDrawOverlay(context)) return
 
         try {
-            val appCtx = context.applicationContext ?: context
+            val rawAppCtx = context.applicationContext ?: context
+            val appCtx = LocaleHelper.applyLocale(rawAppCtx)
             val wm = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
             var currentY = computeOverlayYOffsetPx(appCtx, wm)
             var isCurrentlyExpanded = false

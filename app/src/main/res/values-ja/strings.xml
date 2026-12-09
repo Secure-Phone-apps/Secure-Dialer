@@ -230,10 +230,7 @@
     <string name="send_quick_response">💬 クイック返信を送信</string>
     <string name="settings_voicemail_num">留守電番号</string>
     <string name="settings_voicemail_num_sub">スピードダイヤル1番の設定</string>
-    <string name="settings_voicemail_setup_title">留守電設定</string>
-    <string name="voicemail_setup_desc">ダイヤルパッドの「1」を長押しした時の発信先番号を設定します。</string>
     <string name="save_voicemail_number">留守電番号を保存</string>
-    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">着信拒否番号</string>
     <string name="settings_blocked_numbers_sub">拒否リストの管理</string>
     <string name="enter_number_to_block">ブロックする電話番号を入力</string>
@@ -245,17 +242,16 @@
     <string name="unblock">ブロック解除</string>
     <string name="block_number">番号をブロック</string>
     <string name="unblock_number">ブロック解除</string>
-    <string name="number_unblocked">Number unblocked</string>
-    <string name="btn_unblock">Unblock</string>
-    <string name="btn_export_csv">Export CSV</string>
-    <string name="btn_import_csv">Import CSV</string>
-    <string name="add_number_manually_header">Add Number Manually</string>
+    <string name="number_unblocked">番号のブロックを解除しました</string>
+    <string name="btn_unblock">ブロック解除</string>
+    <string name="btn_export_csv">CSVをエクスポート</string>
+    <string name="btn_import_csv">CSVをインポート</string>
+    <string name="add_number_manually_header">手動で番号を追加</string>
     <string name="call_blocked_toast">🚫 着信拒否されました</string>
     <string name="settings_spam_protection">オフライン迷惑電話対策</string>
     <string name="local_offline_protection">ローカルオフライン保護</string>
     <string name="spam_entries_label">迷惑電話エントリー</string>
     <string name="spam_numbers_blocked">%1$d 件ブロック中</string>
-    <string name="add_spam_manually_title">迷惑電話番号を手動追加</string>
     <string name="label_phone_number_hint">電話番号</string>
     <string name="label_spam_label_hint">ラベル</string>
     <string name="btn_add_to_offline_db">オフラインDBに追加</string>
@@ -263,11 +259,8 @@
     <string name="blocklist_empty_desc">CSVをインポートするか番号を手動で追加して迷惑電話をローカルでブロックします。</string>
     <string name="blocked_offline_numbers_title">オフラインでブロックされた番号</string>
     <string name="btn_clear_all">すべて消去</string>
-    <string name="spam_csv_placeholder">18005550199,迷惑電話セールス\n18885550122,詐欺電話</string>
     <string name="btn_export_blocklist">拒否リストをエクスポート</string>
     <string name="btn_import_blocklist">ファイルをインポート</string>
-    <string name="btn_export_spam_csv">CSVエクスポート</string>
-    <string name="btn_import_spam_file">ファイルをインポート</string>
     <string name="blocklist_import_count_success">%1$d 件の拒否番号をインポートしました！</string>
     <string name="spam_import_count_success">%1$d 件のスパム項目をインポートしました！</string>
     <string name="settings_dynamic_island_title">ダイナミックアイランド通話カプセル</string>
@@ -429,7 +422,6 @@
     <string name="settings_support_title">Secure Dialerをサポート</string>
     <string name="settings_support_desc">Secure Dialerは100%無料、オープンソース、広告なし、プライバシー重視です。コードや翻訳の貢献を歓迎します。</string>
     <string name="settings_contribute_github">GitHubで貢献する</string>
-    <string name="about_version_telemetry">バージョン %1$s • テレメトリゼロ</string>
     <string name="btn_cancel">キャンセル</string>
     <string name="btn_save">保存</string>
     <string name="btn_delete">削除</string>
@@ -518,7 +510,6 @@
     <string name="btn_open_app_details_settings">システムのアプリ情報を開く</string>
     <string name="settings_rename_sims">SIMカードの名前を変更</string>
     <string name="settings_rename_sims_sub">仕事用・個人用などのSIMラベルをカスタマイズ</string>
-    <string name="dialog_rename_sim_title">SIMカードの名前を変更</string>
     <string name="dialog_rename_sim_prompt">%1$s のカスタムラベルを入力</string>
     <string name="sim_label_placeholder">例: 仕事、個人</string>
     <string name="toast_sim_renamed">SIMカードの名前を変更しました</string>
@@ -670,10 +661,8 @@
     <string name="notif_channel_active_desc">通話中の操作コントロール</string>
     <string name="notif_channel_missed_name">不在着信</string>
     <string name="notif_channel_missed_desc">不在着信の通知</string>
-    <string name="desc_pause">一時停止</string>
     <string name="desc_expand">展開</string>
     <string name="desc_collapse">折りたたむ</string>
-    <string name="desc_open_dialpad">ダイヤルパッドを開く</string>
     <string name="desc_minimize_call">通話を最小化</string>
     <string name="dynamic_island_full_screen">全画面</string>
     <string name="toast_call_merged">通話を統合しました</string>
@@ -778,5 +767,21 @@
     <string name="about_license_label">ライセンス: %1$s</string>
     <string name="about_signing_sha256_label">署名 SHA-256（タップでコピー）:\n%1$s</string>
     <string name="about_fingerprint_copied">署名 SHA-256 をクリップボードにコピーしました</string>
-
+    <string name="unit_day">日</string>
+    <string name="conference_participants_count">%1$d 人の参加者</string>
+    <string name="desc_split_call">通話を分割</string>
+    <string name="desc_drop_participant">参加者を切断</string>
+    <string name="palette_expressive_lime">エクスプレッシブ・ライム</string>
+    <string name="palette_electric_indigo">エレクトリック・インディゴ</string>
+    <string name="palette_teal_breeze">ティール・ブリーズ</string>
+    <string name="palette_sunset_gold">サンセット・ゴールド</string>
+    <string name="palette_burgundy_plum">バーガンディ・プラム</string>
+    <string name="palette_oceanic_sapphire">オーシャニック・サファイア</string>
+    <string name="palette_burnt_terracotta">バーント・テラコッタ</string>
+    <string name="palette_sleek_slate">スリーク・スレート</string>
+    <string name="palette_rose_magenta">ローズ・マゼンタ</string>
+    <string name="palette_sky_cyan">スカイ・シアン</string>
+    <string name="palette_violet_bloom">バイオレット・ブルーム</string>
+    <string name="palette_custom_seed">カスタム (%1$s)</string>
+    <string name="bluetooth_audio">Bluetooth オーディオ</string>
 </resources>

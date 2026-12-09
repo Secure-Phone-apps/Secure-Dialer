@@ -21,8 +21,8 @@ To keep Secure Dialer completely private, lightweight, and trustworthy, all cont
 
 ### Requirements
 * **Android Studio** (Koala or newer recommended)
-* **JDK 17**
-* **SDK Compatibility:** Android 9.0 (API 28) to Android 15/16 (API 36)
+* **JDK 21**
+* **SDK Compatibility:** Android 9.0 (API 28) to Android 15–17 (API 35–37)
 
 ### Quick Build & Test Commands
 ```bash

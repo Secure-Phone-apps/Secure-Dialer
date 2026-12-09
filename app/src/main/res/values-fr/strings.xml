@@ -230,10 +230,7 @@
     <string name="send_quick_response">💬 Envoyer une réponse rapide</string>
     <string name="settings_voicemail_num">Numéro de messagerie</string>
     <string name="settings_voicemail_num_sub">Configurer la touche de raccourci 1</string>
-    <string name="settings_voicemail_setup_title">Configuration messagerie</string>
-    <string name="voicemail_setup_desc">Définissez le numéro à appeler en maintenant la touche \'1\' enfoncée.</string>
     <string name="save_voicemail_number">Enregistrer le numéro</string>
-    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Numéros bloqués</string>
     <string name="settings_blocked_numbers_sub">Gérer les appelants entrants restreints</string>
     <string name="enter_number_to_block">Entrer le numéro à bloquer</string>
@@ -245,17 +242,16 @@
     <string name="unblock">Débloquer</string>
     <string name="block_number">Bloquer le numéro</string>
     <string name="unblock_number">Débloquer le numéro</string>
-    <string name="number_unblocked">Number unblocked</string>
-    <string name="btn_unblock">Unblock</string>
-    <string name="btn_export_csv">Export CSV</string>
-    <string name="btn_import_csv">Import CSV</string>
-    <string name="add_number_manually_header">Add Number Manually</string>
+    <string name="number_unblocked">Numéro débloqué</string>
+    <string name="btn_unblock">Débloquer</string>
+    <string name="btn_export_csv">Exporter CSV</string>
+    <string name="btn_import_csv">Importer CSV</string>
+    <string name="add_number_manually_header">Ajouter un numéro manuellement</string>
     <string name="call_blocked_toast">🚫 Appel bloqué</string>
     <string name="settings_spam_protection">Protection Anti-Spam hors ligne</string>
     <string name="local_offline_protection">Protection locale hors ligne</string>
     <string name="spam_entries_label">Entrées indésirables</string>
     <string name="spam_numbers_blocked">%1$d numéros bloqués</string>
-    <string name="add_spam_manually_title">Ajouter un numéro indésirable manuellement</string>
     <string name="label_phone_number_hint">Numéro de téléphone</string>
     <string name="label_spam_label_hint">Étiquette</string>
     <string name="btn_add_to_offline_db">Ajouter à la base hors ligne</string>
@@ -263,11 +259,8 @@
     <string name="blocklist_empty_desc">Importez une liste CSV ou ajoutez des numéros manuellement pour bloquer le spam localement.</string>
     <string name="blocked_offline_numbers_title">Numéros bloqués hors ligne</string>
     <string name="btn_clear_all">Tout effacer</string>
-    <string name="spam_csv_placeholder">18005550199,Démarchage abusif\n18885550122,Appel frauduleux</string>
     <string name="btn_export_blocklist">Exporter la liste noire</string>
     <string name="btn_import_blocklist">Importer un fichier</string>
-    <string name="btn_export_spam_csv">Exporter en CSV</string>
-    <string name="btn_import_spam_file">Importer un fichier</string>
     <string name="blocklist_import_count_success">%1$d numéros bloqués importés !</string>
     <string name="spam_import_count_success">%1$d entrées de spam importées !</string>
     <string name="settings_dynamic_island_title">Capsule d\'appel Dynamic Island</string>
@@ -429,7 +422,6 @@
     <string name="settings_support_title">Soutenir Secure Dialer</string>
     <string name="settings_support_desc" formatted="false">Secure Dialer est 100% gratuit, open source, sans publicité et respectueux de la vie privée. Si vous appréciez cette application, vous pouvez contribuer au code ou aux traductions.</string>
     <string name="settings_contribute_github">Contribuer sur GitHub</string>
-    <string name="about_version_telemetry">Version %1$s • Zéro télémétrie</string>
     <string name="btn_cancel">Annuler</string>
     <string name="btn_save">Enregistrer</string>
     <string name="btn_delete">Supprimer</string>
@@ -518,7 +510,6 @@
     <string name="btn_open_app_details_settings">Ouvrir Info sur l\'application</string>
     <string name="settings_rename_sims">Renommer les cartes SIM</string>
     <string name="settings_rename_sims_sub">Personnaliser les libellés SIM pour Travail, Personnel, etc.</string>
-    <string name="dialog_rename_sim_title">Renommer la carte SIM</string>
     <string name="dialog_rename_sim_prompt">Saisir un libellé personnalisé pour %1$s</string>
     <string name="sim_label_placeholder">ex. Travail, Personnel</string>
     <string name="toast_sim_renamed">Carte SIM renommée avec succès</string>
@@ -670,10 +661,8 @@
     <string name="notif_channel_active_desc">Commandes d\'appel en cours</string>
     <string name="notif_channel_missed_name">Appels manqués</string>
     <string name="notif_channel_missed_desc">Notifications d\'appels manqués</string>
-    <string name="desc_pause">Mettre en pause</string>
     <string name="desc_expand">Développer</string>
     <string name="desc_collapse">Réduire</string>
-    <string name="desc_open_dialpad">Ouvrir le clavier</string>
     <string name="desc_minimize_call">Réduire l\'appel</string>
     <string name="dynamic_island_full_screen">Plein écran</string>
     <string name="toast_call_merged">Appel fusionné</string>
@@ -778,5 +767,21 @@
     <string name="about_license_label">Licence : %1$s</string>
     <string name="about_signing_sha256_label">Empreinte SHA-256 de signature (Appuyer pour copier) :\n%1$s</string>
     <string name="about_fingerprint_copied">Empreinte SHA-256 copiée dans le presse-papiers</string>
-
+    <string name="unit_day">jour</string>
+    <string name="conference_participants_count">%1$d participants</string>
+    <string name="desc_split_call">Séparer l\'appel</string>
+    <string name="desc_drop_participant">Déconnecter le participant</string>
+    <string name="palette_expressive_lime">Citron vert expressif</string>
+    <string name="palette_electric_indigo">Indigo électrique</string>
+    <string name="palette_teal_breeze">Brise turquoise</string>
+    <string name="palette_sunset_gold">Or couchant</string>
+    <string name="palette_burgundy_plum">Prune bordeaux</string>
+    <string name="palette_oceanic_sapphire">Saphir océanique</string>
+    <string name="palette_burnt_terracotta">Terre cuite brûlée</string>
+    <string name="palette_sleek_slate">Ardoise élégante</string>
+    <string name="palette_rose_magenta">Rose magenta</string>
+    <string name="palette_sky_cyan">Cyan ciel</string>
+    <string name="palette_violet_bloom">Éclosion violette</string>
+    <string name="palette_custom_seed">Personnalisé (%1$s)</string>
+    <string name="bluetooth_audio">Audio Bluetooth</string>
 </resources>

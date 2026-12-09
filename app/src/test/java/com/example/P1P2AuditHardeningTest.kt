@@ -539,7 +539,6 @@ class P1P2AuditHardeningTest {
         assertEquals("Webseite: ", de["website_colon_prefix"])
         assertEquals("Empresa", es["whatsapp_business_label"])
         assertEquals("%1\$d s", fr["timer_seconds_format"])
-        assertEquals("Mettre en pause", fr["desc_pause"])
         assertEquals("Professionnel", fr["whatsapp_business_label"])
         assertEquals("Firma", pl["whatsapp_business_label"])
         assertEquals("Comercial", pt["whatsapp_business_label"])

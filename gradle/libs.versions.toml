@@ -26,6 +26,8 @@ robolectric = "4.16.1"
 robolectricSdk28 = "9-robolectric-4913185-2-i7"
 robolectricSdk33 = "13-robolectric-9030017-i7"
 robolectricSdk34 = "14-robolectric-10818077-i7"
+robolectricSdk35 = "15-robolectric-13954326-i7"
+robolectricSdk36 = "16-robolectric-13921718-i7"
 roborazzi = "1.59.0"
 
 [libraries]
@@ -63,6 +65,8 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 robolectric-sdk28 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricSdk28" }
 robolectric-sdk33 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricSdk33" }
 robolectric-sdk34 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricSdk34" }
+robolectric-sdk35 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricSdk35" }
+robolectric-sdk36 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricSdk36" }
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }

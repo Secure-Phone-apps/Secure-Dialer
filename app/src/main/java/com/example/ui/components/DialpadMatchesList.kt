@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,8 @@ internal fun DialpadMatchesSection(
     keyShape: Shape,
     onCallClick: (String) -> Unit,
     viewModel: DialerViewModel?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fillHeight: Boolean = true
 ) {
     val context = LocalContext.current
 
@@ -53,7 +55,10 @@ internal fun DialpadMatchesSection(
             modifier = modifier.padding(horizontal = 4.dp, vertical = 2.dp)
         ) {
             if (dialpadMatches.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         text = stringResource(R.string.dialpad_no_matches),
                         style = MaterialTheme.typography.bodyMedium,
@@ -62,10 +67,10 @@ internal fun DialpadMatchesSection(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(
                         4.dp,
-                        if (useTwoPaneDialpad) Alignment.Top else Alignment.Bottom
+                        if (useTwoPaneDialpad || !fillHeight) Alignment.Top else Alignment.Bottom
                     )
                 ) {
                     itemsIndexed(
@@ -76,6 +81,7 @@ internal fun DialpadMatchesSection(
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .testTag("dialpad_match_card_${match.number}")
                                 .clickable { onCallClick(match.number) },
                             colors = CardDefaults.cardColors(containerColor = dialKeyColor),
                             shape = keyShape

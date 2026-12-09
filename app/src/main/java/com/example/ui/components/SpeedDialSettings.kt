@@ -138,7 +138,7 @@ fun SpeedDialSettings(
                                 val trimmed = speedNumInput.trim()
                                 if (trimmed.isNotBlank()) {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    viewModel.saveSpeedDial(targetSpeedDialKey, trimmed, "Speed Dial")
+                                    viewModel.saveSpeedDial(targetSpeedDialKey, trimmed, context.getString(R.string.speed_dial))
                                     targetSpeedDialKey = -1
                                 }
                             },

@@ -112,9 +112,11 @@ class Batch2ManifestAndPermissionsTest {
         assertTrue(api31.contains(Manifest.permission.BLUETOOTH_CONNECT))
         assertFalse(api31.contains(Manifest.permission.POST_NOTIFICATIONS))
 
-        val api36 = buildOnboardingPermissionsList(36).toSet()
-        assertTrue(api36.contains(Manifest.permission.READ_PHONE_STATE))
-        assertTrue(api36.contains(Manifest.permission.BLUETOOTH_CONNECT))
-        assertTrue(api36.contains(Manifest.permission.POST_NOTIFICATIONS))
+        for (api in listOf(35, 36, 37)) {
+            val perms = buildOnboardingPermissionsList(api).toSet()
+            assertTrue(perms.contains(Manifest.permission.READ_PHONE_STATE))
+            assertTrue(perms.contains(Manifest.permission.BLUETOOTH_CONNECT))
+            assertTrue(perms.contains(Manifest.permission.POST_NOTIFICATIONS))
+        }
     }
 }

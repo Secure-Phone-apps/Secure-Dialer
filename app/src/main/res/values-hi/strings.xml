@@ -230,10 +230,7 @@
     <string name="send_quick_response">💬 त्वरित उत्तर भेजें</string>
     <string name="settings_voicemail_num">वॉइसमेल नंबर</string>
     <string name="settings_voicemail_num_sub">स्पीड डायल 1 लक्ष्य कॉन्फ़िगर करें</string>
-    <string name="settings_voicemail_setup_title">वॉइसमेल सेटअप</string>
-    <string name="voicemail_setup_desc">डायलपैड पर \'1\' दबाकर रखने पर कॉल करने के लिए नंबर सेट करें।</string>
     <string name="save_voicemail_number">वॉइसमेल नंबर सहेजें</string>
-    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">ब्लॉक किए गए नंबर</string>
     <string name="settings_blocked_numbers_sub">प्रतिबंधित आने वाले कॉल प्रबंधित करें</string>
     <string name="enter_number_to_block">ब्लॉक करने के लिए नंबर दर्ज करें</string>
@@ -245,17 +242,16 @@
     <string name="unblock">अनब्लॉक करें</string>
     <string name="block_number">नंबर ब्लॉक करें</string>
     <string name="unblock_number">नंबर अनब्लॉक करें</string>
-    <string name="number_unblocked">Number unblocked</string>
-    <string name="btn_unblock">Unblock</string>
-    <string name="btn_export_csv">Export CSV</string>
-    <string name="btn_import_csv">Import CSV</string>
-    <string name="add_number_manually_header">Add Number Manually</string>
+    <string name="number_unblocked">नंबर अनब्लॉक किया गया</string>
+    <string name="btn_unblock">अनब्लॉक करें</string>
+    <string name="btn_export_csv">CSV निर्यात करें</string>
+    <string name="btn_import_csv">CSV आयात करें</string>
+    <string name="add_number_manually_header">मैन्युअल रूप से नंबर जोड़ें</string>
     <string name="call_blocked_toast">🚫 कॉल ब्लॉक की गई</string>
     <string name="settings_spam_protection">ऑफ़लाइन स्पैम सुरक्षा</string>
     <string name="local_offline_protection">स्थानीय ऑफ़लाइन सुरक्षा</string>
     <string name="spam_entries_label">स्पैम प्रविष्टियां</string>
     <string name="spam_numbers_blocked">%1$d नंबर ब्लॉक किए गए</string>
-    <string name="add_spam_manually_title">स्पैम नंबर मैन्युअल रूप से जोड़ें</string>
     <string name="label_phone_number_hint">फ़ोन नंबर</string>
     <string name="label_spam_label_hint">लेबल</string>
     <string name="btn_add_to_offline_db">ऑफ़लाइन डेटाबेस में जोड़ें</string>
@@ -263,11 +259,8 @@
     <string name="blocklist_empty_desc">स्थानीय रूप से स्पैम ब्लॉक करने के लिए CSV ब्लॉकलिस्ट आयात करें या नंबर जोड़ें।</string>
     <string name="blocked_offline_numbers_title">ऑफ़लाइन ब्लॉक किए गए नंबर</string>
     <string name="btn_clear_all">सभी साफ़ करें</string>
-    <string name="spam_csv_placeholder">18005550199,स्पैम टेलीमार्केटर\n18885550122,धोखाधड़ी कॉल</string>
     <string name="btn_export_blocklist">ब्लॉकलिस्ट एक्सपोर्ट करें</string>
     <string name="btn_import_blocklist">फ़ाइल आयात करें</string>
-    <string name="btn_export_spam_csv">CSV एक्सपोर्ट करें</string>
-    <string name="btn_import_spam_file">फ़ाइल आयात करें</string>
     <string name="blocklist_import_count_success">%1$d ब्लॉक किए गए नंबर आयात किए गए!</string>
     <string name="spam_import_count_success">%1$d स्पैम प्रविष्टियां आयात की गईं!</string>
     <string name="settings_dynamic_island_title">डायनामिक आइलैंड कॉल कैप्सूल</string>
@@ -429,7 +422,6 @@
     <string name="settings_support_title">Secure Dialer का समर्थन करें</string>
     <string name="settings_support_desc">Secure Dialer 100% मुफ़्त, ओपन-सोर्स और विज्ञापन-मुक्त है। यदि यह ऐप उपयोगी लगे, तो योगदान पर विचार करें।</string>
     <string name="settings_contribute_github">GitHub पर योगदान करें</string>
-    <string name="about_version_telemetry">संस्करण %1$s • शून्य टेलीमेट्री</string>
     <string name="btn_cancel">रद्द करें</string>
     <string name="btn_save">सहेजें</string>
     <string name="btn_delete">हटाएं</string>
@@ -518,7 +510,6 @@
     <string name="btn_open_app_details_settings">सिस्टम ऐप जानकारी खोलें</string>
     <string name="settings_rename_sims">SIM कार्ड का नाम बदलें</string>
     <string name="settings_rename_sims_sub">कार्य, व्यक्तिगत आदि के लिए SIM लेबल अनुकूलित करें।</string>
-    <string name="dialog_rename_sim_title">SIM कार्ड का नाम बदलें</string>
     <string name="dialog_rename_sim_prompt">%1$s के लिए कस्टम लेबल दर्ज करें</string>
     <string name="sim_label_placeholder">जैसे कार्य, व्यक्तिगत</string>
     <string name="toast_sim_renamed">SIM कार्ड का नाम सफलतापूर्वक बदला गया</string>
@@ -670,10 +661,8 @@
     <string name="notif_channel_active_desc">चालू कॉल नियंत्रण</string>
     <string name="notif_channel_missed_name">मिस्ड कॉल</string>
     <string name="notif_channel_missed_desc">मिस्ड कॉल सूचनाएँ</string>
-    <string name="desc_pause">रोकें</string>
     <string name="desc_expand">विस्तृत करें</string>
     <string name="desc_collapse">संक्षिप्त करें</string>
-    <string name="desc_open_dialpad">डायलपैड खोलें</string>
     <string name="desc_minimize_call">कॉल छोटा करें</string>
     <string name="dynamic_island_full_screen">पूर्ण स्क्रीन</string>
     <string name="toast_call_merged">कॉल मर्ज हो गई</string>
@@ -778,5 +767,21 @@
     <string name="about_license_label">लाइसेंस: %1$s</string>
     <string name="about_signing_sha256_label">हस्ताक्षर SHA-256 (कॉपी करने के लिए टैप करें):\n%1$s</string>
     <string name="about_fingerprint_copied">हस्ताक्षर SHA-256 क्लिपबोर्ड पर कॉपी किया गया</string>
-
+    <string name="unit_day">दिन</string>
+    <string name="conference_participants_count">%1$d प्रतिभागी</string>
+    <string name="desc_split_call">कॉल अलग करें</string>
+    <string name="desc_drop_participant">प्रतिभागी को हटाएं</string>
+    <string name="palette_expressive_lime">एक्सप्रेसिव लाइम</string>
+    <string name="palette_electric_indigo">इलेक्ट्रिक इंडिगो</string>
+    <string name="palette_teal_breeze">टील ब्रीज</string>
+    <string name="palette_sunset_gold">सनसेट गोल्ड</string>
+    <string name="palette_burgundy_plum">बरगंडी प्लम</string>
+    <string name="palette_oceanic_sapphire">ओशनिक सफायर</string>
+    <string name="palette_burnt_terracotta">बर्न टेराकोटा</string>
+    <string name="palette_sleek_slate">स्लीक स्लेट</string>
+    <string name="palette_rose_magenta">रोज़ मैजेंटा</string>
+    <string name="palette_sky_cyan">स्काई सियान</string>
+    <string name="palette_violet_bloom">वायलेट ब्लूम</string>
+    <string name="palette_custom_seed">कस्टम सीड (%1$s)</string>
+    <string name="bluetooth_audio">ब्लूटूथ ऑडियो</string>
 </resources>

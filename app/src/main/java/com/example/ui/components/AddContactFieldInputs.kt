@@ -18,8 +18,11 @@
 package com.example.ui.components
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -56,7 +59,13 @@ internal fun AddContactPhoneInputRow(
     TextField(
         value = phoneItem.rawNumber,
         onValueChange = onNumberChange,
-        label = { Text(stringResource(R.string.label_phone_number)) },
+        label = {
+            Text(
+                text = stringResource(R.string.label_phone_number),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         colors = expressiveFieldColors,
@@ -72,7 +81,13 @@ internal fun AddContactPhoneInputRow(
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                     shape = AppShapes.Button
                 ) {
-                    Text(localizeContactLabel(phoneItem.label), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = localizeContactLabel(phoneItem.label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
                     Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
                 DropdownMenu(
@@ -92,38 +107,41 @@ internal fun AddContactPhoneInputRow(
             }
         },
         trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (phoneItem.isPrimary) {
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Text(
-                            text = "Default",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                } else {
-                    TextButton(
-                        onClick = {
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            onSetPrimary()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(end = 4.dp)
+            ) {
+                // Unified "Default" pill in highlighted or non-highlighted state
+                Surface(
+                    shape = AppShapes.Chip,
+                    color = if (phoneItem.isPrimary) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    },
+                    modifier = Modifier
+                        .clip(AppShapes.Chip)
+                        .clickable {
+                            if (!phoneItem.isPrimary) {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                                onSetPrimary()
+                            } else {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                            }
+                        }
+                ) {
+                    Text(
+                        text = "Default",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (phoneItem.isPrimary) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 48.dp)
-                            .padding(end = 4.dp)
-                    ) {
-                        Text(
-                            text = "Set Default",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                    }
+                        fontWeight = if (phoneItem.isPrimary) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
 
                 SquircleIconButton(
@@ -131,7 +149,7 @@ internal fun AddContactPhoneInputRow(
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onRemoveOrClear()
                     },
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,

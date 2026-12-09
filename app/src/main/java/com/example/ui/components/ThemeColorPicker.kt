@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.StringRes
 import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MotionTokens
@@ -47,7 +48,7 @@ import com.example.util.RichHapticEngine
 
 data class PaletteSeedItem(
     val key: String,
-    val name: String,
+    @StringRes val nameRes: Int,
     val colors: List<Color>
 )
 
@@ -66,18 +67,18 @@ fun ThemeColorPicker(
 
     val palettes = remember(customColorHex, parsedCustomColor) {
         listOf(
-            PaletteSeedItem("expressive_lime", "Expressive Lime", listOf(Color(0xFF68A500), Color(0xFF84CC16), Color(0xFF365314), Color(0xFFECFCCB))),
-            PaletteSeedItem("electric_indigo", "Electric Indigo", listOf(Color(0xFF3F51B5), Color(0xFF6366F1), Color(0xFF1E1B4B), Color(0xFFE0E7FF))),
-            PaletteSeedItem("teal_breeze", "Teal Breeze", listOf(Color(0xFF009688), Color(0xFF14B8A6), Color(0xFF004D40), Color(0xFFCCFBF1))),
-            PaletteSeedItem("sunset_gold", "Sunset Gold", listOf(Color(0xFFE65100), Color(0xFFF59E0B), Color(0xFF7C2D12), Color(0xFFFFEDD5))),
-            PaletteSeedItem("burgundy_plum", "Burgundy Plum", listOf(Color(0xFF880D1E), Color(0xFF9F1239), Color(0xFF4C0519), Color(0xFFFFF1F2))),
-            PaletteSeedItem("oceanic_sapphire", "Oceanic Sapphire", listOf(Color(0xFF1E3A8A), Color(0xFF3B82F6), Color(0xFF172554), Color(0xFFEFF6FF))),
-            PaletteSeedItem("burnt_terracotta", "Burnt Terracotta", listOf(Color(0xFFC2410C), Color(0xFFEA580C), Color(0xFF431407), Color(0xFFFFF7ED))),
-            PaletteSeedItem("sleek_slate", "Sleek Slate", listOf(Color(0xFF475569), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFFF1F5F9))),
-            PaletteSeedItem("rose_magenta", "Rose Magenta", listOf(Color(0xFFC2185B), Color(0xFFF43F5E), Color(0xFF881337), Color(0xFFFFE4E6))),
-            PaletteSeedItem("sky_cyan", "Sky Cyan", listOf(Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF0369A1), Color(0xFFE0F2FE))),
-            PaletteSeedItem("violet_bloom", "Violet Bloom", listOf(Color(0xFF7C3AED), Color(0xFFA78BFA), Color(0xFF4C1D95), Color(0xFFEDE9FE))),
-            PaletteSeedItem("custom", "Custom Seed ($customColorHex)", listOf(parsedCustomColor, parsedCustomColor.copy(alpha = 0.75f), parsedCustomColor.copy(alpha = 0.45f), Color.White))
+            PaletteSeedItem("expressive_lime", R.string.palette_expressive_lime, listOf(Color(0xFF68A500), Color(0xFF84CC16), Color(0xFF365314), Color(0xFFECFCCB))),
+            PaletteSeedItem("electric_indigo", R.string.palette_electric_indigo, listOf(Color(0xFF3F51B5), Color(0xFF6366F1), Color(0xFF1E1B4B), Color(0xFFE0E7FF))),
+            PaletteSeedItem("teal_breeze", R.string.palette_teal_breeze, listOf(Color(0xFF009688), Color(0xFF14B8A6), Color(0xFF004D40), Color(0xFFCCFBF1))),
+            PaletteSeedItem("sunset_gold", R.string.palette_sunset_gold, listOf(Color(0xFFE65100), Color(0xFFF59E0B), Color(0xFF7C2D12), Color(0xFFFFEDD5))),
+            PaletteSeedItem("burgundy_plum", R.string.palette_burgundy_plum, listOf(Color(0xFF880D1E), Color(0xFF9F1239), Color(0xFF4C0519), Color(0xFFFFF1F2))),
+            PaletteSeedItem("oceanic_sapphire", R.string.palette_oceanic_sapphire, listOf(Color(0xFF1E3A8A), Color(0xFF3B82F6), Color(0xFF172554), Color(0xFFEFF6FF))),
+            PaletteSeedItem("burnt_terracotta", R.string.palette_burnt_terracotta, listOf(Color(0xFFC2410C), Color(0xFFEA580C), Color(0xFF431407), Color(0xFFFFF7ED))),
+            PaletteSeedItem("sleek_slate", R.string.palette_sleek_slate, listOf(Color(0xFF475569), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFFF1F5F9))),
+            PaletteSeedItem("rose_magenta", R.string.palette_rose_magenta, listOf(Color(0xFFC2185B), Color(0xFFF43F5E), Color(0xFF881337), Color(0xFFFFE4E6))),
+            PaletteSeedItem("sky_cyan", R.string.palette_sky_cyan, listOf(Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF0369A1), Color(0xFFE0F2FE))),
+            PaletteSeedItem("violet_bloom", R.string.palette_violet_bloom, listOf(Color(0xFF7C3AED), Color(0xFFA78BFA), Color(0xFF4C1D95), Color(0xFFEDE9FE))),
+            PaletteSeedItem("custom", R.string.palette_custom_seed, listOf(parsedCustomColor, parsedCustomColor.copy(alpha = 0.75f), parsedCustomColor.copy(alpha = 0.45f), Color.White))
         )
     }
 
@@ -97,8 +98,13 @@ fun ThemeColorPicker(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
+                val paletteDisplayName = if (selectedPalette.key == "custom") {
+                    stringResource(selectedPalette.nameRes, customColorHex)
+                } else {
+                    stringResource(selectedPalette.nameRes)
+                }
                 Text(
-                    text = selectedPalette.name,
+                    text = paletteDisplayName,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold

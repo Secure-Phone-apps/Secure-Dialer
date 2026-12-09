@@ -31,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -201,6 +202,13 @@ fun ContactsTabContent(
     }
 
     val adaptive = LocalAdaptiveLayout.current
+    val horizontalPadding = if (adaptive.isVeryNarrowWidth) 8.dp else 12.dp
+    val hasItems = if (showOnlyFavorites) sortedFavorites.isNotEmpty() else (usePagedContacts || activeContactsList.isNotEmpty())
+    val scrollerGap = when {
+        !hasItems -> 0.dp
+        adaptive.isVeryNarrowWidth -> 32.dp
+        else -> (48.dp - horizontalPadding).coerceAtLeast(36.dp)
+    }
 
     fun toggleSelectionFor(contact: Contact) {
         selectedContactIds = if (contact.id in selectedContactIds) {
@@ -227,7 +235,7 @@ fun ContactsTabContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = if (adaptive.isVeryNarrowWidth) 8.dp else 12.dp)
+                .padding(horizontal = horizontalPadding)
         ) {
             if (!hasPermission && !isLoading) {
                 ContactsPermissionBanner(onRequestPermission = onRequestPermission)
@@ -299,7 +307,10 @@ fun ContactsTabContent(
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxSize().padding(end = 48.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(end = scrollerGap)
+                        .testTag("contacts_lazy_column")
                 ) {
                     val moveToVaultAction: (Contact) -> Unit = { c ->
                         viewModel.moveContactsToPrivateVault(listOf(c)) { count ->
@@ -415,7 +426,6 @@ fun ContactsTabContent(
             }
         }
 
-        val hasItems = if (showOnlyFavorites) sortedFavorites.isNotEmpty() else (usePagedContacts || activeContactsList.isNotEmpty())
         if (hasItems) {
             val maxScrollTarget = (if (showOnlyFavorites) sortedFavorites.size else if (usePagedContacts) contactsPaged.itemCount else activeContactsList.size) - 1
             ContactsAlphabetScrollerRail(

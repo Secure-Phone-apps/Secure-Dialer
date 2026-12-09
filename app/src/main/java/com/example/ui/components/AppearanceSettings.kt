@@ -34,10 +34,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
@@ -316,48 +318,90 @@ fun AppearanceSettings(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                         )
-                        Row(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .padding(16.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.settings_dynamic_island_floating_permission),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                            val fontScale = LocalDensity.current.fontScale
+                            val shouldStack = maxWidth < 320.dp || fontScale >= 1.3f
+
+                            val permissionTextBlock: @Composable (Modifier) -> Unit = { textModifier ->
+                                Column(
+                                    modifier = textModifier.testTag("dynamic_island_overlay_permission_text")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_dynamic_island_floating_permission),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                     Text(
                                         text = stringResource(R.string.settings_dynamic_island_floating_permission_sub),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                }
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            if (!canOverlay) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                        com.example.util.CallScreenPermissionHelper.requestOverlayPermission(context)
-                                    },
-                                    shape = AppShapes.Button
+
+                            val permissionActionBlock: @Composable () -> Unit = {
+                                if (!canOverlay) {
+                                    FilledTonalButton(
+                                        onClick = {
+                                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                            com.example.util.CallScreenPermissionHelper.requestOverlayPermission(context)
+                                        },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("dynamic_island_overlay_grant_button"),
+                                        shape = AppShapes.Button
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.btn_grant),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                } else {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                        modifier = Modifier.testTag("dynamic_island_overlay_granted_badge")
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.status_granted),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (shouldStack) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text(stringResource(R.string.btn_grant))
+                                    permissionTextBlock(Modifier.fillMaxWidth())
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        permissionActionBlock()
+                                    }
                                 }
                             } else {
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.status_granted),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
+                                    permissionTextBlock(Modifier.weight(1f))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    permissionActionBlock()
                                 }
                             }
                         }

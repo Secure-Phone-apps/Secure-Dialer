@@ -96,48 +96,12 @@ internal fun ContactRowExpandedDetails(
                             onCallClick(contact.copy(number = labeledNum.number, label = labeledNum.label))
                         }
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = localizeContactLabel(labeledNum.label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        if (isDefault) {
-                            Surface(
-                                shape = AppShapes.Chip,
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = "Default",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                )
-                            }
-                        } else if (allNumbers.size > 1) {
-                            TextButton(
-                                onClick = {
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
-                                    val updatedNumbers = allNumbers.map { it.copy(isPrimary = it.number == labeledNum.number) }
-                                    onUpdateContactNumbers(contact, updatedNumbers)
-                                },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp)
-                            ) {
-                                Text(
-                                    text = "Set Default",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = localizeContactLabel(labeledNum.label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text(
                         text = labeledNum.number,
                         style = MaterialTheme.typography.bodyMedium,
@@ -147,13 +111,50 @@ internal fun ContactRowExpandedDetails(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val dContainerColor = if (isDefault) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    }
+                    val dContentColor = if (isDefault) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                    }
+
+                    SquircleIconButton(
+                        onClick = {
+                            if (!isDefault) {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
+                                val updatedNumbers = allNumbers.map { it.copy(isPrimary = it.number == labeledNum.number) }
+                                onUpdateContactNumbers(contact, updatedNumbers)
+                            } else {
+                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                            }
+                        },
+                        containerColor = dContainerColor,
+                        contentColor = dContentColor,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .testTag("contact_default_btn_${labeledNum.number}")
+                    ) {
+                        Text(
+                            text = "D",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
                     SquircleIconButton(
                         onClick = {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                             WhatsAppHelper.openWhatsAppChat(context, labeledNum.number)
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Chat,
@@ -174,7 +175,7 @@ internal fun ContactRowExpandedDetails(
                                 }
                             } catch (_: Exception) {}
                         },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,

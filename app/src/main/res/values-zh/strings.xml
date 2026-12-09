@@ -230,10 +230,7 @@
     <string name="send_quick_response">💬 发送快捷回复</string>
     <string name="settings_voicemail_num">语音信箱号码</string>
     <string name="settings_voicemail_num_sub">配置快速拨号 1 的目标号码</string>
-    <string name="settings_voicemail_setup_title">语音信箱设置</string>
-    <string name="voicemail_setup_desc">设置长按拨号盘上的“1”键时拨出的电话号码。</string>
     <string name="save_voicemail_number">保存语音信箱号码</string>
-    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">已拦截号码</string>
     <string name="settings_blocked_numbers_sub">管理被限制的来电号码</string>
     <string name="enter_number_to_block">输入要拦截的号码</string>
@@ -245,17 +242,16 @@
     <string name="unblock">取消拦截</string>
     <string name="block_number">拦截该号码</string>
     <string name="unblock_number">取消拦截该号码</string>
-    <string name="number_unblocked">Number unblocked</string>
-    <string name="btn_unblock">Unblock</string>
-    <string name="btn_export_csv">Export CSV</string>
-    <string name="btn_import_csv">Import CSV</string>
-    <string name="add_number_manually_header">Add Number Manually</string>
+    <string name="number_unblocked">号码已取消阻止</string>
+    <string name="btn_unblock">取消阻止</string>
+    <string name="btn_export_csv">导出 CSV</string>
+    <string name="btn_import_csv">导入 CSV</string>
+    <string name="add_number_manually_header">手动添加号码</string>
     <string name="call_blocked_toast">🚫 已拦截来电</string>
     <string name="settings_spam_protection">离线骚扰防护</string>
     <string name="local_offline_protection">本地离线防护</string>
     <string name="spam_entries_label">骚扰条目</string>
     <string name="spam_numbers_blocked">已拦截 %1$d 个号码</string>
-    <string name="add_spam_manually_title">手动添加骚扰号码</string>
     <string name="label_phone_number_hint">电话号码</string>
     <string name="label_spam_label_hint">标签</string>
     <string name="btn_add_to_offline_db">添加到离线数据库</string>
@@ -263,11 +259,8 @@
     <string name="blocklist_empty_desc">导入 CSV 拦截名单或手动添加号码，即可在本地拦截推销电话和诈骗电话。</string>
     <string name="blocked_offline_numbers_title">已拦截的离线号码</string>
     <string name="btn_clear_all">全部清除</string>
-    <string name="spam_csv_placeholder">18005550199,垃圾推销\n18885550122,诈骗电话</string>
     <string name="btn_export_blocklist">导出拦截名单</string>
     <string name="btn_import_blocklist">导入文件</string>
-    <string name="btn_export_spam_csv">导出 CSV</string>
-    <string name="btn_import_spam_file">导入文件</string>
     <string name="blocklist_import_count_success">已导入 %1$d 个拦截号码！</string>
     <string name="spam_import_count_success">已导入 %1$d 条骚扰条目！</string>
     <string name="settings_dynamic_island_title">灵动岛通话胶囊</string>
@@ -429,7 +422,6 @@
     <string name="settings_support_title">支持 Secure Dialer</string>
     <string name="settings_support_desc">Secure Dialer 100% 免费、开源、无广告，并始终以隐私为先。如果您觉得这款应用对您有帮助，欢迎贡献代码、提交翻译，或支持自由且安全的工具的开发。</string>
     <string name="settings_contribute_github">在 GitHub 上贡献</string>
-    <string name="about_version_telemetry">版本 %1$s • 零遥测</string>
     <string name="btn_cancel">取消</string>
     <string name="btn_save">保存</string>
     <string name="btn_delete">删除</string>
@@ -518,7 +510,6 @@
     <string name="btn_open_app_details_settings">打开系统应用信息</string>
     <string name="settings_rename_sims">重命名 SIM 卡</string>
     <string name="settings_rename_sims_sub">自定义工作、个人等 SIM 卡标签。</string>
-    <string name="dialog_rename_sim_title">重命名 SIM 卡</string>
     <string name="dialog_rename_sim_prompt">输入 %1$s 的自定义标签</string>
     <string name="sim_label_placeholder">例如：工作、个人</string>
     <string name="toast_sim_renamed">SIM 卡重命名成功</string>
@@ -670,10 +661,8 @@
     <string name="notif_channel_active_desc">通话中控制选项</string>
     <string name="notif_channel_missed_name">未接来电</string>
     <string name="notif_channel_missed_desc">未接来电通知</string>
-    <string name="desc_pause">暂停</string>
     <string name="desc_expand">展开</string>
     <string name="desc_collapse">收起</string>
-    <string name="desc_open_dialpad">打开拨号盘</string>
     <string name="desc_minimize_call">最小化通话</string>
     <string name="dynamic_island_full_screen">全屏</string>
     <string name="toast_call_merged">通话已合并</string>
@@ -778,5 +767,21 @@
     <string name="about_license_label">开源协议：%1$s</string>
     <string name="about_signing_sha256_label">签名 SHA-256 指纹（点击复制）：\n%1$s</string>
     <string name="about_fingerprint_copied">签名 SHA-256 指纹已复制</string>
-
+    <string name="unit_day">天</string>
+    <string name="conference_participants_count">%1$d 位参与者</string>
+    <string name="desc_split_call">分离通话</string>
+    <string name="desc_drop_participant">挂断此参与者</string>
+    <string name="palette_expressive_lime">青柠绿</string>
+    <string name="palette_electric_indigo">电光靛蓝</string>
+    <string name="palette_teal_breeze">青绿微风</string>
+    <string name="palette_sunset_gold">落日金</string>
+    <string name="palette_burgundy_plum">勃艮第李红</string>
+    <string name="palette_oceanic_sapphire">深海蓝宝</string>
+    <string name="palette_burnt_terracotta">焦红陶</string>
+    <string name="palette_sleek_slate">雅致板岩</string>
+    <string name="palette_rose_magenta">玫瑰洋红</string>
+    <string name="palette_sky_cyan">天际青</string>
+    <string name="palette_violet_bloom">紫罗兰绽放</string>
+    <string name="palette_custom_seed">自定义 (%1$s)</string>
+    <string name="bluetooth_audio">蓝牙音频</string>
 </resources>

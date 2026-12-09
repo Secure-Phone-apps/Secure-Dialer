@@ -147,7 +147,7 @@ fun BluetoothDevicePickerSheet(
                 list.add(
                     AudioDeviceItem(
                         id = "bluetooth_generic",
-                        name = "Bluetooth Audio",
+                        name = context.getString(R.string.bluetooth_audio),
                         type = CallAudioState.ROUTE_BLUETOOTH,
                         isCurrent = currentRoute == CallAudioState.ROUTE_BLUETOOTH,
                         isBluetooth = true

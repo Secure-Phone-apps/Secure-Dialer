@@ -39,9 +39,19 @@ interface DialerDao {
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
            OR accountName = :accountName COLLATE NOCASE) 
         ORDER BY 
-            CASE WHEN :isLastNameFirst = 1 AND instr(name, ' ') > 0 
-                 THEN substr(name, instr(name, ' ') + 1) 
-                 ELSE name 
+            CASE 
+                WHEN :isLastNameFirst = 1 THEN
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
+                        ELSE UPPER(trim(name))
+                    END
+                ELSE
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
+                        ELSE UPPER(trim(name))
+                    END
             END COLLATE NOCASE ASC
     """)
     fun getContactsPaged(accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact>
@@ -55,9 +65,19 @@ interface DialerDao {
             FROM private_contacts
         )
         ORDER BY 
-            CASE WHEN :isLastNameFirst = 1 AND instr(name, ' ') > 0 
-                 THEN substr(name, instr(name, ' ') + 1) 
-                 ELSE name 
+            CASE 
+                WHEN :isLastNameFirst = 1 THEN
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
+                        ELSE UPPER(trim(name))
+                    END
+                ELSE
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
+                        ELSE UPPER(trim(name))
+                    END
             END COLLATE NOCASE ASC
     """)
     fun getAllContactsFlow(isLastNameFirst: Boolean = false): Flow<List<Contact>>
@@ -84,9 +104,19 @@ interface DialerDao {
         )
         WHERE favorite = 1 
         ORDER BY 
-            CASE WHEN :isLastNameFirst = 1 AND instr(name, ' ') > 0 
-                 THEN substr(name, instr(name, ' ') + 1) 
-                 ELSE name 
+            CASE 
+                WHEN :isLastNameFirst = 1 THEN
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
+                        ELSE UPPER(trim(name))
+                    END
+                ELSE
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
+                        ELSE UPPER(trim(name))
+                    END
             END COLLATE NOCASE ASC
     """)
     fun getFavoriteContacts(isLastNameFirst: Boolean = false): Flow<List<Contact>>
@@ -104,9 +134,19 @@ interface DialerDao {
            OR accountName = :accountName COLLATE NOCASE) 
           AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\') 
         ORDER BY 
-            CASE WHEN :isLastNameFirst = 1 AND instr(name, ' ') > 0 
-                 THEN substr(name, instr(name, ' ') + 1) 
-                 ELSE name 
+            CASE 
+                WHEN :isLastNameFirst = 1 THEN
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
+                        ELSE UPPER(trim(name))
+                    END
+                ELSE
+                    CASE 
+                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
+                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
+                        ELSE UPPER(trim(name))
+                    END
             END COLLATE NOCASE ASC
     """)
     fun searchContacts(query: String, accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact>

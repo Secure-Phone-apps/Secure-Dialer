@@ -49,13 +49,38 @@ jobs:
           validate-wrappers: false
           cache-provider: 'basic'
 
-      - name: Build Release APK
+      - name: Build Release APK & App Bundle (.aab)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-        run: gradle --init-script .github/central-mirror.gradle :app:assembleRelease
+        run: gradle --init-script .github/central-mirror.gradle :app:assembleRelease :app:bundleRelease
+
+      - name: Generate Signed .apks Archive for Accrescent via Bundletool
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RELEASE_VERSION: ${{ github.event.inputs.release_version }}
+        run: |
+          VERSION="$RELEASE_VERSION"
+          if [ -z "$VERSION" ]; then
+            VERSION="2.0.0"
+          fi
+          echo "Downloading bundletool..."
+          curl -sL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          
+          mkdir -p app/build/outputs/apk/release/combined
+          echo "Building signed .apks archive for Accrescent..."
+          java -jar bundletool.jar build-apks \
+            --bundle=app/build/outputs/bundle/release/app-release.aab \
+            --output="app/build/outputs/apk/release/combined/secure-dialer-${VERSION}.apks" \
+            --ks=my-upload-key.jks \
+            --ks-pass="pass:$KEYSTORE_PASSWORD" \
+            --ks-key-alias="$KEY_ALIAS" \
+            --key-pass="pass:$KEY_PASSWORD"
+          echo "Successfully generated secure-dialer-${VERSION}.apks"
 
       - name: Rename APKs with Architecture Tags
         env:
@@ -89,7 +114,7 @@ jobs:
       - name: Generate SHA-256 Checksums & Signing Certificate Fingerprint
         run: |
           cd app/build/outputs/apk/release/combined
-          sha256sum *.apk > checksums.txt
+          sha256sum *.apk *.apks > checksums.txt 2>/dev/null || sha256sum *.apk > checksums.txt
           SAMPLE_APK=$(ls *-arm64-v8a.apk *.apk 2>/dev/null | head -n 1)
           if [ -n "$SAMPLE_APK" ]; then
             keytool -printcert -jarfile "$SAMPLE_APK" > signing-certificate-sha256.txt
@@ -111,5 +136,6 @@ jobs:
           generate_release_notes: false
           files: |
             app/build/outputs/apk/release/combined/*.apk
+            app/build/outputs/apk/release/combined/*.apks
             app/build/outputs/apk/release/combined/checksums.txt
             app/build/outputs/apk/release/combined/signing-certificate-sha256.txt

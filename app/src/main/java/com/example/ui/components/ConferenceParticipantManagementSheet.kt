@@ -120,7 +120,7 @@ fun ConferenceParticipantManagementSheet(
                     )
                 }
                 Text(
-                    text = "${participants.size} participants",
+                    text = stringResource(R.string.conference_participants_count, participants.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -212,7 +212,7 @@ fun ConferenceParticipantManagementSheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.UnfoldLess,
-                                        contentDescription = "Split call",
+                                        contentDescription = stringResource(R.string.desc_split_call),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -237,7 +237,7 @@ fun ConferenceParticipantManagementSheet(
                                  ) {
                                     Icon(
                                         imageVector = Icons.Default.CallEnd,
-                                        contentDescription = "Drop participant",
+                                        contentDescription = stringResource(R.string.desc_drop_participant),
                                         tint = getDeclineRedColor(),
                                         modifier = Modifier.size(20.dp)
                                     )

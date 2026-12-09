@@ -42,7 +42,8 @@ class FakeCallReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context?, intent: Intent?) {
         if (context == null || intent == null) return
-        val appContext = context.applicationContext
+        val rawAppCtx = context.applicationContext ?: context
+        val appContext = LocaleHelper.applyLocale(rawAppCtx)
         val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
         if (!prefs.getBoolean("is_fake_call_simulator_enabled", true)) return
 

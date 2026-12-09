@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import com.example.CallManager
 import com.example.ContactCache
 import com.example.R
+import com.example.data.AppDatabase
 import com.example.getContactNameFromNumberAsync
 import com.example.getSavedCnapName
 import com.example.util.BlockedNumberContractManager
@@ -120,11 +121,25 @@ internal fun initiateMainScreenCall(
     val memoryContact = ContactCache.getContact(number)?.name
     val memoryCnap = ContactCache.getCnapName(number)
 
-    if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+    if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number || resolvedName == "Speed Dial") {
         if (memoryContact != null) {
             resolvedName = memoryContact
         } else if (!memoryCnap.isNullOrBlank()) {
             resolvedName = memoryCnap
+        } else if (resolvedName == "Speed Dial") {
+            try {
+                val speedDialList = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                    AppDatabase.getDatabase(context).dialerDao().getSpeedDialList()
+                }
+                val matchedSpeedDial = speedDialList.find { it.number == number }
+                if (!matchedSpeedDial?.name.isNullOrBlank()) {
+                    resolvedName = matchedSpeedDial!!.name
+                } else {
+                    resolvedName = number
+                }
+            } catch (_: Throwable) {
+                resolvedName = number
+            }
         }
     }
 

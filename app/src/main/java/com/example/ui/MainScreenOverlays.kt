@@ -392,6 +392,7 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
         val voicemailNumber by viewModel.voicemailNumber
         val speedDialEntities by viewModel.speedDialFlow.collectAsStateWithLifecycle()
         val speedDialMap = remember(speedDialEntities) { speedDialEntities.associate { it.key to it.number } }
+        val dialpadMatches by viewModel.dialpadMatches.collectAsStateWithLifecycle()
 
         Box(modifier = Modifier.widthIn(max = 500.dp)) {
             DialpadOverlay(
@@ -424,7 +425,8 @@ internal fun BoxScope.MainScreenModalOverlaysAndDialpad(
                 speedDialMap = speedDialMap,
                 voicemailNumber = voicemailNumber,
                 viewModel = viewModel,
-                onPlayDtmf = onPlayDtmf
+                onPlayDtmf = onPlayDtmf,
+                dialpadMatches = dialpadMatches
             )
         }
     }

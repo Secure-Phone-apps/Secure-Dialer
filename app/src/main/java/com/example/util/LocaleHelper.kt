@@ -83,6 +83,11 @@ object LocaleHelper {
     }
 
     fun getPersistedLanguageTag(context: Context): String {
+        val prefsTag = DirectBootPrefs.getPrefs(context, PREFS_NAME)
+            .getString(KEY_LANG, null)
+        if (prefsTag != null) {
+            return normalizeToSupportedTag(prefsTag)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 val lm = context.getSystemService(LocaleManager::class.java)
@@ -95,10 +100,7 @@ object LocaleHelper {
                 }
             } catch (_: Throwable) {}
         }
-        return normalizeToSupportedTag(
-            DirectBootPrefs.getPrefs(context, PREFS_NAME)
-                .getString(KEY_LANG, "") ?: ""
-        )
+        return ""
     }
 
     fun setPersistedLanguageTag(context: Context, languageTag: String) {

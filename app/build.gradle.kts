@@ -9,7 +9,9 @@ val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
 val robolectricSdkConfigs = listOf(
   libs.robolectric.sdk28,
   libs.robolectric.sdk33,
-  libs.robolectric.sdk34
+  libs.robolectric.sdk34,
+  libs.robolectric.sdk35,
+  libs.robolectric.sdk36
 ).mapIndexed { idx, sdkDep ->
   configurations.create("robolectricSdk$idx") {
     isCanBeConsumed = false

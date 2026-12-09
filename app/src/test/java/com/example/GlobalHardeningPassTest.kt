@@ -130,10 +130,10 @@ class GlobalHardeningPassTest {
     }
 
     @Test
-    @Config(sdk = [28, 34])
+    @Config(sdk = [28, 33, 34, 35, 36])
     fun dynamicIslandOverlayManager_topSafeInsetAndConfigRotationLifecycleAreSafe() {
         val inset = DynamicIslandOverlayManager.computeTopSafeInsetPx(app)
-        assertTrue("Top safe inset must remain positive across API 28-34", inset > 0)
+        assertTrue("Top safe inset must remain positive across API 28-36", inset > 0)
 
         ShadowSettings.setCanDrawOverlays(true)
         DynamicIslandOverlayManager.showOverlay(app)

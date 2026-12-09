@@ -37,7 +37,8 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context?, intent: Intent?) {
         if (context == null || intent == null) return
-        val appContext = context.applicationContext
+        val rawAppCtx = context.applicationContext ?: context
+        val appContext = LocaleHelper.applyLocale(rawAppCtx)
 
         val prefs = DirectBootPrefs.getPrefs(appContext)
         if (!prefs.getBoolean("is_callback_reminders_enabled", true)) return

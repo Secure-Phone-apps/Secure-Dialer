@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.model.ContactAccount
 import com.example.model.LabeledAddress
@@ -177,6 +178,11 @@ fun AddContactDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .widthIn(max = 560.dp),
         shape = SquircleShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {

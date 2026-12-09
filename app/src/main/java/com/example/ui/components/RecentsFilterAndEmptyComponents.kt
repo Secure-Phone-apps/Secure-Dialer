@@ -196,17 +196,19 @@ internal fun RecentsFilterAndClearBar(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
-        val useScrollChips = maxWidth < 460.dp || filterFontScale >= 1.15f
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
+        val useScrollChips = maxWidth < 480.dp || filterFontScale >= 1.15f
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppShapes.Chip)
+                .background(if (isAmoled) AmoledSurfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                .padding(2.dp)
         ) {
             Row(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .then(if (useScrollChips) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val filterOptions = listOf(
@@ -220,53 +222,32 @@ internal fun RecentsFilterAndClearBar(
                 filterOptions.forEach { item ->
                     val isSelected = currentFilter == item.filter
                     val chipInteraction = remember(item.filter) { MutableInteractionSource() }
-                    val chipScale by MotionTokens.rememberTactilePressScale(
-                        interactionSource = chipInteraction,
-                        pressedScale = MotionTokens.KEY_PRESS_SCALE,
-                        label = "filterChipScale"
-                    )
 
                     val containerColor by animateColorAsState(
-                        targetValue = when {
-                            isSelected -> MaterialTheme.colorScheme.primaryContainer
-                            isAmoled -> AmoledSurfaceVariant
-                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                        },
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
                         animationSpec = MotionTokens.colorSpring(),
-                        label = "filterChipBg"
+                        label = "filterTabBg"
                     )
 
                     val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = MotionTokens.colorSpring(),
-                        label = "filterChipText"
-                    )
-
-                    val borderColor by animateColorAsState(
-                        targetValue = when {
-                            isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.55f else 0.35f)
-                            isAmoled -> AmoledOutline
-                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                        },
-                        animationSpec = MotionTokens.colorSpring(),
-                        label = "filterChipBorder"
+                        label = "filterTabText"
                     )
 
                     val iconTint by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else item.iconColor,
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else item.iconColor,
                         animationSpec = MotionTokens.colorSpring(),
-                        label = "filterChipIconTint"
+                        label = "filterTabIcon"
                     )
 
-                    Row(
+                    Box(
                         modifier = Modifier
                             .testTag("recents_filter_${item.filter.name.lowercase(Locale.ROOT)}")
                             .then(if (useScrollChips) Modifier else Modifier.weight(1f))
-                            .heightIn(min = 48.dp)
-                            .tactileScale(chipScale)
-                            .clip(AppShapes.Chip)
+                            .heightIn(min = 36.dp)
+                            .clip(AppShapes.Small)
                             .background(containerColor)
-                            .border(1.dp, borderColor, AppShapes.Chip)
                             .clickable(
                                 interactionSource = chipInteraction,
                                 indication = ripple()
@@ -276,56 +257,67 @@ internal fun RecentsFilterAndClearBar(
                                     onFilterSelected(item.filter)
                                 }
                             }
-                            .padding(horizontal = if (useScrollChips) 12.dp else 6.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = if (useScrollChips) 10.dp else 4.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = item.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                // Delete Call Log Action embedded as final segment in the row
+                Box(
+                    modifier = Modifier
+                        .testTag("clear_call_log_button")
+                        .heightIn(min = 36.dp)
+                        .clip(AppShapes.Small)
+                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isAmoled) 0.35f else 0.25f))
+                        .clickable {
+                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                            showClearConfirmDialog = true
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            tint = iconTint,
-                            modifier = Modifier.size(14.dp)
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.btn_clear_all),
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = item.label,
+                            text = stringResource(R.string.btn_clear_all),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.error,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-            }
-
-            SquircleIconButton(
-                onClick = {
-                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                    showClearConfirmDialog = true
-                },
-                modifier = Modifier
-                    .size(48.dp)
-                    .then(
-                        if (isAmoled) {
-                            Modifier.border(
-                                1.dp,
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.35f),
-                                AppShapes.FullSquircle
-                            )
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .testTag("clear_call_log_button"),
-                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isAmoled) 0.32f else 0.22f),
-                contentColor = MaterialTheme.colorScheme.error
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.btn_clear_all),
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
     }

@@ -272,10 +272,7 @@
     <!-- Settings - Carrier Voicemail & Preferences -->
     <string name="settings_voicemail_num">Voicemail Number</string>
     <string name="settings_voicemail_num_sub">Configure speed dial 1 target</string>
-    <string name="settings_voicemail_setup_title">Voicemail Setup</string>
-    <string name="voicemail_setup_desc">Set the phone number to trigger when you long-press key \'1\' on the dialpad.</string>
     <string name="save_voicemail_number">Save Voicemail Number</string>
-    <string name="voicemail_number_saved">Voicemail number saved</string>
 
     <!-- Settings - Call Blocking, Spam Database & Offline Protection -->
     <string name="settings_blocked_numbers">Blocked Numbers</string>
@@ -299,7 +296,6 @@
     <string name="local_offline_protection">Local Offline Protection</string>
     <string name="spam_entries_label">Spam Entries</string>
     <string name="spam_numbers_blocked">%1$d numbers blocked</string>
-    <string name="add_spam_manually_title">Add Spam Number Manually</string>
     <string name="label_phone_number_hint">Phone Number</string>
     <string name="label_spam_label_hint">Label</string>
     <string name="btn_add_to_offline_db">Add to Offline Database</string>
@@ -307,11 +303,8 @@
     <string name="blocklist_empty_desc">Import a CSV blocklist or add numbers manually to block telemarketers and scammers locally.</string>
     <string name="blocked_offline_numbers_title">Blocked Offline Numbers</string>
     <string name="btn_clear_all">Clear All</string>
-    <string name="spam_csv_placeholder">18005550199,Spam Telemarketer\n18885550122,Scam Caller</string>
     <string name="btn_export_blocklist">Export Blocklist</string>
     <string name="btn_import_blocklist">Import File</string>
-    <string name="btn_export_spam_csv">Export CSV</string>
-    <string name="btn_import_spam_file">Import File</string>
     <string name="blocklist_import_count_success">Imported %1$d blocked numbers!</string>
     <string name="spam_import_count_success">Imported %1$d spam entries!</string>
 
@@ -490,7 +483,6 @@
     <string name="settings_support_title">Support Secure Dialer</string>
     <string name="settings_support_desc" formatted="false">Secure Dialer is 100% free, open-source, ad-free, and privacy-first. If you find this app helpful, consider contributing code, submitting translations, or supporting the development of free and secure tools.</string>
     <string name="settings_contribute_github">Contribute on GitHub</string>
-    <string name="about_version_telemetry">Version %1$s • Zero Telemetry</string>
 
     <!-- General Buttons, Common Utilities & Common Dialogs -->
     <string name="btn_cancel">Cancel</string>
@@ -581,7 +573,6 @@
     <string name="btn_open_app_details_settings">Open System App Info</string>
     <string name="settings_rename_sims">Rename SIM Cards</string>
     <string name="settings_rename_sims_sub">Customize SIM labels for Work, Personal, etc.</string>
-    <string name="dialog_rename_sim_title">Rename SIM Card</string>
     <string name="dialog_rename_sim_prompt">Enter custom label for %1$s</string>
     <string name="sim_label_placeholder">e.g. Work, Personal</string>
     <string name="toast_sim_renamed">SIM card renamed successfully</string>
@@ -733,10 +724,8 @@
     <string name="notif_channel_active_desc">Ongoing call controls</string>
     <string name="notif_channel_missed_name">Missed Calls</string>
     <string name="notif_channel_missed_desc">Missed call notifications</string>
-    <string name="desc_pause">Pause</string>
     <string name="desc_expand">Expand</string>
     <string name="desc_collapse">Collapse</string>
-    <string name="desc_open_dialpad">Open Dialpad</string>
     <string name="desc_minimize_call">Minimize Call</string>
     <string name="dynamic_island_full_screen">Full Screen</string>
     <string name="toast_call_merged">Call merged</string>
@@ -841,4 +830,21 @@
     <string name="about_license_label">License: %1$s</string>
     <string name="about_signing_sha256_label">Signing SHA-256 (Tap to copy):\n%1$s</string>
     <string name="about_fingerprint_copied">Signing SHA-256 copied to clipboard</string>
+    <string name="unit_day">day</string>
+    <string name="conference_participants_count">%1$d participants</string>
+    <string name="desc_split_call">Split call</string>
+    <string name="desc_drop_participant">Drop participant</string>
+    <string name="palette_expressive_lime">Expressive Lime</string>
+    <string name="palette_electric_indigo">Electric Indigo</string>
+    <string name="palette_teal_breeze">Teal Breeze</string>
+    <string name="palette_sunset_gold">Sunset Gold</string>
+    <string name="palette_burgundy_plum">Burgundy Plum</string>
+    <string name="palette_oceanic_sapphire">Oceanic Sapphire</string>
+    <string name="palette_burnt_terracotta">Burnt Terracotta</string>
+    <string name="palette_sleek_slate">Sleek Slate</string>
+    <string name="palette_rose_magenta">Rose Magenta</string>
+    <string name="palette_sky_cyan">Sky Cyan</string>
+    <string name="palette_violet_bloom">Violet Bloom</string>
+    <string name="palette_custom_seed">Custom Seed (%1$s)</string>
+    <string name="bluetooth_audio">Bluetooth Audio</string>
 </resources>

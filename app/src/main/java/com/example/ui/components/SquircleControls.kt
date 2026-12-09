@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -327,7 +328,7 @@ fun SquircleIconButton(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .size(48.dp)
+            .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp)
             .clip(AppShapes.FullSquircle)
             .background(if (enabled) containerColor else containerColor.copy(alpha = 0.38f))
             .clickable(

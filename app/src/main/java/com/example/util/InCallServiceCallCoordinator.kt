@@ -350,7 +350,6 @@ internal class InCallServiceCallCoordinator(
         )
         val foregroundPromoted = startIncomingForeground(incomingNotification)
         val notificationPosted = if (foregroundPromoted) {
-            try { nm.notify(MyInCallService.NOTIFICATION_ID_INCOMING, incomingNotification) } catch (_: Throwable) {}
             true
         } else {
             showIncomingNotification(call, false, decision)

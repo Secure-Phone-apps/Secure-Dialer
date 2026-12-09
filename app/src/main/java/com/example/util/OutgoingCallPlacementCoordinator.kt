@@ -39,10 +39,6 @@ internal object OutgoingCallPlacementCoordinator {
         val digits = trimmed.filter { it.isDigit() }
         val standardEmergency = setOf("911", "112", "999", "000", "108", "110", "119", "995", "100", "101", "102")
         if (digits in standardEmergency) return true
-        if (digits.length > 3 && (digits.startsWith("1") || digits.startsWith("0"))) {
-            val withoutPrefix = digits.substring(1)
-            if (withoutPrefix in standardEmergency) return true
-        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && context != null) {
             try {

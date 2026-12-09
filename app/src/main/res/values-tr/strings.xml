@@ -230,10 +230,7 @@
     <string name="send_quick_response">💬 Hızlı Yanıt Gönder</string>
     <string name="settings_voicemail_num">Sesli Mesaj Numarası</string>
     <string name="settings_voicemail_num_sub">Hızlı arama 1 hedefini yapılandır</string>
-    <string name="settings_voicemail_setup_title">Sesli Mesaj Kurulumu</string>
-    <string name="voicemail_setup_desc">Tuş takımında \'1\' tuşuna uzun basıldığında tetiklenecek telefon numarasını ayarlayın.</string>
     <string name="save_voicemail_number">Sesli Mesaj Numarasını Kaydet</string>
-    <string name="voicemail_number_saved">Voicemail number saved</string>
     <string name="settings_blocked_numbers">Engellenen Numaralar</string>
     <string name="settings_blocked_numbers_sub">Kısıtlanmış gelen arayanları yönet</string>
     <string name="enter_number_to_block">Engellenecek Numarayı Girin</string>
@@ -245,17 +242,16 @@
     <string name="unblock">Engeli Kaldır</string>
     <string name="block_number">Numarayı engelle</string>
     <string name="unblock_number">Numaranın engelini kaldır</string>
-    <string name="number_unblocked">Number unblocked</string>
-    <string name="btn_unblock">Unblock</string>
-    <string name="btn_export_csv">Export CSV</string>
-    <string name="btn_import_csv">Import CSV</string>
-    <string name="add_number_manually_header">Add Number Manually</string>
+    <string name="number_unblocked">Numaranın engeli kaldırıldı</string>
+    <string name="btn_unblock">Engeli Kaldır</string>
+    <string name="btn_export_csv">CSV Dışa Aktar</string>
+    <string name="btn_import_csv">CSV İçe Aktar</string>
+    <string name="add_number_manually_header">Numarayı Manuel Ekle</string>
     <string name="call_blocked_toast">🚫 Arama Engellendi</string>
     <string name="settings_spam_protection">Çevrimdışı Spam Koruması</string>
     <string name="local_offline_protection">Yerel Çevrimdışı Koruma</string>
     <string name="spam_entries_label">Spam Girdileri</string>
     <string name="spam_numbers_blocked">%1$d numara engellendi</string>
-    <string name="add_spam_manually_title">Spam Numarasını Elle Ekle</string>
     <string name="label_phone_number_hint">Telefon Numarası</string>
     <string name="label_spam_label_hint">Etiket</string>
     <string name="btn_add_to_offline_db">Çevrimdışı Veritabanına Ekle</string>
@@ -263,11 +259,8 @@
     <string name="blocklist_empty_desc">Telepazarlamacıları ve dolandırıcıları yerel olarak engellemek için bir CSV engel listesi içe aktarın veya numaraları elle ekleyin.</string>
     <string name="blocked_offline_numbers_title">Engellenen Çevrimdışı Numaralar</string>
     <string name="btn_clear_all">Tümünü Temizle</string>
-    <string name="spam_csv_placeholder">18005550199,İstenmeyen Pazarlama\n18885550122,Dolandırıcı Arayan</string>
     <string name="btn_export_blocklist">Engel Listesini Dışa Aktar</string>
     <string name="btn_import_blocklist">Dosya İçe Aktar</string>
-    <string name="btn_export_spam_csv">CSV Dışa Aktar</string>
-    <string name="btn_import_spam_file">Dosya İçe Aktar</string>
     <string name="blocklist_import_count_success">%1$d engellenen numara içe aktarıldı!</string>
     <string name="spam_import_count_success">%1$d spam girdisi içe aktarıldı!</string>
     <string name="settings_dynamic_island_title">Dynamic Island Arama Kapsülü</string>
@@ -429,7 +422,6 @@
     <string name="settings_support_title">Secure Dialer\'ı Destekleyin</string>
     <string name="settings_support_desc">Secure Dialer %100 ücretsiz, açık kaynaklı, reklamsız ve gizlilik önceliklidir. Bu uygulamayı faydalı bulursanız, kod katkısında bulunmayı, çeviri göndermeyi veya ücretsiz ve güvenli araçların geliştirilmesini desteklemeyi düşünün.</string>
     <string name="settings_contribute_github">GitHub\'da Katkıda Bulun</string>
-    <string name="about_version_telemetry">Sürüm %1$s • Sıfır Telemetri</string>
     <string name="btn_cancel">İptal</string>
     <string name="btn_save">Kaydet</string>
     <string name="btn_delete">Sil</string>
@@ -518,7 +510,6 @@
     <string name="btn_open_app_details_settings">Sistem Uygulama Bilgilerini Aç</string>
     <string name="settings_rename_sims">SIM Kartlarını Yeniden Adlandır</string>
     <string name="settings_rename_sims_sub">İş, Kişisel vb. için SIM etiketlerini özelleştirin</string>
-    <string name="dialog_rename_sim_title">SIM Kartını Yeniden Adlandır</string>
     <string name="dialog_rename_sim_prompt">%1$s için özel etiket girin</string>
     <string name="sim_label_placeholder">örn. İş, Kişisel</string>
     <string name="toast_sim_renamed">SIM kartı başarıyla yeniden adlandırıldı</string>
@@ -670,10 +661,8 @@
     <string name="notif_channel_active_desc">Devam eden arama kontrolleri</string>
     <string name="notif_channel_missed_name">Cevapsız Aramalar</string>
     <string name="notif_channel_missed_desc">Cevapsız arama bildirimleri</string>
-    <string name="desc_pause">Duraklat</string>
     <string name="desc_expand">Genişlet</string>
     <string name="desc_collapse">Daralt</string>
-    <string name="desc_open_dialpad">Tuş takımını aç</string>
     <string name="desc_minimize_call">Aramayı küçült</string>
     <string name="dynamic_island_full_screen">Tam Ekran</string>
     <string name="toast_call_merged">Arama birleştirildi</string>
@@ -778,5 +767,21 @@
     <string name="about_license_label">Lisans: %1$s</string>
     <string name="about_signing_sha256_label">İmza SHA-256 (Kopyalamak için dokunun):\n%1$s</string>
     <string name="about_fingerprint_copied">İmza SHA-256 panoya kopyalandı</string>
-
+    <string name="unit_day">gün</string>
+    <string name="conference_participants_count">%1$d katılımcı</string>
+    <string name="desc_split_call">Aramayı ayır</string>
+    <string name="desc_drop_participant">Katılımcıyı çıkar</string>
+    <string name="palette_expressive_lime">Canlı Misket Limonu</string>
+    <string name="palette_electric_indigo">Elektrik İndigo</string>
+    <string name="palette_teal_breeze">Deniz Mavisi Esintisi</string>
+    <string name="palette_sunset_gold">Gün Batımı Sarısı</string>
+    <string name="palette_burgundy_plum">Bordo Mürdüm</string>
+    <string name="palette_oceanic_sapphire">Okyanus Safiri</string>
+    <string name="palette_burnt_terracotta">Kavruk Terakota</string>
+    <string name="palette_sleek_slate">Zarif Arduvaz</string>
+    <string name="palette_rose_magenta">Gül Macenta</string>
+    <string name="palette_sky_cyan">Gök Mavisi Camgöbeği</string>
+    <string name="palette_violet_bloom">Menekşe Çiçeği</string>
+    <string name="palette_custom_seed">Özel Renk (%1$s)</string>
+    <string name="bluetooth_audio">Bluetooth Ses</string>
 </resources>

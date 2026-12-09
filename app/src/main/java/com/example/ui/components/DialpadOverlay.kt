@@ -40,8 +40,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ContactCache
 import com.example.R
+import com.example.model.DialpadMatch
 import com.example.ui.theme.AmoledOutline
 import com.example.ui.theme.AmoledOutlineVariant
 import com.example.ui.theme.AppShapes
@@ -64,11 +66,14 @@ fun DialpadOverlay(
     voicemailNumber: String,
     viewModel: DialerViewModel? = null,
     onCallWithSim: ((String, String) -> Unit)? = null,
-    onPlayDtmf: ((String) -> Unit)? = null
+    onPlayDtmf: ((String) -> Unit)? = null,
+    dialpadMatches: List<DialpadMatch> = emptyList()
 ) {
     val context = LocalContext.current
     val isAmoled = LocalAmoledMode.current
     val dialKeyColor = rememberDialKeyContainerColor()
+    val vmMatches = viewModel?.dialpadMatches?.collectAsStateWithLifecycle()?.value ?: emptyList()
+    val effectiveMatches = dialpadMatches.ifEmpty { vmMatches }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -115,6 +120,34 @@ fun DialpadOverlay(
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
+
+                AnimatedVisibility(
+                    visible = inputValue.isNotEmpty() && effectiveMatches.isNotEmpty(),
+                    enter = MotionTokens.expandVerticalEnter(),
+                    exit = MotionTokens.shrinkVerticalExit()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = if (adaptive.isTightVerticalSpace) 112.dp else 160.dp)
+                                .testTag("dialpad_overlay_t9_matches")
+                        ) {
+                            DialpadMatchesSection(
+                                inputValue = inputValue,
+                                dialpadMatches = effectiveMatches,
+                                useTwoPaneDialpad = false,
+                                dialKeyColor = dialKeyColor,
+                                keyShape = AppShapes.Keypad,
+                                onCallClick = onCallClick,
+                                viewModel = viewModel,
+                                fillHeight = false,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
 
                 val isUnsavedNumber = remember(inputValue) {
                     if (inputValue.isBlank()) false

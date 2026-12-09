@@ -37,13 +37,14 @@ import com.example.model.CallRecord
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
 import com.example.ui.theme.AppShapes
+import androidx.annotation.StringRes
 import com.example.ui.theme.SquircleShape
 
-private enum class ReminderUnit(val key: String, val multiplier: Long) {
-    SEC("sec", 1L),
-    MIN("min", 60L),
-    HOUR("hour", 3600L),
-    DAY("day", 86400L)
+private enum class ReminderUnit(@StringRes val stringRes: Int, val multiplier: Long) {
+    SEC(R.string.unit_sec, 1L),
+    MIN(R.string.unit_min, 60L),
+    HOUR(R.string.unit_hour, 3600L),
+    DAY(R.string.unit_day, 86400L)
 }
 
 @Composable
@@ -123,7 +124,7 @@ fun CallbackReminderDialog(
                             },
                             label = {
                                 Text(
-                                    text = unit.key,
+                                    text = stringResource(unit.stringRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.fillMaxWidth(),
                                     textAlign = TextAlign.Center

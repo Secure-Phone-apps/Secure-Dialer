@@ -78,7 +78,6 @@ class Batch4LocalizationAndClirTest {
         val simKeys = listOf(
             "settings_rename_sims",
             "settings_rename_sims_sub",
-            "dialog_rename_sim_title",
             "dialog_rename_sim_prompt",
             "sim_label_placeholder",
             "toast_sim_renamed"
@@ -100,7 +99,6 @@ class Batch4LocalizationAndClirTest {
         val deMap = parseStrings(File("src/main/res/values-de/strings.xml"))
         assertEquals("Anruf planen (%1\$d Sek.)", deMap["schedule_escape_call"])
         assertEquals("NAVIGATION & ANSICHT", deMap["header_navigation_layout"])
-        assertTrue(deMap["spam_csv_placeholder"]?.contains("\\n") == true)
 
         // French specific fixes
         val frMap = parseStrings(File("src/main/res/values-fr/strings.xml"))
@@ -110,11 +108,8 @@ class Batch4LocalizationAndClirTest {
         // Arabic specific fixes
         val arMap = parseStrings(File("src/main/res/values-ar/strings.xml"))
         assertEquals("تمت التصفية بواسطة %1\$s", arMap["screened_by_app"])
-        assertFalse(arMap["spam_csv_placeholder"] == baseMap["spam_csv_placeholder"])
 
-        // Turkish & Portuguese stray fixes
-        val trMap = parseStrings(File("src/main/res/values-tr/strings.xml"))
-        assertFalse(trMap["spam_csv_placeholder"] == baseMap["spam_csv_placeholder"])
+        // Portuguese stray fixes
         val ptMap = parseStrings(File("src/main/res/values-pt/strings.xml"))
         assertEquals("WhatsApp para %1\$s", ptMap["dialog_whatsapp_contact"])
 

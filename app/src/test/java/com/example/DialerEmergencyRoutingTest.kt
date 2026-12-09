@@ -39,6 +39,11 @@ class DialerEmergencyRoutingTest {
         assertFalse(CallManager.isEmergencyNumber("+15559110000"))
         assertFalse(CallManager.isEmergencyNumber("123"))
         assertFalse(CallManager.isEmergencyNumber(""))
+        assertFalse(CallManager.isEmergencyNumber("1100"))
+        assertFalse(CallManager.isEmergencyNumber("1101"))
+        assertFalse(CallManager.isEmergencyNumber("1112"))
+        assertFalse(CallManager.isEmergencyNumber("1999"))
+        assertFalse(CallManager.isEmergencyNumber("0911"))
     }
 
     @Test

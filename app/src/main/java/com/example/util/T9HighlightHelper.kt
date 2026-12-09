@@ -141,6 +141,32 @@ object T9HighlightHelper {
             'わ', 'を', 'ん', 'ワ', 'ヲ', 'ン' -> return '9'
         }
 
+        // Special European / Nordic characters (Ł, ß, Ø, Æ, Œ)
+        when (upper) {
+            'Ł' -> return '5'
+            'ß' -> return '7'
+            'Ø' -> return '6'
+            'Æ' -> return '2'
+            'Œ' -> return '6'
+        }
+        when (c) {
+            'ł' -> return '5'
+            'ø' -> return '6'
+            'æ' -> return '2'
+            'œ' -> return '6'
+        }
+
+        // Chinese Pinyin T9 support (Hanzi)
+        if (c.code in 0x4E00..0x9FAF || c.code in 0x3400..0x4DBF || Character.UnicodeBlock.of(c) == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS) {
+            try {
+                val pinyin = android.icu.text.Transliterator.getInstance("Han-Latin").transliterate(c.toString())
+                val firstLatin = pinyin.firstOrNull { it in 'a'..'z' || it in 'A'..'Z' }
+                if (firstLatin != null) {
+                    return charToT9Digit(firstLatin)
+                }
+            } catch (_: Throwable) {}
+        }
+
         // 9. Decompose single accented character to extract base Latin letter without altering length
         val decomposed = Normalizer.normalize(upper.toString(), Normalizer.Form.NFD)
         val baseChar = decomposed.firstOrNull { it in 'A'..'Z' } ?: return upper
