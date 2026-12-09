@@ -1,0 +1,6 @@
+v2.0.0:
+- Toplu VCF araçları ve biyometrik kilitli şifreli Özel Kişiler Kasası
+- Direct Boot anahtar koruması ve 600k PBKDF2 şifreli JSON yedekleri
+- Kilit ekranı yanıtlama koruması, arama sonrası eylemler, analiz ve özel HEX renk
+- Sahte arama tarih/saat planlayıcı, tekrarlama ve çevrimdışı TTS/ses oynatma
+- Çift SIM etiketleri ve pil rehberi; ses kaydı ve RECORD_AUDIO kaldırıldı; minSdk 28

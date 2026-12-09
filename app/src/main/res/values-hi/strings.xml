@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">कम से कम एक अंक वाला मान्य फ़ोन नंबर या पैटर्न दर्ज करें</string>
     <string name="backup_private_vault_plaintext_warning">अनएन्क्रिप्टेड बैकअप में प्राइवेट वॉल्ट संपर्क शामिल नहीं होते हैं। प्राइवेट वॉल्ट का बैकअप लेने के लिए पासवर्ड जोड़ें।</string>
     <string name="backup_restore_vcard_wrong_importer_toast">यह एक vCard (.vcf) फ़ाइल है। इसके बजाय नीचे संपर्क आयात करें (.vcf) का उपयोग करें।</string>
+    <string name="about_app_id_label">पैकेज आईडी: %1$s</string>
+    <string name="about_license_label">लाइसेंस: %1$s</string>
+    <string name="about_signing_sha256_label">हस्ताक्षर SHA-256 (कॉपी करने के लिए टैप करें):\n%1$s</string>
+    <string name="about_fingerprint_copied">हस्ताक्षर SHA-256 क्लिपबोर्ड पर कॉपी किया गया</string>
 
 </resources>

@@ -1,0 +1,22 @@
+<p><b>Secure Dialer</b> 是一款基于 Kotlin、Jetpack Compose 与 Material 3 Expressive 构建的 100% 离线开源手机拨号与联系人管理应用。专为注重隐私的用户、无 Google 服务定制 ROM（GrapheneOS、LineageOS、CalyxOS）以及日常稳定通话而设计。</p>
+
+<p><b>零信任隐私保障</b></p>
+<ul>
+<li><b>无 INTERNET 权限：</b> 已从 AndroidManifest.xml 中物理移除，由操作系统强制确保零网络套接字与零数据外泄。</li>
+<li><b>最小权限原则：</b> 无 RECORD_AUDIO、无位置权限、无后台追踪，且不包含任何统计分析或广告 SDK。</li>
+<li><b>加密数据库与直接启动（Direct Boot）：</b> Room 数据库采用 SQLCipher AES-256 加密，密钥由设备加密存储中的 Android KeyStore（StrongBox / TEE）保护。</li>
+<li><b>私密联系人保险库：</b> 将敏感号码保存在独立且对其他应用不可见的 SQLCipher 保险库中，支持 BiometricPrompt 生物识别锁、锁屏接听防误触保护与 FLAG_SECURE 防截屏护盾。</li>
+<li><b>600,000 次迭代加密备份：</b> 支持导出手动 JSON 备份，采用 PBKDF2WithHmacSHA256（600,000 次迭代）与 AES/GCM/NoPadding 加密保护。</li>
+</ul>
+
+<p><b>核心通话与日常功能</b></p>
+<ul>
+<li><b>智能多语言 T9 拨号盘：</b> 快速预测检索、快捷拨号（2–9 号键及 1 号键语音信箱）以及双卡（Dual-SIM）标签。</li>
+<li><b>去电号码隐藏（CLIR）：</b> 支持运营商 MMI 前缀（#31#、*67、141、184 或自定义前缀），并自动绕过紧急号码（911、112、999）。</li>
+<li><b>离线来电拦截：</b> 基于本地 CallScreeningService 的毫秒级黑名单拦截（&lt; 5ms），支持拦截未知号码与隐藏号码来电。</li>
+<li><b>InCallService 与显示模式：</b> 支持多方通话合并、蓝牙/扬声器切换、亮屏/息屏差异化来电界面及可折叠灵动岛（Dynamic Island）悬浮胶囊。</li>
+<li><b>模拟来电与语音播报：</b> 通过 AlarmManager 隐蔽预约来电，支持离线 TTS 语音脚本或本地音频播放。</li>
+<li><b>通话后操作与统计分析：</b> 快捷备注、精确回电提醒、本地通话统计分析、AMOLED 纯黑主题、自定义 HEX 主题色、防口袋误触以及 11 种语言界面。</li>
+</ul>
+
+<p>基于 GNU GPL-3.0-or-later 开源协议发布。</p>

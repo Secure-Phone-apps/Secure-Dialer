@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">Wpisz prawidłowy numer lub wzorzec zawierający co najmniej jedną cyfrę</string>
     <string name="backup_private_vault_plaintext_warning">Nieszyfrowane kopie pomijają kontakty z Prywatnego sejfu. Dodaj hasło, aby utworzyć kopię Prywatnego sejfu.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">To jest plik vCard (.vcf). Użyj opcji Importuj kontakty (.vcf) poniżej.</string>
+    <string name="about_app_id_label">ID pakietu: %1$s</string>
+    <string name="about_license_label">Licencja: %1$s</string>
+    <string name="about_signing_sha256_label">Odcisk SHA-256 podpisu (Dotknij, aby skopiować):\n%1$s</string>
+    <string name="about_fingerprint_copied">Skopiowano odcisk SHA-256 podpisu do schowka</string>
 
 </resources>

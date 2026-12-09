@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Native Android Telecom CallScreeningService (API 24+ / Android 7-17+).
+ * Native Android Telecom CallScreeningService (API 28+ / Android 9-17+).
  * Screens incoming calls against the local encrypted Blocklist, Spam Database,
  * and system BlockedNumberContract before the ringer or lockscreen wakes up.
  * Strictly offline with zero INTERNET permission.

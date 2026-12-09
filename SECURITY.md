@@ -29,7 +29,15 @@ When you export your settings and data (`dialer_backup_<timestamp>.json`):
 
 ---
 
-## 3. Reporting a Vulnerability
+## 3. Supply-Chain, Reproducible Builds & Binary Verification
+
+- **Deterministic Release Builds:** Release builds disable Google `dependenciesInfo` signing blocks, `vcsInfo` Git-state embedding, and non-deterministic ART profile packaging so independent builders (F-Droid, IzzyOnDroid, Accrescent, and local auditors) can verify binary integrity.
+- **Verified Toolchain Checksums:** `gradle/wrapper/gradle-wrapper.properties` enforces `distributionSha256Sum` to guard against man-in-the-middle toolchain tampering.
+- **Signed Releases & Certificate Pinning:** Every official GitHub Release publishes `checksums.txt` and `signing-certificate-sha256.txt`. Inside the app under **Settings → About**, you can inspect and copy the live runtime **Signing SHA-256** fingerprint to cross-check with **AppVerifier** (`PackageManager.GET_SIGNING_CERTIFICATES`).
+
+---
+
+## 4. Reporting a Vulnerability
 
 If you are a security researcher or developer and find any security vulnerability, please report it privately:
 

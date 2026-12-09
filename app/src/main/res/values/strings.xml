@@ -837,4 +837,8 @@
     <string name="invalid_block_rule_toast">Enter a valid phone number or pattern with at least one digit</string>
     <string name="backup_private_vault_plaintext_warning">Unencrypted backups exclude Private Vault contacts. Add a password to back up your Private Vault.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">This is a vCard (.vcf) file. Use Import Contacts (.vcf) below instead.</string>
+    <string name="about_app_id_label">Package ID: %1$s</string>
+    <string name="about_license_label">License: %1$s</string>
+    <string name="about_signing_sha256_label">Signing SHA-256 (Tap to copy):\n%1$s</string>
+    <string name="about_fingerprint_copied">Signing SHA-256 copied to clipboard</string>
 </resources>

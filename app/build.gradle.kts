@@ -55,10 +55,13 @@ android {
   val isDebugBuild = gradle.startParameter.taskNames.any {
     it.contains("Debug", ignoreCase = true) || it.contains("test", ignoreCase = true)
   }
+  val isBundleBuild = gradle.startParameter.taskNames.any {
+    it.contains("bundle", ignoreCase = true)
+  }
 
   splits {
     abi {
-      isEnable = !isDebugBuild
+      isEnable = !isDebugBuild && !isBundleBuild
       reset()
       include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
       isUniversalApk = true
@@ -98,6 +101,9 @@ android {
       isCrunchPngs = true
       isMinifyEnabled = true
       isShrinkResources = true
+      vcsInfo {
+        include = false
+      }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }
@@ -137,6 +143,27 @@ android {
       }
     }
   }
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+  packaging {
+    jniLibs {
+      useLegacyPackaging = false
+    }
+    resources {
+      excludes += setOf(
+        "/META-INF/{AL2.0,LGPL2.1}",
+        "META-INF/versions/*/previous-compilation-data.bin"
+      )
+    }
+  }
+}
+
+tasks.configureEach {
+  if (name.contains("ArtProfile", ignoreCase = true)) {
+    enabled = false
+  }
 }
 
 configurations.all {
@@ -156,16 +183,9 @@ configurations.all {
   }
 }
 
-// Some unused dependencies are commented out below instead of being removed.
-// This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
-  // implementation(libs.androidx.camera.camera2)
-  // implementation(libs.androidx.camera.core)
-  // implementation(libs.androidx.camera.lifecycle)
-  // implementation(libs.androidx.camera.view)
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)
@@ -173,11 +193,9 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
-  // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
-  // implementation(libs.androidx.navigation.compose) // Unused: App uses zero-overhead custom state navigation
   implementation(libs.androidx.paging.runtime)
   implementation(libs.androidx.paging.compose)
   implementation(libs.androidx.room.ktx)
@@ -185,14 +203,8 @@ dependencies {
   implementation(libs.androidx.room.paging)
   implementation(libs.sqlcipher)
   implementation(libs.coil.compose)
-  // implementation(libs.converter.moshi)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
-  // implementation(libs.logging.interceptor)
-  // implementation(libs.moshi.kotlin)
-  // implementation(libs.okhttp)
-  // implementation(libs.play.services.location)
-  // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
@@ -210,5 +222,4 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   ksp(libs.androidx.room.compiler)
-  // "ksp"(libs.moshi.kotlin.codegen)
 }

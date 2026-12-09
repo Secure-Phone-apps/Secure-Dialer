@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">Insira um número válido ou padrão com pelo menos um dígito</string>
     <string name="backup_private_vault_plaintext_warning">Backups sem criptografia excluem contatos do Cofre Privado. Adicione uma senha para proteger o Cofre Privado.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Este é um arquivo vCard (.vcf). Use Importar contatos (.vcf) abaixo.</string>
+    <string name="about_app_id_label">ID do pacote: %1$s</string>
+    <string name="about_license_label">Licença: %1$s</string>
+    <string name="about_signing_sha256_label">SHA-256 da assinatura (Toque para copiar):\n%1$s</string>
+    <string name="about_fingerprint_copied">SHA-256 da assinatura copiado</string>
 
 </resources>

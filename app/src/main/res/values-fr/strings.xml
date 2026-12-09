@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">Saisissez un numéro valide ou un motif contenant au moins un chiffre</string>
     <string name="backup_private_vault_plaintext_warning">Les sauvegardes non chiffrées excluent les contacts du Coffre privé. Ajoutez un mot de passe pour sauvegarder le Coffre privé.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Il s\'agit d\'un fichier vCard (.vcf). Utilisez Importer des contacts (.vcf) ci-dessous.</string>
+    <string name="about_app_id_label">ID du paquet : %1$s</string>
+    <string name="about_license_label">Licence : %1$s</string>
+    <string name="about_signing_sha256_label">Empreinte SHA-256 de signature (Appuyer pour copier) :\n%1$s</string>
+    <string name="about_fingerprint_copied">Empreinte SHA-256 copiée dans le presse-papiers</string>
 
 </resources>

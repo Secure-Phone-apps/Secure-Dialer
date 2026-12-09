@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">En az bir rakam içeren geçerli bir telefon numarası veya desen girin</string>
     <string name="backup_private_vault_plaintext_warning">Şifrelenmemiş yedekler Özel Kasa kişilerini içermez. Özel Kasayı yedeklemek için bir parola ekleyin.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Bu bir vCard (.vcf) dosyasıdır. Bunun yerine aşağıdaki Kişileri İçe Aktar (.vcf) seçeneğini kullanın.</string>
+    <string name="about_app_id_label">Paket Kimliği: %1$s</string>
+    <string name="about_license_label">Lisans: %1$s</string>
+    <string name="about_signing_sha256_label">İmza SHA-256 (Kopyalamak için dokunun):\n%1$s</string>
+    <string name="about_fingerprint_copied">İmza SHA-256 panoya kopyalandı</string>
 
 </resources>

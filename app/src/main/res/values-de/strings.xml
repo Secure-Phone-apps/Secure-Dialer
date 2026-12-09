@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">Bitte eine gültige Rufnummer oder ein Muster mit mindestens einer Ziffer eingeben</string>
     <string name="backup_private_vault_plaintext_warning">Unverschlüsselte Backups schließen Kontakte im Privaten Tresor aus. Vergeben Sie ein Passwort, um den Privaten Tresor zu sichern.</string>
     <string name="backup_restore_vcard_wrong_importer_toast">Dies ist eine vCard-Datei (.vcf). Nutzen Sie stattdessen Kontakte importieren (.vcf) unten.</string>
+    <string name="about_app_id_label">Paket-ID: %1$s</string>
+    <string name="about_license_label">Lizenz: %1$s</string>
+    <string name="about_signing_sha256_label">Signatur-SHA-256 (Zum Kopieren tippen):\n%1$s</string>
+    <string name="about_fingerprint_copied">Signatur-SHA-256 in Zwischenablage kopiert</string>
 
 </resources>

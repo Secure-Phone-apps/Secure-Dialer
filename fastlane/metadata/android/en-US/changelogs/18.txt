@@ -1,0 +1,6 @@
+v2.0.0:
+- Encrypted Private Contacts Vault with batch VCF tools & biometric lock
+- Direct Boot protected key storage & 600k PBKDF2 encrypted JSON backups
+- Lock-Screen Answer Guard, Post-Call Actions, Call Analytics & Custom HEX Seed
+- Fake Call Date/Time scheduler, call repeats & offline TTS/audio playback
+- Dual-SIM labels & OEM Battery Guide; removed call recording & RECORD_AUDIO; minSdk 28

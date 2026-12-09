@@ -234,12 +234,12 @@ Download signed release APKs directly from our **[GitHub Releases Page](https://
 | **`secure-dialer-v2.0.0-x86.apk`** | 32-bit x86 (`x86`) | Legacy 32-bit x86 tablets and emulators. |
 | **`secure-dialer-v2.0.0-universal.apk`** | All Architectures (Fat APK) | Universal build compatible with any supported Android device. |
 
-#### Verify Package Integrity (SHA-256)
+#### Verify Package Integrity & Signing Certificate (SHA-256)
 To verify that your downloaded APK matches the official build byte-for-byte:
 ```bash
 sha256sum secure-dialer-v2.0.0-arm64-v8a.apk
 ```
-Compare the resulting hash with the published `checksums.txt` file on the release page.
+Compare the APK hash against `checksums.txt` and verify the developer signing key against `signing-certificate-sha256.txt` on the release page (or using **[AppVerifier](https://github.com/soupslurpr/AppVerifier)** / **Settings → About** in-app).
 
 ---
 

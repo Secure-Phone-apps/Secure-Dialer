@@ -33,10 +33,15 @@ jobs:
       - name: Decode Release Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "ERROR: Release signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) are required so release APKs are never signed with debug.keystore."
+            exit 1
           fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -50,7 +55,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-        run: gradle :app:assembleRelease
+        run: gradle --init-script .github/central-mirror.gradle :app:assembleRelease
 
       - name: Rename APKs with Architecture Tags
         env:
@@ -81,10 +86,14 @@ jobs:
             fi
           done
 
-      - name: Generate SHA-256 Checksums
+      - name: Generate SHA-256 Checksums & Signing Certificate Fingerprint
         run: |
           cd app/build/outputs/apk/release/combined
           sha256sum *.apk > checksums.txt
+          SAMPLE_APK=$(ls *-arm64-v8a.apk *.apk 2>/dev/null | head -n 1)
+          if [ -n "$SAMPLE_APK" ]; then
+            keytool -printcert -jarfile "$SAMPLE_APK" > signing-certificate-sha256.txt
+          fi
 
       - name: Extract Release Notes
         run: |
@@ -103,3 +112,4 @@ jobs:
           files: |
             app/build/outputs/apk/release/combined/*.apk
             app/build/outputs/apk/release/combined/checksums.txt
+            app/build/outputs/apk/release/combined/signing-certificate-sha256.txt

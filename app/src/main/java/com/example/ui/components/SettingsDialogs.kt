@@ -47,14 +47,84 @@ import com.example.ui.theme.AppShapes
 
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val signingSha256 = remember(context) {
+        try {
+            val pkgInfo = context.packageManager.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            )
+            val signer = pkgInfo.signingInfo?.apkContentsSigners?.firstOrNull()
+            if (signer != null) {
+                val digest = java.security.MessageDigest.getInstance("SHA-256").digest(signer.toByteArray())
+                digest.joinToString(":") { byte -> "%02X".format(byte) }
+            } else {
+                ""
+            }
+        } catch (_: Throwable) {
+            ""
+        }
+    }
+    val copiedToast = stringResource(R.string.about_fingerprint_copied)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_about)) },
         text = {
-            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.about_version_label, com.example.BuildConfig.VERSION_NAME), style = MaterialTheme.typography.titleMedium)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.about_version_label,
+                        "${com.example.BuildConfig.VERSION_NAME} (${com.example.BuildConfig.VERSION_CODE})"
+                    ),
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Text(stringResource(R.string.about_app_desc), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.about_mission_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.about_mission_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.about_app_id_label, com.example.BuildConfig.APPLICATION_ID),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = stringResource(R.string.about_license_label, "GNU GPL-3.0-or-later"),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (signingSha256.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.about_signing_sha256_label, signingSha256),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Signing SHA-256", signingSha256))
+                                        Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
+                                    }
+                                    .padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {

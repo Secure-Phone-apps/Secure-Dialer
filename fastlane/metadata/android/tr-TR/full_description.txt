@@ -1,0 +1,22 @@
+<p><b>Secure Dialer</b>; Kotlin, Jetpack Compose ve Material 3 Expressive ile geliştirilen %100 çevrimdışı, açık kaynaklı bir telefon çevirici ve kişi yöneticisidir. Gizlilik odaklı kullanıcılar, Google içermeyen özel ROM’lar (GrapheneOS, LineageOS, CalyxOS) ve günlük güvenilirlik için tasarlanmıştır.</p>
+
+<p><b>Sıfır Güven (Zero-Trust) Gizlilik Garantileri</b></p>
+<ul>
+<li><b>INTERNET İzni Yok:</b> AndroidManifest.xml dosyasından fiziksel olarak çıkarılmıştır; işletim sistemi düzeyinde ağ bağlantısını ve veri çıkışını tamamen engeller.</li>
+<li><b>En Az Yetki İlkesi:</b> RECORD_AUDIO yok, konum yok, arka plan takipçisi yok; analiz veya reklam SDK’sı bulunmaz.</li>
+<li><b>Şifreli Veritabanı ve Direct Boot:</b> Room depolaması, cihaz korumalı depolamadaki Android KeyStore (StrongBox / TEE) anahtarlarıyla SQLCipher AES-256 kullanılarak şifrelenir.</li>
+<li><b>Özel Kişiler Kasası:</b> Hassas numaraları diğer uygulamalara görünmeyen izole bir SQLCipher kasasında saklayın; BiometricPrompt kilidi, kilit ekranında yanıtlama koruması ve FLAG_SECURE ekran kalkanıyla korunur.</li>
+<li><b>600.000 Turlu Şifreli Yedekleme:</b> PBKDF2WithHmacSHA256 (600.000 tur) ve AES/GCM/NoPadding ile korunan manuel JSON yedeklerini dışa aktarın.</li>
+</ul>
+
+<p><b>Temel Arama ve Günlük Özellikler</b></p>
+<ul>
+<li><b>Akıllı Çok Dilli T9 Tuş Takımı:</b> Hızlı öngörülü arama, Hızlı Arama (2–9 ve 1’de Sesli Mesaj) ve Çift SIM hat etiketleri.</li>
+<li><b>Giden Numara Gizleme (CLIR):</b> Acil durum numaralarını (911, 112, 999) otomatik hariç tutarak operatör MMI kodları (#31#, *67, 141, 184 veya özel önek) desteği.</li>
+<li><b>Çevrimdışı Arama Filtreleme:</b> Yerel CallScreeningService engelleme listeleri (&lt; 5ms) ve Bilinmeyen ile Gizli Numaraları Engelleme.</li>
+<li><b>InCallService ve Görünüm Modları:</b> Konferans birleştirme, Bluetooth/hoparlör yönlendirmesi, ekran açık/kapalı gelen arama modları ve küçültülmüş Dynamic Island yüzen kapsülü.</li>
+<li><b>Sahte Arama ve Ses Simülatörü:</b> AlarmManager ile gizli zamanlanmış aramalar, çevrimdışı TTS sesli metinler veya yerel ses oynatma.</li>
+<li><b>Arama Sonrası Eylemler ve Analiz:</b> Hızlı notlar, geri arama hatırlatıcıları, çevrimdışı arama istatistikleri, tam siyah AMOLED tema, özel HEX vurgu rengi, Cep Koruması ve 11 dil desteği.</li>
+</ul>
+
+<p>GNU GPL-3.0-or-later lisansı altında sunulmaktadır.</p>

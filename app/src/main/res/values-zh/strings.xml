@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">请输入包含至少一位数字的有效号码或规则</string>
     <string name="backup_private_vault_plaintext_warning">未加密备份不包含隐私保险库联系人。请设置密码以备份隐私保险库。</string>
     <string name="backup_restore_vcard_wrong_importer_toast">这是 vCard (.vcf) 文件。请改用下方的“导入联系人 (.vcf)”。</string>
+    <string name="about_app_id_label">应用包名：%1$s</string>
+    <string name="about_license_label">开源协议：%1$s</string>
+    <string name="about_signing_sha256_label">签名 SHA-256 指纹（点击复制）：\n%1$s</string>
+    <string name="about_fingerprint_copied">签名 SHA-256 指纹已复制</string>
 
 </resources>

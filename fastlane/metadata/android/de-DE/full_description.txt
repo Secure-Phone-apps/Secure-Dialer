@@ -1,0 +1,22 @@
+<p><b>Secure Dialer</b> ist eine 100% offline arbeitende Open-Source-Telefon- und Kontakt-App aus Kotlin, Jetpack Compose und Material 3 Expressive. Entwickelt für datenschutzbewusste Nutzer, Google-freie Custom-ROMs (GrapheneOS, LineageOS, CalyxOS) und höchste Alltagszuverlässigkeit.</p>
+
+<p><b>Zero-Trust-Datenschutzgarantien</b></p>
+<ul>
+<li><b>Keine INTERNET-Berechtigung:</b> Physisch aus AndroidManifest.xml entfernt – das Betriebssystem erzwingt null Netzwerkverbindungen und null Datenabfluss.</li>
+<li><b>Minimale Berechtigungen:</b> Kein RECORD_AUDIO, kein Standortzugriff, keine Hintergrund-Tracker und keinerlei Analyse- oder Werbe-SDKs.</li>
+<li><b>Verschlüsselte Datenbank &amp; Direct Boot:</b> Room-Speicher mit SQLCipher AES-256 verschlüsselt; Schlüssel per Android KeyStore (StrongBox / TEE) im gerätegeschützten Speicher gesichert.</li>
+<li><b>Privater Kontakte-Tresor:</b> Bewahren Sie vertrauliche Nummern in einem isolierten, für andere Apps unsichtbaren SQLCipher-Tresor auf – geschützt durch BiometricPrompt, Sperrbildschirm-Antwortschutz und FLAG_SECURE.</li>
+<li><b>Verschlüsselte Backups (600.000 Iterationen):</b> Manueller JSON-Export gesichert mit PBKDF2WithHmacSHA256 (600.000 Iterationen) und AES/GCM/NoPadding.</li>
+</ul>
+
+<p><b>Telefonie &amp; Alltagsfunktionen</b></p>
+<ul>
+<li><b>Intelligentes mehrsprachiges T9-Tastenfeld:</b> Schnelle Wählsuche, Kurzwahl (2–9 sowie Mailbox auf 1) und Dual-SIM-Bezeichnungen.</li>
+<li><b>Rufnummernunterdrückung (CLIR):</b> Netz-Steuercodes (#31#, *67, 141, 184 oder eigenes Präfix) mit automatischer Notruf-Ausnahme (911, 112, 999).</li>
+<li><b>Offline-Anruffilter:</b> Lokale CallScreeningService-Sperrlisten (&lt; 5ms) sowie Blockieren unbekannter &amp; anonymer Anrufe.</li>
+<li><b>InCallService &amp; Ansichtsmodi:</b> Konferenzschaltung, Bluetooth-/Lautsprecher-Steuerung, angepasste Vollbild- oder Popup-Anzeige sowie minimierte Dynamic-Island-Leiste.</li>
+<li><b>Täuschungsanruf &amp; Sprachsimulator:</b> Diskret per AlarmManager geplante Anrufe mit lokaler TTS-Sprachausgabe oder eigenem Audio.</li>
+<li><b>Nach-Anruf-Aktionen &amp; Analysen:</b> Schnellnotizen, Rückruferinnerungen, lokale Anrufstatistiken, echtes AMOLED-Schwarz, eigene HEX-Akzentfarbe, Taschenschutz und 11 Sprachen.</li>
+</ul>
+
+<p>Lizenziert unter GNU GPL-3.0-or-later.</p>

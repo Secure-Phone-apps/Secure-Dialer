@@ -41,9 +41,9 @@ You can also download signed APK files directly from our **[GitHub Releases Page
 
 ---
 
-## 🔒 Verifying APK Checksums (SHA-256)
+## 🔒 Verifying APK Checksums & Signing Certificate (SHA-256)
 
-If you want to verify that your downloaded APK is genuine and untampered, you can check its SHA-256 hash against the `checksums.txt` file attached to each release:
+If you want to verify that your downloaded APK is genuine and untampered, check its SHA-256 hash against `checksums.txt` and verify the developer signing key against `signing-certificate-sha256.txt` (both attached to every GitHub Release, or inspectable in-app via **Settings → About** and **[AppVerifier](https://github.com/soupslurpr/AppVerifier)**):
 
 * **Linux / Mac Terminal:**
   ```bash

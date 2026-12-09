@@ -1,0 +1,13 @@
+// Gradle initialization script used in GitHub Actions CI/Release to avoid
+// Maven Central HTTP 429 rate limits on shared runners while keeping
+// settings.gradle.kts clean and canonical for F-Droid reproducible builds.
+gradle.settingsEvaluated { settings ->
+    [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repos ->
+        def mirror = repos.maven {
+            name = "GoogleMavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
+        repos.remove(mirror)
+        repos.add(0, mirror)
+    }
+}

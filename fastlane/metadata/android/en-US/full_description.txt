@@ -1,0 +1,22 @@
+<p><b>Secure Dialer</b> is a 100% offline, open-source phone dialer and contacts manager built with Kotlin, Jetpack Compose, and Material 3 Expressive. Designed for privacy-conscious users, de-Googled custom ROMs (GrapheneOS, LineageOS, CalyxOS), and everyday reliability.</p>
+
+<p><b>Zero-Trust Privacy Guarantees</b></p>
+<ul>
+<li><b>No INTERNET Permission:</b> Physically omitted from AndroidManifest.xml so the OS enforces zero network sockets or data egress.</li>
+<li><b>Least-Privilege Permissions:</b> No RECORD_AUDIO, no location, no background trackers, and zero analytics or ad SDKs.</li>
+<li><b>Encrypted Database &amp; Direct Boot:</b> Room storage encrypted with SQLCipher AES-256 using keys wrapped by Android KeyStore (StrongBox / TEE) inside Device Protected Storage.</li>
+<li><b>Private Contacts Vault:</b> Keep sensitive numbers inside an isolated SQLCipher vault invisible to external apps, guarded by BiometricPrompt app lock, lock-screen answer guard, and FLAG_SECURE screen shield.</li>
+<li><b>600,000-Iteration Encrypted Backups:</b> Export manual JSON backups protected with PBKDF2WithHmacSHA256 (600,000 iterations) and AES/GCM/NoPadding.</li>
+</ul>
+
+<p><b>Core Calling &amp; Everyday Features</b></p>
+<ul>
+<li><b>Smart Multilingual T9 Dialpad:</b> Fast predictive search, Speed Dial (2–9 plus Voicemail on 1), and Dual-SIM account labels.</li>
+<li><b>Outgoing Caller ID (CLIR) Masking:</b> Carrier MMI code formatting (#31#, *67, 141, 184, custom prefix) with automatic emergency bypass (911, 112, 999).</li>
+<li><b>Offline Call Screening:</b> Local CallScreeningService blocklists (&lt; 5ms) plus Block Unknown &amp; Private Calls.</li>
+<li><b>InCallService &amp; Display Modes:</b> Conference call merging, Bluetooth/speaker routing, active vs. screen-off Incoming Call Display modes, and a minimized Dynamic Island floating pill.</li>
+<li><b>Fake Call &amp; Voice Simulator:</b> Discreet scheduled calls via AlarmManager with offline TTS voice scripts or local audio playback.</li>
+<li><b>Post-Call Actions &amp; Analytics:</b> Quick notes, exact callback reminders, offline call log analytics, AMOLED True Black theme, Custom HEX Accent Seed, Pocket Guard, and 11-language localization.</li>
+</ul>
+
+<p>Licensed under GNU GPL-3.0-or-later.</p>

@@ -774,5 +774,9 @@
     <string name="invalid_block_rule_toast">1桁以上の数字を含む有効な電話番号またはパターンを入力してください</string>
     <string name="backup_private_vault_plaintext_warning">暗号化されていないバックアップにはプライベート保管庫の連絡先が含まれません。パスワードを設定してバックアップしてください。</string>
     <string name="backup_restore_vcard_wrong_importer_toast">これは vCard (.vcf) ファイルです。下の「連絡先をインポート (.vcf)」を使用してください。</string>
+    <string name="about_app_id_label">パッケージ ID: %1$s</string>
+    <string name="about_license_label">ライセンス: %1$s</string>
+    <string name="about_signing_sha256_label">署名 SHA-256（タップでコピー）:\n%1$s</string>
+    <string name="about_fingerprint_copied">署名 SHA-256 をクリップボードにコピーしました</string>
 
 </resources>

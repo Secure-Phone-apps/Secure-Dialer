@@ -1,0 +1,22 @@
+<p><b>Secure Dialer</b> は、Kotlin、Jetpack Compose、Material 3 Expressive で構築された 100% オフラインのオープンソース電話・連絡先管理アプリです。プライバシー重視のユーザー、Google 非搭載のカスタム ROM（GrapheneOS、LineageOS、CalyxOS）、そして日常的な信頼性のために設計されています。</p>
+
+<p><b>ゼロトラストのプライバシー保証</b></p>
+<ul>
+<li><b>INTERNET 権限なし：</b> AndroidManifest.xml から物理的に除外されており、OS レベルで通信やデータ送信を完全に遮断します。</li>
+<li><b>最小権限設計：</b> RECORD_AUDIO、位置情報、バックグラウンドトラッカー、解析・広告 SDK は一切含まれていません。</li>
+<li><b>暗号化データベースと Direct Boot：</b> デバイス保護ストレージ内で Android KeyStore（StrongBox / TEE）により保護された鍵を用い、Room データを SQLCipher AES-256 で暗号化します。</li>
+<li><b>非公開連絡先ボールト：</b> 他アプリから不可視の分離された SQLCipher ボールトに重要な番号を保管。BiometricPrompt ロック、ロック画面応答保護、FLAG_SECURE 画面保護に対応。</li>
+<li><b>600,000 回反復の暗号化バックアップ：</b> PBKDF2WithHmacSHA256（600,000 回）と AES/GCM/NoPadding で保護された手動 JSON バックアップを出力できます。</li>
+</ul>
+
+<p><b>通話と日常機能</b></p>
+<ul>
+<li><b>多言語スマート T9 ダイヤル：</b> 高速予測検索、短縮ダイヤル（2–9 と 1 の留守番電話）、デュアル SIM のラベル表示に対応。</li>
+<li><b>発信者番号非通知 (CLIR)：</b> キャリア別 MMI コード（#31#, *67, 141, 184 またはカスタム接頭辞）と緊急通報（911, 112, 999）の自動バイパスに対応。</li>
+<li><b>オフライン着信スクリーニング：</b> CallScreeningService による高速なローカル着信拒否リスト（&lt; 5ms）および非通知・不明番号のブロック。</li>
+<li><b>InCallService と表示モード：</b> グループ通話、Bluetooth／スピーカー切替、画面オン／オフ別の着信表示、Dynamic Island ミニピル表示に対応。</li>
+<li><b>フェイク通話＆音声シミュレーター：</b> AlarmManager によるスケジュール着信、オフライン TTS 読み上げスクリプトやローカル音声再生。</li>
+<li><b>通話後アクションと分析：</b> クイックメモ、折り返しリマインダー、ローカル通話履歴分析、AMOLED 真黒テーマ、カスタム HEX アクセントカラー、ポケット誤操作防止、11 言語に対応。</li>
+</ul>
+
+<p>GNU GPL-3.0-or-later ライセンスで公開されています。</p>

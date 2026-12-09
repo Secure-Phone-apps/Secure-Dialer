@@ -1,0 +1,22 @@
+<p><b>Secure Dialer</b> es una aplicación de teléfono y gestor de contactos de código abierto y 100% sin conexión, creada con Kotlin, Jetpack Compose y Material 3 Expressive. Pensada para usuarios que valoran la privacidad, ROMs sin Google (GrapheneOS, LineageOS, CalyxOS) y fiabilidad diaria.</p>
+
+<p><b>Garantías de privacidad Zero-Trust</b></p>
+<ul>
+<li><b>Sin permiso INTERNET:</b> Eliminado físicamente de AndroidManifest.xml para que el sistema impida cualquier socket de red o fuga de datos.</li>
+<li><b>Permisos mínimos:</b> Sin RECORD_AUDIO, sin ubicación, sin rastreadores en segundo plano y sin SDKs de análisis ni publicidad.</li>
+<li><b>Base de datos cifrada y Direct Boot:</b> Almacenamiento Room cifrado con SQLCipher AES-256 mediante claves protegidas por Android KeyStore (StrongBox / TEE) en almacenamiento protegido del dispositivo.</li>
+<li><b>Bóveda privada de contactos:</b> Guarda números sensibles en una bóveda SQLCipher aislada e invisible para otras apps, protegida con BiometricPrompt, bloqueo al responder en pantalla bloqueada y FLAG_SECURE.</li>
+<li><b>Copias cifradas con 600.000 iteraciones:</b> Exporta copias JSON manuales con PBKDF2WithHmacSHA256 (600.000 iteraciones) y AES/GCM/NoPadding.</li>
+</ul>
+
+<p><b>Funciones principales de llamada</b></p>
+<ul>
+<li><b>Teclado T9 multilingüe inteligente:</b> Búsqueda predictiva rápida, marcación rápida (2–9 y buzón de voz en el 1) y etiquetas Dual-SIM.</li>
+<li><b>Ocultación de ID saliente (CLIR):</b> Prefijos de operador (#31#, *67, 141, 184 o personalizado) con omisión automática en emergencias (911, 112, 999).</li>
+<li><b>Filtro de llamadas sin conexión:</b> Listas locales con CallScreeningService (&lt; 5ms) además de bloquear llamadas desconocidas y privadas.</li>
+<li><b>InCallService y modos de pantalla:</b> Llamadas en conferencia, audio Bluetooth/altavoz, visualización adaptable en pantalla activa o apagada y píldora flotante Dynamic Island.</li>
+<li><b>Llamada falsa y simulador de voz:</b> Llamadas programadas discretamente con AlarmManager mediante síntesis TTS sin conexión o audio local.</li>
+<li><b>Acciones posllamada y análisis:</b> Notas rápidas, recordatorios de devolución, analíticas locales, tema AMOLED negro puro, color HEX personalizado, modo bolsillo y 11 idiomas.</li>
+</ul>
+
+<p>Publicado bajo licencia GNU GPL-3.0-or-later.</p>

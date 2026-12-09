@@ -166,7 +166,7 @@
             android:directBootAware="true"
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
-            android:taskAffinity="com.example.incall"
+            android:taskAffinity="${applicationId}.incall"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|uiMode|keyboardHidden"
             android:windowSoftInputMode="adjustPan" />
 

@@ -1,0 +1,6 @@
+v2.0.0:
+- Verschlüsselter Privater Kontakte-Tresor mit Batch-VCF & Biometrie-Sperre
+- Direct-Boot-Schlüsselspeicher & JSON-Backups (600k PBKDF2)
+- Sperrbildschirm-Antwortschutz, Nach-Anruf-Aktionen, Analysen & HEX-Akzent
+- Täuschungsanruf-Planer, Wiederholungen & lokale TTS-/Audiowiedergabe
+- Dual-SIM-Labels & Akku-Guide; Anrufaufnahme & RECORD_AUDIO entfernt; minSdk 28

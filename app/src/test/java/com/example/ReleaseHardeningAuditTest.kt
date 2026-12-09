@@ -365,4 +365,57 @@ class ReleaseHardeningAuditTest {
         assertEquals(1, matches.size)
         assertEquals("+15553334444", matches.first().number)
     }
+
+    @Test
+    fun `build configuration enforces reproducible builds and supply-chain hardening`() {
+        val appBuild = File("build.gradle.kts").readText()
+        assertTrue("dependenciesInfo.includeInApk must be false", appBuild.contains("includeInApk = false"))
+        assertTrue("dependenciesInfo.includeInBundle must be false", appBuild.contains("includeInBundle = false"))
+        assertTrue("vcsInfo.include must be false for F-Droid RB", appBuild.contains("vcsInfo") && appBuild.contains("include = false"))
+        assertTrue("ArtProfile tasks must be disabled for deterministic APK outputs", appBuild.contains("ArtProfile"))
+        assertTrue("Uncompressed 16KB-aligned jniLibs packaging must be enabled", appBuild.contains("useLegacyPackaging = false"))
+
+        val wrapperProps = File("../gradle/wrapper/gradle-wrapper.properties").readText()
+        assertTrue("Gradle wrapper must pin distributionSha256Sum", wrapperProps.contains("distributionSha256Sum="))
+
+        val gradleProps = File("../gradle.properties").readText()
+        assertFalse("Unused googleServices passthrough flag must be absent", gradleProps.contains("googleServices"))
+
+        val settingsGradle = File("../settings.gradle.kts").readText()
+        assertFalse("settings.gradle.kts must not use mavenLocal()", settingsGradle.contains("mavenLocal()"))
+        assertFalse("settings.gradle.kts must not hardcode custom mirror URLs", settingsGradle.contains("storage-download.googleapis.com"))
+
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertFalse("Manifest must not use android.permission.INTERNET", manifest.contains("android.permission.INTERNET"))
+        assertFalse("InCallActivity taskAffinity must not hardcode com.example", manifest.contains("com.example.incall"))
+        assertTrue("InCallActivity taskAffinity must scope to applicationId", manifest.contains("\${applicationId}.incall"))
+    }
+
+    @Test
+    fun `fastlane store metadata covers all 11 locales within strict limits`() {
+        val fastlaneRoot = File("../fastlane/metadata/android")
+        val expectedLocales = listOf(
+            "en-US", "ar", "de-DE", "es-ES", "fr-FR",
+            "hi-IN", "ja-JP", "pl-PL", "pt-BR", "tr-TR", "zh-CN"
+        )
+        val versionCodeStr = BuildConfig.VERSION_CODE.toString()
+
+        expectedLocales.forEach { locale ->
+            val dir = File(fastlaneRoot, locale)
+            assertTrue("Missing Fastlane locale directory: $locale", dir.isDirectory)
+
+            val title = File(dir, "title.txt").readText().trimEnd('\r', '\n')
+            assertTrue("$locale title.txt length=${title.length}", title.length in 1..30)
+
+            val shortDesc = File(dir, "short_description.txt").readText().trimEnd('\r', '\n')
+            assertTrue("$locale short_description.txt length=${shortDesc.length}", shortDesc.length in 1..80)
+            assertFalse("$locale short_description.txt should not end with punctuation", shortDesc.endsWith(".") || shortDesc.endsWith("。"))
+
+            val fullDesc = File(dir, "full_description.txt").readText().trimEnd('\r', '\n')
+            assertTrue("$locale full_description.txt length=${fullDesc.length}", fullDesc.length in 1..4000)
+
+            val changelog = File(dir, "changelogs/$versionCodeStr.txt").readText().trimEnd('\r', '\n')
+            assertTrue("$locale changelogs/$versionCodeStr.txt length=${changelog.length}", changelog.length in 1..500)
+        }
+    }
 }

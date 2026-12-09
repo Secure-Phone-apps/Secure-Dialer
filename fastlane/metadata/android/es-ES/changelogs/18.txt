@@ -1,0 +1,6 @@
+v2.0.0:
+- Bóveda privada cifrada de contactos con VCF por lotes y bloqueo biométrico
+- Almacenamiento Direct Boot y copias JSON cifradas con 600k PBKDF2
+- Protección en pantalla bloqueada, acciones posllamada, análisis y color HEX
+- Programador de llamadas falsas, repeticiones y audio/TTS sin conexión
+- Etiquetas Dual-SIM y guía de batería; grabación y RECORD_AUDIO eliminados; minSdk 28

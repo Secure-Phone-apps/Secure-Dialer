@@ -1,0 +1,6 @@
+v2.0.0 :
+- Coffre de contacts privés chiffré avec outils VCF par lot et verrou biométrique
+- Clés protégées Direct Boot et sauvegardes JSON chiffrées (600k PBKDF2)
+- Garde d'écran verrouillé, actions post-appel, stats et couleur HEX sur mesure
+- Planificateur de faux appels, répétitions et lecture TTS/audio hors ligne
+- Noms Dual-SIM et guide batterie ; enregistrement et RECORD_AUDIO retirés ; minSdk 28

@@ -1,0 +1,6 @@
+v2.0.0:
+- Szyfrowany Skarbiec Prywatnych Kontaktów z narzędziami VCF i blokadą biometryczną
+- Klucze Direct Boot i szyfrowane kopie JSON z 600k PBKDF2
+- Ochrona odbierania na ekranie blokady, akcje po rozmowie, statystyki i kolor HEX
+- Harmonogram fałszywych połączeń, powtarzanie oraz lokalne TTS/audio
+- Etykiety Dual-SIM i poradnik baterii; usunięto nagrywanie i RECORD_AUDIO; minSdk 28
