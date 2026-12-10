@@ -121,12 +121,12 @@ fun ContactRow(
         animationSpec = MotionTokens.colorSpring(),
         label = "contact_row_border_color"
     )
-    val avatarScale by animateFloatAsState(
+    val avatarScale = animateFloatAsState(
         targetValue = if (isRowExpanded) 1.06f else 1.0f,
         animationSpec = MotionTokens.tactileSurfaceSpring(),
         label = "contact_avatar_scale"
     )
-    val multiNumPillScale by animateFloatAsState(
+    val multiNumPillScale = animateFloatAsState(
         targetValue = if (isRowExpanded) 1.08f else 1.0f,
         animationSpec = MotionTokens.tactileKeySpring(),
         label = "contact_multinum_scale"
@@ -149,15 +149,15 @@ fun ContactRow(
         animationSpec = MotionTokens.colorSpring(),
         label = "contact_multinum_fg"
     )
-    val starScale by animateFloatAsState(
+    val starScale = animateFloatAsState(
         targetValue = if (contact.favorite) 1.12f else 1.0f,
         animationSpec = MotionTokens.tactileKeySpring(),
         label = "contact_favorite_scale"
     )
 
     val allNumbers = remember(contact) { contact.getAllNumbers() }
-    val allEmails = remember(contact) { contact.getAllEmails() }
-    val allAddresses = remember(contact) { contact.getAllAddresses() }
+    val allEmails = remember(contact, isRowExpanded) { if (isRowExpanded) contact.getAllEmails() else emptyList() }
+    val allAddresses = remember(contact, isRowExpanded) { if (isRowExpanded) contact.getAllAddresses() else emptyList() }
 
     val accountBadgeText = remember(contact.accountName, contact.accountType, contact.isPrivateVault) {
         when {
@@ -231,8 +231,9 @@ fun ContactRow(
                                 Box(
                                     modifier = Modifier
                                         .graphicsLayer {
-                                            scaleX = multiNumPillScale
-                                            scaleY = multiNumPillScale
+                                            val s = multiNumPillScale.value
+                                            scaleX = s
+                                            scaleY = s
                                         }
                                         .clip(AppShapes.Chip)
                                         .background(multiNumBg)
@@ -291,8 +292,9 @@ fun ContactRow(
                     Box(
                         modifier = Modifier
                             .graphicsLayer {
-                                scaleX = avatarScale
-                                scaleY = avatarScale
+                                val s = avatarScale.value
+                                scaleX = s
+                                scaleY = s
                             }
                             .size(42.dp)
                             .clip(AppShapes.Avatar)
@@ -300,12 +302,15 @@ fun ContactRow(
                         contentAlignment = Alignment.Center
                     ) {
                         if (contact.photoUri.isNotEmpty()) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
+                            val imageRequest = remember(contact.photoUri) {
+                                ImageRequest.Builder(context)
                                     .data(contact.photoUri)
                                     .size(128, 128)
                                     .crossfade(false)
-                                    .build(),
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = imageRequest,
                                 contentDescription = contact.name,
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
@@ -350,8 +355,9 @@ fun ContactRow(
                                 contentDescription = stringResource(R.string.tab_favorites),
                                 tint = if (contact.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                                 modifier = Modifier.graphicsLayer {
-                                    scaleX = starScale
-                                    scaleY = starScale
+                                    val s = starScale.value
+                                    scaleX = s
+                                    scaleY = s
                                 }
                             )
                         }

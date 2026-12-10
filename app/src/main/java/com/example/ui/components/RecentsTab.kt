@@ -18,6 +18,8 @@
 package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.model.CallRecord
 import com.example.ui.theme.LocalAdaptiveLayout
+import com.example.ui.theme.MotionTokens
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.MultiSimManager
 
@@ -131,11 +134,13 @@ fun RecentsTabContent(
                     }
                     val listState = rememberLazyListState()
                     val latestCallId = consolidatedRecords.firstOrNull()?.primary?.id
+                    var previousLatestCallId by remember { mutableStateOf<Int?>(null) }
 
                     LaunchedEffect(latestCallId) {
-                        if (latestCallId != null) {
+                        if (previousLatestCallId != null && latestCallId != null && latestCallId != previousLatestCallId) {
                             listState.animateScrollToItem(0)
                         }
+                        previousLatestCallId = latestCallId
                     }
 
                     val blockedNumbersEntities by viewModel.blockedNumbersFlow.collectAsStateWithLifecycle()
@@ -251,10 +256,33 @@ fun RecentsTabContent(
             )
         }
     } else {
-        if (activeHistoryNumber != null) {
-            detailsPaneContent(Modifier.fillMaxSize())
-        } else {
-            recentsListContent(Modifier.fillMaxSize())
+        AnimatedContent(
+            targetState = activeHistoryNumber,
+            transitionSpec = {
+                if (targetState != null) {
+                    (slideInHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> width } +
+                        fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)))
+                        .togetherWith(
+                            slideOutHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> -width / 4 } +
+                                fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                        )
+                } else {
+                    (slideInHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> -width / 4 } +
+                        fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)))
+                        .togetherWith(
+                            slideOutHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> width } +
+                                fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                        )
+                }
+            },
+            label = "recents_details_transition",
+            modifier = Modifier.fillMaxSize()
+        ) { targetHistoryNumber ->
+            if (targetHistoryNumber != null) {
+                detailsPaneContent(Modifier.fillMaxSize())
+            } else {
+                recentsListContent(Modifier.fillMaxSize())
+            }
         }
     }
 }

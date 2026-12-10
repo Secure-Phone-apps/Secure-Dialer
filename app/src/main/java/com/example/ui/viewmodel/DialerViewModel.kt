@@ -193,7 +193,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     val contactsPaged: Flow<PagingData<Contact>> = DialerViewModelHelpers.createContactsPagedFlow(
         repository, viewModelScope, _searchQueryFlow, _selectedAccountFilterFlow, _contactNameFormatFlow
     )
-    val callHistoryPaged: Flow<PagingData<CallRecord>> = repository.getCallHistoryPaged().cachedIn(viewModelScope)
     val favoriteContacts: StateFlow<List<Contact>> =
         DialerViewModelHelpers.createFavoriteContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
     val allContactsFlow: StateFlow<List<Contact>> =

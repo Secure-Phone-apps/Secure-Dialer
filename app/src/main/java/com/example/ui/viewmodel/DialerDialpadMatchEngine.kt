@@ -18,6 +18,9 @@ internal object DialerDialpadMatchEngine {
     private val diacriticsRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
 
     private fun normalizeText(input: String): String {
+        if (input.all { it.code in 32..126 }) {
+            return input.lowercase(Locale.ROOT)
+        }
         return Normalizer.normalize(input, Normalizer.Form.NFD)
             .replace(diacriticsRegex, "")
             .lowercase(Locale.ROOT)

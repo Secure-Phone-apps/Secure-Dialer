@@ -233,3 +233,15 @@ fun Modifier.tactileScale(scale: Float): Modifier = graphicsLayer {
     scaleX = scale
     scaleY = scale
 }
+
+fun Modifier.tactileScale(scaleState: State<Float>): Modifier = graphicsLayer {
+    val s = scaleState.value
+    scaleX = s
+    scaleY = s
+}
+
+fun Modifier.tactileScale(scaleProvider: () -> Float): Modifier = graphicsLayer {
+    val s = scaleProvider()
+    scaleX = s
+    scaleY = s
+}

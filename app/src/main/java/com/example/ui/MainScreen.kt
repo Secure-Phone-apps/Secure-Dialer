@@ -339,9 +339,6 @@ fun MainScreen(
                                 viewModel.isCallHistoryDetailsOpen.value = false
                             }
                             selectedTab = targetTab
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(targetTab)
-                            }
                         },
                         tabSlots = tabSlots,
                         onSettingsClick = { isSettingsVisible = true }
@@ -444,9 +441,6 @@ fun MainScreen(
                                     viewModel.isCallHistoryDetailsOpen.value = false
                                 }
                                 selectedTab = targetTab
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(targetTab)
-                                }
                             },
                             tabSlots = tabSlots
                         )

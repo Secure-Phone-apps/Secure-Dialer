@@ -119,7 +119,7 @@ fun RecentCallRow(
         animationSpec = MotionTokens.elevationSpring(),
         label = "recent_row_elevation"
     )
-    val avatarScale by animateFloatAsState(
+    val avatarScale = animateFloatAsState(
         targetValue = if (isExpanded) 1.06f else 1.0f,
         animationSpec = MotionTokens.tactileSurfaceSpring(),
         label = "recent_row_avatar_scale"
@@ -127,18 +127,11 @@ fun RecentCallRow(
 
     val isRowSwipeEnabled by viewModel.isRowSwipeEnabled
 
-    val matchedContact = remember(allContacts, record.number, record.name) {
+    val matchedContact = remember(record.number, record.name) {
         com.example.ContactCache.getContact(record.number) ?: run {
-            val digits = record.number.filter { it.isDigit() }
-            allContacts.firstOrNull { contact ->
-                val cAllNums = contact.getAllNumbers()
-                val numMatch = cAllNums.any { ln ->
-                    val cDigits = ln.number.filter { it.isDigit() }
-                    (digits.isNotEmpty() && cDigits.isNotEmpty() && (digits == cDigits || digits.endsWith(cDigits.takeLast(7)) || cDigits.endsWith(digits.takeLast(7)))) ||
-                    (ln.number == record.number)
-                }
-                numMatch || (record.name.isNotBlank() && record.name != "Unknown" && contact.name.equals(record.name, ignoreCase = true))
-            }
+            if (record.name.isNotBlank() && record.name != "Unknown" && allContacts.isNotEmpty()) {
+                allContacts.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
+            } else null
         }
     }
 
@@ -338,20 +331,24 @@ fun RecentCallRow(
                             modifier = Modifier
                                 .size(42.dp)
                                 .graphicsLayer {
-                                    scaleX = avatarScale
-                                    scaleY = avatarScale
+                                    val s = avatarScale.value
+                                    scaleX = s
+                                    scaleY = s
                                 }
                                 .clip(avatarShape)
                                 .background(record.avatarBg.copy(alpha = 0.85f)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (record.photoUri.isNotEmpty()) {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(LocalContext.current)
+                                val imageRequest = remember(record.photoUri) {
+                                    ImageRequest.Builder(context)
                                         .data(record.photoUri)
                                         .size(128, 128)
                                         .crossfade(false)
-                                        .build(),
+                                        .build()
+                                }
+                                AsyncImage(
+                                    model = imageRequest,
                                     contentDescription = record.name,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
@@ -395,7 +392,7 @@ fun RecentCallRow(
                 )
 
                 val isBlocked = remember(blockedNumbers, record.number, context) {
-                    BlockedNumberContractManager.matchesAnyRule(record.number, blockedNumbers.toList(), context)
+                    BlockedNumberContractManager.matchesAnyRule(record.number, blockedNumbers, context)
                 }
 
                 AnimatedVisibility(

@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -71,34 +72,52 @@ import com.example.util.RichHapticEngine
 @Composable
 fun EqualizerBars(isSpeakerOn: Boolean) {
     val infiniteTransition = rememberInfiniteTransition(label = "DynamicIslandEqualizer")
-    val bar1Height by infiniteTransition.animateFloat(
-        initialValue = 4f,
-        targetValue = 13f,
+    val bar1Scale = infiniteTransition.animateFloat(
+        initialValue = 4f / 14f,
+        targetValue = 13f / 14f,
         animationSpec = infiniteRepeatable(animation = tween(400, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
         label = "bar1"
     )
-    val bar2Height by infiniteTransition.animateFloat(
-        initialValue = 11f,
-        targetValue = 5f,
+    val bar2Scale = infiniteTransition.animateFloat(
+        initialValue = 11f / 14f,
+        targetValue = 5f / 14f,
         animationSpec = infiniteRepeatable(animation = tween(350, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
         label = "bar2"
     )
-    val bar3Height by infiniteTransition.animateFloat(
-        initialValue = 5f,
-        targetValue = 14f,
+    val bar3Scale = infiniteTransition.animateFloat(
+        initialValue = 5f / 14f,
+        targetValue = 14f / 14f,
         animationSpec = infiniteRepeatable(animation = tween(480, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
         label = "bar3"
     )
 
+    val barColor = if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.height(14.dp)
     ) {
-        val barColor = if (isSpeakerOn) DynamicIslandCyan else DynamicIslandGreen
-        Box(modifier = Modifier.width(2.5.dp).height(bar1Height.dp).background(barColor, AppShapes.Small))
-        Box(modifier = Modifier.width(2.5.dp).height(bar2Height.dp).background(barColor, AppShapes.Small))
-        Box(modifier = Modifier.width(2.5.dp).height(bar3Height.dp).background(barColor, AppShapes.Small))
+        Box(
+            modifier = Modifier
+                .width(2.5.dp)
+                .height(14.dp)
+                .graphicsLayer { scaleY = bar1Scale.value }
+                .background(barColor, AppShapes.Small)
+        )
+        Box(
+            modifier = Modifier
+                .width(2.5.dp)
+                .height(14.dp)
+                .graphicsLayer { scaleY = bar2Scale.value }
+                .background(barColor, AppShapes.Small)
+        )
+        Box(
+            modifier = Modifier
+                .width(2.5.dp)
+                .height(14.dp)
+                .graphicsLayer { scaleY = bar3Scale.value }
+                .background(barColor, AppShapes.Small)
+        )
     }
 }
 

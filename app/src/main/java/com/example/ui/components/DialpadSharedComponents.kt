@@ -424,7 +424,7 @@ fun DialButton(
     val buttonColor = rememberDialKeyContainerColor()
 
     val interactionSource = remember { MutableInteractionSource() }
-    val scale by MotionTokens.rememberTactilePressScale(
+    val scale = MotionTokens.rememberTactilePressScale(
         interactionSource = interactionSource,
         pressedScale = MotionTokens.KEY_PRESS_SCALE,
         animationSpec = MotionTokens.tactileKeySpring(),

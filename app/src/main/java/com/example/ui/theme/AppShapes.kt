@@ -194,7 +194,8 @@ fun calculateUnifiedShapes(@Suppress("UNUSED_PARAMETER") style: ShapeStyle): Uni
     )
 }
 
-val LocalUnifiedShapes = compositionLocalOf { calculateUnifiedShapes(ShapeStyle.SQUIRCLE) }
+val DefaultUnifiedShapes = calculateUnifiedShapes(ShapeStyle.SQUIRCLE)
+val LocalUnifiedShapes = compositionLocalOf { DefaultUnifiedShapes }
 
 object AppShapes {
     // True Superellipse Squircle Tokens

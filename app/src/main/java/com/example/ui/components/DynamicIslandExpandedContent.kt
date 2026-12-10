@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,11 +119,15 @@ fun DynamicIslandExpandedCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (photoUri.isNotBlank()) {
-                                AsyncImage(
-                                    model = ImageRequest.Builder(context)
+                                val expImageRequest = remember(photoUri) {
+                                    ImageRequest.Builder(context)
                                         .data(photoUri)
+                                        .size(128, 128)
                                         .crossfade(true)
-                                        .build(),
+                                        .build()
+                                }
+                                AsyncImage(
+                                    model = expImageRequest,
                                     contentDescription = displayName,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop

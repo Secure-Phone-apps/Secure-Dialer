@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -105,49 +106,50 @@ fun InCallAvatarDisplay(
         callState == Call.STATE_NEW ||
         callState == Call.STATE_SELECT_PHONE_ACCOUNT
 
-    val avatarScale by animateFloatAsState(
+    val avatarScale = animateFloatAsState(
         targetValue = if (isEnding) 0.94f else 1.0f,
         animationSpec = MotionTokens.avatarCallStateSpring(),
         label = "avatar_call_state_scale"
     )
 
-    val pulseAlpha: Float
-    val pulseScale: Float
-    if (isPreConnect) {
-        val infiniteTransition = rememberInfiniteTransition(label = "avatar_preconnect_pulse")
-        pulseScale = infiniteTransition.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.12f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1100),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "avatar_halo_scale"
-        ).value
-        pulseAlpha = infiniteTransition.animateFloat(
-            initialValue = 0.42f,
-            targetValue = 0.08f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1100),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "avatar_halo_alpha"
-        ).value
-    } else {
-        pulseScale = 1.0f
-        pulseAlpha = 0f
-    }
+    val infiniteTransition = rememberInfiniteTransition(label = "avatar_preconnect_pulse")
+    val pulseScale = infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "avatar_halo_scale"
+    )
+    val pulseAlpha = infiniteTransition.animateFloat(
+        initialValue = 0.42f,
+        targetValue = 0.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "avatar_halo_alpha"
+    )
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.scale(avatarScale)
+        modifier = Modifier.graphicsLayer {
+            val s = avatarScale.value
+            scaleX = s
+            scaleY = s
+        }
     ) {
-        if (isPreConnect && pulseAlpha > 0f) {
+        if (isPreConnect) {
             Surface(
                 modifier = Modifier
                     .size(avatarSize)
-                    .scale(pulseScale)
-                    .alpha(pulseAlpha),
+                    .graphicsLayer {
+                        val s = pulseScale.value
+                        scaleX = s
+                        scaleY = s
+                        alpha = pulseAlpha.value
+                    },
                 shape = AppShapes.Avatar,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)

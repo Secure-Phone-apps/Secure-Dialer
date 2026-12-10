@@ -222,43 +222,11 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
             val highlightedChar = if (isPreviewVisible && scrubbedChar != null) scrubbedChar else activeLetter.value
             visibleAlphabet.forEach { char ->
                 key(char) {
-                    val isActive = char == highlightedChar
-                    val pillColor by animateColorAsState(
-                        targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                        animationSpec = MotionTokens.colorSpring(),
-                        label = "az_rail_pill_color"
+                    AlphabetLetterPill(
+                        char = char,
+                        isActive = (char == highlightedChar),
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    val letterTint by animateColorAsState(
-                        targetValue = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                        animationSpec = MotionTokens.colorSpring(),
-                        label = "az_rail_letter_tint"
-                    )
-                    val letterScale by animateFloatAsState(
-                        targetValue = if (isActive) 1.16f else 1.0f,
-                        animationSpec = MotionTokens.navIconSpring(),
-                        label = "az_rail_letter_scale"
-                    )
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .sizeIn(minWidth = 24.dp, minHeight = 16.dp, maxHeight = 22.dp)
-                            .graphicsLayer {
-                                scaleX = letterScale
-                                scaleY = letterScale
-                            }
-                            .clip(SquircleShape(16.dp))
-                            .background(color = pillColor)
-                    ) {
-                        Text(
-                            text = char.toString(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = if (isActive) 10.5.sp else 9.sp,
-                            fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
-                            color = letterTint
-                        )
-                    }
                 }
             }
         }
@@ -317,5 +285,48 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AlphabetLetterPill(
+    char: Char,
+    isActive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val pillColor by animateColorAsState(
+        targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        animationSpec = MotionTokens.colorSpring(),
+        label = "az_rail_pill_color"
+    )
+    val letterTint by animateColorAsState(
+        targetValue = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+        animationSpec = MotionTokens.colorSpring(),
+        label = "az_rail_letter_tint"
+    )
+    val letterScale by animateFloatAsState(
+        targetValue = if (isActive) 1.16f else 1.0f,
+        animationSpec = MotionTokens.navIconSpring(),
+        label = "az_rail_letter_scale"
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .sizeIn(minWidth = 24.dp, minHeight = 16.dp, maxHeight = 22.dp)
+            .graphicsLayer {
+                scaleX = letterScale
+                scaleY = letterScale
+            }
+            .clip(SquircleShape(16.dp))
+            .background(color = pillColor)
+    ) {
+        Text(
+            text = char.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = if (isActive) 10.5.sp else 9.sp,
+            fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
+            color = letterTint
+        )
     }
 }

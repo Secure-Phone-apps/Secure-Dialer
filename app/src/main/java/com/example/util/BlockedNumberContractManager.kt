@@ -102,7 +102,7 @@ object BlockedNumberContractManager {
 
     fun matchesAnyRule(
         number: String,
-        rules: List<String>,
+        rules: Collection<String>,
         context: Context? = null
     ): Boolean {
         val trimmed = number.trim()

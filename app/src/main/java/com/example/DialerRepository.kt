@@ -94,6 +94,7 @@ class DialerRepository private constructor(rawContext: Context) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeContactsForCache() {
         repositoryScope.launch {
+            var cachedSettings = try { dao.getAllSettingsList() } catch (_: Exception) { emptyList() }
             AppDatabase.databaseGeneration
                 .flatMapLatest { dao.getAllContactsFlow() }
                 .retryWhen { cause, attempt ->
@@ -106,8 +107,7 @@ class DialerRepository private constructor(rawContext: Context) {
                 }
                 .collectLatest { contacts ->
                     try {
-                        val settings = dao.getAllSettingsList()
-                        ContactCache.init(contacts, settings)
+                        ContactCache.init(contacts, cachedSettings)
                     } catch (_: Exception) {}
                 }
         }

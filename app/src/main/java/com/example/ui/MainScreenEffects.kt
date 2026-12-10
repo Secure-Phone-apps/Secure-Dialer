@@ -28,6 +28,10 @@ import android.telecom.Call
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.core.content.ContextCompat
@@ -35,7 +39,9 @@ import com.example.CallManager
 import com.example.getContactNameFromNumberAsync
 import com.example.getSavedCnapName
 import com.example.ui.viewmodel.DialerViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @SuppressLint("InlinedApi")
 internal fun buildOnboardingPermissionsList(sdkInt: Int = Build.VERSION.SDK_INT): Array<String> {
@@ -106,18 +112,27 @@ internal fun MainScreenLifecycleEffects(
         }
     }
 
-    DisposableEffect(Unit) {
-        var created: ToneGenerator? = null
-        try {
-            created = ToneGenerator(AudioManager.STREAM_DTMF, 80)
-        } catch (_: Exception) {
+    var activeToneGen by remember { mutableStateOf<ToneGenerator?>(null) }
+    LaunchedEffect(Unit) {
+        val created = withContext(Dispatchers.IO) {
             try {
-                created = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
-            } catch (_: Exception) {}
+                ToneGenerator(AudioManager.STREAM_DTMF, 80)
+            } catch (_: Exception) {
+                try {
+                    ToneGenerator(AudioManager.STREAM_MUSIC, 80)
+                } catch (_: Exception) {
+                    null
+                }
+            }
         }
+        activeToneGen = created
         onToneGeneratorChanged(created)
+    }
+
+    val toneGenRef = activeToneGen
+    DisposableEffect(toneGenRef) {
         onDispose {
-            try { created?.release() } catch (_: Exception) {}
+            try { toneGenRef?.release() } catch (_: Exception) {}
             onToneGeneratorChanged(null)
         }
     }

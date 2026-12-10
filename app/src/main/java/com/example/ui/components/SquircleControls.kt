@@ -43,9 +43,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppShapes
@@ -101,10 +103,10 @@ fun SquircleSwitch(
         label = "squircle_switch_border"
     )
 
-    val thumbSize by animateDpAsState(
-        targetValue = if (checked) 24.dp else 18.dp,
-        animationSpec = MotionTokens.tactileDpSpring(),
-        label = "squircle_switch_thumb_size"
+    val thumbScale by animateFloatAsState(
+        targetValue = if (checked) 1f else 0.75f,
+        animationSpec = MotionTokens.tactileKeySpring(),
+        label = "squircle_switch_thumb_scale"
     )
     val thumbOffsetX by animateDpAsState(
         targetValue = if (checked) 24.dp else 6.dp,
@@ -151,8 +153,12 @@ fun SquircleSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = thumbOffsetX)
-                    .size(thumbSize)
+                    .offset { IntOffset(thumbOffsetX.roundToPx(), 0) }
+                    .size(24.dp)
+                    .graphicsLayer {
+                        scaleX = thumbScale
+                        scaleY = thumbScale
+                    }
                     .clip(thumbShape)
                     .background(thumbColor),
                 contentAlignment = Alignment.Center
@@ -227,7 +233,10 @@ fun SquircleRadioButton(
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .scale(dotScale)
+                        .graphicsLayer {
+                            scaleX = dotScale
+                            scaleY = dotScale
+                        }
                         .clip(AppShapes.FullSquircle)
                         .background(ringColor)
                 )
@@ -432,9 +441,9 @@ private fun SquircleNavItemContent(
     unselectedTextColor: Color,
     animationLabel: String
 ) {
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (selected) indicatorMaxWidth else 0.dp,
-        animationSpec = MotionTokens.tactileDpSpring(),
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MotionTokens.tactileKeySpring(),
         label = animationLabel
     )
     val interactionSource = remember { MutableInteractionSource() }
@@ -460,11 +469,16 @@ private fun SquircleNavItemContent(
                 .height(32.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (indicatorWidth > 2.dp) {
+            if (indicatorScale > 0.01f) {
                 Box(
                     modifier = Modifier
-                        .width(indicatorWidth)
+                        .width(indicatorMaxWidth)
                         .height(32.dp)
+                        .graphicsLayer {
+                            scaleX = indicatorScale
+                            scaleY = 0.85f + (0.15f * indicatorScale)
+                            alpha = indicatorScale.coerceIn(0f, 1f)
+                        }
                         .clip(AppShapes.Chip)
                         .background(indicatorColor)
                 )

@@ -315,11 +315,15 @@ fun DynamicIslandPill(
                                         shape = AppShapes.Avatar,
                                         color = DynamicIslandAvatarSurface
                                     ) {
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(context)
+                                        val pillImageRequest = remember(photoUri) {
+                                            ImageRequest.Builder(context)
                                                 .data(photoUri)
+                                                .size(96, 96)
                                                 .crossfade(true)
-                                                .build(),
+                                                .build()
+                                        }
+                                        AsyncImage(
+                                            model = pillImageRequest,
                                             contentDescription = displayName,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop

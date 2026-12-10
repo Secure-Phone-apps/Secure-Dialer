@@ -72,8 +72,7 @@ fun DialpadOverlay(
     val context = LocalContext.current
     val isAmoled = LocalAmoledMode.current
     val dialKeyColor = rememberDialKeyContainerColor()
-    val vmMatches = viewModel?.dialpadMatches?.collectAsStateWithLifecycle()?.value ?: emptyList()
-    val effectiveMatches = dialpadMatches.ifEmpty { vmMatches }
+    val effectiveMatches = dialpadMatches.ifEmpty { viewModel?.dialpadMatches?.value ?: emptyList() }
 
     BoxWithConstraints(
         modifier = Modifier
