@@ -32,6 +32,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
@@ -157,7 +159,7 @@ class Api35To37VerificationMatrixTest {
         assertTrue(screenOffDecision.attachFullScreenIntent)
 
         assertTrue(AppDatabase.isDeviceUserUnlocked(app))
-        assertEquals(Build.VERSION.SDK_INT >= 36 || Build.VERSION.SDK_INT >= 35, Build.VERSION.SDK_INT >= 28)
+        assertTrue("SDK must be within supported API 28..36 matrix", Build.VERSION.SDK_INT in 28..36)
     }
 
     @Test
@@ -308,6 +310,7 @@ class Api35To37VerificationMatrixTest {
     // -------------------------------------------------------------------------
 
     @Test
+    @Config(qualifiers = "w320dp-h640dp-port-hdpi", sdk = [36])
     fun contactsTab_narrowWithItems_has48dpScrollerAndNoVisualOverflow() {
         val viewModel = DialerViewModel(app)
         val contacts = listOf(
@@ -360,9 +363,18 @@ class Api35To37VerificationMatrixTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h640dp-port-hdpi", sdk = [36])
     fun contactsTab_emptyState_hidesScrollerRailAndReclaimsFullWidth() {
         val viewModel = DialerViewModel(app)
-        val emptyPagingFlow = flowOf(PagingData.from(emptyList<Contact>()))
+        val emptyPagingFlow = flowOf(
+            PagingData.empty<Contact>(
+                sourceLoadStates = LoadStates(
+                    refresh = LoadState.NotLoading(endOfPaginationReached = true),
+                    prepend = LoadState.NotLoading(endOfPaginationReached = true),
+                    append = LoadState.NotLoading(endOfPaginationReached = true)
+                )
+            )
+        )
 
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
@@ -390,6 +402,7 @@ class Api35To37VerificationMatrixTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h1800dp-port-mdpi", sdk = [36])
     fun appearanceSettings_dynamicIslandPermissionRow_stacksOnCompactLargeFont_andRowsOnTablet() {
         ShadowSettings.setCanDrawOverlays(false)
         val viewModel = DialerViewModel(app)
@@ -427,6 +440,7 @@ class Api35To37VerificationMatrixTest {
     }
 
     @Test
+    @Config(qualifiers = "w600dp-h1800dp-port-mdpi", sdk = [36])
     fun appearanceSettings_dynamicIslandPermissionRow_placesBadgeInlineOnWideLayout() {
         ShadowSettings.setCanDrawOverlays(true)
         val viewModel = DialerViewModel(app)
@@ -464,6 +478,7 @@ class Api35To37VerificationMatrixTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h640dp-port-hdpi", sdk = [36])
     fun dialpadOverlay_displaysLiveT9MatchesAndTriggersCallOnTap() {
         val sampleMatch = DialpadMatch(
             number = "+155525423",

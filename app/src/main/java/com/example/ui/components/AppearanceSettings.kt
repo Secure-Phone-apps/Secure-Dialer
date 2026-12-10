@@ -106,7 +106,7 @@ fun AppearanceSettings(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        val maxContainerWidth = if (maxWidth >= 600.dp) 720.dp else maxWidth
+        val maxContainerWidth = maxWidth.coerceAtMost(720.dp)
         LazyColumn(
             modifier = Modifier
                 .fillMaxHeight()
