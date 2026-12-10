@@ -420,7 +420,7 @@
     <string name="privacy_section_3_desc">Nie udostępniamy Twoich danych żadnym podmiotom trzecim.</string>
     <string name="up_to_date_result">Aplikacja Secure Dialer jest aktualna!\nWersja v%1$s (Wydanie stabilne)</string>
     <string name="settings_support_title">Wesprzyj Secure Dialer</string>
-    <string name="settings_support_desc">Secure Dialer jest w 100% darmowy, otwartoźródłowy (open-source), wolny od reklam i stawia prywatność na pierwszym miejscu. Jeśli uważasz tę aplikację za przydatną, rozważ współtworzenie kodu, nadsyłanie tłumaczeń lub wsparcie rozwoju darmowych i bezpiecznych narzędzi.</string>
+    <string name="settings_support_desc" formatted="false">Secure Dialer jest w 100% darmowy, otwartoźródłowy (open-source), wolny od reklam i stawia prywatność na pierwszym miejscu. Jeśli uważasz tę aplikację za przydatną, rozważ współtworzenie kodu, nadsyłanie tłumaczeń lub wsparcie rozwoju darmowych i bezpiecznych narzędzi.</string>
     <string name="settings_contribute_github">Współtwórz projekt na GitHubie</string>
     <string name="btn_cancel">Anuluj</string>
     <string name="btn_save">Zapisz</string>

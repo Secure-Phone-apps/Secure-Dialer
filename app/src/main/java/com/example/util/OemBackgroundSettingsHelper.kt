@@ -17,12 +17,14 @@
 
 package com.example.util
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.net.toUri
 import java.util.Locale
 
 enum class OemFamily {
@@ -103,6 +105,7 @@ internal object OemBackgroundSettingsHelper {
         }
     }
 
+    @SuppressLint("BatteryLife")
     fun getOemBackgroundIntentCandidates(
         context: Context,
         oemFamily: OemFamily
@@ -262,7 +265,7 @@ internal object OemBackgroundSettingsHelper {
         // Standard Android Doze & Battery Optimization screens
         if (!CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context)) {
             candidates += Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:$pkg")
+                data = "package:$pkg".toUri()
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
         }

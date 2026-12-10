@@ -21,6 +21,7 @@ import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.example.MainActivity
 import com.example.MyInCallService
 import com.example.R
@@ -43,10 +44,9 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
 
         val rawAppCtx = context.applicationContext ?: context
         val appContext = LocaleHelper.applyLocale(rawAppCtx)
-        DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
-            .edit()
-            .putLong(PREF_LAST_TELECOM_MISSED_BROADCAST_MS, System.currentTimeMillis())
-            .apply()
+        DirectBootPrefs.getPrefs(appContext, "dialer_prefs").edit {
+            putLong(PREF_LAST_TELECOM_MISSED_BROADCAST_MS, System.currentTimeMillis())
+        }
 
         val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         ensureMissedCallChannel(appContext, nm)

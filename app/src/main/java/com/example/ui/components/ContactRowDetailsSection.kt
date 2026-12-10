@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.example.R
 import com.example.model.Contact
 import com.example.model.LabeledAddress
@@ -217,7 +218,7 @@ internal fun ContactRowExpandedDetails(
                     onClick = {
                         try {
                             val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:${emailItem.email}")
+                                data = "mailto:${emailItem.email}".toUri()
                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                             }
                             context.startActivity(intent)
@@ -265,7 +266,7 @@ internal fun ContactRowExpandedDetails(
                 SquircleIconButton(
                     onClick = {
                         try {
-                            val uri = Uri.parse("geo:0,0?q=${Uri.encode(addrItem.address)}")
+                            val uri = "geo:0,0?q=${Uri.encode(addrItem.address)}".toUri()
                             val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                             }

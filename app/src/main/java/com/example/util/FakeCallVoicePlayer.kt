@@ -22,10 +22,10 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.core.net.toUri
 import com.example.CallManager
 import com.example.R
 import java.util.Locale
@@ -92,7 +92,7 @@ object FakeCallVoicePlayer {
         onPlaybackCompleted: (() -> Unit)?
     ) {
         try {
-            val uri = Uri.parse(audioUriString)
+            val uri = audioUriString.toUri()
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()

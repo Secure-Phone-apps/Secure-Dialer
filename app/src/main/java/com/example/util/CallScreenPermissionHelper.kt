@@ -17,6 +17,7 @@
 
 package com.example.util
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationManager
 import android.app.role.RoleManager
@@ -29,6 +30,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.telecom.TelecomManager
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.net.toUri
 import com.example.util.DebugLog
 
 object CallScreenPermissionHelper {
@@ -159,10 +161,11 @@ object CallScreenPermissionHelper {
         openDefaultAppsSettings(context)
     }
 
+    @SuppressLint("BatteryLife")
     fun requestIgnoreBatteryOptimizations(context: Context) {
         if (tryLaunchSettingsIntent(context) {
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:${context.packageName}")
+                    data = "package:${context.packageName}".toUri()
                 }
             }) return
         if (tryLaunchSettingsIntent(context) { Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) return
@@ -227,7 +230,7 @@ object CallScreenPermissionHelper {
 
     fun requestOverlayPermission(context: Context) {
         if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
             }) return
         if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
@@ -238,7 +241,7 @@ object CallScreenPermissionHelper {
     fun requestFullScreenIntentPermission(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
             tryLaunchSettingsIntent(context, alwaysNewTask = true) {
-                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
+                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())
             }
         ) return
         openChannelNotificationSettings(context)

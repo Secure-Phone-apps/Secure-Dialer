@@ -10,6 +10,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.view.WindowManager
 import androidx.compose.runtime.Immutable
+import androidx.core.content.edit
 
 enum class IncomingCallDisplayMode(val key: String) {
     NOTIFICATION("NOTIFICATION"),
@@ -52,10 +53,9 @@ object LockScreenCallPolicy {
     }
 
     fun setIncomingDisplayModeScreenOn(context: Context, mode: IncomingCallDisplayMode) {
-        DirectBootPrefs.getPrefs(context, PREFS_NAME)
-            .edit()
-            .putString(PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
-            .apply()
+        DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
+            putString(PREF_INCOMING_DISPLAY_SCREEN_ON, mode.key)
+        }
     }
 
     fun getIncomingDisplayModeScreenOff(context: Context): IncomingCallDisplayMode {
@@ -65,10 +65,9 @@ object LockScreenCallPolicy {
     }
 
     fun setIncomingDisplayModeScreenOff(context: Context, mode: IncomingCallDisplayMode) {
-        DirectBootPrefs.getPrefs(context, PREFS_NAME)
-            .edit()
-            .putString(PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
-            .apply()
+        DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
+            putString(PREF_INCOMING_DISPLAY_SCREEN_OFF, mode.key)
+        }
     }
 
     fun resolveIncomingCallPresentation(
@@ -109,10 +108,9 @@ object LockScreenCallPolicy {
     }
 
     fun setRequireUnlockToAnswerEnabled(context: Context, enabled: Boolean) {
-        DirectBootPrefs.getPrefs(context, PREFS_NAME)
-            .edit()
-            .putBoolean(PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
-            .apply()
+        DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
+            putBoolean(PREF_REQUIRE_UNLOCK_TO_ANSWER, enabled)
+        }
     }
 
     fun isDeviceLocked(context: Context): Boolean {

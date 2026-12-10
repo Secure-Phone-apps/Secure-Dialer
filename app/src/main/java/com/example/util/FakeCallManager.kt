@@ -22,6 +22,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.content.edit
 import com.example.model.ScheduledFakeCall
 import org.json.JSONArray
 import org.json.JSONObject
@@ -54,7 +55,7 @@ object FakeCallManager {
         val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val arr = JSONArray()
         calls.forEach { arr.put(it.toJson()) }
-        prefs.edit().putString(PREFS_KEY, arr.toString()).apply()
+        prefs.edit { putString(PREFS_KEY, arr.toString()) }
     }
 
     fun rescheduleAllPendingCalls(context: Context) {

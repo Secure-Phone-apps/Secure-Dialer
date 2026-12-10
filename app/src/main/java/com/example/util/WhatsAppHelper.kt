@@ -13,6 +13,8 @@ import android.telephony.TelephonyManager
 import android.widget.Toast
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.example.R
 import java.util.Locale
 
@@ -134,10 +136,9 @@ object WhatsAppHelper {
 
     fun setPreferredPackageKey(context: Context, key: String) {
         try {
-            DirectBootPrefs.getPrefs(context, PREFS_NAME)
-                .edit()
-                .putString(PREF_KEY_WHATSAPP_PKG, key)
-                .apply()
+            DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
+                putString(PREF_KEY_WHATSAPP_PKG, key)
+            }
         } catch (_: Exception) {}
     }
 
@@ -158,7 +159,7 @@ object WhatsAppHelper {
 
         val encodedMsg = if (customMessage.isNotBlank()) "?text=${Uri.encode(customMessage)}" else ""
         val url = "https://wa.me/$digits$encodedMsg"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
             if (!targetPackage.isNullOrBlank()) {
                 setPackage(targetPackage)
@@ -170,7 +171,7 @@ object WhatsAppHelper {
         } catch (_: Exception) {
             // Fallback without package lock (e.g. browser fallback)
             try {
-                val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                val fallbackIntent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 context.startActivity(fallbackIntent)

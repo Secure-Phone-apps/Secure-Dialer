@@ -1,11 +1,13 @@
 package com.example.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.edit
 import java.io.File
 import java.security.InvalidKeyException
 import java.security.KeyStore
@@ -52,6 +54,7 @@ object DatabaseKeyManager {
         }
     }
 
+    @SuppressLint("ApplySharedPref")
     @Synchronized
     fun getDatabaseKey(context: Context): ByteArray {
         // 1. Fast-path: return cached key if already unlocked in memory
@@ -114,7 +117,7 @@ object DatabaseKeyManager {
             }
 
             // Only clear wrapped key and orphaned/invalidated Keystore entry when permanently invalidated
-            prefs.edit().remove(ENCRYPTED_DB_KEY).remove(GCM_IV).commit()
+            prefs.edit(commit = true) { remove(ENCRYPTED_DB_KEY).remove(GCM_IV) }
             try {
                 if (keyStore.containsAlias(KEY_ALIAS)) {
                     keyStore.deleteEntry(KEY_ALIAS)
@@ -122,7 +125,7 @@ object DatabaseKeyManager {
             } catch (_: Exception) {}
         } else if (encryptedKeyBase64 != null || ivBase64 != null) {
             // Partial prefs entry missing half the pair; clean broken pair before regeneration
-            prefs.edit().remove(ENCRYPTED_DB_KEY).remove(GCM_IV).commit()
+            prefs.edit(commit = true) { remove(ENCRYPTED_DB_KEY).remove(GCM_IV) }
             try {
                 if (keyStore.containsAlias(KEY_ALIAS)) {
                     keyStore.deleteEntry(KEY_ALIAS)
@@ -144,10 +147,10 @@ object DatabaseKeyManager {
                 val iv = cipher.iv
                 val encryptedKey = cipher.doFinal(rawDbKey)
 
-                prefs.edit()
-                    .putString(ENCRYPTED_DB_KEY, Base64.encodeToString(encryptedKey, Base64.NO_WRAP))
-                    .putString(GCM_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
-                    .commit()
+                prefs.edit(commit = true) {
+                    putString(ENCRYPTED_DB_KEY, Base64.encodeToString(encryptedKey, Base64.NO_WRAP))
+                    putString(GCM_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+                }
 
                 cachedKey = rawDbKey.copyOf()
                 return rawDbKey.copyOf()

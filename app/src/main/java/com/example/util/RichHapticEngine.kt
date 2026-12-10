@@ -216,15 +216,28 @@ object RichHapticEngine {
                         .compose()
                 }
                 HapticStyle.SUCCESS -> {
-                    if (!vibrator.areAllPrimitivesSupported(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        vibrator.areAllPrimitivesSupported(
                             VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
                             VibrationEffect.Composition.PRIMITIVE_CLICK
                         )
-                    ) return null
-                    VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.48f)
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.92f, 40)
-                        .compose()
+                    ) {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.48f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.92f, 40)
+                            .compose()
+                    } else if (vibrator.areAllPrimitivesSupported(
+                            VibrationEffect.Composition.PRIMITIVE_TICK,
+                            VibrationEffect.Composition.PRIMITIVE_CLICK
+                        )
+                    ) {
+                        VibrationEffect.startComposition()
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.48f)
+                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.92f, 40)
+                            .compose()
+                    } else {
+                        null
+                    }
                 }
                 HapticStyle.WARNING -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&

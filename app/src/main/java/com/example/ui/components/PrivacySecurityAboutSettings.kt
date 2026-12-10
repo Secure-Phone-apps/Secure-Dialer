@@ -21,7 +21,6 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.example.R
 import com.example.ui.viewmodel.DialerViewModel
 import com.example.util.RichHapticEngine
@@ -271,7 +271,7 @@ fun PrivacySecurityAboutSettings(
                     title = stringResource(R.string.settings_contribute_github),
                     subtitle = stringResource(R.string.settings_support_desc),
                     onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Secure-Phone-apps/Secure-Dialer")).apply {
+                        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/Secure-Phone-apps/Secure-Dialer".toUri()).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
                         try {

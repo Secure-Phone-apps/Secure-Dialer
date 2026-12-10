@@ -6,6 +6,7 @@
 package com.example.ui.viewmodel
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.example.*
 import com.example.model.AppSetting
 import com.example.util.RichHapticEngine
@@ -19,7 +20,7 @@ class DialerSettingsCoordinator(
 ) {
 
     fun updateSettingString(key: String, value: String) {
-        prefs.edit().putString(key, value).apply()
+        prefs.edit { putString(key, value) }
         scope.launch {
             try {
                 repository.dao.insertSetting(AppSetting(key, value))
@@ -28,7 +29,7 @@ class DialerSettingsCoordinator(
     }
 
     fun updateSettingBoolean(key: String, value: Boolean) {
-        prefs.edit().putBoolean(key, value).apply()
+        prefs.edit { putBoolean(key, value) }
         scope.launch {
             try {
                 repository.dao.insertSetting(AppSetting(key, value.toString()))
@@ -37,7 +38,7 @@ class DialerSettingsCoordinator(
     }
 
     fun updateSettingInt(key: String, value: Int) {
-        prefs.edit().putInt(key, value).apply()
+        prefs.edit { putInt(key, value) }
         scope.launch {
             try {
                 repository.dao.insertSetting(AppSetting(key, value.toString()))
@@ -87,7 +88,7 @@ class DialerSettingsCoordinator(
     }
 
     fun updatePreferredSim(sim: String) {
-        prefs.edit().putString("preferred_sim", sim).apply()
+        prefs.edit { putString("preferred_sim", sim) }
         scope.launch { repository.savePreferredSim(sim) }
     }
 

@@ -23,8 +23,9 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
-import android.text.TextUtils
 import android.view.View
+import androidx.core.content.edit
+import androidx.core.text.layoutDirection
 import java.util.Locale
 
 data class SupportedLanguage(
@@ -105,10 +106,9 @@ object LocaleHelper {
 
     fun setPersistedLanguageTag(context: Context, languageTag: String) {
         val normalized = normalizeToSupportedTag(languageTag)
-        DirectBootPrefs.getPrefs(context, PREFS_NAME)
-            .edit()
-            .putString(KEY_LANG, normalized)
-            .apply()
+        DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
+            putString(KEY_LANG, normalized)
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
@@ -158,7 +158,7 @@ object LocaleHelper {
     }
 
     fun isRtlLocale(locale: Locale = Locale.getDefault()): Boolean {
-        return TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
+        return locale.layoutDirection == View.LAYOUT_DIRECTION_RTL
     }
 
     fun formatLtrIsolate(value: String, forceIsolate: Boolean = isRtlLocale()): String {

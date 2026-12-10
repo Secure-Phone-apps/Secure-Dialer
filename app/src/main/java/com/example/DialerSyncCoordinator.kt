@@ -10,6 +10,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.CallLog
 import android.provider.ContactsContract
+import androidx.core.content.edit
 import androidx.room.withTransaction
 import com.example.data.AppDatabase
 import com.example.data.DialerDao
@@ -77,10 +78,10 @@ internal object DialerSyncCoordinator {
                 }
             }
 
-            prefs.edit()
-                .putInt("last_synced_contacts_count", systemContactsCount)
-                .putLong("last_synced_contacts_timestamp", maxTimestamp)
-                .apply()
+            prefs.edit {
+                putInt("last_synced_contacts_count", systemContactsCount)
+                putLong("last_synced_contacts_timestamp", maxTimestamp)
+            }
         } catch (_: Exception) {
             try {
                 val systemContacts = filterRecentlyDeleted(repo.fetchSystemContacts())
@@ -188,12 +189,12 @@ internal object DialerSyncCoordinator {
                 }
             }
 
-            prefs.edit()
-                .putInt("last_synced_call_log_max_id", systemMaxId)
-                .putInt("last_synced_call_log_count", systemCount)
-                .putString("last_synced_call_log_signature", systemSignature)
-                .putString("last_synced_locale_lang", currentLang)
-                .apply()
+            prefs.edit {
+                putInt("last_synced_call_log_max_id", systemMaxId)
+                putInt("last_synced_call_log_count", systemCount)
+                putString("last_synced_call_log_signature", systemSignature)
+                putString("last_synced_locale_lang", currentLang)
+            }
         } catch (_: Exception) {
             try {
                 val systemLogs = repo.fetchSystemCallLogs()

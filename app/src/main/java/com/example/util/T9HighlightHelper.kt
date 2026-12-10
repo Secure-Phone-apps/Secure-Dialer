@@ -17,6 +17,8 @@
 
 package com.example.util
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -25,6 +27,23 @@ import androidx.compose.ui.text.font.FontWeight
 import java.text.Normalizer
 
 object T9HighlightHelper {
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private object Api29HanTransliterator {
+        val instance: android.icu.text.Transliterator? by lazy {
+            try {
+                android.icu.text.Transliterator.getInstance("Han-Latin")
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
+        fun transliterate(c: Char): String? = try {
+            instance?.transliterate(c.toString())
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     /**
      * Converts a single character to its T9 keypad digit while strictly preserving 1-to-1 character index length.
@@ -157,14 +176,14 @@ object T9HighlightHelper {
         }
 
         // Chinese Pinyin T9 support (Hanzi)
-        if (c.code in 0x4E00..0x9FAF || c.code in 0x3400..0x4DBF || Character.UnicodeBlock.of(c) == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS) {
-            try {
-                val pinyin = android.icu.text.Transliterator.getInstance("Han-Latin").transliterate(c.toString())
-                val firstLatin = pinyin.firstOrNull { it in 'a'..'z' || it in 'A'..'Z' }
-                if (firstLatin != null) {
-                    return charToT9Digit(firstLatin)
-                }
-            } catch (_: Throwable) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            (c.code in 0x4E00..0x9FAF || c.code in 0x3400..0x4DBF || Character.UnicodeBlock.of(c) == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS)
+        ) {
+            val pinyin = Api29HanTransliterator.transliterate(c)
+            val firstLatin = pinyin?.firstOrNull { it in 'a'..'z' || it in 'A'..'Z' }
+            if (firstLatin != null) {
+                return charToT9Digit(firstLatin)
+            }
         }
 
         // 9. Decompose single accented character to extract base Latin letter without altering length

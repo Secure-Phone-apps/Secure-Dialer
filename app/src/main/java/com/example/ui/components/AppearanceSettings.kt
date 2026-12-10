@@ -47,23 +47,26 @@ import com.example.util.RichHapticEngine
 import com.example.ui.theme.AppShapes
 
 fun openSystemAppLanguageSettings(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        try {
+            val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+            }
+            com.example.util.BiometricReLockGuard.beginExternalFlow()
+            context.startActivity(intent)
+            return
+        } catch (_: Exception) {
+            com.example.util.BiometricReLockGuard.clear()
+        }
+    }
     try {
-        val intent = Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", context.packageName, null)
         }
         com.example.util.BiometricReLockGuard.beginExternalFlow()
         context.startActivity(intent)
     } catch (_: Exception) {
         com.example.util.BiometricReLockGuard.clear()
-        try {
-            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-            }
-            com.example.util.BiometricReLockGuard.beginExternalFlow()
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            com.example.util.BiometricReLockGuard.clear()
-        }
     }
 }
 

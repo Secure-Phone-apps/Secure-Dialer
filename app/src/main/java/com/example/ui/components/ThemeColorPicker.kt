@@ -17,7 +17,6 @@
 
 package com.example.ui.components
 
-import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.annotation.StringRes
+import androidx.core.graphics.toColorInt
 import com.example.R
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.MotionTokens
@@ -227,7 +227,7 @@ fun ThemeColorPicker(
         // FIXED: Safe color validation prevents runtime theme engine crashes on malformed hex strings
         val isValidHex = remember(formattedCandidate) {
             try {
-                AndroidColor.parseColor(formattedCandidate)
+                formattedCandidate.toColorInt()
                 true
             } catch (_: Exception) {
                 false

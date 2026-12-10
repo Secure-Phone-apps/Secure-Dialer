@@ -9,6 +9,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -106,7 +107,7 @@ object FakeCallAudioStorage {
                 .toSet()
             val allPreservedPaths = (activeUris + scheduledUris).mapNotNull { uriStr ->
                 try {
-                    val parsed = Uri.parse(uriStr)
+                    val parsed = uriStr.toUri()
                     if (parsed.scheme == "file") parsed.path else uriStr
                 } catch (e: Exception) {
                     DebugLog.d("FakeCallAudioStorage", "Failed parsing preserved audio URI: ${e.message}")

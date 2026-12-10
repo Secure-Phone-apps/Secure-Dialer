@@ -8,6 +8,7 @@ package com.example.ui.viewmodel
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.MutableState
+import androidx.core.content.edit
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.ContactNameFormat
@@ -47,10 +48,10 @@ internal object DialerPreferenceActionHelper {
         val trimmed = label.trim()
         if (trimmed.isEmpty()) {
             target.remove(subscriptionId)
-            prefs.edit().remove("custom_sim_label_$subscriptionId").apply()
+            prefs.edit { remove("custom_sim_label_$subscriptionId") }
         } else {
             target[subscriptionId] = trimmed
-            prefs.edit().putString("custom_sim_label_$subscriptionId", trimmed).apply()
+            prefs.edit { putString("custom_sim_label_$subscriptionId", trimmed) }
         }
     }
 
@@ -61,10 +62,10 @@ internal object DialerPreferenceActionHelper {
         mode: String,
         snoozeUntilMs: Long
     ) {
-        prefs.edit()
-            .putString(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode)
-            .putLong(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs)
-            .commit()
+        prefs.edit {
+            putString(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode)
+            putLong(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs)
+        }
         scope.launch(Dispatchers.IO) {
             try {
                 repository.dao.insertSetting(AppSetting(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode))
@@ -81,7 +82,7 @@ internal object DialerPreferenceActionHelper {
         scope: CoroutineScope,
         accountName: String
     ) {
-        prefs.edit().putString("selected_account_filter", accountName).apply()
+        prefs.edit { putString("selected_account_filter", accountName) }
         scope.launch {
             try {
                 repository.dao.insertSetting(AppSetting("selected_account_filter", accountName))
@@ -96,10 +97,10 @@ internal object DialerPreferenceActionHelper {
         accountName: String,
         accountType: String
     ) {
-        prefs.edit()
-            .putString("default_contact_account_name", accountName)
-            .putString("default_contact_account_type", accountType)
-            .apply()
+        prefs.edit {
+            putString("default_contact_account_name", accountName)
+            putString("default_contact_account_type", accountType)
+        }
         scope.launch {
             try {
                 repository.dao.insertSetting(AppSetting("default_contact_account_name", accountName))
@@ -115,7 +116,7 @@ internal object DialerPreferenceActionHelper {
         format: ContactNameFormat
     ) {
         scope.launch(Dispatchers.IO) {
-            prefs.edit().putString("contact_name_format", format.name).apply()
+            prefs.edit { putString("contact_name_format", format.name) }
             repository.dao.insertSetting(AppSetting("contact_name_format", format.name))
         }
     }
@@ -199,7 +200,7 @@ internal object DialerPreferenceActionHelper {
     ) {
         if (number.isNotBlank()) {
             lastDialedState.value = number
-            prefs.edit().putString("last_dialed_number", number).apply()
+            prefs.edit { putString("last_dialed_number", number) }
         }
     }
 

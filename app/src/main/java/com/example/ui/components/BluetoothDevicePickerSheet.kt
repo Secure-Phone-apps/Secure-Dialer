@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.CallManager
@@ -313,7 +314,7 @@ fun BluetoothDevicePickerSheet(
                                     onClick = {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                         preferredBluetoothId = if (isPreferred) "" else device.id
-                                        prefs.edit().putString("preferred_bluetooth_id", preferredBluetoothId).apply()
+                                        prefs.edit { putString("preferred_bluetooth_id", preferredBluetoothId) }
                                     },
                                     modifier = Modifier
                                         .size(48.dp)

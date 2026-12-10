@@ -18,6 +18,7 @@
 package com.example.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -36,6 +37,7 @@ import com.example.getSavedCnapName
 import com.example.ui.viewmodel.DialerViewModel
 import kotlinx.coroutines.delay
 
+@SuppressLint("InlinedApi")
 internal fun buildOnboardingPermissionsList(sdkInt: Int = Build.VERSION.SDK_INT): Array<String> {
     val perms = mutableListOf(
         Manifest.permission.READ_CONTACTS,

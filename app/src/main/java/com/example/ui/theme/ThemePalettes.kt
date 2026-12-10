@@ -10,13 +10,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.core.graphics.toColorInt
 
 fun parseHexColor(hex: String, fallback: Color = Color(0xFF68A500)): Color {
     return try {
         val clean = hex.removePrefix("#").trim()
         val colorInt = when (clean.length) {
-            6 -> android.graphics.Color.parseColor("#FF$clean")
-            8 -> android.graphics.Color.parseColor("#$clean")
+            6 -> "#FF$clean".toColorInt()
+            8 -> "#$clean".toColorInt()
             else -> return fallback
         }
         Color(colorInt)

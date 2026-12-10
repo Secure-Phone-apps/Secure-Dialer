@@ -86,12 +86,7 @@ object DynamicIslandOverlayManager {
     ): Int {
         val windowManager = wm ?: (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
         val density = context.resources.displayMetrics.density
-        val resourceId = context.resources.getIdentifier("status_bar_height", "dimen", "android")
-        var statusBarHeight = if (resourceId > 0) {
-            context.resources.getDimensionPixelSize(resourceId)
-        } else {
-            (36 * density).toInt()
-        }
+        var statusBarHeight = (36 * density).toInt().coerceAtLeast(1)
 
         if (windowInsets != null) {
             try {
@@ -114,7 +109,7 @@ object DynamicIslandOverlayManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
                 val windowMetrics = windowManager.currentWindowMetrics
-                val insets = windowMetrics.windowInsets.getInsets(
+                val insets = windowMetrics.windowInsets.getInsetsIgnoringVisibility(
                     WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()
                 )
                 if (insets.top > statusBarHeight) {

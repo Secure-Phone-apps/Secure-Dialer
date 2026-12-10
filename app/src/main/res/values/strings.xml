@@ -7,7 +7,7 @@
   ~ the Free Software Foundation, either version 3 of the License, or
   ~ (at your option) any later version.
   -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Application Identity -->
     <string name="app_name">Secure Dialer</string>
@@ -141,7 +141,7 @@
     <string name="call_waiting_notice">Answering will put your current call on hold.</string>
     <string name="call_waiting_swipe_hint">Swipe card to silence alert</string>
     <string name="call_waiting_incoming_from">Incoming call from:</string>
-    <string name="conference">Conference (%1$d)</string>
+    <string name="conference" tools:ignore="UnusedResources">Conference (%1$d)</string>
     <string name="caller_verified">Verified</string>
     <string name="no_answer">No Answer</string>
 
@@ -490,10 +490,10 @@
     <string name="btn_delete">Delete</string>
     <string name="btn_edit">Edit</string>
     <string name="btn_discard">Discard</string>
-    <string name="delete">Delete</string>
-    <string name="edit">Edit</string>
+    <string name="delete" tools:ignore="UnusedResources">Delete</string>
+    <string name="edit" tools:ignore="UnusedResources">Edit</string>
     <string name="close">Close</string>
-    <string name="add">Add</string>
+    <string name="add" tools:ignore="UnusedResources">Add</string>
     <string name="add_call">Add Call</string>
     <string name="add_call_search_hint">Search contact or enter number</string>
     <string name="account_filter_all">All Accounts</string>

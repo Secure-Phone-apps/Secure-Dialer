@@ -22,7 +22,6 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -162,7 +162,7 @@ fun ScheduledRemindersSettings(
                                             context.startActivity(
                                                 Intent(
                                                     Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                                    Uri.parse("package:${context.packageName}")
+                                                    "package:${context.packageName}".toUri()
                                                 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                             )
                                         } catch (_: Exception) {}
