@@ -40,7 +40,7 @@ import com.example.ui.theme.AppShapes
 import androidx.annotation.StringRes
 import com.example.ui.theme.SquircleShape
 
-private enum class ReminderUnit(@StringRes val stringRes: Int, val multiplier: Long) {
+private enum class ReminderUnit(@param:StringRes val stringRes: Int, val multiplier: Long) {
     SEC(R.string.unit_sec, 1L),
     MIN(R.string.unit_min, 60L),
     HOUR(R.string.unit_hour, 3600L),

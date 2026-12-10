@@ -48,7 +48,7 @@ import com.example.util.RichHapticEngine
 
 data class PaletteSeedItem(
     val key: String,
-    @StringRes val nameRes: Int,
+    @param:StringRes val nameRes: Int,
     val colors: List<Color>
 )
 

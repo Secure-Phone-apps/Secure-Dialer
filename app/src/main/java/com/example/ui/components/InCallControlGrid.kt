@@ -19,6 +19,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.Composable
@@ -122,7 +123,7 @@ fun InCallControlGrid(
             )
             if (canMerge && onMergeCalls != null) {
                 InCallButton(
-                    icon = Icons.Default.CallMerge,
+                    icon = Icons.AutoMirrored.Filled.CallMerge,
                     label = stringResource(R.string.btn_add_merge),
                     isActive = true,
                     onClick = onMergeCalls,

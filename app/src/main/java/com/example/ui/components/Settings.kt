@@ -314,18 +314,14 @@ fun SettingsRowToggle(
                 text = title,
                 fontWeight = FontWeight.Medium,
                 style = titleStyle,
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             )
         },
         supportingContent = {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
+                color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
             )
         },
         leadingContent = if (icon != null) {
@@ -381,18 +377,14 @@ fun SettingsRowNav(
             Text(
                 text = title,
                 fontWeight = FontWeight.Medium,
-                style = titleStyle,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
+                style = titleStyle
             )
         },
         supportingContent = {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         leadingContent = if (icon != null) {
