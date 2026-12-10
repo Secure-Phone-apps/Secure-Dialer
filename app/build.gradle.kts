@@ -6,24 +6,32 @@ plugins {
 }
 
 val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
-val robolectricSdkConfigs = listOf(
-  libs.robolectric.sdk28,
-  libs.robolectric.sdk33,
-  libs.robolectric.sdk34,
-  libs.robolectric.sdk35,
-  libs.robolectric.sdk36
-).mapIndexed { idx, sdkDep ->
-  configurations.create("robolectricSdk$idx") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-    isTransitive = false
-  }.also { cfg ->
-    dependencies.add(cfg.name, sdkDep)
+val isTestBuild = gradle.startParameter.taskNames.any { it.contains("test", ignoreCase = true) }
+
+val robolectricSdkConfigs = if (isTestBuild) {
+  listOf(
+    libs.robolectric.sdk28,
+    libs.robolectric.sdk33,
+    libs.robolectric.sdk34,
+    libs.robolectric.sdk35,
+    libs.robolectric.sdk36
+  ).mapIndexed { idx, sdkDep ->
+    configurations.create("robolectricSdk$idx") {
+      isCanBeConsumed = false
+      isCanBeResolved = true
+      isTransitive = false
+    }.also { cfg ->
+      dependencies.add(cfg.name, sdkDep)
+    }
   }
+} else {
+  emptyList()
 }
 
 val prepareRobolectricSdks = tasks.register<Sync>("prepareRobolectricSdks") {
-  robolectricSdkConfigs.forEach { from(it) }
+  if (isTestBuild) {
+    robolectricSdkConfigs.forEach { from(it) }
+  }
   into(robolectricDepsDir)
 }
 
