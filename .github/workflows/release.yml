@@ -1,11 +1,14 @@
 name: Android Release
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       release_version:
         description: 'Version tag (e.g., v2.0.0)'
-        required: true
+        required: false
         default: 'v2.0.0'
 
 permissions:
@@ -55,19 +58,18 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-        run: gradle --init-script .github/central-mirror.gradle :app:assembleRelease :app:bundleRelease
+        run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleRelease :app:bundleRelease
 
       - name: Generate Signed .apks Archive for Accrescent via Bundletool
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          RELEASE_VERSION: ${{ github.event.inputs.release_version }}
+          INPUT_TAG: ${{ github.event.inputs.release_version }}
         run: |
-          VERSION="$RELEASE_VERSION"
-          if [ -z "$VERSION" ]; then
-            VERSION="2.0.0"
-          fi
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          if [ -z "$TAG" ]; then TAG="v2.0.0"; fi
+          VERSION="${TAG#v}"
           echo "Downloading bundletool..."
           curl -sL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
           
@@ -84,13 +86,12 @@ jobs:
 
       - name: Rename APKs with Architecture Tags
         env:
-          RELEASE_VERSION: ${{ github.event.inputs.release_version }}
+          INPUT_TAG: ${{ github.event.inputs.release_version }}
         run: |
           mkdir -p app/build/outputs/apk/release/combined
-          VERSION="$RELEASE_VERSION"
-          if [ -z "$VERSION" ]; then
-            VERSION="2.0.0"
-          fi
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          if [ -z "$TAG" ]; then TAG="v2.0.0"; fi
+          VERSION="${TAG#v}"
           
           for apk in $(find app/build/outputs/apk/release -name "*.apk"); do
             if [ -f "$apk" ]; then
@@ -130,8 +131,8 @@ jobs:
       - name: Create Release and Upload
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.event.inputs.release_version }}
-          name: Release ${{ github.event.inputs.release_version }}
+          tag_name: ${{ github.event.inputs.release_version || github.ref_name }}
+          name: Release ${{ github.event.inputs.release_version || github.ref_name }}
           body_path: release_notes.md
           generate_release_notes: false
           files: |
@@ -139,3 +140,4 @@ jobs:
             app/build/outputs/apk/release/combined/*.apks
             app/build/outputs/apk/release/combined/checksums.txt
             app/build/outputs/apk/release/combined/signing-certificate-sha256.txt
+

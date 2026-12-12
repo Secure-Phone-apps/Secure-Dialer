@@ -1,0 +1,39 @@
+Categories:
+  - Phone & SMS
+  - Security
+License: GPL-3.0-or-later
+AuthorName: Secure-Phone-apps
+WebSite: https://secure-phone-apps.github.io/Secure-Dialer/
+SourceCode: https://github.com/Secure-Phone-apps/Secure-Dialer
+IssueTracker: https://github.com/Secure-Phone-apps/Secure-Dialer/issues
+Changelog: https://github.com/Secure-Phone-apps/Secure-Dialer/blob/main/CHANGELOG.md
+
+AutoName: Secure Dialer
+Summary: 100% offline, zero-internet FOSS Android dialer & encrypted contacts manager
+
+Description: |-
+  Secure Dialer is an ultra-fast, zero-network, privacy-first dialer and encrypted contacts manager for Android.
+
+  Key Features:
+  * 100% Offline: Zero INTERNET permission declared in AndroidManifest.
+  * Encrypted Contacts Vault: SQLCipher database with biometric and passkey lock.
+  * T9 Fast Search: Instant predictive contact search with multi-language and dual-SIM support.
+  * Call Management: Native Telecom InCallService, custom answer guard, post-call quick notes.
+  * Offline Spam Filter: Rule-based offline screening with zero-lag regex matching.
+  * Direct Boot Support: Receives and screens calls before first device unlock.
+
+RepoType: git
+Repo: https://github.com/Secure-Phone-apps/Secure-Dialer.git
+
+Builds:
+  - versionName: 2.0.0
+    versionCode: 18
+    commit: v2.0.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 2.0.0
+CurrentVersionCode: 18
