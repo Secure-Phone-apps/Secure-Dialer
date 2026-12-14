@@ -180,8 +180,8 @@ internal fun initiateMainScreenCall(
             CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
         }
         OutgoingCallUiDecision.SECURE_DIALER_IN_APP -> {
+            CallManager.prepareOutgoingCall(resolvedName, number)
             onActivateCallUi(resolvedName, number)
-            CallManager.setCallerName(resolvedName)
             CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
 
             if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {

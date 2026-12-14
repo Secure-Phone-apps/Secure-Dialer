@@ -132,6 +132,7 @@ fun InCallHeader(
         }
 
         val displayHeader = when {
+            CallManager.isInPreAttachPlacementWindow() -> stringResource(R.string.call_status_dialing)
             callState == Call.STATE_DISCONNECTED || callState == Call.STATE_DISCONNECTING ->
                 stringResource(R.string.call_status_ended)
             isOnHold || callState == Call.STATE_HOLDING -> stringResource(R.string.call_status_hold)

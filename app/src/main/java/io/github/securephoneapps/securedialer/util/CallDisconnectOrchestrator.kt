@@ -132,9 +132,7 @@ internal object CallDisconnectOrchestrator {
 
             if (targets.isEmpty()) {
                 disconnectCoordinator.armPreAttachCancel()
-                if (currentCall != null) {
-                    onClearCurrentCall()
-                }
+                onClearCurrentCall()
                 return
             }
 

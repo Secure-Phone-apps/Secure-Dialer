@@ -286,6 +286,8 @@ internal fun BoxScope.MainScreenDynamicIslandAndSettingsOverlays(
             contacts = allContacts,
             callState = if (isFakeCallActive) {
                 if (fakeCallState == "ACTIVE") Call.STATE_ACTIVE else Call.STATE_RINGING
+            } else if (CallManager.isInPreAttachPlacementWindow() && (systemCallState == Call.STATE_DISCONNECTED || systemCallState == 0)) {
+                Call.STATE_DIALING
             } else {
                 systemCallState
             },

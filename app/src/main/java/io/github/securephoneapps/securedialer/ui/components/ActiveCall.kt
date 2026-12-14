@@ -74,7 +74,7 @@ fun ActiveCallScreen(
     isIncoming: Boolean = false,
     contacts: List<Contact> = emptyList(),
     onAnswer: () -> Unit = {},
-    callState: Int = Call.STATE_DISCONNECTED,
+    callState: Int = Call.STATE_DIALING,
     callNotesEnabled: Boolean = true,
     onSaveNote: (String) -> Unit = {},
     onMinimize: (() -> Unit)? = null,

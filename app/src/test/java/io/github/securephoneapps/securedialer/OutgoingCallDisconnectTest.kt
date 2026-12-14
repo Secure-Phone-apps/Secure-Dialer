@@ -210,4 +210,33 @@ class OutgoingCallDisconnectTest {
         composeRule.onNodeWithTag("hangup_button").assertIsDisplayed().performClick()
         assertEquals(1, retryClicks)
     }
+
+    @Test
+    fun outgoingCallPlacement_startsInDialingState_andShowsDialingImmediately() {
+        CallManager.prepareOutgoingCall("Jane Doe", "+1234567890")
+        assertEquals(Call.STATE_DIALING, CallManager.callState.value)
+        assertEquals("+1234567890", CallManager.callerNumber.value)
+        assertEquals("Jane Doe", CallManager.callerName.value)
+        assertTrue(CallManager.isInPreAttachPlacementWindow())
+
+        composeRule.setContent {
+            MyApplicationTheme {
+                Column {
+                    InCallHeader(
+                        isOnHold = false,
+                        callState = CallManager.callState.value,
+                        participants = emptyList(),
+                        preferredSim = "SIM 1",
+                        contactName = "Jane Doe",
+                        contactNumber = "+1234567890",
+                        heldCall = null,
+                        contacts = emptyList()
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.call_status_dialing)).assertIsDisplayed()
+    }
 }

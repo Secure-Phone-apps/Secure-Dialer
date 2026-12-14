@@ -130,7 +130,14 @@ fun RecentsTabContent(
                     val isDashboardEnabled by viewModel.isCallLogDashboardEnabled
                     val isFiltersEnabled by viewModel.isCallLogFiltersEnabled
                     val query by viewModel.searchQuery
-                    val dateSections = remember(callRecords, currentFilter, query) {
+                    val dateSections = remember(
+                        callRecords.size,
+                        callRecords.firstOrNull()?.id,
+                        callRecords.firstOrNull()?.timestampMs,
+                        callRecords.lastOrNull()?.id,
+                        currentFilter,
+                        query
+                    ) {
                         groupCallRecordsByDate(callRecords, currentFilter, query)
                     }
                     val listState = rememberLazyListState()

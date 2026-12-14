@@ -580,8 +580,18 @@ object CallManager {
     fun isEmergencyNumber(number: String, context: Context? = null): Boolean =
         OutgoingCallPlacementCoordinator.isEmergencyNumber(number, context ?: appContext)
 
+    fun prepareOutgoingCall(name: String, number: String) {
+        if (name.isNotBlank()) _callerName.value = name
+        _callerNumber.value = number
+        _callState.value = Call.STATE_DIALING
+        disconnectCoordinator.onOutgoingCallPlaced()
+    }
+
     fun placeCall(context: Context, number: String, preferredSim: String = "Ask") {
         appContext = context.applicationContext
+        _callerNumber.value = number
+        _callState.value = Call.STATE_DIALING
+        disconnectCoordinator.onOutgoingCallPlaced()
         OutgoingCallPlacementCoordinator.placeCall(
             context = context, number = number, preferredSim = preferredSim,
             currentCall = _currentCall.value, disconnectCoordinator = disconnectCoordinator,

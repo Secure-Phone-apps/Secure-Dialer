@@ -67,6 +67,16 @@ class MainActivity : BaseDialerActivity() {
 
         enableEdgeToEdge()
 
+        // NATIVE ANDROID 12+ INSTANT SPLASH DISMISSAL:
+        // By default on API 31+, Android WindowManager and OEM ROMs (MIUI, One UI, ColorOS)
+        // hold the logo splash screen for 1-3 seconds. Setting an exit animation listener
+        // and calling remove() immediately dismisses the logo splash screen on first frame draw.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashScreenView ->
+                splashScreenView.remove()
+            }
+        }
+
         if (viewModel.isFakeCallActive.value || intent?.getBooleanExtra("TRIGGER_FAKE_CALL", false) == true) {
             setLockScreenVisibility(true)
         }

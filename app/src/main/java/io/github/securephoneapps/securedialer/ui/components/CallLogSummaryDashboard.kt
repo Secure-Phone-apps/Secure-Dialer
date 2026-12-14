@@ -91,7 +91,16 @@ fun CallLogSummaryDashboard(
 
     val activeRange = if (dashboardMode == "FULL") selectedRange else SummaryTimeRange.ALL
 
-    val filteredRecords = remember(callRecords, activeRange, startOfWeek, startOfMonth, startOfYear, context) {
+    val filteredRecords = remember(
+        callRecords.size,
+        callRecords.firstOrNull()?.id,
+        callRecords.lastOrNull()?.id,
+        activeRange,
+        startOfWeek,
+        startOfMonth,
+        startOfYear,
+        context
+    ) {
         val currentLocale = getCurrentLocale(context)
         val todayPrefix = SimpleDateFormat("MMM d", currentLocale).format(Date())
 

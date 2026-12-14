@@ -31,9 +31,16 @@ class DialerApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        DirectBootPrefs.syncAllToDeviceProtectedStorage(this)
+        // Ultra-fast zero-latency startup:
+        // Initialize CallLogCache synchronously for immediate Recents tab rendering
         CallLogCache.init(this)
-        ContactCache.init(this)
+
+        // Asynchronously offload heavy DirectBoot SharedPreferences mirroring and ContactCache index parsing
+        applicationScope.launch(Dispatchers.IO) {
+            DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
+            ContactCache.init(this@DialerApplication)
+        }
+
         io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager.startCallMonitoring(this)
         // Fast-path coordinated non-blocking native SQLCipher preload and database warm-up
         AppDatabase.warmUpAsync(this)

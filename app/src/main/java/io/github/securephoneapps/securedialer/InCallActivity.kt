@@ -224,7 +224,11 @@ class InCallActivity : BaseDialerActivity() {
                     },
                     isIncoming = callState == Call.STATE_RINGING,
                     contacts = visibleContacts,
-                    callState = callState,
+                    callState = if (CallManager.isInPreAttachPlacementWindow() && (callState == Call.STATE_DISCONNECTED || callState == Call.STATE_DISCONNECTING || callState == 0)) {
+                        Call.STATE_DIALING
+                    } else {
+                        callState
+                    },
                     callNotesEnabled = callNotesEnabled,
                     onSaveNote = { content ->
                         val number = CallManager.callerNumber.value.ifEmpty { callerNumber }
