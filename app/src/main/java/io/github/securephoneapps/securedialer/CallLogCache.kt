@@ -10,18 +10,17 @@ import androidx.annotation.VisibleForTesting
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.util.DebugLog
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Ultra-fast zero-latency in-memory and direct-boot persistent cache for CallRecord recents.
@@ -35,7 +34,11 @@ object CallLogCache {
     private const val CACHE_FILE_NAME = "call_log_fast_cache.json"
     private const val MAX_PERSISTED_RECORDS = 100
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val diskLock = Any()
+    private val diskExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "CallLogCache-IO").apply { isDaemon = true }
+    }
+    private val pendingSaveFuture = AtomicReference<Future<*>?>(null)
     private val initialized = AtomicBoolean(false)
     private val _snapshotFlow = MutableStateFlow<List<CallRecord>>(emptyList())
     val snapshotFlow: StateFlow<List<CallRecord>> = _snapshotFlow.asStateFlow()
@@ -45,6 +48,7 @@ object CallLogCache {
 
     fun init(context: Context) {
         if (initialized.compareAndSet(false, true)) {
+            awaitPendingDiskWrites()
             val loaded = loadFromDisk(context.applicationContext)
             if (loaded.isNotEmpty()) {
                 _snapshotFlow.value = loaded
@@ -66,10 +70,7 @@ object CallLogCache {
         isDiskLoaded = true
         if (context != null && records.isNotEmpty()) {
             val toSave = if (records.size > MAX_PERSISTED_RECORDS) records.take(MAX_PERSISTED_RECORDS) else records
-            val appContext = context.applicationContext
-            scope.launch {
-                saveToDisk(appContext, toSave)
-            }
+            scheduleSaveToDisk(context, toSave)
         }
     }
 
@@ -84,10 +85,7 @@ object CallLogCache {
         isDiskLoaded = true
         if (context != null) {
             val toSave = if (updated.size > MAX_PERSISTED_RECORDS) updated.take(MAX_PERSISTED_RECORDS) else updated
-            val appContext = context.applicationContext
-            scope.launch {
-                saveToDisk(appContext, toSave)
-            }
+            scheduleSaveToDisk(context, toSave)
         }
     }
 
@@ -97,10 +95,25 @@ object CallLogCache {
         _snapshotFlow.value = updated
         if (context != null) {
             val toSave = if (updated.size > MAX_PERSISTED_RECORDS) updated.take(MAX_PERSISTED_RECORDS) else updated
-            val appContext = context.applicationContext
-            scope.launch {
-                saveToDisk(appContext, toSave)
+            scheduleSaveToDisk(context, toSave)
+        }
+    }
+
+    private fun scheduleSaveToDisk(context: Context, records: List<CallRecord>) {
+        val appContext = context.applicationContext
+        synchronized(diskLock) {
+            val future = diskExecutor.submit {
+                saveToDisk(appContext, records)
             }
+            pendingSaveFuture.set(future)
+        }
+    }
+
+    private fun awaitPendingDiskWrites() {
+        val future = synchronized(diskLock) { pendingSaveFuture.getAndSet(null) }
+        try {
+            future?.get()
+        } catch (_: Throwable) {
         }
     }
 
@@ -210,7 +223,13 @@ object CallLogCache {
     }
 
     @VisibleForTesting
+    fun awaitDiskPersistenceForTesting() {
+        awaitPendingDiskWrites()
+    }
+
+    @VisibleForTesting
     fun resetForTesting() {
+        awaitPendingDiskWrites()
         _snapshotFlow.value = emptyList()
         isDiskLoaded = false
         initialized.set(false)

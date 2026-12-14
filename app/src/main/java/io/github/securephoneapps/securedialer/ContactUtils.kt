@@ -29,22 +29,26 @@ import io.github.securephoneapps.securedialer.model.LabeledAddress
 import io.github.securephoneapps.securedialer.model.LabeledEmail
 import io.github.securephoneapps.securedialer.model.LabeledNumber
 import io.github.securephoneapps.securedialer.util.DebugLog
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 object ContactCache {
     private const val CACHE_FILE_NAME = "contacts_fast_cache.json"
     private const val MAX_PERSISTED_CONTACTS = 300
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val diskLock = Any()
+    private val diskExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "ContactCache-IO").apply { isDaemon = true }
+    }
+    private val pendingSaveFuture = AtomicReference<Future<*>?>(null)
     private val initialized = AtomicBoolean(false)
 
     @Volatile
@@ -71,6 +75,7 @@ object ContactCache {
 
     fun init(context: Context) {
         if (initialized.compareAndSet(false, true)) {
+            awaitPendingDiskWrites()
             val loaded = loadFromDisk(context.applicationContext)
             if (loaded.isNotEmpty()) {
                 indexContactsInternal(loaded, emptyList(), updateLists = true)
@@ -91,10 +96,25 @@ object ContactCache {
         isDiskLoaded = true
         if (context != null && contacts.isNotEmpty()) {
             val toSave = if (contacts.size > MAX_PERSISTED_CONTACTS) contacts.take(MAX_PERSISTED_CONTACTS) else contacts
-            val appContext = context.applicationContext
-            scope.launch {
-                saveToDisk(appContext, toSave)
+            scheduleSaveToDisk(context, toSave)
+        }
+    }
+
+    private fun scheduleSaveToDisk(context: Context, contacts: List<Contact>) {
+        val appContext = context.applicationContext
+        synchronized(diskLock) {
+            val future = diskExecutor.submit {
+                saveToDisk(appContext, contacts)
             }
+            pendingSaveFuture.set(future)
+        }
+    }
+
+    private fun awaitPendingDiskWrites() {
+        val future = synchronized(diskLock) { pendingSaveFuture.getAndSet(null) }
+        try {
+            future?.get()
+        } catch (_: Throwable) {
         }
     }
 
@@ -321,7 +341,13 @@ object ContactCache {
     }
 
     @VisibleForTesting
+    fun awaitDiskPersistenceForTesting() {
+        awaitPendingDiskWrites()
+    }
+
+    @VisibleForTesting
     fun resetForTesting() {
+        awaitPendingDiskWrites()
         snapshot = IndexSnapshot(
             fullNumMap = emptyMap(),
             suffixMaps = (7..10).associateWith { emptyMap() },
