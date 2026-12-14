@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">紫罗兰绽放</string>
     <string name="palette_custom_seed">自定义 (%1$s)</string>
     <string name="bluetooth_audio">蓝牙音频</string>
+    <string name="filter_rejected">已拒接</string>
+    <string name="date_bucket_today">今天</string>
+    <string name="date_bucket_yesterday">昨天</string>
+    <string name="date_bucket_earlier">更早</string>
+    <string name="empty_missed_title">暂无未接来电</string>
+    <string name="empty_dialed_title">暂无拨出通话</string>
+    <string name="empty_received_title">暂无已接来电</string>
+    <string name="empty_blocked_title">暂无已拦截通话</string>
+    <string name="empty_rejected_title">暂无已拒接通话</string>
+    <string name="empty_filtered_subtitle">符合此筛选条件的通话将显示在此处</string>
 </resources>

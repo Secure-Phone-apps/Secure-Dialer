@@ -1,0 +1,326 @@
+/*
+ * Copyright (C) 2026 MovStore
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package io.github.securephoneapps.securedialer.ui.components
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.model.CallRecord
+import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
+import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
+import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.MultiSimManager
+
+@Composable
+fun RecentsTabContent(
+    viewModel: DialerViewModel,
+    callRecords: List<CallRecord>,
+    onCallClick: (CallRecord) -> Unit,
+    onDeleteRecord: (Int) -> Unit,
+    hasPermission: Boolean = true,
+    isLoading: Boolean = false,
+    onRequestPermission: () -> Unit = {},
+    isTabActive: Boolean = true,
+    isInitialLoadComplete: Boolean = true
+) {
+    val context = LocalContext.current
+    var currentFilter by remember { mutableStateOf(RecentsFilter.ALL) }
+    var selectedHistoryNumber by remember { mutableStateOf<String?>(null) }
+
+    // Intercept Android back gesture only when Recents tab is actively focused
+    BackHandler(enabled = isTabActive && selectedHistoryNumber != null) {
+        selectedHistoryNumber = null
+        viewModel.isCallHistoryDetailsOpen.value = false
+    }
+
+    LaunchedEffect(selectedHistoryNumber) {
+        viewModel.isCallHistoryDetailsOpen.value = (selectedHistoryNumber != null)
+    }
+
+    // Cleanly exit individual history view when user navigates away from Recents tab
+    LaunchedEffect(isTabActive, viewModel.isCallHistoryDetailsOpen.value) {
+        if ((!isTabActive || !viewModel.isCallHistoryDetailsOpen.value) && selectedHistoryNumber != null) {
+            selectedHistoryNumber = null
+            viewModel.isCallHistoryDetailsOpen.value = false
+        }
+    }
+
+    val adaptive = LocalAdaptiveLayout.current
+    val activeHistoryNumber = selectedHistoryNumber
+
+    val detailsPaneContent: @Composable (Modifier) -> Unit = { paneModifier ->
+        if (activeHistoryNumber != null) {
+            val isSingleUnknownRecord = activeHistoryNumber.startsWith(RECORD_HISTORY_PREFIX)
+            val targetRecordId = if (isSingleUnknownRecord) {
+                activeHistoryNumber.removePrefix(RECORD_HISTORY_PREFIX).toIntOrNull()
+            } else null
+            val filteredLogs = remember(callRecords, activeHistoryNumber, targetRecordId) {
+                if (targetRecordId != null) {
+                    callRecords.filter { it.id == targetRecordId }
+                } else {
+                    callRecords.filter { it.number == activeHistoryNumber }
+                }
+            }
+            Box(modifier = paneModifier) {
+                CallHistoryDetailsScreen(
+                    number = if (isSingleUnknownRecord) "" else activeHistoryNumber,
+                    logs = filteredLogs,
+                    viewModel = viewModel,
+                    onCallClick = onCallClick,
+                    enableBackHandler = false,
+                    onBack = {
+                        selectedHistoryNumber = null
+                        viewModel.isCallHistoryDetailsOpen.value = false
+                    }
+                )
+            }
+        } else {
+            RecentsDetailsPlaceholder(modifier = paneModifier)
+        }
+    }
+
+    val recentsListContent: @Composable (Modifier) -> Unit = { listModifier ->
+        Box(
+            modifier = listModifier,
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = if (adaptive.useTwoPaneRecents) androidx.compose.ui.unit.Dp.Unspecified else adaptive.contentMaxWidth)
+                    .fillMaxSize()
+                    .padding(horizontal = if (adaptive.isVeryNarrowWidth) 8.dp else 12.dp)
+            ) {
+                if (isLoading) {
+                    if (!hasPermission) {
+                        RecentsPermissionRequiredCard(onRequestPermission = onRequestPermission)
+                    }
+                    RecentsSkeleton()
+                } else {
+                    val isDashboardEnabled by viewModel.isCallLogDashboardEnabled
+                    val isFiltersEnabled by viewModel.isCallLogFiltersEnabled
+                    val query by viewModel.searchQuery
+                    val dateSections = remember(callRecords, currentFilter, query) {
+                        groupCallRecordsByDate(callRecords, currentFilter, query)
+                    }
+                    val listState = rememberLazyListState()
+                    val latestCallId = dateSections.firstOrNull()?.groups?.firstOrNull()?.primary?.id
+                    var previousLatestCallId by remember { mutableStateOf<Int?>(null) }
+
+                    LaunchedEffect(latestCallId) {
+                        if (previousLatestCallId != null && latestCallId != null && latestCallId != previousLatestCallId) {
+                            listState.animateScrollToItem(0)
+                        }
+                        previousLatestCallId = latestCallId
+                    }
+
+                    val blockedNumbersEntities by viewModel.blockedNumbersFlow.collectAsStateWithLifecycle()
+                    val blockedNumbers = remember(blockedNumbersEntities) {
+                        blockedNumbersEntities.mapTo(HashSet(blockedNumbersEntities.size)) { it.number }
+                    }
+                    val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
+                    val physicalSimCount = remember(context) { MultiSimManager.getPhysicalSimCount(context) }
+
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(vertical = 2.dp)
+                    ) {
+                        if (!hasPermission) {
+                            item(key = "recents_permission_card", contentType = "permission_card") {
+                                RecentsPermissionRequiredCard(onRequestPermission = onRequestPermission)
+                            }
+                        }
+
+                        if (isDashboardEnabled) {
+                            item(key = "recents_summary_dashboard", contentType = "summary_dashboard") {
+                                CallLogSummaryDashboard(
+                                    callRecords = callRecords,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+                                )
+                            }
+                        }
+
+                        if (isFiltersEnabled) {
+                            item(key = "recents_filter_bar", contentType = "filter_bar") {
+                                RecentsFilterAndClearBar(
+                                    currentFilter = currentFilter,
+                                    onFilterSelected = { currentFilter = it },
+                                    onClearAllLogs = { viewModel.clearAllCallLogs() },
+                                    hasRecords = callRecords.isNotEmpty()
+                                )
+                            }
+                        }
+
+                        if (callRecords.isEmpty()) {
+                            if (!isInitialLoadComplete && hasPermission) {
+                                item(key = "recents_initial_loading_skeleton", contentType = "skeleton") {
+                                    RecentsSkeleton()
+                                }
+                            } else {
+                                item(key = "recents_empty_log", contentType = "empty_state") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 24.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        EmptyStateIllustration(
+                                            title = stringResource(R.string.no_call_log_title),
+                                            subtitle = stringResource(R.string.no_call_log_subtitle)
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (dateSections.isEmpty() && query.isNotEmpty()) {
+                            item(key = "recents_empty_search", contentType = "empty_state") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    EmptyStateIllustration(
+                                        title = stringResource(R.string.no_results_title),
+                                        subtitle = stringResource(R.string.no_matching_calls_for, query)
+                                    )
+                                }
+                            }
+                        } else if (dateSections.isEmpty()) {
+                            item(key = "recents_empty_filter_${currentFilter.name}", contentType = "empty_state") {
+                                val emptyTitleRes = when (currentFilter) {
+                                    RecentsFilter.ALL -> R.string.no_call_log_title
+                                    RecentsFilter.MISSED -> R.string.empty_missed_title
+                                    RecentsFilter.DIALED -> R.string.empty_dialed_title
+                                    RecentsFilter.RECEIVED -> R.string.empty_received_title
+                                    RecentsFilter.BLOCKED -> R.string.empty_blocked_title
+                                    RecentsFilter.REJECTED -> R.string.empty_rejected_title
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    EmptyStateIllustration(
+                                        title = stringResource(emptyTitleRes),
+                                        subtitle = stringResource(R.string.empty_filtered_subtitle)
+                                    )
+                                }
+                            }
+                        } else {
+                            dateSections.forEach { section ->
+                                item(
+                                    key = "recents_date_header_${section.bucket.name}",
+                                    contentType = "date_header"
+                                ) {
+                                    RecentsDateSectionHeader(bucket = section.bucket)
+                                }
+                                items(
+                                    items = section.groups,
+                                    key = { "${section.bucket.name}_${it.primary.id}" },
+                                    contentType = { "recent_call_group" }
+                                ) { group ->
+                                    RecentCallRow(
+                                        group = group,
+                                        onCallClick = { onCallClick(group.primary) },
+                                        onDeleteRecord = { id -> onDeleteRecord(id) },
+                                        getHistory = { viewModel.getCallHistoryByNumber(it) },
+                                        viewModel = viewModel,
+                                        onHistoryClick = { selectedHistoryNumber = it },
+                                        onCallRecord = onCallClick,
+                                        blockedNumbers = blockedNumbers,
+                                        physicalSimCount = physicalSimCount,
+                                        allContacts = allContacts
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (adaptive.useTwoPaneRecents) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            recentsListContent(
+                Modifier
+                    .weight(0.44f)
+                    .fillMaxHeight()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(1.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            )
+            detailsPaneContent(
+                Modifier
+                    .weight(0.56f)
+                    .fillMaxHeight()
+            )
+        }
+    } else {
+        AnimatedContent(
+            targetState = activeHistoryNumber,
+            transitionSpec = {
+                if (targetState != null) {
+                    (slideInHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> width } +
+                        fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)))
+                        .togetherWith(
+                            slideOutHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> -width / 4 } +
+                                fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                        )
+                } else {
+                    (slideInHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> -width / 4 } +
+                        fadeIn(animationSpec = tween(MotionTokens.FADE_ENTER_MS)))
+                        .togetherWith(
+                            slideOutHorizontally(animationSpec = MotionTokens.horizontalNavOffsetSpring()) { width -> width } +
+                                fadeOut(animationSpec = tween(MotionTokens.FADE_EXIT_MS))
+                        )
+                }
+            },
+            label = "recents_details_transition",
+            modifier = Modifier.fillMaxSize()
+        ) { targetHistoryNumber ->
+            if (targetHistoryNumber != null) {
+                detailsPaneContent(Modifier.fillMaxSize())
+            } else {
+                recentsListContent(Modifier.fillMaxSize())
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+v2.0.1:
+- Espace de noms Android et paquets Kotlin alignés sur io.github.securephoneapps.securedialer
+- Règles ProGuard et actions Intent internes mises à jour pour la conformité F-Droid
+- Compatibilité de mise à niveau préservée pour le coffre chiffré et les clés

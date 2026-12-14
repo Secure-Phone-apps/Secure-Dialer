@@ -10,13 +10,15 @@
 - [x] **Canonical Build Repositories:** `settings.gradle.kts` strictly uses `google()` and `mavenCentral()` (CI rate-limit mirror is isolated to `.github/central-mirror.gradle`).
 - [x] **Fastlane Metadata Ready (11 Locales):** `/fastlane/metadata/android/` includes `en-US` plus 10 localized listings (`ar`, `de-DE`, `es-ES`, `fr-FR`, `hi-IN`, `ja-JP`, `pl-PL`, `pt-BR`, `tr-TR`, `zh-CN`) with `title.txt` (≤30 chars), `short_description.txt` (≤80 chars, no trailing period), `full_description.txt` (≤4000 chars), `changelogs/<versionCode>.txt` (≤500 chars), 512×512 `icon.png`, 1024×500 `featureGraphic.png`, and `phoneScreenshots/` (`960×1920`, aspect ratio 2.0:1).
 - [x] **30 MB Per-APK Limit (IzzyOnDroid) & Certificate Pinning:** Per-ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) keep downloadable APKs compact; release workflow enforces real keystore secrets (`KEYSTORE_BASE64`, never `debug.keystore`) and publishes `signing-certificate-sha256.txt` for **AppVerifier**.
-- [ ] **GitHub Release Tag:** Run **Android Release** GitHub Actions workflow (`v2.0.0`) after setting repository signing secrets.
+- [ ] **GitHub Release Tag:** Run **Android Release** GitHub Actions workflow (`v2.0.1`) after setting repository signing secrets.
 
 ---
 
-## 2. IzzyOnDroid Submission Template
+## 2. IzzyOnDroid Status (Codeberg)
 
-Submit this at: https://gitlab.com/IzzyOnDroid/repo/-/issues/new
+Tracker: https://codeberg.org/IzzyOnDroid/repodata (closed reference: `#361`)
+
+> **Policy Note:** IzzyOnDroid enforces a strict **App Inclusion AI Policy** that declines apps whose source code was substantially or predominantly generated using LLM/AI tools (`llm` / `substantial` labels). Do not re-submit unless the codebase satisfies IzzyOnDroid's human-authored source policy. Distribute via **Official F-Droid (`fdroid/rfp`)**, **Obtainium**, **Accrescent**, and **GitHub Releases** instead.
 
 ```yaml
 App Name: Secure Dialer
@@ -63,17 +65,17 @@ RepoType: git
 Repo: https://github.com/Secure-Phone-apps/Secure-Dialer.git
 
 Builds:
-  - versionName: 2.0.0
-    versionCode: 18
-    commit: v2.0.0
+  - versionName: 2.0.1
+    versionCode: 19
+    commit: v2.0.1
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 2.0.0
-CurrentVersionCode: 18
+CurrentVersion: 2.0.1
+CurrentVersionCode: 19
 ```
 
 ---
@@ -89,7 +91,7 @@ Accrescent rejects monolithic `.apk` files and debug certificates; it requires a
 # 2. Generate Accrescent-compatible split APK set (.apks) signed with your release keystore
 bundletool build-apks \
   --bundle=app/build/outputs/bundle/release/app-release.aab \
-  --output=secure-dialer-v2.0.0.apks \
+  --output=secure-dialer-2.0.1.apks \
   --ks=my-upload-key.jks \
   --ks-pass=env:KEYSTORE_PASSWORD \
   --ks-key-alias="$KEY_ALIAS" \

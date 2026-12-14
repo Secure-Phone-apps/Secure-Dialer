@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">Flor violeta</string>
     <string name="palette_custom_seed">Personalizado (%1$s)</string>
     <string name="bluetooth_audio">Audio Bluetooth</string>
+    <string name="filter_rejected">Rechazadas</string>
+    <string name="date_bucket_today">Hoy</string>
+    <string name="date_bucket_yesterday">Ayer</string>
+    <string name="date_bucket_earlier">Anteriores</string>
+    <string name="empty_missed_title">No hay llamadas perdidas</string>
+    <string name="empty_dialed_title">No hay llamadas realizadas</string>
+    <string name="empty_received_title">No hay llamadas recibidas</string>
+    <string name="empty_blocked_title">No hay llamadas bloqueadas</string>
+    <string name="empty_rejected_title">No hay llamadas rechazadas</string>
+    <string name="empty_filtered_subtitle">Las llamadas que coincidan aparecerán aquí</string>
 </resources>

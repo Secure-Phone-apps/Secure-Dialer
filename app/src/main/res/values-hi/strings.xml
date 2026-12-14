@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">वायलेट ब्लूम</string>
     <string name="palette_custom_seed">कस्टम सीड (%1$s)</string>
     <string name="bluetooth_audio">ब्लूटूथ ऑडियो</string>
+    <string name="filter_rejected">अस्वीकृत</string>
+    <string name="date_bucket_today">आज</string>
+    <string name="date_bucket_yesterday">कल</string>
+    <string name="date_bucket_earlier">पहले</string>
+    <string name="empty_missed_title">कोई मिस्ड कॉल नहीं</string>
+    <string name="empty_dialed_title">कोई डायल की गई कॉल नहीं</string>
+    <string name="empty_received_title">कोई प्राप्त कॉल नहीं</string>
+    <string name="empty_blocked_title">कोई ब्लॉक कॉल नहीं</string>
+    <string name="empty_rejected_title">कोई अस्वीकृत कॉल नहीं</string>
+    <string name="empty_filtered_subtitle">इस फ़िल्टर से मेल खाने वाली कॉल यहाँ दिखेंगी</string>
 </resources>

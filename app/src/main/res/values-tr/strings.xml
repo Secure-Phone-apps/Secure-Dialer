@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">Menekşe Çiçeği</string>
     <string name="palette_custom_seed">Özel Renk (%1$s)</string>
     <string name="bluetooth_audio">Bluetooth Ses</string>
+    <string name="filter_rejected">Reddedilen</string>
+    <string name="date_bucket_today">Bugün</string>
+    <string name="date_bucket_yesterday">Dün</string>
+    <string name="date_bucket_earlier">Daha Eski</string>
+    <string name="empty_missed_title">Cevapsız arama yok</string>
+    <string name="empty_dialed_title">Aranan çağrı yok</string>
+    <string name="empty_received_title">Gelen çağrı yok</string>
+    <string name="empty_blocked_title">Engellenen arama yok</string>
+    <string name="empty_rejected_title">Reddedilen arama yok</string>
+    <string name="empty_filtered_subtitle">Bu filtreye uyan aramalar burada görünecek</string>
 </resources>

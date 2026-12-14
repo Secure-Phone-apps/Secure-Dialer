@@ -49,15 +49,15 @@ class RobolectricOfflineArgsProvider(
 }
 
 android {
-  namespace = "com.example"
+  namespace = "io.github.securephoneapps.securedialer"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "io.github.securephoneapps.securedialer"
     minSdk = 28
     targetSdk = 36
-    versionCode = 18
-    versionName = "2.0.0"
+    versionCode = 19
+    versionName = "2.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

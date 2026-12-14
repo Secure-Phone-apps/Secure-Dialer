@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">バイオレット・ブルーム</string>
     <string name="palette_custom_seed">カスタム (%1$s)</string>
     <string name="bluetooth_audio">Bluetooth オーディオ</string>
+    <string name="filter_rejected">拒否済み</string>
+    <string name="date_bucket_today">今日</string>
+    <string name="date_bucket_yesterday">昨日</string>
+    <string name="date_bucket_earlier">以前</string>
+    <string name="empty_missed_title">不在着信はありません</string>
+    <string name="empty_dialed_title">発信履歴はありません</string>
+    <string name="empty_received_title">着信履歴はありません</string>
+    <string name="empty_blocked_title">ブロックした通話はありません</string>
+    <string name="empty_rejected_title">拒否した通話はありません</string>
+    <string name="empty_filtered_subtitle">このフィルターに一致する通話がここに表示されます</string>
 </resources>

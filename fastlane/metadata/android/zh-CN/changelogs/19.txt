@@ -1,0 +1,4 @@
+v2.0.1:
+- 将内部 Android 命名空间与 Kotlin 包名统一为 io.github.securephoneapps.securedialer
+- 更新 ProGuard 规则与内部 Intent 动作以符合 F-Droid 扫描规范
+- 完整保留加密联系人保险库与密钥的原地升级兼容性

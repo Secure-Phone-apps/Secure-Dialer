@@ -1,0 +1,4 @@
+v2.0.1:
+- Dostosowano wewnętrzną przestrzeń nazw Androida i pakiety Kotlin do io.github.securephoneapps.securedialer
+- Zaktualizowano reguły ProGuard i wewnętrzne akcje Intent dla zgodności ze skanerem F-Droid
+- Zachowano pełną zgodność aktualizacji zaszyfrowanego sejfu i kluczy

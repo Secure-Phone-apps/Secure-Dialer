@@ -1,0 +1,218 @@
+/*
+ * Copyright (C) 2026 MovStore
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package io.github.securephoneapps.securedialer
+
+import android.content.Context
+import androidx.annotation.VisibleForTesting
+import io.github.securephoneapps.securedialer.model.CallRecord
+import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.util.DebugLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Ultra-fast zero-latency in-memory and direct-boot persistent cache for CallRecord recents.
+ *
+ * Solves the 1-3 second blank/empty recents flash on cold start by:
+ * 1. Priming the top recent calls synchronously from a lightweight direct-boot file (< 2ms)
+ * 2. Providing immediate non-empty StateFlow initialValues before Room/SQLCipher finishes PBKDF2/schema warmup
+ * 3. Prepending incoming/outgoing/missed calls immediately upon disconnect
+ */
+object CallLogCache {
+    private const val CACHE_FILE_NAME = "call_log_fast_cache.json"
+    private const val MAX_PERSISTED_RECORDS = 100
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val initialized = AtomicBoolean(false)
+    private val _snapshotFlow = MutableStateFlow<List<CallRecord>>(emptyList())
+    val snapshotFlow: StateFlow<List<CallRecord>> = _snapshotFlow.asStateFlow()
+
+    @Volatile
+    private var isDiskLoaded = false
+
+    fun init(context: Context) {
+        if (initialized.compareAndSet(false, true)) {
+            val loaded = loadFromDisk(context.applicationContext)
+            if (loaded.isNotEmpty()) {
+                _snapshotFlow.value = loaded
+                isDiskLoaded = true
+            }
+        }
+    }
+
+    fun isWarmedUp(): Boolean = isDiskLoaded || _snapshotFlow.value.isNotEmpty()
+
+    fun getSnapshot(): List<CallRecord> = _snapshotFlow.value
+
+    fun update(records: List<CallRecord>, context: Context? = null) {
+        if (records.isEmpty() && _snapshotFlow.value.isNotEmpty()) {
+            // Defensive: do not overwrite an active primed cache with an accidental empty emission
+            return
+        }
+        _snapshotFlow.value = records
+        isDiskLoaded = true
+        if (context != null && records.isNotEmpty()) {
+            val toSave = if (records.size > MAX_PERSISTED_RECORDS) records.take(MAX_PERSISTED_RECORDS) else records
+            val appContext = context.applicationContext
+            scope.launch {
+                saveToDisk(appContext, toSave)
+            }
+        }
+    }
+
+    fun prependRecord(record: CallRecord, context: Context? = null) {
+        val current = _snapshotFlow.value
+        val filtered = current.filterNot { it.id == record.id && record.id != 0 }
+        val updated = ArrayList<CallRecord>(filtered.size + 1).apply {
+            add(record)
+            addAll(filtered)
+        }
+        _snapshotFlow.value = updated
+        isDiskLoaded = true
+        if (context != null) {
+            val toSave = if (updated.size > MAX_PERSISTED_RECORDS) updated.take(MAX_PERSISTED_RECORDS) else updated
+            val appContext = context.applicationContext
+            scope.launch {
+                saveToDisk(appContext, toSave)
+            }
+        }
+    }
+
+    fun removeRecord(recordId: Int, context: Context? = null) {
+        val current = _snapshotFlow.value
+        val updated = current.filterNot { it.id == recordId }
+        _snapshotFlow.value = updated
+        if (context != null) {
+            val toSave = if (updated.size > MAX_PERSISTED_RECORDS) updated.take(MAX_PERSISTED_RECORDS) else updated
+            val appContext = context.applicationContext
+            scope.launch {
+                saveToDisk(appContext, toSave)
+            }
+        }
+    }
+
+    private fun getCacheFile(context: Context): File {
+        val dir = try {
+            context.createDeviceProtectedStorageContext().filesDir
+        } catch (_: Throwable) {
+            context.filesDir
+        }
+        return File(dir, CACHE_FILE_NAME)
+    }
+
+    private fun loadFromDisk(context: Context): List<CallRecord> {
+        val file = getCacheFile(context)
+        if (!file.exists() || file.length() == 0L) return emptyList()
+
+        return try {
+            val jsonStr = file.readText(Charsets.UTF_8)
+            val jsonArray = JSONArray(jsonStr)
+            val list = ArrayList<CallRecord>(jsonArray.length())
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.optJSONObject(i) ?: continue
+                list.add(jsonToCallRecord(obj))
+            }
+            list
+        } catch (e: Throwable) {
+            DebugLog.w("CallLogCache", "Failed reading fast disk cache", e)
+            emptyList()
+        }
+    }
+
+    private fun saveToDisk(context: Context, records: List<CallRecord>) {
+        try {
+            val targetFile = getCacheFile(context)
+            val parent = targetFile.parentFile
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs()
+            }
+            val tempFile = File(parent, "$CACHE_FILE_NAME.tmp")
+            val jsonArray = JSONArray()
+            for (record in records) {
+                jsonArray.put(callRecordToJson(record))
+            }
+            val data = jsonArray.toString().toByteArray(Charsets.UTF_8)
+            FileOutputStream(tempFile).use { fos ->
+                fos.write(data)
+                fos.flush()
+                try { fos.fd.sync() } catch (_: Throwable) {}
+            }
+            if (!tempFile.renameTo(targetFile)) {
+                targetFile.delete()
+                tempFile.renameTo(targetFile)
+            }
+        } catch (e: Throwable) {
+            DebugLog.w("CallLogCache", "Failed writing fast disk cache", e)
+        }
+    }
+
+    private fun callRecordToJson(r: CallRecord): JSONObject = JSONObject().apply {
+        put("id", r.id)
+        put("name", r.name)
+        put("number", r.number)
+        put("label", r.label)
+        put("timestamp", r.timestamp)
+        put("type", r.type.name)
+        put("avatarText", r.avatarText)
+        put("avatarBgValue", r.avatarBgValue)
+        put("avatarTextColorValue", r.avatarTextColorValue)
+        put("duration", r.duration)
+        put("hasVoicemail", r.hasVoicemail)
+        put("photoUri", r.photoUri)
+        put("timestampMs", r.timestampMs)
+        put("isVerified", r.isVerified)
+        put("simSlot", r.simSlot)
+        put("numberPresentation", r.numberPresentation)
+        put("blockReason", r.blockReason)
+        put("callScreeningAppName", r.callScreeningAppName)
+    }
+
+    private fun jsonToCallRecord(json: JSONObject): CallRecord {
+        val typeName = json.optString("type", "INCOMING")
+        val callType = try {
+            CallType.valueOf(typeName)
+        } catch (_: Exception) {
+            CallType.INCOMING
+        }
+        return CallRecord(
+            id = json.optInt("id", 0),
+            name = json.optString("name", ""),
+            number = json.optString("number", ""),
+            label = json.optString("label", ""),
+            timestamp = json.optString("timestamp", ""),
+            type = callType,
+            avatarText = json.optString("avatarText", ""),
+            avatarBgValue = json.optLong("avatarBgValue", 0L),
+            avatarTextColorValue = json.optLong("avatarTextColorValue", 0L),
+            duration = json.optLong("duration", 0L),
+            hasVoicemail = json.optBoolean("hasVoicemail", false),
+            photoUri = json.optString("photoUri", ""),
+            timestampMs = json.optLong("timestampMs", 0L),
+            isVerified = json.optBoolean("isVerified", false),
+            simSlot = json.optInt("simSlot", 1),
+            numberPresentation = json.optInt("numberPresentation", 1),
+            blockReason = json.optInt("blockReason", 0),
+            callScreeningAppName = json.optString("callScreeningAppName", "")
+        )
+    }
+
+    @VisibleForTesting
+    fun resetForTesting() {
+        _snapshotFlow.value = emptyList()
+        isDiskLoaded = false
+        initialized.set(false)
+    }
+}

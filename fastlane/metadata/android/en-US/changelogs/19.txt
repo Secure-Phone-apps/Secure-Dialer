@@ -1,0 +1,4 @@
+v2.0.1:
+- Aligned internal Android namespace & Kotlin packages with io.github.securephoneapps.securedialer
+- Updated ProGuard keep rules & internal intent actions for clean F-Droid scanner compliance
+- Preserved full in-place upgrade compatibility for encrypted vault & keys

@@ -1,0 +1,4 @@
+v2.0.1:
+- Dahili Android ad alanı ve Kotlin paketleri io.github.securephoneapps.securedialer ile hizalandı
+- F-Droid tarayıcı uyumluluğu için ProGuard kuralları ve dahili Intent eylemleri güncellendi
+- Şifreli kasa ve anahtarlar için tam sürüm yükseltme uyumluluğu korundu

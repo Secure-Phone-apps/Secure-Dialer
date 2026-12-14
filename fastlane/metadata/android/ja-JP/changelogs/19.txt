@@ -1,0 +1,4 @@
+v2.0.1:
+- 内部Android名前空間とKotlinパッケージをio.github.securephoneapps.securedialerに統一
+- F-Droidスキャナー準拠のためProGuardルールと内部Intentアクションを更新
+- 暗号化ボールトとキーのアップグレード互換性を完全に維持

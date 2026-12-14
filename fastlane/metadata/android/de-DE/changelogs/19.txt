@@ -1,0 +1,4 @@
+v2.0.1:
+- Internen Android-Namespace und Kotlin-Pakete an io.github.securephoneapps.securedialer angepasst
+- ProGuard-Regeln und interne Intent-Aktionen für F-Droid-Konformität aktualisiert
+- Volle Upgrade-Kompatibilität für den verschlüsselten Tresor erhalten

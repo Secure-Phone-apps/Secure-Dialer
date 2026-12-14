@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">زهرة بنفسجية</string>
     <string name="palette_custom_seed">لون مخصص (%1$s)</string>
     <string name="bluetooth_audio">صوت بلوتوث</string>
+    <string name="filter_rejected">مرفوضة</string>
+    <string name="date_bucket_today">اليوم</string>
+    <string name="date_bucket_yesterday">أمس</string>
+    <string name="date_bucket_earlier">سابقاً</string>
+    <string name="empty_missed_title">لا توجد مكالمات فائتة</string>
+    <string name="empty_dialed_title">لا توجد مكالمات صادرة</string>
+    <string name="empty_received_title">لا توجد مكالمات واردة</string>
+    <string name="empty_blocked_title">لا توجد مكالمات محظورة</string>
+    <string name="empty_rejected_title">لا توجد مكالمات مرفوضة</string>
+    <string name="empty_filtered_subtitle">ستظهر المكالمات المطابقة لهذا الفلتر هنا</string>
 </resources>

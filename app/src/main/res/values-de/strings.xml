@@ -784,4 +784,14 @@
     <string name="palette_violet_bloom">Violettblüte</string>
     <string name="palette_custom_seed">Benutzerdefiniert (%1$s)</string>
     <string name="bluetooth_audio">Bluetooth-Audio</string>
+    <string name="filter_rejected">Abgelehnt</string>
+    <string name="date_bucket_today">Heute</string>
+    <string name="date_bucket_yesterday">Gestern</string>
+    <string name="date_bucket_earlier">Älter</string>
+    <string name="empty_missed_title">Keine verpassten Anrufe</string>
+    <string name="empty_dialed_title">Keine gewählten Anrufe</string>
+    <string name="empty_received_title">Keine angenommenen Anrufe</string>
+    <string name="empty_blocked_title">Keine blockierten Anrufe</string>
+    <string name="empty_rejected_title">Keine abgelehnten Anrufe</string>
+    <string name="empty_filtered_subtitle">Anrufe für diesen Filter erscheinen hier</string>
 </resources>

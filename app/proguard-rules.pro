@@ -20,8 +20,8 @@
 # =========================================================
 # 1. DATA MODELS & SHARED CONTRACTS (Targeted Keep)
 # =========================================================
--keep class com.example.model.** { *; }
--keepclassmembers class com.example.model.** { *; }
+-keep class io.github.securephoneapps.securedialer.model.** { *; }
+-keepclassmembers class io.github.securephoneapps.securedialer.model.** { *; }
 
 # =========================================================
 # 2. DATABASE & SQLCIPHER ENCRYPTION (Critical for Vault)
@@ -31,7 +31,7 @@
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep @androidx.room.Dao interface * { *; }
 -keep @androidx.room.Entity class * { *; }
--keep class com.example.data.Converters { *; }
+-keep class io.github.securephoneapps.securedialer.data.Converters { *; }
 -keepclassmembers class * {
     @androidx.room.TypeConverter *;
 }
