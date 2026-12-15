@@ -40,13 +40,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 class DialerRepository private constructor(rawContext: Context) {
     val context: Context = rawContext.applicationContext
@@ -148,6 +150,10 @@ class DialerRepository private constructor(rawContext: Context) {
         AppDatabase.databaseGeneration.flatMapLatest { dao.getAllContactsFlow(isLastNameFirst) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
+    fun getContactIndexEntriesFlow(accountName: String = "", isLastNameFirst: Boolean = false): Flow<List<ContactIndexEntry>> =
+        AppDatabase.databaseGeneration.flatMapLatest { dao.getContactIndexEntries(accountName, isLastNameFirst) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun getPrivateContactsCountFlow(): Flow<Int> =
         AppDatabase.databaseGeneration.flatMapLatest { dao.getPrivateContactsCountFlow() }
 
@@ -161,14 +167,24 @@ class DialerRepository private constructor(rawContext: Context) {
     fun getInitialCallRecords(): List<CallRecord> = CallLogCache.getSnapshot()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun getAllCallHistoryFlow(): Flow<List<CallRecord>> =
-        AppDatabase.databaseGeneration.flatMapLatest {
-            dao.getAllCallHistoryFlow().onEach { records ->
+    fun getAllCallHistoryFlow(): Flow<List<CallRecord>> = channelFlow {
+        val dbEmitted = AtomicBoolean(false)
+        launch {
+            val cached = CallLogCache.snapshotFlow.firstOrNull { it.isNotEmpty() }
+            if (cached != null && !dbEmitted.get()) {
+                trySend(cached)
+            }
+        }
+        AppDatabase.databaseGeneration
+            .flatMapLatest { dao.getAllCallHistoryFlow() }
+            .collect { records ->
+                dbEmitted.set(true)
                 if (records.isNotEmpty() || CallLogCache.isWarmedUp()) {
                     CallLogCache.update(records, context)
                 }
+                send(records)
             }
-        }
+    }
 
     // --- Sync Logic ---
 

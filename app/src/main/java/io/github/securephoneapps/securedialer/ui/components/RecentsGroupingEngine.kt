@@ -9,6 +9,7 @@ import android.provider.CallLog
 import androidx.compose.runtime.Immutable
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.model.extractPhoneDigits
 import java.util.Calendar
 import java.util.Locale
 
@@ -49,13 +50,13 @@ private fun isUnknownOrPrivateRecord(record: CallRecord): Boolean {
     if (trimmed.isEmpty()) return true
     val lower = trimmed.lowercase(Locale.ROOT)
     if (lower in UNKNOWN_NUMBER_MARKERS) return true
-    val digits = trimmed.filter { it.isDigit() }
+    val digits = extractPhoneDigits(trimmed)
     return digits == "0"
 }
 
 private fun normalizePhoneNumberKey(number: String): String {
     val trimmed = number.trim()
-    val digits = trimmed.filter { it.isDigit() }
+    val digits = extractPhoneDigits(trimmed)
     return when {
         digits.length >= 7 -> digits.takeLast(10)
         digits.isNotEmpty() -> digits
@@ -110,7 +111,18 @@ private fun filterAndSortCallRecords(
     }
 
     if (filtered.isEmpty()) return emptyList()
-    filtered.sortWith(compareByDescending<CallRecord> { it.timestampMs }.thenByDescending { it.id })
+    var needsSort = false
+    for (i in 1 until filtered.size) {
+        val prev = filtered[i - 1]
+        val curr = filtered[i]
+        if (prev.timestampMs < curr.timestampMs || (prev.timestampMs == curr.timestampMs && prev.id < curr.id)) {
+            needsSort = true
+            break
+        }
+    }
+    if (needsSort) {
+        filtered.sortWith(compareByDescending<CallRecord> { it.timestampMs }.thenByDescending { it.id })
+    }
     return filtered
 }
 

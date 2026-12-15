@@ -29,64 +29,98 @@ interface DialerDao {
 
     @Query("""
         SELECT * FROM (
-            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
             FROM contacts
             UNION ALL
-            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
             FROM private_contacts
         )
         WHERE (:accountName = '' 
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
            OR accountName = :accountName COLLATE NOCASE) 
-        ORDER BY 
-            CASE 
-                WHEN :isLastNameFirst = 1 THEN
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
-                        ELSE UPPER(trim(name))
-                    END
-                ELSE
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
-                        ELSE UPPER(trim(name))
-                    END
-            END COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst COLLATE NOCASE ASC
     """)
-    fun getContactsPaged(accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact>
+    fun getContactsPagedFirst(accountName: String = ""): PagingSource<Int, Contact>
 
     @Query("""
         SELECT * FROM (
-            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
             FROM contacts
             UNION ALL
-            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
             FROM private_contacts
         )
-        ORDER BY 
-            CASE 
-                WHEN :isLastNameFirst = 1 THEN
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
-                        ELSE UPPER(trim(name))
-                    END
-                ELSE
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
-                        ELSE UPPER(trim(name))
-                    END
-            END COLLATE NOCASE ASC
+        WHERE (:accountName = '' 
+           OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
+           OR accountName = :accountName COLLATE NOCASE) 
+        ORDER BY sortKeyLast COLLATE NOCASE ASC
     """)
-    fun getAllContactsFlow(isLastNameFirst: Boolean = false): Flow<List<Contact>>
+    fun getContactsPagedLast(accountName: String = ""): PagingSource<Int, Contact>
+
+    fun getContactsPaged(accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact> =
+        if (isLastNameFirst) getContactsPagedLast(accountName) else getContactsPagedFirst(accountName)
 
     @Query("""
-        SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+        SELECT id, name, accountName, accountType FROM (
+            SELECT id, name, accountName, accountType, sortKeyFirst FROM contacts
+            UNION ALL
+            SELECT -id AS id, name, accountName, accountType, sortKeyFirst FROM private_contacts
+        )
+        WHERE (:accountName = '' 
+           OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
+           OR accountName = :accountName COLLATE NOCASE)
+        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+    """)
+    fun getContactIndexEntriesFirst(accountName: String = ""): Flow<List<ContactIndexEntry>>
+
+    @Query("""
+        SELECT id, name, accountName, accountType FROM (
+            SELECT id, name, accountName, accountType, sortKeyLast FROM contacts
+            UNION ALL
+            SELECT -id AS id, name, accountName, accountType, sortKeyLast FROM private_contacts
+        )
+        WHERE (:accountName = '' 
+           OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
+           OR accountName = :accountName COLLATE NOCASE)
+        ORDER BY sortKeyLast COLLATE NOCASE ASC
+    """)
+    fun getContactIndexEntriesLast(accountName: String = ""): Flow<List<ContactIndexEntry>>
+
+    fun getContactIndexEntries(accountName: String = "", isLastNameFirst: Boolean = false): Flow<List<ContactIndexEntry>> =
+        if (isLastNameFirst) getContactIndexEntriesLast(accountName) else getContactIndexEntriesFirst(accountName)
+
+    @Query("""
+        SELECT * FROM (
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM contacts
+            UNION ALL
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM private_contacts
+        )
+        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+    """)
+    fun getAllContactsFlowFirst(): Flow<List<Contact>>
+
+    @Query("""
+        SELECT * FROM (
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM contacts
+            UNION ALL
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM private_contacts
+        )
+        ORDER BY sortKeyLast COLLATE NOCASE ASC
+    """)
+    fun getAllContactsFlowLast(): Flow<List<Contact>>
+
+    fun getAllContactsFlow(isLastNameFirst: Boolean = false): Flow<List<Contact>> =
+        if (isLastNameFirst) getAllContactsFlowLast() else getAllContactsFlowFirst()
+
+    @Query("""
+        SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
         FROM contacts
         UNION ALL
-        SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+        SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
         FROM private_contacts
     """)
     suspend fun getAllContactsList(): List<Contact>
@@ -96,60 +130,65 @@ interface DialerDao {
 
     @Query("""
         SELECT * FROM (
-            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
-            FROM contacts
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM contacts WHERE favorite = 1
             UNION ALL
-            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
-            FROM private_contacts
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM private_contacts WHERE favorite = 1
         )
-        WHERE favorite = 1 
-        ORDER BY 
-            CASE 
-                WHEN :isLastNameFirst = 1 THEN
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
-                        ELSE UPPER(trim(name))
-                    END
-                ELSE
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
-                        ELSE UPPER(trim(name))
-                    END
-            END COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst COLLATE NOCASE ASC
     """)
-    fun getFavoriteContacts(isLastNameFirst: Boolean = false): Flow<List<Contact>>
+    fun getFavoriteContactsFirst(): Flow<List<Contact>>
 
     @Query("""
         SELECT * FROM (
-            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM contacts WHERE favorite = 1
+            UNION ALL
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM private_contacts WHERE favorite = 1
+        )
+        ORDER BY sortKeyLast COLLATE NOCASE ASC
+    """)
+    fun getFavoriteContactsLast(): Flow<List<Contact>>
+
+    fun getFavoriteContacts(isLastNameFirst: Boolean = false): Flow<List<Contact>> =
+        if (isLastNameFirst) getFavoriteContactsLast() else getFavoriteContactsFirst()
+
+    @Query("""
+        SELECT * FROM (
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
             FROM contacts
             UNION ALL
-            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
             FROM private_contacts
         )
         WHERE (:accountName = '' 
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
            OR accountName = :accountName COLLATE NOCASE) 
           AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\') 
-        ORDER BY 
-            CASE 
-                WHEN :isLastNameFirst = 1 THEN
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(name))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(substr(name, instr(name, ' ') + 1) || ', ' || substr(name, 1, instr(name, ' ') - 1))
-                        ELSE UPPER(trim(name))
-                    END
-                ELSE
-                    CASE 
-                        WHEN instr(name, ',') > 0 THEN UPPER(trim(substr(name, instr(name, ',') + 1)) || ' ' || trim(substr(name, 1, instr(name, ',') - 1)))
-                        WHEN instr(name, ' ') > 0 THEN UPPER(trim(name))
-                        ELSE UPPER(trim(name))
-                    END
-            END COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst COLLATE NOCASE ASC
     """)
-    fun searchContacts(query: String, accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact>
+    fun searchContactsFirst(query: String, accountName: String = ""): PagingSource<Int, Contact>
+
+    @Query("""
+        SELECT * FROM (
+            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM contacts
+            UNION ALL
+            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+            FROM private_contacts
+        )
+        WHERE (:accountName = '' 
+           OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
+           OR accountName = :accountName COLLATE NOCASE) 
+          AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\') 
+        ORDER BY sortKeyLast COLLATE NOCASE ASC
+    """)
+    fun searchContactsLast(query: String, accountName: String = ""): PagingSource<Int, Contact>
+
+    fun searchContacts(query: String, accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact> =
+        if (isLastNameFirst) searchContactsLast(query, accountName) else searchContactsFirst(query, accountName)
 
     @Transaction
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -174,24 +213,51 @@ interface DialerDao {
     suspend fun deleteContactsByContactIds(contactIds: List<Long>)
 
     @Query("""
-        SELECT * FROM (
-            SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
-            FROM contacts
-            UNION ALL
-            SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note
-            FROM private_contacts
-        )
-        WHERE number = :number 
-           OR REPLACE(REPLACE(REPLACE(REPLACE(number, ' ', ''), '-', ''), '(', ''), ')', '') = REPLACE(REPLACE(REPLACE(REPLACE(:number, ' ', ''), '-', ''), '(', ''), ')', '')
-           OR (length(REPLACE(REPLACE(REPLACE(REPLACE(:number, ' ', ''), '-', ''), '(', ''), ')', '')) >= 7 
-               AND REPLACE(REPLACE(REPLACE(REPLACE(number, ' ', ''), '-', ''), '(', ''), ')', '') LIKE '%' || substr(REPLACE(REPLACE(REPLACE(REPLACE(:number, ' ', ''), '-', ''), '(', ''), ')', ''), -7)) 
+        SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM contacts WHERE number = :raw
+        UNION ALL
+        SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM private_contacts WHERE number = :raw
         LIMIT 1
     """)
-    suspend fun getContactByNumber(number: String): Contact?
+    suspend fun findContactByRawNumber(raw: String): Contact?
+
+    @Query("""
+        SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM contacts WHERE normalizedNumber = :digits
+        UNION ALL
+        SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM private_contacts WHERE normalizedNumber = :digits
+        LIMIT 1
+    """)
+    suspend fun findContactByNormalizedDigits(digits: String): Contact?
+
+    @Query("""
+        SELECT id, rawContactId, contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM contacts WHERE numberSuffix7 = :suffix7
+        UNION ALL
+        SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM private_contacts WHERE numberSuffix7 = :suffix7
+        LIMIT 1
+    """)
+    suspend fun findContactBySuffix7(suffix7: String): Contact?
+
+    suspend fun getContactByNumber(number: String): Contact? {
+        if (number.isBlank()) return null
+        val trimmed = number.trim()
+        val digits = extractPhoneDigits(trimmed)
+        if (digits.isNotEmpty()) {
+            findContactByNormalizedDigits(digits)?.let { return it }
+            if (digits.length >= 7) {
+                findContactBySuffix7(digits.takeLast(7))?.let { return it }
+            }
+        }
+        return findContactByRawNumber(trimmed) ?: if (trimmed != number) findContactByRawNumber(number) else null
+    }
 
     // ================= PRIVATE ENCRYPTED VAULT CONTACTS =================
 
-    @Query("SELECT * FROM private_contacts ORDER BY name COLLATE NOCASE ASC")
+    @Query("SELECT * FROM private_contacts ORDER BY sortKeyFirst COLLATE NOCASE ASC")
     suspend fun getAllPrivateContactsList(): List<PrivateContact>
 
     @Query("SELECT COUNT(*) FROM private_contacts")
@@ -222,14 +288,22 @@ interface DialerDao {
     @Query("UPDATE private_contacts SET favorite = :isFavorite WHERE id = :id")
     suspend fun updatePrivateFavoriteById(id: Long, isFavorite: Boolean)
 
-    @Query("""
-        UPDATE private_contacts SET favorite = :isFavorite 
-        WHERE number = :number 
-           OR REPLACE(REPLACE(REPLACE(REPLACE(number, ' ', ''), '-', ''), '(', ''), ')', '') = REPLACE(REPLACE(REPLACE(REPLACE(:number, ' ', ''), '-', ''), '(', ''), ')', '')
-           OR (length(REPLACE(REPLACE(REPLACE(REPLACE(:number, ' ', ''), '-', ''), '(', ''), ')', '')) >= 7 
-               AND REPLACE(REPLACE(REPLACE(REPLACE(number, ' ', ''), '-', ''), '(', ''), ')', '') LIKE '%' || substr(REPLACE(REPLACE(REPLACE(REPLACE(:number, ' ', ''), '-', ''), '(', ''), ')', ''), -7))
-    """)
-    suspend fun updatePrivateFavoriteByNumber(number: String, isFavorite: Boolean)
+    @Query("UPDATE private_contacts SET favorite = :isFavorite WHERE number = :raw")
+    suspend fun updatePrivateFavoriteByRaw(raw: String, isFavorite: Boolean)
+
+    @Query("UPDATE private_contacts SET favorite = :isFavorite WHERE normalizedNumber = :digits OR (:suffix7 != '' AND numberSuffix7 = :suffix7)")
+    suspend fun updatePrivateFavoriteByIndexedDigits(digits: String, suffix7: String, isFavorite: Boolean)
+
+    suspend fun updatePrivateFavoriteByNumber(number: String, isFavorite: Boolean) {
+        if (number.isBlank()) return
+        val digits = extractPhoneDigits(number)
+        if (digits.isNotEmpty()) {
+            val suffix7 = if (digits.length >= 7) digits.takeLast(7) else ""
+            updatePrivateFavoriteByIndexedDigits(digits, suffix7, isFavorite)
+        } else {
+            updatePrivateFavoriteByRaw(number, isFavorite)
+        }
+    }
 
     // ================= CALL HISTORY =================
 

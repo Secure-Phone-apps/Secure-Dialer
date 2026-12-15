@@ -45,7 +45,7 @@ import java.io.File
         SpamNumber::class,
         CallReminder::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -66,6 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_9_10: Migration get() = DatabaseMigrations.MIGRATION_9_10
         val MIGRATION_10_11: Migration get() = DatabaseMigrations.MIGRATION_10_11
         val MIGRATION_11_12: Migration get() = DatabaseMigrations.MIGRATION_11_12
+        val MIGRATION_12_13: Migration get() = DatabaseMigrations.MIGRATION_12_13
         val ALL_MIGRATIONS: Array<Migration> get() = DatabaseMigrations.ALL_MIGRATIONS
 
         @Volatile

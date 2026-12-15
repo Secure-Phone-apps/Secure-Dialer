@@ -28,6 +28,18 @@ import java.text.Normalizer
 
 object T9HighlightHelper {
 
+    private val nameT9Cache: MutableMap<String, String> = java.util.Collections.synchronizedMap(
+        object : java.util.LinkedHashMap<String, String>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 1024
+        }
+    )
+
+    private val nonAsciiDigitCache: MutableMap<Char, Char> = java.util.Collections.synchronizedMap(
+        object : java.util.LinkedHashMap<Char, Char>(128, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Char, Char>?): Boolean = size > 512
+        }
+    )
+
     @RequiresApi(Build.VERSION_CODES.Q)
     private object Api29HanTransliterator {
         val instance: android.icu.text.Transliterator? by lazy {
@@ -50,9 +62,42 @@ object T9HighlightHelper {
      * Supports accented Latin, Cyrillic, and European diacritics.
      */
     private fun charToT9Digit(c: Char): Char {
+        if (c in 'A'..'Z') {
+            return when (c) {
+                in 'A'..'C' -> '2'
+                in 'D'..'F' -> '3'
+                in 'G'..'I' -> '4'
+                in 'J'..'L' -> '5'
+                in 'M'..'O' -> '6'
+                in 'P'..'S' -> '7'
+                in 'T'..'V' -> '8'
+                else -> '9'
+            }
+        }
+        if (c in 'a'..'z') {
+            return when (c) {
+                in 'a'..'c' -> '2'
+                in 'd'..'f' -> '3'
+                in 'g'..'i' -> '4'
+                in 'j'..'l' -> '5'
+                in 'm'..'o' -> '6'
+                in 'p'..'s' -> '7'
+                in 't'..'v' -> '8'
+                else -> '9'
+            }
+        }
+        if (c.code <= 127) return c
+        nonAsciiDigitCache[c]?.let { return it }
+
+        val resolved = computeNonAsciiT9Digit(c)
+        nonAsciiDigitCache[c] = resolved
+        return resolved
+    }
+
+    private fun computeNonAsciiT9Digit(c: Char): Char {
         val upper = c.uppercaseChar()
 
-        // 1. Direct standard Latin
+        // 1. Direct standard Latin (for characters whose uppercase is ASCII Latin, e.g. ſ)
         if (upper in 'A'..'Z') {
             return when (upper) {
                 in 'A'..'C' -> '2'
@@ -206,11 +251,19 @@ object T9HighlightHelper {
      * Converts a name string to its corresponding T9 keypad digit sequence (1-to-1 character index mapping).
      */
     fun nameToT9(name: String): String {
-        return buildString(name.length) {
-            for (char in name) {
-                append(charToT9Digit(char))
+        if (name.isEmpty()) return ""
+        if (name.length <= 96) {
+            nameT9Cache[name]?.let { return it }
+        }
+        val mapped = buildString(name.length) {
+            for (i in 0 until name.length) {
+                append(charToT9Digit(name[i]))
             }
         }
+        if (name.length <= 96) {
+            nameT9Cache[name] = mapped
+        }
+        return mapped
     }
 
     /**

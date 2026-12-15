@@ -98,10 +98,18 @@ suspend fun DialerRepository.deleteCallNotesForNumber(number: String) = dao.dele
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getAllSpamNumbers(): Flow<List<SpamNumber>> =
     AppDatabase.databaseGeneration.flatMapLatest { dao.getAllSpamNumbersFlow() }
-suspend fun DialerRepository.addSpamNumber(number: String, label: String = "Spam") =
+suspend fun DialerRepository.addSpamNumber(number: String, label: String = "Spam") {
     dao.insertSpamNumber(SpamNumber(number.trim(), label.trim().ifBlank { "Spam" }))
-suspend fun DialerRepository.deleteSpamNumber(spam: SpamNumber) = dao.deleteSpamNumber(spam)
-suspend fun DialerRepository.clearAllSpam() = dao.clearAllSpam()
+    BlockedNumberContractManager.invalidateCaches()
+}
+suspend fun DialerRepository.deleteSpamNumber(spam: SpamNumber) {
+    dao.deleteSpamNumber(spam)
+    BlockedNumberContractManager.invalidateCaches()
+}
+suspend fun DialerRepository.clearAllSpam() {
+    dao.clearAllSpam()
+    BlockedNumberContractManager.invalidateCaches()
+}
 suspend fun DialerRepository.isSpamNumber(number: String): Boolean = dao.isSpamNumber(number)
 
 suspend fun DialerRepository.importSpamNumbersFromCsv(csvContent: String): Int {
@@ -127,6 +135,7 @@ suspend fun DialerRepository.importSpamNumbersFromCsv(csvContent: String): Int {
         listToInsert.chunked(1000).forEach { chunk ->
             dao.insertSpamNumbers(chunk)
         }
+        BlockedNumberContractManager.invalidateCaches()
     }
     return listToInsert.size
 }

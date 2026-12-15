@@ -187,16 +187,14 @@ internal fun MainScreenLifecycleEffects(
                     onSetCallActive(false)
                 }
             } else {
-                delay(400)
+                delay(100)
                 onSetCallActive(false)
                 // Auto-switch to Recents tab so the user immediately sees the latest completed call
                 viewModel.selectTabBySlotKey("RECENTS")
-                // Staggered sync to guarantee newly written OS baseband call log entry is captured
-                viewModel.syncData(force = true)
-                delay(500)
-                viewModel.syncData(force = true)
-                delay(1200)
-                viewModel.syncData(force = true)
+                // Targeted call-log-only sync (skips full contacts scan) with single follow-up check
+                viewModel.syncCallLogs(force = true)
+                delay(750)
+                viewModel.syncCallLogs(force = false)
             }
         }
     }

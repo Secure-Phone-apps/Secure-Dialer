@@ -21,50 +21,67 @@ import android.content.Context
 import android.text.format.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 object DateTimeFormatHelper {
 
-    fun formatShortDateTime(context: Context, timeMs: Long): String {
-        val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
-        val skeleton = if (DateFormat.is24HourFormat(context)) "MMM d, HH:mm" else "MMM d, h:mm a"
-        val pattern = try {
+    private val patternCache = ConcurrentHashMap<String, String>()
+    private val threadLocalFormatters = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
+        override fun initialValue(): HashMap<String, SimpleDateFormat> = HashMap()
+    }
+
+    fun getCachedPattern(locale: Locale, skeleton: String): String {
+        val key = "${locale.toLanguageTag()}|$skeleton"
+        patternCache[key]?.let { return it }
+        val resolved = try {
             DateFormat.getBestDateTimePattern(locale, skeleton)
         } catch (_: Exception) {
             skeleton
         }
-        return SimpleDateFormat(pattern, locale).format(Date(timeMs))
+        patternCache.putIfAbsent(key, resolved)
+        return resolved
+    }
+
+    fun getThreadFormatter(locale: Locale, skeleton: String): SimpleDateFormat {
+        val map = threadLocalFormatters.get()
+            ?: HashMap<String, SimpleDateFormat>().also { threadLocalFormatters.set(it) }
+        val key = "skel|${locale.toLanguageTag()}|$skeleton"
+        return map.getOrPut(key) {
+            SimpleDateFormat(getCachedPattern(locale, skeleton), locale)
+        }
+    }
+
+    fun getThreadFormatterForPattern(locale: Locale, pattern: String): SimpleDateFormat {
+        val map = threadLocalFormatters.get()
+            ?: HashMap<String, SimpleDateFormat>().also { threadLocalFormatters.set(it) }
+        val key = "pat|${locale.toLanguageTag()}|$pattern"
+        return map.getOrPut(key) {
+            SimpleDateFormat(pattern, locale)
+        }
+    }
+
+    fun formatShortDateTime(context: Context, timeMs: Long): String {
+        val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
+        val skeleton = if (DateFormat.is24HourFormat(context)) "MMM d, HH:mm" else "MMM d, h:mm a"
+        return getThreadFormatter(locale, skeleton).format(Date(timeMs))
     }
 
     fun formatFullDateTime(context: Context, timeMs: Long): String {
         val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
         val skeleton = if (DateFormat.is24HourFormat(context)) "MMM d, yyyy, HH:mm" else "MMM d, yyyy, h:mm a"
-        val pattern = try {
-            DateFormat.getBestDateTimePattern(locale, skeleton)
-        } catch (_: Exception) {
-            skeleton
-        }
-        return SimpleDateFormat(pattern, locale).format(Date(timeMs))
+        return getThreadFormatter(locale, skeleton).format(Date(timeMs))
     }
 
     fun formatTimeOnly(context: Context, timeMs: Long): String {
         val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
         val skeleton = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-        val pattern = try {
-            DateFormat.getBestDateTimePattern(locale, skeleton)
-        } catch (_: Exception) {
-            skeleton
-        }
-        return SimpleDateFormat(pattern, locale).format(Date(timeMs))
+        return getThreadFormatter(locale, skeleton).format(Date(timeMs))
     }
 
     fun formatDateOnly(context: Context, timeMs: Long): String {
         val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
-        val pattern = try {
-            DateFormat.getBestDateTimePattern(locale, "EEE, MMM d, yyyy")
-        } catch (_: Exception) {
-            "EEE, MMM d, yyyy"
-        }
-        return SimpleDateFormat(pattern, locale).format(Date(timeMs))
+        return getThreadFormatter(locale, "EEE, MMM d, yyyy").format(Date(timeMs))
     }
 
     fun formatStoredTimestampForDisplay(context: Context, storedTimestamp: String): String {

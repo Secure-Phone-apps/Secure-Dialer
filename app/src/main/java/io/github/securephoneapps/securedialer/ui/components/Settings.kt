@@ -193,7 +193,11 @@ fun SettingsPanel(
                         viewModel = viewModel,
                         cardBgColor = cardBgColor,
                         highlightedTitle = highlightedTitle,
-                        onOpenBatteryGuide = { activeTab = 9 }
+                        onOpenBatteryGuide = { activeTab = 9 },
+                        onOpenRingtoneSettings = {
+                            highlightedTitle = "Ringtone"
+                            activeTab = 2
+                        }
                     )
                     4 -> SpeedDialAndQuickResponsesSettings(
                         viewModel = viewModel,

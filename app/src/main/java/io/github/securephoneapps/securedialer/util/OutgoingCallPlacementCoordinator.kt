@@ -62,14 +62,15 @@ internal object OutgoingCallPlacementCoordinator {
         preferredSim: String,
         currentCall: Call?,
         disconnectCoordinator: OutgoingCallDisconnectCoordinator,
-        onSimSlotResolved: (Int) -> Unit
+        onSimSlotResolved: (Int) -> Unit,
+        preResolvedActiveSims: List<SimAccountInfo>? = null
     ) {
         (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.let { imm ->
             (context as? Activity)?.currentFocus?.windowToken?.let { imm.hideSoftInputFromWindow(it, 0) }
         }
 
         val isEmergency = isEmergencyNumber(number, context)
-        val activeSims = MultiSimManager.getActiveSimAccounts(context)
+        val activeSims = preResolvedActiveSims ?: MultiSimManager.getActiveSimAccounts(context)
         val systemDefaultSim = MultiSimManager.getSystemDefaultVoiceSim(context, activeSims)
         val (matchedAccount, targetSlot) = MultiSimManager.resolvePreferredSimTarget(
             preferredSim = preferredSim,

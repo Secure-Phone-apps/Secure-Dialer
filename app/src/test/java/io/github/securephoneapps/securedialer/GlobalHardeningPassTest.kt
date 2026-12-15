@@ -26,13 +26,14 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -187,7 +188,8 @@ class GlobalHardeningPassTest {
             app.getString(R.string.btn_grant)
         }
 
-        composeRule.onNodeWithTag("sound_gestures_list").performScrollToIndex(3)
+        composeRule.onNodeWithTag("sound_gestures_list")
+            .performScrollToNode(hasTestTag("lockscreen_fullscreen_perm_btn"))
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("lockscreen_fullscreen_perm_btn")
@@ -203,8 +205,9 @@ class GlobalHardeningPassTest {
                 owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             }
             composeRule.waitForIdle()
+            composeRule.onNodeWithTag("sound_gestures_list")
+                .performScrollToNode(hasTestTag("lockscreen_fullscreen_perm_btn"))
             composeRule.onNodeWithTag("lockscreen_fullscreen_perm_btn")
-                .performScrollTo()
                 .assertTextEquals(app.getString(R.string.btn_configure))
         }
     }

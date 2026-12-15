@@ -157,12 +157,7 @@ object CallLogCache {
             for (record in records) {
                 jsonArray.put(callRecordToJson(record))
             }
-            val data = jsonArray.toString().toByteArray(Charsets.UTF_8)
-            FileOutputStream(tempFile).use { fos ->
-                fos.write(data)
-                fos.flush()
-                try { fos.fd.sync() } catch (_: Throwable) {}
-            }
+            tempFile.writeText(jsonArray.toString(), Charsets.UTF_8)
             if (!tempFile.renameTo(targetFile)) {
                 targetFile.delete()
                 tempFile.renameTo(targetFile)

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhonePaused
 import androidx.compose.material.icons.filled.SettingsPhone
 import androidx.compose.material3.*
@@ -42,7 +43,8 @@ fun CallingAccountsSettings(
     viewModel: DialerViewModel,
     cardBgColor: Color,
     highlightedTitle: String? = null,
-    onOpenBatteryGuide: () -> Unit = { viewModel.openSettingsToTab(9) }
+    onOpenBatteryGuide: () -> Unit = { viewModel.openSettingsToTab(9) },
+    onOpenRingtoneSettings: () -> Unit = { viewModel.openSettingsToTab(2, "Ringtone") }
 ) {
     val context = LocalContext.current
     val callWaitingEnabled by viewModel.callWaitingEnabled
@@ -65,7 +67,9 @@ fun CallingAccountsSettings(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("calling_accounts_list"),
         contentPadding = PaddingValues(bottom = 32.dp)
     ) {
         // [Header] SIM & CARRIER CONFIGURATION
@@ -200,6 +204,20 @@ fun CallingAccountsSettings(
                 shape = MaterialTheme.shapes.medium
             ) {
                 Column {
+                    Box(modifier = Modifier.testTag("calling_accounts_sim_ringtones_nav")) {
+                        SettingsRowNav(
+                            title = stringResource(R.string.settings_sim_ringtones_nav),
+                            subtitle = stringResource(R.string.settings_sim_ringtones_nav_sub),
+                            onClick = onOpenRingtoneSettings,
+                            icon = Icons.Default.MusicNote,
+                            iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                            iconTint = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
                     SettingsRowToggle(
                         title = stringResource(R.string.settings_flash_alerts),
                         subtitle = stringResource(R.string.settings_flash_alerts_sub),

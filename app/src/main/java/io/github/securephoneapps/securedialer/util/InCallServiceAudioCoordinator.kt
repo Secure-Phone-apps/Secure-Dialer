@@ -13,9 +13,11 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.PowerManager
@@ -29,6 +31,7 @@ import android.telecom.InCallService
 import io.github.securephoneapps.securedialer.CallManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,6 +43,12 @@ class InCallServiceAudioCoordinator(
 ) {
     private val context: Context get() = inCallService
     private var ringtone: Ringtone? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var activeRingingCall: Call? = null
+    private var activeRingingSlot: Int? = null
+    private var activeRingingResolution: ResolvedRingtone? = null
+    private var ringtoneJob: Job? = null
+    private var ringtoneGeneration: Long = 0L
     private var vibrator: Vibrator? = null
     private var callWaitingToneGenerator: ToneGenerator? = null
     private var isAudioMonitorsRegistered = false
@@ -276,29 +285,11 @@ class InCallServiceAudioCoordinator(
     }
 
     @Synchronized
-    fun startRinging() {
+    fun startRinging(call: Call? = null) {
         try {
             val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             val ringerMode = audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
             if (ringerMode == AudioManager.RINGER_MODE_SILENT) return
-
-            if (ringerMode == AudioManager.RINGER_MODE_NORMAL) {
-                if (ringtone == null) {
-                    val uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
-                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                    ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
-                        audioAttributes = AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .setLegacyStreamType(AudioManager.STREAM_RING)
-                            .build()
-                    }
-                }
-                if (ringtone?.isPlaying == false) {
-                    ringtone?.isLooping = true
-                    ringtone?.play()
-                }
-            }
 
             if (ringerMode == AudioManager.RINGER_MODE_NORMAL || ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
                 if (vibrator == null) {
@@ -327,17 +318,227 @@ class InCallServiceAudioCoordinator(
                     vibrator?.vibrate(effect, audioAttrs)
                 }
             }
+
+            if (ringerMode == AudioManager.RINGER_MODE_NORMAL) {
+                if (activeRingingCall != null && activeRingingCall !== call) {
+                    stopRingtoneAudioOnlyLocked()
+                }
+                if (ringtone == null && mediaPlayer == null) {
+                    if (ringtoneJob?.isActive == true && activeRingingCall === call) {
+                        return
+                    }
+                    ringtoneJob?.cancel()
+                    activeRingingCall = call
+                    activeRingingSlot = null
+                    activeRingingResolution = null
+                    val generation = ++ringtoneGeneration
+                    ringtoneJob = scope.launch(Dispatchers.IO) {
+                        prepareAndStartRingtoneAsync(call, generation)
+                    }
+                } else {
+                    if (ringtone?.isPlaying == false) {
+                        ringtone?.isLooping = true
+                        ringtone?.play()
+                    }
+                    if (mediaPlayer?.isPlaying == false) {
+                        mediaPlayer?.start()
+                    }
+                }
+            }
         } catch (_: Exception) {}
     }
 
     @Synchronized
-    fun stopRinging() {
+    fun refreshRingingForCallDetailsIfNeeded(call: Call) {
+        try {
+            if (activeRingingCall !== call || call.compatState() != Call.STATE_RINGING) return
+            if (activeRingingSlot != null) return
+            val generation = ringtoneGeneration
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val simInfo = RingtoneResolver.resolveIncomingCallSimInfo(context, call)
+                    val slot = simInfo.slot ?: return@launch
+                    val newResolved = RingtoneResolver.resolveRingtoneForIncomingCall(context, call)
+                    val shouldRestart = synchronized(this@InCallServiceAudioCoordinator) {
+                        if (generation != ringtoneGeneration || activeRingingCall !== call || call.compatState() != Call.STATE_RINGING) {
+                            return@launch
+                        }
+                        activeRingingSlot = slot
+                        if (newResolved != activeRingingResolution) {
+                            activeRingingResolution = newResolved
+                            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                            (audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL) == AudioManager.RINGER_MODE_NORMAL
+                        } else {
+                            false
+                        }
+                    }
+                    if (shouldRestart) {
+                        val restartGen = synchronized(this@InCallServiceAudioCoordinator) {
+                            if (generation != ringtoneGeneration || activeRingingCall !== call) return@launch
+                            stopRingtoneAudioOnlyLocked()
+                            ++ringtoneGeneration
+                        }
+                        startResolvedRingtoneOnWorker(newResolved, call, restartGen)
+                    }
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun prepareAndStartRingtoneAsync(call: Call?, generation: Long) {
+        try {
+            val simInfo = RingtoneResolver.resolveIncomingCallSimInfo(context, call)
+            val resolved = RingtoneResolver.resolveRingtoneForIncomingCall(context, call)
+            val canStart = synchronized(this) {
+                if (generation != ringtoneGeneration || activeRingingCall !== call) {
+                    false
+                } else {
+                    activeRingingSlot = simInfo.slot
+                    activeRingingResolution = resolved
+                    true
+                }
+            }
+            if (!canStart) return
+            startResolvedRingtoneOnWorker(resolved, call, generation)
+        } catch (_: Exception) {}
+    }
+
+    private fun startResolvedRingtoneOnWorker(resolved: ResolvedRingtone, call: Call?, generation: Long) {
+        when (resolved) {
+            is ResolvedRingtone.Silent -> Unit
+            is ResolvedRingtone.LocalFileTarget -> {
+                val createdPlayer = try {
+                    MediaPlayer().apply {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .setLegacyStreamType(AudioManager.STREAM_RING)
+                                .build()
+                        )
+                        setDataSource(resolved.filePath)
+                        isLooping = true
+                        prepare()
+                    }
+                } catch (_: Throwable) {
+                    null
+                }
+                if (createdPlayer != null) {
+                    val committed = synchronized(this) {
+                        if (generation == ringtoneGeneration && activeRingingCall === call) {
+                            mediaPlayer = createdPlayer
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (committed) {
+                        try {
+                            createdPlayer.start()
+                            return
+                        } catch (_: Throwable) {
+                            synchronized(this) {
+                                if (mediaPlayer === createdPlayer) mediaPlayer = null
+                            }
+                        }
+                    }
+                    try {
+                        createdPlayer.reset()
+                        createdPlayer.release()
+                    } catch (_: Throwable) {}
+                }
+                if (synchronized(this) { generation == ringtoneGeneration && activeRingingCall === call }) {
+                    playUriRingtone(resolved.fallbackUri, null, call, generation)
+                }
+            }
+            is ResolvedRingtone.UriTarget -> {
+                playUriRingtone(resolved.uri, resolved.fallbackUri, call, generation)
+            }
+        }
+    }
+
+    private fun playUriRingtone(primaryUri: Uri?, fallbackUri: Uri?, call: Call?, generation: Long) {
+        val candidates = buildList {
+            if (primaryUri != null) add(primaryUri)
+            if (fallbackUri != null && fallbackUri != primaryUri) add(fallbackUri)
+            val defaultUri = try {
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            } catch (_: Throwable) {
+                null
+            }
+            if (defaultUri != null && none { it == defaultUri }) add(defaultUri)
+        }
+        for (uri in candidates) {
+            val stillValid = synchronized(this) { generation == ringtoneGeneration && activeRingingCall === call }
+            if (!stillValid) return
+
+            val candidateRingtone = try {
+                RingtoneManager.getRingtone(context, uri)?.apply {
+                    audioAttributes = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setLegacyStreamType(AudioManager.STREAM_RING)
+                        .build()
+                    isLooping = true
+                }
+            } catch (_: Throwable) {
+                null
+            } ?: continue
+
+            val committed = synchronized(this) {
+                if (generation == ringtoneGeneration && activeRingingCall === call) {
+                    ringtone = candidateRingtone
+                    true
+                } else {
+                    false
+                }
+            }
+            if (!committed) {
+                try { candidateRingtone.stop() } catch (_: Throwable) {}
+                return
+            }
+            try {
+                candidateRingtone.play()
+                return
+            } catch (_: Throwable) {
+                synchronized(this) {
+                    if (ringtone === candidateRingtone) ringtone = null
+                }
+            }
+        }
+    }
+
+    private fun stopRingtoneAudioOnlyLocked() {
+        ringtoneGeneration++
+        ringtoneJob?.cancel()
+        ringtoneJob = null
         try {
             if (ringtone?.isPlaying == true) {
                 ringtone?.stop()
             }
             ringtone = null
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+            ringtone = null
+        }
+
+        try {
+            mediaPlayer?.let { mp ->
+                if (mp.isPlaying) mp.stop()
+                mp.reset()
+                mp.release()
+            }
+            mediaPlayer = null
+        } catch (_: Exception) {
+            mediaPlayer = null
+        }
+    }
+
+    @Synchronized
+    fun stopRinging() {
+        stopRingtoneAudioOnlyLocked()
+        activeRingingCall = null
+        activeRingingSlot = null
+        activeRingingResolution = null
 
         try {
             vibrator?.cancel()

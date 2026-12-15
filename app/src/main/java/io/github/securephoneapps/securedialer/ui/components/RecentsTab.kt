@@ -130,16 +130,42 @@ fun RecentsTabContent(
                     val isDashboardEnabled by viewModel.isCallLogDashboardEnabled
                     val isFiltersEnabled by viewModel.isCallLogFiltersEnabled
                     val query by viewModel.searchQuery
-                    val dateSections = remember(
+                    val firstId = callRecords.firstOrNull()?.id
+                    val firstTs = callRecords.firstOrNull()?.timestampMs
+                    val lastId = callRecords.lastOrNull()?.id
+                    val isLargeCallLog = callRecords.size > 120
+                    val syncDateSections = remember(
+                        isLargeCallLog,
                         callRecords.size,
-                        callRecords.firstOrNull()?.id,
-                        callRecords.firstOrNull()?.timestampMs,
-                        callRecords.lastOrNull()?.id,
+                        firstId,
+                        firstTs,
+                        lastId,
                         currentFilter,
                         query
                     ) {
-                        groupCallRecordsByDate(callRecords, currentFilter, query)
+                        if (!isLargeCallLog) {
+                            groupCallRecordsByDate(callRecords, currentFilter, query)
+                        } else {
+                            null
+                        }
                     }
+                    val asyncDateSections by produceState<List<CallDateSection>?>(
+                        initialValue = null,
+                        isLargeCallLog,
+                        callRecords.size,
+                        firstId,
+                        firstTs,
+                        lastId,
+                        currentFilter,
+                        query
+                    ) {
+                        if (isLargeCallLog) {
+                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                groupCallRecordsByDate(callRecords, currentFilter, query)
+                            }
+                        }
+                    }
+                    val dateSections = syncDateSections ?: asyncDateSections.orEmpty()
                     val listState = rememberLazyListState()
                     val latestCallId = dateSections.firstOrNull()?.groups?.firstOrNull()?.primary?.id
                     var previousLatestCallId by remember { mutableStateOf<Int?>(null) }

@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">لا توجد مكالمات محظورة</string>
     <string name="empty_rejected_title">لا توجد مكالمات مرفوضة</string>
     <string name="empty_filtered_subtitle">ستظهر المكالمات المطابقة لهذا الفلتر هنا</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">نغمات الرنين</string>
+    <string name="settings_phone_ringtone">نغمة رنين الهاتف</string>
+    <string name="settings_sim_ringtone_title">نغمة رنين %1$s</string>
+    <string name="settings_sim_ringtone_title_with_carrier">نغمة رنين %1$s (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">نغمات شريحة SIM</string>
+    <string name="settings_sim_ringtones_nav_sub">ضبط نغمات رنين منفصلة لشريحتي SIM 1 و SIM 2</string>
+    <string name="ringtone_system_default">الافتراضي للنظام</string>
+    <string name="ringtone_system_default_with_name">الافتراضي للنظام (%1$s)</string>
+    <string name="ringtone_silent">صامت</string>
+    <string name="ringtone_custom_audio">صوت مخصص</string>
+    <string name="ringtone_custom_selected">نغمة الرنين المحددة</string>
+    <string name="ringtone_dialog_title">اختر %1$s</string>
+    <string name="ringtone_option_follow_system">اتباع نغمة رنين النظام</string>
+    <string name="ringtone_option_follow_system_sub">استخدام إعداد نغمة رنين جهازك (%1$s)</string>
+    <string name="ringtone_option_choose_system">الاختيار من نغمات النظام</string>
+    <string name="ringtone_option_choose_system_sub">فتح منتقي نغمات الرنين المدمج</string>
+    <string name="ringtone_option_choose_file">اختيار ملف صوتي</string>
+    <string name="ringtone_option_choose_file_sub">اختر ملف ‎.mp3 أو ‎.ogg أو ‎.wav أو ‎.m4a</string>
+    <string name="ringtone_option_silent">صامت</string>
+    <string name="ringtone_option_silent_sub">عدم تشغيل نغمة رنين لهذه الشريحة</string>
+    <string name="ringtone_picker_empty">لا توجد نغمات نظام متاحة على هذا الجهاز</string>
+    <string name="ringtone_custom_import_success">تم تحديث نغمة الرنين</string>
+    <string name="ringtone_custom_import_failed">تعذر تحميل الملف الصوتي المحدد (الحد الأقصى 25 ميجابايت)</string>
+    <string name="ringtone_reset_desc">إعادة التعيين إلى افتراضي النظام</string>
+    <string name="search_item_ringtones">نغمات الرنين (SIM 1 و SIM 2)</string>
+    <string name="search_desc_ringtones">اختر نغمات مخصصة أو لكل شريحة SIM</string>
 </resources>

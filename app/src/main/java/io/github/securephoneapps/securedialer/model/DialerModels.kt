@@ -29,13 +29,17 @@ fun getAvatarShape(@Suppress("UNUSED_PARAMETER") shapeType: String = "squircle")
     return AppShapes.Avatar
 }
 
-private val initialsCache = object : android.util.LruCache<String, String>(2048) {}
+private val initialsCache: MutableMap<String, String> = java.util.Collections.synchronizedMap(
+    object : java.util.LinkedHashMap<String, String>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 2048
+    }
+)
 
 // FIXED: Handles Unicode surrogate pairs, emojis, and multi-script initials with thread-safe LRU caching
 fun getInitials(name: String): String {
     val trimmed = name.trim()
     if (trimmed.isEmpty()) return "?"
-    val cached = initialsCache.get(trimmed)
+    val cached = initialsCache[trimmed]
     if (cached != null) return cached
 
     val parts = trimmed.split(Regex("\\s+")).filter { it.isNotBlank() }
@@ -46,7 +50,7 @@ fun getInitials(name: String): String {
     } else {
         getFirstTwoGraphemes(trimmed).uppercase(Locale.ROOT)
     }
-    initialsCache.put(trimmed, result)
+    initialsCache[trimmed] = result
     return result
 }
 
@@ -72,6 +76,59 @@ private fun getFirstTwoGraphemes(text: String): String {
     return text.substring(0, index)
 }
 
+private val MODEL_WHITESPACE_REGEX = Regex("\\s+")
+
+fun extractPhoneDigits(raw: String): String {
+    if (raw.isEmpty()) return ""
+    var hasNonDigit = false
+    for (i in 0 until raw.length) {
+        if (!raw[i].isDigit()) {
+            hasNonDigit = true
+            break
+        }
+    }
+    if (!hasNonDigit) return raw
+    val sb = StringBuilder(raw.length)
+    for (i in 0 until raw.length) {
+        val c = raw[i]
+        if (c.isDigit()) sb.append(c)
+    }
+    return sb.toString()
+}
+
+fun computeContactSortKey(rawName: String, lastNameFirst: Boolean): String {
+    val trimmed = rawName.trim()
+    if (trimmed.isEmpty()) return ""
+    val formatted = if (trimmed.contains(",")) {
+        val parts = trimmed.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size >= 2) {
+            val lastName = parts[0]
+            val firstName = parts.drop(1).joinToString(" ")
+            if (lastNameFirst) "$lastName, $firstName" else "$firstName $lastName"
+        } else {
+            trimmed
+        }
+    } else {
+        val parts = trimmed.split(MODEL_WHITESPACE_REGEX).filter { it.isNotEmpty() }
+        if (parts.size <= 1) {
+            trimmed
+        } else {
+            val firstName = parts.dropLast(1).joinToString(" ")
+            val lastName = parts.last()
+            if (lastNameFirst) "$lastName, $firstName" else "$firstName $lastName"
+        }
+    }
+    return formatted.uppercase(Locale.ROOT)
+}
+
+@Immutable
+data class ContactIndexEntry(
+    val id: Long,
+    val name: String,
+    val accountName: String,
+    val accountType: String
+)
+
 internal fun decodeStoredColor(storedValue: Long): Color {
     if (storedValue == 0L) return Color.Transparent
     if ((storedValue ushr 32) == 0L) {
@@ -88,7 +145,12 @@ internal fun decodeStoredColor(storedValue: Long): Color {
 @Immutable
 @Entity(
     tableName = "call_history",
-    indices = [Index(value = ["number"]), Index(value = ["timestamp"])]
+    indices = [
+        Index(value = ["number"]),
+        Index(value = ["timestamp"]),
+        Index(value = ["timestampMs", "id"]),
+        Index(value = ["type", "timestampMs"])
+    ]
 )
 data class CallRecord(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -156,7 +218,12 @@ const val PRIVATE_VAULT_ACCOUNT_TYPE = "com.securedialer.privatevault"
         Index(value = ["t9Mapping"]),
         Index(value = ["accountName"]),
         Index(value = ["rawContactId"]),
-        Index(value = ["contactId"])
+        Index(value = ["contactId"]),
+        Index(value = ["normalizedNumber"]),
+        Index(value = ["numberSuffix7"]),
+        Index(value = ["sortKeyFirst"]),
+        Index(value = ["sortKeyLast"]),
+        Index(value = ["favorite"])
     ]
 )
 data class Contact(
@@ -178,7 +245,11 @@ data class Contact(
     val numbers: List<LabeledNumber> = emptyList(),
     val emails: List<LabeledEmail> = emptyList(),
     val addresses: List<LabeledAddress> = emptyList(),
-    val note: String = ""
+    val note: String = "",
+    val normalizedNumber: String = extractPhoneDigits(number),
+    val numberSuffix7: String = normalizedNumber.takeLast(7),
+    val sortKeyFirst: String = computeContactSortKey(name, lastNameFirst = false),
+    val sortKeyLast: String = computeContactSortKey(name, lastNameFirst = true)
 ) {
     @Ignore val avatarBg: Color = decodeStoredColor(avatarBgValue)
     @Ignore val avatarTextColor: Color = decodeStoredColor(avatarTextColorValue)
@@ -210,7 +281,12 @@ data class Contact(
     indices = [
         Index(value = ["number"]),
         Index(value = ["name"]),
-        Index(value = ["t9Mapping"])
+        Index(value = ["t9Mapping"]),
+        Index(value = ["normalizedNumber"]),
+        Index(value = ["numberSuffix7"]),
+        Index(value = ["sortKeyFirst"]),
+        Index(value = ["sortKeyLast"]),
+        Index(value = ["favorite"])
     ]
 )
 data class PrivateContact(
@@ -230,12 +306,46 @@ data class PrivateContact(
     val numbers: List<LabeledNumber> = emptyList(),
     val emails: List<LabeledEmail> = emptyList(),
     val addresses: List<LabeledAddress> = emptyList(),
-    val note: String = ""
+    val note: String = "",
+    val normalizedNumber: String = extractPhoneDigits(number),
+    val numberSuffix7: String = normalizedNumber.takeLast(7),
+    val sortKeyFirst: String = computeContactSortKey(name, lastNameFirst = false),
+    val sortKeyLast: String = computeContactSortKey(name, lastNameFirst = true)
 ) {
-    fun toContact(): Contact = Contact(
-        id = if (id > 0L) -id else 0L,
-        rawContactId = 0L,
-        contactId = 0L,
+    fun toContact(): Contact {
+        val norm = normalizedNumber.ifEmpty { extractPhoneDigits(number) }
+        return Contact(
+            id = if (id > 0L) -id else 0L,
+            rawContactId = 0L,
+            contactId = 0L,
+            number = number,
+            name = name,
+            label = label,
+            favorite = favorite,
+            avatarText = avatarText,
+            avatarBgValue = avatarBgValue,
+            avatarTextColorValue = avatarTextColorValue,
+            t9Mapping = t9Mapping,
+            email = email,
+            photoUri = photoUri,
+            accountName = PRIVATE_VAULT_ACCOUNT_NAME,
+            accountType = PRIVATE_VAULT_ACCOUNT_TYPE,
+            numbers = numbers,
+            emails = emails,
+            addresses = addresses,
+            note = note,
+            normalizedNumber = norm,
+            numberSuffix7 = numberSuffix7.ifEmpty { norm.takeLast(7) },
+            sortKeyFirst = sortKeyFirst.ifEmpty { computeContactSortKey(name, false) },
+            sortKeyLast = sortKeyLast.ifEmpty { computeContactSortKey(name, true) }
+        )
+    }
+}
+
+fun Contact.toPrivateContact(preserveLocalId: Boolean = false): PrivateContact {
+    val norm = normalizedNumber.ifEmpty { extractPhoneDigits(number) }
+    return PrivateContact(
+        id = if (preserveLocalId && id < 0L) -id else 0L,
         number = number,
         name = name,
         label = label,
@@ -248,35 +358,22 @@ data class PrivateContact(
         photoUri = photoUri,
         accountName = PRIVATE_VAULT_ACCOUNT_NAME,
         accountType = PRIVATE_VAULT_ACCOUNT_TYPE,
-        numbers = numbers,
-        emails = emails,
-        addresses = addresses,
-        note = note
+        numbers = getAllNumbers(),
+        emails = getAllEmails(),
+        addresses = getAllAddresses(),
+        note = note,
+        normalizedNumber = norm,
+        numberSuffix7 = numberSuffix7.ifEmpty { norm.takeLast(7) },
+        sortKeyFirst = sortKeyFirst.ifEmpty { computeContactSortKey(name, false) },
+        sortKeyLast = sortKeyLast.ifEmpty { computeContactSortKey(name, true) }
     )
 }
 
-fun Contact.toPrivateContact(preserveLocalId: Boolean = false): PrivateContact = PrivateContact(
-    id = if (preserveLocalId && id < 0L) -id else 0L,
-    number = number,
-    name = name,
-    label = label,
-    favorite = favorite,
-    avatarText = avatarText,
-    avatarBgValue = avatarBgValue,
-    avatarTextColorValue = avatarTextColorValue,
-    t9Mapping = t9Mapping,
-    email = email,
-    photoUri = photoUri,
-    accountName = PRIVATE_VAULT_ACCOUNT_NAME,
-    accountType = PRIVATE_VAULT_ACCOUNT_TYPE,
-    numbers = getAllNumbers(),
-    emails = getAllEmails(),
-    addresses = getAllAddresses(),
-    note = note
-)
-
 @Immutable
-@Entity(tableName = "call_notes")
+@Entity(
+    tableName = "call_notes",
+    indices = [Index(value = ["number"])]
+)
 data class CallNote(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val number: String,
@@ -292,7 +389,10 @@ data class SpamNumber(
 )
 
 @Immutable
-@Entity(tableName = "call_reminders")
+@Entity(
+    tableName = "call_reminders",
+    indices = [Index(value = ["number"])]
+)
 data class CallReminder(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val number: String,

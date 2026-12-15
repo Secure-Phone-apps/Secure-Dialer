@@ -90,6 +90,20 @@ fun SoundAndGesturesSettings(
             .testTag("sound_gestures_list"),
         contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
     ) {
+        // [Header] RINGTONES
+        item {
+            PreferenceHeader(stringResource(R.string.header_ringtones))
+        }
+
+        item {
+            RingtoneSettingsSection(
+                viewModel = viewModel,
+                cardBgColor = cardBgColor,
+                highlightedTitle = highlightedTitle
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
         // [Header] INCOMING CALL DISPLAY
         item {
             PreferenceHeader(stringResource(R.string.header_incoming_call_display))

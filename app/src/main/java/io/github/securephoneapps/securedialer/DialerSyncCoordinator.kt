@@ -17,6 +17,7 @@ import io.github.securephoneapps.securedialer.data.DialerDao
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.model.extractPhoneDigits
 import io.github.securephoneapps.securedialer.model.getInitials
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
@@ -199,9 +200,9 @@ internal object DialerSyncCoordinator {
 
             // Reconcile any local-only manual/fake records that later appeared in system logs
             for (localLog in localManualLogs) {
-                val localDigits = localLog.number.filter { it.isDigit() }.takeLast(7)
+                val localDigits = extractPhoneDigits(localLog.number).takeLast(7)
                 val appearedInSystem = mergedSystemLogs.any { sysLog ->
-                    val sysDigits = sysLog.number.filter { it.isDigit() }.takeLast(7)
+                    val sysDigits = extractPhoneDigits(sysLog.number).takeLast(7)
                     kotlin.math.abs(sysLog.timestampMs - localLog.timestampMs) <= 3000L &&
                         (sysLog.number == localLog.number || (localDigits.isNotEmpty() && localDigits == sysDigits))
                 }
@@ -212,24 +213,32 @@ internal object DialerSyncCoordinator {
 
             val newSystemIds = mergedSystemLogs.mapTo(HashSet(mergedSystemLogs.size)) { it.id }
             val staleSystemIds = existingLogs.filter { it.id > 0 && it.id !in newSystemIds }.map { it.id }
+            val changedOrNewLogs = mergedSystemLogs.filter { sys ->
+                val prev = existingById[sys.id]
+                prev == null || prev != sys
+            }
 
-            // NON-WIPING DIFFERENTIAL TRANSACTION: Never wipes call_history to 0 rows, eliminating blank screen
+            // NON-WIPING DIFFERENTIAL TRANSACTION: Only encrypt/write new or modified rows
             db.withTransaction {
                 if (staleSystemIds.isNotEmpty()) {
                     dao.deleteCallLogsByIds(staleSystemIds)
                 }
-                if (mergedSystemLogs.isNotEmpty()) {
-                    dao.insertCallLogs(mergedSystemLogs)
-                } else if (systemCount == 0 && lastSyncedCount > 0) {
+                if (changedOrNewLogs.isNotEmpty()) {
+                    dao.insertCallLogs(changedOrNewLogs)
+                } else if (mergedSystemLogs.isEmpty() && systemCount == 0 && lastSyncedCount > 0) {
                     dao.clearSystemCallLogs()
                 }
             }
 
             // Immediately prime CallLogCache with the latest synchronized call records
-            val updatedFullLogs = ArrayList<CallRecord>(localManualLogs.size + mergedSystemLogs.size).apply {
-                addAll(localManualLogs)
-                addAll(mergedSystemLogs)
-                sortWith(compareByDescending<CallRecord> { it.timestampMs }.thenByDescending { it.id })
+            val updatedFullLogs = if (localManualLogs.isEmpty() && isSortedDesc(mergedSystemLogs)) {
+                mergedSystemLogs
+            } else {
+                ArrayList<CallRecord>(localManualLogs.size + mergedSystemLogs.size).apply {
+                    addAll(localManualLogs)
+                    addAll(mergedSystemLogs)
+                    sortWith(compareByDescending<CallRecord> { it.timestampMs }.thenByDescending { it.id })
+                }
             }
             CallLogCache.update(updatedFullLogs, context)
 
@@ -256,6 +265,16 @@ internal object DialerSyncCoordinator {
                 }
             } catch (_: Exception) {}
         }
+    }
+
+    private fun isSortedDesc(list: List<CallRecord>): Boolean {
+        for (i in 1 until list.size) {
+            val prev = list[i - 1]
+            val curr = list[i]
+            if (prev.timestampMs < curr.timestampMs) return false
+            if (prev.timestampMs == curr.timestampMs && prev.id < curr.id) return false
+        }
+        return true
     }
 
     suspend fun insertManualCallRecord(

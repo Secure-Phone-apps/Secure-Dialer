@@ -110,14 +110,23 @@ internal object DialerContactMutationHelper {
         }
 
         if (!oldContact.isPrivateVault && targetIsPrivate) {
+            val updatedPrimary = numbers.firstOrNull { it.isPrimary }?.number
+                ?: numbers.firstOrNull()?.number
+                ?: oldContact.number
+            val norm = extractPhoneDigits(updatedPrimary)
             onMoveToPrivateVault(
                 listOf(
                     oldContact.copy(
+                        number = updatedPrimary,
                         name = name,
                         numbers = numbers,
                         emails = emails,
                         addresses = addresses,
-                        note = note ?: oldContact.note
+                        note = note ?: oldContact.note,
+                        normalizedNumber = norm,
+                        numberSuffix7 = norm.takeLast(7),
+                        sortKeyFirst = computeContactSortKey(name, lastNameFirst = false),
+                        sortKeyLast = computeContactSortKey(name, lastNameFirst = true)
                     )
                 )
             )

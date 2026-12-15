@@ -160,6 +160,7 @@ fun GeneralSettings(
 
             // 2. SOUND & GESTURES
             SettingsSearchItem(context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_desc_sound_gestures), catSoundGestures, 2, Icons.AutoMirrored.Filled.VolumeUp),
+            SettingsSearchItem(context.getString(R.string.search_item_ringtones), context.getString(R.string.search_item_ringtones), context.getString(R.string.search_desc_ringtones), catSoundGestures, 2, Icons.Default.MusicNote),
             SettingsSearchItem(context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_desc_incoming_screen_on), catSoundGestures, 2, Icons.Default.PhoneInTalk),
             SettingsSearchItem(context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_desc_incoming_screen_off), catSoundGestures, 2, Icons.Default.Fullscreen),
             SettingsSearchItem(context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_desc_keypad_tones), catSoundGestures, 2, Icons.Default.Dialpad),

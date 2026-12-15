@@ -339,8 +339,6 @@ internal class InCallServiceCallCoordinator(
         onPresentationDecisionResolved(decision)
 
         onRingingStarted(android.os.SystemClock.elapsedRealtime())
-        FlashLightManager.startFlashing(service)
-        audioCoordinator.startRinging()
 
         val incomingNotification = InCallNotificationCoordinator.buildIncomingCallNotification(
             service = service,
@@ -382,5 +380,8 @@ internal class InCallServiceCallCoordinator(
         if (decision.wakeScreen) {
             audioCoordinator.acquireScreenWakeLock()
         }
+
+        audioCoordinator.startRinging(call)
+        FlashLightManager.startFlashing(service)
     }
 }

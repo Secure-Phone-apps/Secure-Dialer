@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">No hay llamadas bloqueadas</string>
     <string name="empty_rejected_title">No hay llamadas rechazadas</string>
     <string name="empty_filtered_subtitle">Las llamadas que coincidan aparecerán aquí</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">TONOS DE LLAMADA</string>
+    <string name="settings_phone_ringtone">Tono del teléfono</string>
+    <string name="settings_sim_ringtone_title">Tono de %1$s</string>
+    <string name="settings_sim_ringtone_title_with_carrier">Tono de %1$s (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">Tonos de SIM</string>
+    <string name="settings_sim_ringtones_nav_sub">Configura tonos individuales para SIM 1 y SIM 2</string>
+    <string name="ringtone_system_default">Predeterminado del sistema</string>
+    <string name="ringtone_system_default_with_name">Predeterminado del sistema (%1$s)</string>
+    <string name="ringtone_silent">Silencio</string>
+    <string name="ringtone_custom_audio">Audio personalizado</string>
+    <string name="ringtone_custom_selected">Tono seleccionado</string>
+    <string name="ringtone_dialog_title">Seleccionar %1$s</string>
+    <string name="ringtone_option_follow_system">Seguir el tono del sistema</string>
+    <string name="ringtone_option_follow_system_sub">Usar el ajuste de tono de tu dispositivo (%1$s)</string>
+    <string name="ringtone_option_choose_system">Elegir de tonos del sistema</string>
+    <string name="ringtone_option_choose_system_sub">Abrir el selector de tonos integrado</string>
+    <string name="ringtone_option_choose_file">Elegir archivo de audio</string>
+    <string name="ringtone_option_choose_file_sub">Selecciona un archivo .mp3, .ogg, .wav o .m4a</string>
+    <string name="ringtone_option_silent">Silencio</string>
+    <string name="ringtone_option_silent_sub">No reproducir sonido de llamada para esta SIM</string>
+    <string name="ringtone_picker_empty">No hay tonos del sistema disponibles en este dispositivo</string>
+    <string name="ringtone_custom_import_success">Tono actualizado</string>
+    <string name="ringtone_custom_import_failed">No se pudo cargar el archivo de audio seleccionado (máx. 25 MB)</string>
+    <string name="ringtone_reset_desc">Restablecer al predeterminado del sistema</string>
+    <string name="search_item_ringtones">Tonos (SIM 1 y SIM 2)</string>
+    <string name="search_desc_ringtones">Elige tonos personalizados o por cada SIM</string>
 </resources>

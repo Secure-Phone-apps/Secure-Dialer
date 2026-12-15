@@ -194,7 +194,8 @@ fun MainScreen(
             onWarnNotDefaultDialer = { resolvedName, num, resolvedSim ->
                 pendingDefaultDialerCall = Triple(resolvedName, num, resolvedSim)
                 showDefaultDialerGuide = true
-            }
+            },
+            speedDialList = viewModel.speedDialFlow.value
         )
     }
 

@@ -98,7 +98,8 @@ fun ActiveCallScreen(
     onSimulatedMerge: (() -> Unit)? = null,
     onTriggerSimulatedCallWaiting: ((String, String) -> Unit)? = null,
     isDeviceLocked: Boolean = false,
-    onRequestUnlock: ((() -> Unit) -> Unit)? = null
+    onRequestUnlock: ((() -> Unit) -> Unit)? = null,
+    onNeedAllContacts: () -> Unit = {}
 ) {
     BackHandler(enabled = onMinimize != null || isDeviceLocked) {
         onMinimize?.invoke()
@@ -177,6 +178,12 @@ fun ActiveCallScreen(
             isConferenceActiveFlow || CallManager.isConference(currentCall) || allCalls.any {
                 it.compatState() != Call.STATE_DISCONNECTED && CallManager.isConference(it)
             }
+        }
+    }
+
+    LaunchedEffect(isAddCallDialogOpen, allCalls.size, isConference) {
+        if (isAddCallDialogOpen || allCalls.size > 1 || isConference) {
+            onNeedAllContacts()
         }
     }
 

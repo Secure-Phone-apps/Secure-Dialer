@@ -67,6 +67,7 @@ fun ContactsTabContent(
     val listState = rememberLazyListState()
 
     val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
+    val contactIndexEntries by viewModel.contactIndexEntriesFlow.collectAsStateWithLifecycle()
     val privateContactsCount by viewModel.privateContactsCountFlow.collectAsStateWithLifecycle()
     val selectedAccountFilter by viewModel.selectedAccountFilter
     val searchQuery by viewModel.searchQuery
@@ -109,8 +110,9 @@ fun ContactsTabContent(
     }
 
     val usePagedContacts = !showOnlyFavorites && contactsPaged.itemCount > 0
+    val needsFullContactsList = !usePagedContacts || isSelectionMode || searchQuery.isNotBlank()
 
-    // Unified contacts pipeline eliminates duplicate filtering
+    // Skip in-memory full-list filtering & sorting during normal paged browsing; SQLite handles paging order cleanly
     val activeContactsList = remember(
         allContacts,
         showOnlyFavorites,
@@ -118,8 +120,11 @@ fun ContactsTabContent(
         selectedAccountFilter,
         searchQuery,
         nameFormat,
-        usePagedContacts
+        needsFullContactsList
     ) {
+        if (!needsFullContactsList && !showOnlyFavorites) {
+            return@remember emptyList()
+        }
         val baseList = if (showOnlyFavorites) {
             sortedFavorites
         } else if (selectedAccountFilter.isBlank()) {
@@ -142,24 +147,50 @@ fun ContactsTabContent(
                     it.note.contains(queryTrimmed, ignoreCase = true)
             }
         }
-        if (showOnlyFavorites || (usePagedContacts && queryTrimmed.isEmpty())) {
+        if (showOnlyFavorites) {
             queryFiltered
         } else {
             queryFiltered.sortedBy { io.github.securephoneapps.securedialer.getContactSortKey(it.name, nameFormat) }
         }
     }
 
-    val selectedContactsList = remember(selectedContactIds, activeContactsList, sortedFavorites) {
-        val pool = (activeContactsList + sortedFavorites).distinctBy { it.id }
-        pool.filter { it.id in selectedContactIds }
+    val selectedContactsList = remember(isSelectionMode, selectedContactIds, activeContactsList, sortedFavorites) {
+        if (!isSelectionMode || selectedContactIds.isEmpty()) {
+            emptyList()
+        } else {
+            val pool = (activeContactsList + sortedFavorites).distinctBy { it.id }
+            pool.filter { it.id in selectedContactIds }
+        }
     }
 
-    val (alphabet, letterToIndex) = remember(activeContactsList, nameFormat) {
+    val pagedCountForIndex = contactsPaged.itemCount
+    val (alphabet, letterToIndex) = remember(
+        showOnlyFavorites,
+        usePagedContacts,
+        searchQuery,
+        contactIndexEntries,
+        activeContactsList,
+        pagedCountForIndex,
+        nameFormat
+    ) {
+        val indexNames: List<String> = when {
+            showOnlyFavorites || (searchQuery.isNotBlank() && activeContactsList.isNotEmpty()) || !usePagedContacts -> {
+                activeContactsList.map { it.name }
+            }
+            contactIndexEntries.isNotEmpty() -> {
+                contactIndexEntries.map { it.name }
+            }
+            else -> {
+                // Synthetic test PagingData fallback (e.g. PagingData.from(...) with empty Room DAO)
+                (0 until pagedCountForIndex).mapNotNull { contactsPaged.peek(it)?.name }
+            }
+        }
+
         val uniqueLetters = HashSet<Char>()
         val indexMap = HashMap<Char, Int>()
         var hasNonLetter = false
-        for (i in activeContactsList.indices) {
-            val formatted = io.github.securephoneapps.securedialer.formatContactName(activeContactsList[i].name, nameFormat).trim()
+        for (i in indexNames.indices) {
+            val formatted = io.github.securephoneapps.securedialer.formatContactName(indexNames[i], nameFormat).trim()
             val firstChar = formatted.firstOrNull()?.uppercaseChar()
             if (firstChar != null) {
                 if (firstChar.isLetter()) {

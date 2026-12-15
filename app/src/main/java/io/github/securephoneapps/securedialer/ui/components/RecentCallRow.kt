@@ -19,8 +19,6 @@ package io.github.securephoneapps.securedialer.ui.components
 
 import android.provider.CallLog
 import androidx.compose.animation.*
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -95,55 +93,20 @@ fun RecentCallRow(
         MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
 
-    val targetContainerColor = if (isExpanded) {
+    val containerColor = if (isExpanded) {
         if (isAmoled) MaterialTheme.colorScheme.surfaceVariant else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
     } else {
         searchBarColor
     }
-    val containerColor by animateColorAsState(
-        targetValue = targetContainerColor,
-        animationSpec = MotionTokens.colorSpring(),
-        label = "recent_row_container_color"
-    )
-    val cardBorderColor by animateColorAsState(
-        targetValue = when {
-            isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
-            isAmoled -> MaterialTheme.colorScheme.outlineVariant
-            else -> Color.Transparent
-        },
-        animationSpec = MotionTokens.colorSpring(),
-        label = "recent_row_border_color"
-    )
-    val cardElevation by animateDpAsState(
-        targetValue = if (isExpanded && !isAmoled) 3.dp else 0.dp,
-        animationSpec = MotionTokens.elevationSpring(),
-        label = "recent_row_elevation"
-    )
-    val avatarScale = animateFloatAsState(
-        targetValue = if (isExpanded) 1.06f else 1.0f,
-        animationSpec = MotionTokens.tactileSurfaceSpring(),
-        label = "recent_row_avatar_scale"
-    )
+    val cardBorderColor = when {
+        isExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
+        isAmoled -> MaterialTheme.colorScheme.outlineVariant
+        else -> Color.Transparent
+    }
+    val cardElevation = if (isExpanded && !isAmoled) 3.dp else 0.dp
+    val avatarScale = if (isExpanded) 1.06f else 1.0f
 
     val isRowSwipeEnabled by viewModel.isRowSwipeEnabled
-
-    val matchedContact = remember(record.number, record.name) {
-        io.github.securephoneapps.securedialer.ContactCache.getContact(record.number) ?: run {
-            if (record.name.isNotBlank() && record.name != "Unknown" && allContacts.isNotEmpty()) {
-                allContacts.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
-            } else null
-        }
-    }
-
-    val availableNumbers = remember(matchedContact, record.number, record.label) {
-        val nums = matchedContact?.getAllNumbers()
-        if (!nums.isNullOrEmpty()) {
-            nums.distinctBy { it.number.filter { c -> c.isDigit() }.ifEmpty { it.number } }
-        } else {
-            listOf(LabeledNumber(number = record.number, label = record.label.ifBlank { "Mobile" }, isPrimary = true))
-        }
-    }
-
     var showCallerActionsDialog by remember { mutableStateOf(false) }
 
     val rowCardContent = @Composable {
@@ -333,9 +296,8 @@ fun RecentCallRow(
                             modifier = Modifier
                                 .size(42.dp)
                                 .graphicsLayer {
-                                    val s = avatarScale.value
-                                    scaleX = s
-                                    scaleY = s
+                                    scaleX = avatarScale
+                                    scaleY = avatarScale
                                 }
                                 .clip(avatarShape)
                                 .background(record.avatarBg.copy(alpha = 0.85f)),
@@ -393,15 +355,21 @@ fun RecentCallRow(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
 
-                val isBlocked = remember(blockedNumbers, record.number, context) {
-                    BlockedNumberContractManager.matchesAnyRule(record.number, blockedNumbers, context)
-                }
-
                 AnimatedVisibility(
                     visible = isExpanded,
                     enter = MotionTokens.expandVerticalEnter(),
                     exit = MotionTokens.shrinkVerticalExit()
                 ) {
+                    val isBlocked = remember(blockedNumbers, record.number, context) {
+                        BlockedNumberContractManager.matchesAnyRule(record.number, blockedNumbers, context)
+                    }
+                    val expandedMatchedContact = remember(record.number, record.name, allContacts) {
+                        io.github.securephoneapps.securedialer.ContactCache.getContact(record.number) ?: run {
+                            if (record.name.isNotBlank() && record.name != "Unknown" && allContacts.isNotEmpty()) {
+                                allContacts.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
+                            } else null
+                        }
+                    }
                     Box(
                         modifier = Modifier.animateEnterExit(
                             enter = scaleIn(
@@ -421,7 +389,7 @@ fun RecentCallRow(
                             context = context,
                             record = record,
                             isBlocked = isBlocked,
-                            matchedContact = matchedContact,
+                            matchedContact = expandedMatchedContact,
                             viewModel = viewModel,
                             onDeleteRecord = onDeleteRecord,
                             onHistoryClick = onHistoryClick
@@ -445,10 +413,25 @@ fun RecentCallRow(
     }
 
     if (showCallerActionsDialog) {
+        val dialogMatchedContact = remember(record.number, record.name, allContacts) {
+            io.github.securephoneapps.securedialer.ContactCache.getContact(record.number) ?: run {
+                if (record.name.isNotBlank() && record.name != "Unknown" && allContacts.isNotEmpty()) {
+                    allContacts.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
+                } else null
+            }
+        }
+        val availableNumbers = remember(dialogMatchedContact, record.number, record.label) {
+            val nums = dialogMatchedContact?.getAllNumbers()
+            if (!nums.isNullOrEmpty()) {
+                nums.distinctBy { io.github.securephoneapps.securedialer.model.extractPhoneDigits(it.number).ifEmpty { it.number } }
+            } else {
+                listOf(LabeledNumber(number = record.number, label = record.label.ifBlank { "Mobile" }, isPrimary = true))
+            }
+        }
         RecentCallCallerActionsDialog(
             context = context,
             record = record,
-            matchedContact = matchedContact,
+            matchedContact = dialogMatchedContact,
             availableNumbers = availableNumbers,
             viewModel = viewModel,
             onCallClick = onCallClick,

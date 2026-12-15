@@ -23,8 +23,10 @@ import android.net.Uri
 import android.provider.BlockedNumberContract
 import io.github.securephoneapps.securedialer.data.DialerDao
 import io.github.securephoneapps.securedialer.model.BlockedNumber
+import io.github.securephoneapps.securedialer.model.extractPhoneDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Native integration for system-wide and local call blocking + offline spam screening.
@@ -34,6 +36,89 @@ import kotlinx.coroutines.withContext
  */
 object BlockedNumberContractManager {
 
+    private class CompiledRule(rawRule: String) {
+        val rule: String = rawRule.trim()
+        val isValid: Boolean = isValidBlockRule(rule)
+        val hasWildcard: Boolean = rule.contains('*')
+        val ruleDialable: String = if (hasWildcard) extractDialableOrWildcard(rule) else extractDialable(rule)
+        val ruleDigits: String = if (hasWildcard) extractDigitsOrWildcard(rule) else extractPhoneDigits(rule)
+        val rawWildcardRegex: Regex? = if (hasWildcard && isValid) compileWildcardRegex(rule) else null
+        val dialableWildcardRegex: Regex? = if (hasWildcard && isValid && ruleDialable.isNotEmpty()) {
+            if (ruleDialable == rule) rawWildcardRegex else compileWildcardRegex(ruleDialable)
+        } else null
+        val digitsWildcardRegex: Regex? = if (hasWildcard && isValid && ruleDigits.isNotEmpty()) {
+            when (ruleDigits) {
+                rule -> rawWildcardRegex
+                ruleDialable -> dialableWildcardRegex
+                else -> compileWildcardRegex(ruleDigits)
+            }
+        } else null
+    }
+
+    private val regexCache: MutableMap<String, Regex> = java.util.Collections.synchronizedMap(
+        object : java.util.LinkedHashMap<String, Regex>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Regex>?): Boolean = size > 256
+        }
+    )
+    private val compiledRuleCache = ConcurrentHashMap<String, CompiledRule>()
+
+    fun invalidateCaches() {
+        compiledRuleCache.clear()
+        regexCache.clear()
+    }
+
+    private fun extractDialable(raw: String): String {
+        if (raw.isEmpty()) return ""
+        val sb = StringBuilder(raw.length)
+        for (i in 0 until raw.length) {
+            val c = raw[i]
+            if (c.isDigit() || c == '+') sb.append(c)
+        }
+        return sb.toString()
+    }
+
+    private fun extractDialableOrWildcard(raw: String): String {
+        if (raw.isEmpty()) return ""
+        val sb = StringBuilder(raw.length)
+        for (i in 0 until raw.length) {
+            val c = raw[i]
+            if (c.isDigit() || c == '+' || c == '*') sb.append(c)
+        }
+        return sb.toString()
+    }
+
+    private fun extractDigitsOrWildcard(raw: String): String {
+        if (raw.isEmpty()) return ""
+        val sb = StringBuilder(raw.length)
+        for (i in 0 until raw.length) {
+            val c = raw[i]
+            if (c.isDigit() || c == '*') sb.append(c)
+        }
+        return sb.toString()
+    }
+
+    private fun compileWildcardRegex(wildcardPattern: String): Regex? {
+        regexCache[wildcardPattern]?.let { return it }
+        val regexString = wildcardPattern
+            .split('*')
+            .joinToString(".*") { Regex.escape(it) }
+        return try {
+            val compiled = Regex("^$regexString$", RegexOption.IGNORE_CASE)
+            regexCache[wildcardPattern] = compiled
+            compiled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun getCompiledRule(rulePattern: String): CompiledRule {
+        compiledRuleCache[rulePattern]?.let { return it }
+        if (compiledRuleCache.size > 2048) {
+            compiledRuleCache.clear()
+        }
+        return CompiledRule(rulePattern).also { compiledRuleCache.putIfAbsent(rulePattern, it) }
+    }
+
     /**
      * Rejects empty, punctuation-only, or bare wildcard rules (e.g. "*", "***", "+*")
      * that would silently match and block every incoming/outgoing call.
@@ -41,7 +126,48 @@ object BlockedNumberContractManager {
     fun isValidBlockRule(rulePattern: String): Boolean {
         val rule = rulePattern.trim()
         if (rule.isEmpty()) return false
-        return rule.any { it.isLetterOrDigit() }
+        for (i in 0 until rule.length) {
+            if (rule[i].isLetterOrDigit()) return true
+        }
+        return false
+    }
+
+    private fun matchesCompiledRule(
+        candidate: String,
+        candidateDialable: String,
+        candidateDigits: String,
+        compiled: CompiledRule
+    ): Boolean {
+        if (candidate.isEmpty() || !compiled.isValid) return false
+        if (candidate.equals(compiled.rule, ignoreCase = true)) return true
+
+        if (compiled.hasWildcard) {
+            if (compiled.rawWildcardRegex?.matches(candidate) == true) return true
+            if (candidateDialable.isNotEmpty() && compiled.dialableWildcardRegex?.matches(candidateDialable) == true) {
+                return true
+            }
+            if (candidateDigits.isNotEmpty() && compiled.digitsWildcardRegex?.matches(candidateDigits) == true) {
+                return true
+            }
+            return false
+        }
+
+        if (candidateDialable.isNotEmpty() && candidateDialable == compiled.ruleDialable) return true
+        if (candidateDigits.isNotEmpty() && candidateDigits == compiled.ruleDigits) return true
+
+        if (candidateDigits.length >= 7 && compiled.ruleDigits.length >= 7) {
+            val minLen = minOf(candidateDigits.length, compiled.ruleDigits.length, 10)
+            if (minLen >= 7 && candidateDigits.regionMatches(
+                    candidateDigits.length - minLen,
+                    compiled.ruleDigits,
+                    compiled.ruleDigits.length - minLen,
+                    minLen
+                )
+            ) {
+                return true
+            }
+        }
+        return false
     }
 
     /**
@@ -53,51 +179,15 @@ object BlockedNumberContractManager {
      */
     fun matchesRule(candidateNumber: String, rulePattern: String): Boolean {
         val candidate = candidateNumber.trim()
-        val rule = rulePattern.trim()
-        if (candidate.isEmpty() || !isValidBlockRule(rule)) return false
-
-        if (candidate.equals(rule, ignoreCase = true)) return true
-
-        val candidateDialable = candidate.filter { it.isDigit() || it == '+' }
-        val candidateDigits = candidate.filter { it.isDigit() }
-
-        if (rule.contains('*')) {
-            if (matchesWildcard(candidate, rule)) return true
-            val ruleDialable = rule.filter { it.isDigit() || it == '+' || it == '*' }
-            val ruleDigitsWild = rule.filter { it.isDigit() || it == '*' }
-            if (ruleDialable.isNotEmpty() && candidateDialable.isNotEmpty() && matchesWildcard(candidateDialable, ruleDialable)) {
-                return true
-            }
-            if (ruleDigitsWild.isNotEmpty() && candidateDigits.isNotEmpty() && matchesWildcard(candidateDigits, ruleDigitsWild)) {
-                return true
-            }
-            return false
-        }
-
-        val ruleDialable = rule.filter { it.isDigit() || it == '+' }
-        val ruleDigits = rule.filter { it.isDigit() }
-
-        if (candidateDialable.isNotEmpty() && candidateDialable == ruleDialable) return true
-        if (candidateDigits.isNotEmpty() && candidateDigits == ruleDigits) return true
-
-        if (candidateDigits.length >= 7 && ruleDigits.length >= 7) {
-            val minLen = minOf(candidateDigits.length, ruleDigits.length, 10)
-            if (minLen >= 7 && candidateDigits.takeLast(minLen) == ruleDigits.takeLast(minLen)) {
-                return true
-            }
-        }
-        return false
-    }
-
-    private fun matchesWildcard(value: String, wildcardPattern: String): Boolean {
-        val regexString = wildcardPattern
-            .split('*')
-            .joinToString(".*") { Regex.escape(it) }
-        return try {
-            Regex("^$regexString$", RegexOption.IGNORE_CASE).matches(value)
-        } catch (_: Exception) {
-            false
-        }
+        if (candidate.isEmpty()) return false
+        val compiled = getCompiledRule(rulePattern)
+        if (!compiled.isValid) return false
+        return matchesCompiledRule(
+            candidate = candidate,
+            candidateDialable = extractDialable(candidate),
+            candidateDigits = extractPhoneDigits(candidate),
+            compiled = compiled
+        )
     }
 
     fun matchesAnyRule(
@@ -113,7 +203,14 @@ object BlockedNumberContractManager {
             }
         } catch (_: Exception) {}
 
-        return rules.any { rule -> matchesRule(trimmed, rule) }
+        val candidateDialable = extractDialable(trimmed)
+        val candidateDigits = extractPhoneDigits(trimmed)
+        for (rule in rules) {
+            if (matchesCompiledRule(trimmed, candidateDialable, candidateDigits, getCompiledRule(rule))) {
+                return true
+            }
+        }
+        return false
     }
 
     const val PREF_BLOCK_UNKNOWN_PRIVATE = "is_block_unknown_private_enabled"
@@ -183,7 +280,8 @@ object BlockedNumberContractManager {
                 if (io.github.securephoneapps.securedialer.CallManager.isEmergencyNumber(trimmed, context)) return@withContext false
             } catch (_: Exception) {}
 
-            val cleanNum = trimmed.filter { it.isDigit() || it == '+' }
+            val cleanNum = extractDialable(trimmed)
+            val candidateDigits = extractPhoneDigits(trimmed)
 
             // 1. Check System BlockedNumberContract (requires default dialer or screening role)
             try {
@@ -194,7 +292,7 @@ object BlockedNumberContractManager {
                 }
             } catch (_: Exception) {}
 
-            // 2. Check Local Room Blocklist (SQL fast path + normalized/wildcard fallback)
+            // 2. Check Local Room Blocklist (SQL fast path + pre-compiled rule fallback)
             if (dao != null) {
                 try {
                     val isLocalBlocked = dao.isBlocked(cleanNum) ||
@@ -204,8 +302,10 @@ object BlockedNumberContractManager {
                     if (isLocalBlocked) return@withContext true
 
                     val allBlocked = dao.getBlockedNumbersList()
-                    if (allBlocked.any { matchesRule(trimmed, it.number) }) {
-                        return@withContext true
+                    for (entry in allBlocked) {
+                        if (matchesCompiledRule(trimmed, cleanNum, candidateDigits, getCompiledRule(entry.number))) {
+                            return@withContext true
+                        }
                     }
                 } catch (_: Exception) {}
 
@@ -216,8 +316,10 @@ object BlockedNumberContractManager {
                             return@withContext true
                         }
                         val allSpam = dao.getAllSpamNumbersList()
-                        if (allSpam.any { matchesRule(trimmed, it.number) }) {
-                            return@withContext true
+                        for (entry in allSpam) {
+                            if (matchesCompiledRule(trimmed, cleanNum, candidateDigits, getCompiledRule(entry.number))) {
+                                return@withContext true
+                            }
                         }
                     } catch (_: Exception) {}
                 }
@@ -263,6 +365,7 @@ object BlockedNumberContractManager {
                 if (cleanNum != trimmed) {
                     dao?.insertBlockedNumber(BlockedNumber(number = trimmed))
                 }
+                invalidateCaches()
             } catch (_: Exception) {}
 
             systemSuccess
@@ -300,6 +403,7 @@ object BlockedNumberContractManager {
                 }?.forEach { existing ->
                     dao.deleteBlockedNumber(existing)
                 }
+                invalidateCaches()
             } catch (_: Exception) {}
 
             systemSuccess

@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">Brak zablokowanych połączeń</string>
     <string name="empty_rejected_title">Brak odrzuconych połączeń</string>
     <string name="empty_filtered_subtitle">Pasujące połączenia pojawią się tutaj</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">DZWONKI</string>
+    <string name="settings_phone_ringtone">Dzwonek telefonu</string>
+    <string name="settings_sim_ringtone_title">Dzwonek %1$s</string>
+    <string name="settings_sim_ringtone_title_with_carrier">Dzwonek %1$s (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">Dzwonki SIM</string>
+    <string name="settings_sim_ringtones_nav_sub">Skonfiguruj osobne dzwonki dla SIM 1 i SIM 2</string>
+    <string name="ringtone_system_default">Domyślny systemowy</string>
+    <string name="ringtone_system_default_with_name">Domyślny systemowy (%1$s)</string>
+    <string name="ringtone_silent">Wyciszony</string>
+    <string name="ringtone_custom_audio">Własny dźwięk</string>
+    <string name="ringtone_custom_selected">Wybrany dzwonek</string>
+    <string name="ringtone_dialog_title">Wybierz: %1$s</string>
+    <string name="ringtone_option_follow_system">Zgodnie z dzwonkiem systemu</string>
+    <string name="ringtone_option_follow_system_sub">Użyj ustawienia dzwonka urządzenia (%1$s)</string>
+    <string name="ringtone_option_choose_system">Wybierz z dzwonków systemowych</string>
+    <string name="ringtone_option_choose_system_sub">Otwórz wbudowany wybór dzwonków</string>
+    <string name="ringtone_option_choose_file">Wybierz plik dźwiękowy</string>
+    <string name="ringtone_option_choose_file_sub">Wybierz plik .mp3, .ogg, .wav lub .m4a</string>
+    <string name="ringtone_option_silent">Wyciszony</string>
+    <string name="ringtone_option_silent_sub">Nie odtwarzaj dźwięku dzwonka dla tej karty SIM</string>
+    <string name="ringtone_picker_empty">Brak dostępnych dzwonków systemowych na tym urządzeniu</string>
+    <string name="ringtone_custom_import_success">Zaktualizowano dzwonek</string>
+    <string name="ringtone_custom_import_failed">Nie udało się wczytać wybranego pliku dźwiękowego (maks. 25 MB)</string>
+    <string name="ringtone_reset_desc">Przywróć domyślny systemowy</string>
+    <string name="search_item_ringtones">Dzwonki (SIM 1 i SIM 2)</string>
+    <string name="search_desc_ringtones">Wybierz własne dzwonki lub osobne dla kart SIM</string>
 </resources>

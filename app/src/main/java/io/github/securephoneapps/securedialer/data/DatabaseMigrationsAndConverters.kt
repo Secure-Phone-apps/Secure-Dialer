@@ -24,6 +24,8 @@ import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.model.LabeledAddress
 import io.github.securephoneapps.securedialer.model.LabeledEmail
 import io.github.securephoneapps.securedialer.model.LabeledNumber
+import io.github.securephoneapps.securedialer.model.computeContactSortKey
+import io.github.securephoneapps.securedialer.model.extractPhoneDigits
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,6 +38,48 @@ sealed interface DatabaseIntegrityStatus {
 }
 
 class Converters {
+    private companion object {
+        const val DELIM_PREFIX = "D1:"
+        const val REC_SEP = '\u001E'
+        const val FIELD_SEP = '\u001F'
+    }
+
+    private fun escapeField(raw: String, sb: StringBuilder) {
+        for (i in 0 until raw.length) {
+            when (val ch = raw[i]) {
+                '\\' -> sb.append("\\\\")
+                REC_SEP -> sb.append("\\e")
+                FIELD_SEP -> sb.append("\\f")
+                else -> sb.append(ch)
+            }
+        }
+    }
+
+    private fun unescapeField(raw: String): String {
+        if (raw.indexOf('\\') == -1) return raw
+        val sb = StringBuilder(raw.length)
+        var i = 0
+        while (i < raw.length) {
+            val ch = raw[i]
+            if (ch == '\\' && i + 1 < raw.length) {
+                when (val next = raw[i + 1]) {
+                    '\\' -> sb.append('\\')
+                    'e' -> sb.append(REC_SEP)
+                    'f' -> sb.append(FIELD_SEP)
+                    else -> {
+                        sb.append('\\')
+                        sb.append(next)
+                    }
+                }
+                i += 2
+            } else {
+                sb.append(ch)
+                i++
+            }
+        }
+        return sb.toString()
+    }
+
     @TypeConverter
     fun fromCallType(value: CallType?): String = (value ?: CallType.INCOMING).name
 
@@ -49,20 +93,53 @@ class Converters {
     @TypeConverter
     fun fromLabeledNumberList(list: List<LabeledNumber>?): String {
         if (list.isNullOrEmpty()) return ""
-        val jsonArray = JSONArray()
-        list.forEach { item ->
-            jsonArray.put(JSONObject().apply {
-                put("num", item.number)
-                put("lbl", item.label)
-                put("pri", item.isPrimary)
-            })
+        val sb = StringBuilder(list.size * 28 + 4)
+        sb.append(DELIM_PREFIX)
+        for (i in list.indices) {
+            if (i > 0) sb.append(REC_SEP)
+            val item = list[i]
+            escapeField(item.number, sb)
+            sb.append(FIELD_SEP)
+            escapeField(item.label, sb)
+            sb.append(FIELD_SEP)
+            sb.append(if (item.isPrimary) '1' else '0')
         }
-        return jsonArray.toString()
+        return sb.toString()
     }
 
     @TypeConverter
     fun toLabeledNumberList(value: String?): List<LabeledNumber> {
         if (value.isNullOrBlank()) return emptyList()
+        if (value.startsWith(DELIM_PREFIX)) {
+            val payload = value.substring(DELIM_PREFIX.length)
+            if (payload.isEmpty()) return emptyList()
+            val records = payload.split(REC_SEP)
+            val list = ArrayList<LabeledNumber>(records.size)
+            for (rec in records) {
+                if (rec.isEmpty()) continue
+                val f1 = rec.indexOf(FIELD_SEP)
+                if (f1 == -1) continue
+                val f2 = rec.indexOf(FIELD_SEP, f1 + 1)
+                if (f2 == -1) {
+                    list.add(
+                        LabeledNumber(
+                            number = unescapeField(rec.substring(0, f1)),
+                            label = unescapeField(rec.substring(f1 + 1)).ifEmpty { "Mobile" },
+                            isPrimary = false
+                        )
+                    )
+                } else {
+                    list.add(
+                        LabeledNumber(
+                            number = unescapeField(rec.substring(0, f1)),
+                            label = unescapeField(rec.substring(f1 + 1, f2)).ifEmpty { "Mobile" },
+                            isPrimary = rec.substring(f2 + 1) == "1"
+                        )
+                    )
+                }
+            }
+            return list
+        }
         val list = mutableListOf<LabeledNumber>()
         try {
             val jsonArray = JSONArray(value)
@@ -83,19 +160,42 @@ class Converters {
     @TypeConverter
     fun fromLabeledEmailList(list: List<LabeledEmail>?): String {
         if (list.isNullOrEmpty()) return ""
-        val jsonArray = JSONArray()
-        list.forEach { item ->
-            jsonArray.put(JSONObject().apply {
-                put("eml", item.email)
-                put("lbl", item.label)
-            })
+        val sb = StringBuilder(list.size * 28 + 4)
+        sb.append(DELIM_PREFIX)
+        for (i in list.indices) {
+            if (i > 0) sb.append(REC_SEP)
+            val item = list[i]
+            escapeField(item.email, sb)
+            sb.append(FIELD_SEP)
+            escapeField(item.label, sb)
         }
-        return jsonArray.toString()
+        return sb.toString()
     }
 
     @TypeConverter
     fun toLabeledEmailList(value: String?): List<LabeledEmail> {
         if (value.isNullOrBlank()) return emptyList()
+        if (value.startsWith(DELIM_PREFIX)) {
+            val payload = value.substring(DELIM_PREFIX.length)
+            if (payload.isEmpty()) return emptyList()
+            val records = payload.split(REC_SEP)
+            val list = ArrayList<LabeledEmail>(records.size)
+            for (rec in records) {
+                if (rec.isEmpty()) continue
+                val sep = rec.indexOf(FIELD_SEP)
+                if (sep == -1) {
+                    list.add(LabeledEmail(email = unescapeField(rec), label = "Home"))
+                } else {
+                    list.add(
+                        LabeledEmail(
+                            email = unescapeField(rec.substring(0, sep)),
+                            label = unescapeField(rec.substring(sep + 1)).ifEmpty { "Home" }
+                        )
+                    )
+                }
+            }
+            return list
+        }
         val list = mutableListOf<LabeledEmail>()
         try {
             val jsonArray = JSONArray(value)
@@ -115,19 +215,42 @@ class Converters {
     @TypeConverter
     fun fromLabeledAddressList(list: List<LabeledAddress>?): String {
         if (list.isNullOrEmpty()) return ""
-        val jsonArray = JSONArray()
-        list.forEach { item ->
-            jsonArray.put(JSONObject().apply {
-                put("adr", item.address)
-                put("lbl", item.label)
-            })
+        val sb = StringBuilder(list.size * 36 + 4)
+        sb.append(DELIM_PREFIX)
+        for (i in list.indices) {
+            if (i > 0) sb.append(REC_SEP)
+            val item = list[i]
+            escapeField(item.address, sb)
+            sb.append(FIELD_SEP)
+            escapeField(item.label, sb)
         }
-        return jsonArray.toString()
+        return sb.toString()
     }
 
     @TypeConverter
     fun toLabeledAddressList(value: String?): List<LabeledAddress> {
         if (value.isNullOrBlank()) return emptyList()
+        if (value.startsWith(DELIM_PREFIX)) {
+            val payload = value.substring(DELIM_PREFIX.length)
+            if (payload.isEmpty()) return emptyList()
+            val records = payload.split(REC_SEP)
+            val list = ArrayList<LabeledAddress>(records.size)
+            for (rec in records) {
+                if (rec.isEmpty()) continue
+                val sep = rec.indexOf(FIELD_SEP)
+                if (sep == -1) {
+                    list.add(LabeledAddress(address = unescapeField(rec), label = "Home"))
+                } else {
+                    list.add(
+                        LabeledAddress(
+                            address = unescapeField(rec.substring(0, sep)),
+                            label = unescapeField(rec.substring(sep + 1)).ifEmpty { "Home" }
+                        )
+                    )
+                }
+            }
+            return list
+        }
         val list = mutableListOf<LabeledAddress>()
         try {
             val jsonArray = JSONArray(value)
@@ -341,6 +464,76 @@ internal object DatabaseMigrations {
         }
     }
 
+    private fun backfillContactDerivedColumns(db: SupportSQLiteDatabase, table: String) {
+        val pendingUpdates = ArrayList<Array<Any>>()
+        db.query("SELECT `id`, `number`, `name` FROM `$table`").use { cursor ->
+            val idIdx = cursor.getColumnIndex("id")
+            val numIdx = cursor.getColumnIndex("number")
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                val id = if (idIdx != -1) cursor.getLong(idIdx) else continue
+                val number = if (numIdx != -1) cursor.getString(numIdx) ?: "" else ""
+                val name = if (nameIdx != -1) cursor.getString(nameIdx) ?: "" else ""
+                val norm = extractPhoneDigits(number)
+                val suffix7 = norm.takeLast(7)
+                val sortFirst = computeContactSortKey(name, lastNameFirst = false)
+                val sortLast = computeContactSortKey(name, lastNameFirst = true)
+                pendingUpdates.add(arrayOf(norm, suffix7, sortFirst, sortLast, id))
+            }
+        }
+        if (pendingUpdates.isNotEmpty()) {
+            val stmt = db.compileStatement(
+                "UPDATE `$table` SET `normalizedNumber` = ?, `numberSuffix7` = ?, `sortKeyFirst` = ?, `sortKeyLast` = ? WHERE `id` = ?"
+            )
+            try {
+                for (row in pendingUpdates) {
+                    stmt.bindString(1, row[0] as String)
+                    stmt.bindString(2, row[1] as String)
+                    stmt.bindString(3, row[2] as String)
+                    stmt.bindString(4, row[3] as String)
+                    stmt.bindLong(5, row[4] as Long)
+                    stmt.executeUpdateDelete()
+                }
+            } finally {
+                stmt.close()
+            }
+        }
+    }
+
+    val MIGRATION_12_13 = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            addColumnIfMissing(db, "contacts", "normalizedNumber", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "contacts", "numberSuffix7", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "contacts", "sortKeyFirst", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "contacts", "sortKeyLast", "TEXT NOT NULL DEFAULT ''")
+
+            addColumnIfMissing(db, "private_contacts", "normalizedNumber", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "private_contacts", "numberSuffix7", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "private_contacts", "sortKeyFirst", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "private_contacts", "sortKeyLast", "TEXT NOT NULL DEFAULT ''")
+
+            backfillContactDerivedColumns(db, "contacts")
+            backfillContactDerivedColumns(db, "private_contacts")
+
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_contacts_normalizedNumber` ON `contacts` (`normalizedNumber`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_contacts_numberSuffix7` ON `contacts` (`numberSuffix7`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_contacts_sortKeyFirst` ON `contacts` (`sortKeyFirst`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_contacts_sortKeyLast` ON `contacts` (`sortKeyLast`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_contacts_favorite` ON `contacts` (`favorite`)")
+
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_contacts_normalizedNumber` ON `private_contacts` (`normalizedNumber`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_contacts_numberSuffix7` ON `private_contacts` (`numberSuffix7`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_contacts_sortKeyFirst` ON `private_contacts` (`sortKeyFirst`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_contacts_sortKeyLast` ON `private_contacts` (`sortKeyLast`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_private_contacts_favorite` ON `private_contacts` (`favorite`)")
+
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_history_timestampMs_id` ON `call_history` (`timestampMs`, `id`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_history_type_timestampMs` ON `call_history` (`type`, `timestampMs`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_notes_number` ON `call_notes` (`number`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_reminders_number` ON `call_reminders` (`number`)")
+        }
+    }
+
     val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_1_9,
         MIGRATION_2_9,
@@ -352,6 +545,7 @@ internal object DatabaseMigrations {
         MIGRATION_8_9,
         MIGRATION_9_10,
         MIGRATION_10_11,
-        MIGRATION_11_12
+        MIGRATION_11_12,
+        MIGRATION_12_13
     )
 }

@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">Keine blockierten Anrufe</string>
     <string name="empty_rejected_title">Keine abgelehnten Anrufe</string>
     <string name="empty_filtered_subtitle">Anrufe für diesen Filter erscheinen hier</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">KLINGELTÖNE</string>
+    <string name="settings_phone_ringtone">Telefonklingelton</string>
+    <string name="settings_sim_ringtone_title">%1$s-Klingelton</string>
+    <string name="settings_sim_ringtone_title_with_carrier">%1$s-Klingelton (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">SIM-Klingeltöne</string>
+    <string name="settings_sim_ringtones_nav_sub">Eigene Klingeltöne für SIM 1 und SIM 2 festlegen</string>
+    <string name="ringtone_system_default">Systemstandard</string>
+    <string name="ringtone_system_default_with_name">Systemstandard (%1$s)</string>
+    <string name="ringtone_silent">Lautlos</string>
+    <string name="ringtone_custom_audio">Eigenes Audio</string>
+    <string name="ringtone_custom_selected">Ausgewählter Klingelton</string>
+    <string name="ringtone_dialog_title">%1$s auswählen</string>
+    <string name="ringtone_option_follow_system">Systemklingelton übernehmen</string>
+    <string name="ringtone_option_follow_system_sub">Klingeltoneinstellung des Geräts verwenden (%1$s)</string>
+    <string name="ringtone_option_choose_system">Aus Systemklingeltönen wählen</string>
+    <string name="ringtone_option_choose_system_sub">Integrierte Klingeltonauswahl öffnen</string>
+    <string name="ringtone_option_choose_file">Audiodatei auswählen</string>
+    <string name="ringtone_option_choose_file_sub">.mp3-, .ogg-, .wav- oder .m4a-Datei wählen</string>
+    <string name="ringtone_option_silent">Lautlos</string>
+    <string name="ringtone_option_silent_sub">Für diese SIM keinen Klingelton abspielen</string>
+    <string name="ringtone_picker_empty">Keine Systemklingeltöne auf diesem Gerät verfügbar</string>
+    <string name="ringtone_custom_import_success">Klingelton aktualisiert</string>
+    <string name="ringtone_custom_import_failed">Ausgewählte Audiodatei konnte nicht geladen werden (max. 25 MB)</string>
+    <string name="ringtone_reset_desc">Auf Systemstandard zurücksetzen</string>
+    <string name="search_item_ringtones">Klingeltöne (SIM 1 &amp; SIM 2)</string>
+    <string name="search_desc_ringtones">Eigene oder SIM-spezifische Klingeltöne wählen</string>
 </resources>

@@ -328,6 +328,18 @@ class MyInCallService : InCallService() {
                         if (state == Call.STATE_ACTIVE) wasRinging = false
                     } catch (_: Exception) {}
                 }
+
+                override fun onDetailsChanged(c: Call, details: Call.Details) {
+                    super.onDetailsChanged(c, details)
+                    try {
+                        if (c.compatState() == Call.STATE_RINGING &&
+                            !blockedRejectedCalls.contains(c) &&
+                            !CallManager.isPreCancelledCall(c)
+                        ) {
+                            audioCoordinator.refreshRingingForCallDetailsIfNeeded(c)
+                        }
+                    } catch (_: Exception) {}
+                }
             }
             serviceCallbacks[call] = callback
             call.registerCallback(callback)

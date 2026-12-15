@@ -133,15 +133,27 @@ class InCallActivity : BaseDialerActivity() {
                 .collectAsStateWithLifecycle(initialValue = emptyList<QuickResponse>())
             val quickResponses = remember(quickResponseEntities) { quickResponseEntities.map { it.message } }
 
-            // Only subscribe to full contact list for Add Call picker once the keyguard is unlocked
-            val contactsFlow = remember(dao, uiPrefs.isLastNameFirst, isDeviceLocked) {
-                if (isDeviceLocked) {
+            var shouldLoadAllContacts by remember { mutableStateOf(false) }
+            val cachedContactsSnapshot = remember(isDeviceLocked) {
+                if (isDeviceLocked) emptyList() else ContactCache.getSnapshotContacts()
+            }
+
+            // Only subscribe to full contact list for Add Call picker/conference once unlocked and requested
+            val contactsFlow = remember(dao, uiPrefs.isLastNameFirst, isDeviceLocked, shouldLoadAllContacts) {
+                if (isDeviceLocked || !shouldLoadAllContacts) {
                     flowOf(emptyList<Contact>())
                 } else {
                     dao.getAllContactsFlow(uiPrefs.isLastNameFirst)
                 }
             }
-            val visibleContacts by contactsFlow.collectAsStateWithLifecycle(initialValue = emptyList<Contact>())
+            val dbContacts by contactsFlow.collectAsStateWithLifecycle(initialValue = emptyList<Contact>())
+            val visibleContacts = if (isDeviceLocked) {
+                emptyList()
+            } else if (shouldLoadAllContacts && dbContacts.isNotEmpty()) {
+                dbContacts
+            } else {
+                cachedContactsSnapshot
+            }
 
             var resolvedName by remember { mutableStateOf("") }
             LaunchedEffect(callerNumber, callerName, callerCnapName) {
@@ -179,7 +191,7 @@ class InCallActivity : BaseDialerActivity() {
                     if (CallManager.hasPendingOutgoingCancel()) {
                         finishCallScreen()
                     } else {
-                        delay(420)
+                        delay(100)
                         val stillEmpty = CallManager.currentCall.value == null &&
                             CallManager.calls.value.none { it.compatState() != Call.STATE_DISCONNECTED }
                         if (stillEmpty) {
@@ -257,7 +269,8 @@ class InCallActivity : BaseDialerActivity() {
                     },
                     avatarShapeType = avatarShapeType,
                     isPocketProtectionEnabled = isPocketProtectionEnabled,
-                    isFlipToSilenceEnabled = isFlipToSilenceEnabled
+                    isFlipToSilenceEnabled = isFlipToSilenceEnabled,
+                    onNeedAllContacts = { shouldLoadAllContacts = true }
                 )
             }
         }

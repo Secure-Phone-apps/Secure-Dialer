@@ -22,6 +22,7 @@ import io.github.securephoneapps.securedialer.util.CallManagerHelper
 import io.github.securephoneapps.securedialer.util.OutgoingCallDisconnectCoordinator
 import io.github.securephoneapps.securedialer.util.OutgoingCallPlacementCoordinator
 import io.github.securephoneapps.securedialer.util.PlatformTelecomCallHandle
+import io.github.securephoneapps.securedialer.util.SimAccountInfo
 import io.github.securephoneapps.securedialer.util.compatState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -587,15 +588,24 @@ object CallManager {
         disconnectCoordinator.onOutgoingCallPlaced()
     }
 
-    fun placeCall(context: Context, number: String, preferredSim: String = "Ask") {
+    fun placeCall(
+        context: Context,
+        number: String,
+        preferredSim: String = "Ask",
+        preResolvedActiveSims: List<SimAccountInfo>? = null
+    ) {
         appContext = context.applicationContext
         _callerNumber.value = number
         _callState.value = Call.STATE_DIALING
         disconnectCoordinator.onOutgoingCallPlaced()
         OutgoingCallPlacementCoordinator.placeCall(
-            context = context, number = number, preferredSim = preferredSim,
-            currentCall = _currentCall.value, disconnectCoordinator = disconnectCoordinator,
-            onSimSlotResolved = { _currentSimSlot.value = it }
+            context = context,
+            number = number,
+            preferredSim = preferredSim,
+            currentCall = _currentCall.value,
+            disconnectCoordinator = disconnectCoordinator,
+            onSimSlotResolved = { _currentSimSlot.value = it },
+            preResolvedActiveSims = preResolvedActiveSims
         )
     }
 

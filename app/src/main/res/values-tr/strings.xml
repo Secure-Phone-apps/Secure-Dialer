@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">Engellenen arama yok</string>
     <string name="empty_rejected_title">Reddedilen arama yok</string>
     <string name="empty_filtered_subtitle">Bu filtreye uyan aramalar burada görünecek</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">ZİL SESLERİ</string>
+    <string name="settings_phone_ringtone">Telefon Zil Sesi</string>
+    <string name="settings_sim_ringtone_title">%1$s Zil Sesi</string>
+    <string name="settings_sim_ringtone_title_with_carrier">%1$s Zil Sesi (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">SIM Zil Sesleri</string>
+    <string name="settings_sim_ringtones_nav_sub">SIM 1 ve SIM 2 için ayrı zil sesleri ayarlayın</string>
+    <string name="ringtone_system_default">Sistem varsayılanı</string>
+    <string name="ringtone_system_default_with_name">Sistem varsayılanı (%1$s)</string>
+    <string name="ringtone_silent">Sessiz</string>
+    <string name="ringtone_custom_audio">Özel ses</string>
+    <string name="ringtone_custom_selected">Seçili zil sesi</string>
+    <string name="ringtone_dialog_title">%1$s Seç</string>
+    <string name="ringtone_option_follow_system">Sistem Zil Sesini Kullan</string>
+    <string name="ringtone_option_follow_system_sub">Cihazınızın zil sesi ayarını kullanın (%1$s)</string>
+    <string name="ringtone_option_choose_system">Sistem Zil Seslerinden Seç</string>
+    <string name="ringtone_option_choose_system_sub">Yerleşik zil sesi seçiciyi aç</string>
+    <string name="ringtone_option_choose_file">Ses Dosyası Seç</string>
+    <string name="ringtone_option_choose_file_sub">.mp3, .ogg, .wav veya .m4a dosyası seçin</string>
+    <string name="ringtone_option_silent">Sessiz</string>
+    <string name="ringtone_option_silent_sub">Bu SIM için zil sesi çalma</string>
+    <string name="ringtone_picker_empty">Bu cihazda sistem zil sesi yok</string>
+    <string name="ringtone_custom_import_success">Zil sesi güncellendi</string>
+    <string name="ringtone_custom_import_failed">Seçilen ses dosyası yüklenemedi (maks. 25 MB)</string>
+    <string name="ringtone_reset_desc">Sistem varsayılanına sıfırla</string>
+    <string name="search_item_ringtones">Zil Sesleri (SIM 1 ve SIM 2)</string>
+    <string name="search_desc_ringtones">Özel veya SIM başına zil sesi seçin</string>
 </resources>

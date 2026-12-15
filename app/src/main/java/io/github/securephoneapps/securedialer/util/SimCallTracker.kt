@@ -23,6 +23,7 @@ import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import io.github.securephoneapps.securedialer.model.extractPhoneDigits
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -35,17 +36,28 @@ import kotlin.math.abs
 object SimCallTracker {
     private const val PREFS_NAME = "dialer_sim_tracker_prefs"
     private const val MAX_RETENTION_MS = 48 * 60 * 60 * 1000L // 48-hour retention prevents unbounded XML disk growth
+    private val HEX_CHARS = "0123456789abcdef".toCharArray()
     private val memoryCache = ConcurrentHashMap<String, Int>()
+    private val threadLocalSha256 = object : ThreadLocal<MessageDigest?>() {
+        override fun initialValue(): MessageDigest? = try {
+            MessageDigest.getInstance("SHA-256")
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun hashNumber(number: String): String {
         return try {
-            val digest = MessageDigest.getInstance("SHA-256")
+            val digest = threadLocalSha256.get() ?: MessageDigest.getInstance("SHA-256")
+            digest.reset()
             val hashBytes = digest.digest(number.toByteArray(Charsets.UTF_8))
-            buildString(hashBytes.size * 2) {
-                for (b in hashBytes) {
-                    append(String.format("%02x", b))
-                }
+            val hexChars = CharArray(hashBytes.size * 2)
+            for (i in hashBytes.indices) {
+                val v = hashBytes[i].toInt() and 0xFF
+                hexChars[i * 2] = HEX_CHARS[v ushr 4]
+                hexChars[i * 2 + 1] = HEX_CHARS[v and 0x0F]
             }
+            String(hexChars)
         } catch (_: Exception) {
             number.hashCode().toString()
         }
@@ -56,7 +68,7 @@ object SimCallTracker {
     private var isSimTimeCachePrimed = false
 
     fun recordOutgoingCall(context: Context, number: String, simSlot: Int, timestampMs: Long = System.currentTimeMillis()) {
-        val clean = number.filter { it.isDigit() }
+        val clean = extractPhoneDigits(number)
         val minuteBucket = timestampMs / 60000L
 
         if (clean.isNotEmpty()) {
@@ -110,7 +122,10 @@ object SimCallTracker {
     }
 
     fun getSimSlotForCall(context: Context, number: String, timestampMs: Long): Int? {
-        val clean = number.filter { it.isDigit() }
+        if (timestampMs > 0L && abs(System.currentTimeMillis() - timestampMs) > MAX_RETENTION_MS) {
+            return null
+        }
+        val clean = extractPhoneDigits(number)
         val minuteBucket = timestampMs / 60000L
 
         // FIXED: Check current minute and adjacent +/- 1 minute buckets to eliminate network setup latency desyncs

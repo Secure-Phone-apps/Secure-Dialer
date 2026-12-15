@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">Aucun appel bloqué</string>
     <string name="empty_rejected_title">Aucun appel rejeté</string>
     <string name="empty_filtered_subtitle">Les appels correspondants apparaîtront ici</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">SONNERIES</string>
+    <string name="settings_phone_ringtone">Sonnerie du téléphone</string>
+    <string name="settings_sim_ringtone_title">Sonnerie %1$s</string>
+    <string name="settings_sim_ringtone_title_with_carrier">Sonnerie %1$s (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">Sonneries SIM</string>
+    <string name="settings_sim_ringtones_nav_sub">Configurer des sonneries distinctes pour SIM 1 et SIM 2</string>
+    <string name="ringtone_system_default">Par défaut du système</string>
+    <string name="ringtone_system_default_with_name">Par défaut du système (%1$s)</string>
+    <string name="ringtone_silent">Silencieux</string>
+    <string name="ringtone_custom_audio">Audio personnalisé</string>
+    <string name="ringtone_custom_selected">Sonnerie sélectionnée</string>
+    <string name="ringtone_dialog_title">Sélectionner %1$s</string>
+    <string name="ringtone_option_follow_system">Suivre la sonnerie système</string>
+    <string name="ringtone_option_follow_system_sub">Utiliser le réglage de sonnerie de l\'appareil (%1$s)</string>
+    <string name="ringtone_option_choose_system">Choisir parmi les sonneries système</string>
+    <string name="ringtone_option_choose_system_sub">Ouvrir le sélecteur de sonneries intégré</string>
+    <string name="ringtone_option_choose_file">Choisir un fichier audio</string>
+    <string name="ringtone_option_choose_file_sub">Sélectionner un fichier .mp3, .ogg, .wav ou .m4a</string>
+    <string name="ringtone_option_silent">Silencieux</string>
+    <string name="ringtone_option_silent_sub">Ne pas jouer de sonnerie pour cette carte SIM</string>
+    <string name="ringtone_picker_empty">Aucune sonnerie système disponible sur cet appareil</string>
+    <string name="ringtone_custom_import_success">Sonnerie mise à jour</string>
+    <string name="ringtone_custom_import_failed">Impossible de charger le fichier audio sélectionné (max. 25 Mo)</string>
+    <string name="ringtone_reset_desc">Réinitialiser par défaut</string>
+    <string name="search_item_ringtones">Sonneries (SIM 1 &amp; SIM 2)</string>
+    <string name="search_desc_ringtones">Choisir des sonneries personnalisées ou par SIM</string>
 </resources>

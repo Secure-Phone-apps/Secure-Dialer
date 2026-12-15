@@ -54,10 +54,22 @@ import io.github.securephoneapps.securedialer.ui.theme.getDialedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getMissedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getReceivedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getRejectedCallColor
+import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
-import android.text.format.DateFormat
-import java.text.SimpleDateFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.*
+
+@Immutable
+private data class CallDashboardStats(
+    val totalCallsCount: Int = 0,
+    val missedCallsCount: Int = 0,
+    val outgoingCallsCount: Int = 0,
+    val receivedCallsCount: Int = 0,
+    val blockedCallsCount: Int = 0,
+    val rejectedCallsCount: Int = 0,
+    val totalDurationSeconds: Long = 0L
+)
 
 enum class SummaryTimeRange {
     TODAY, WEEK, MONTH, YEAR, ALL
@@ -90,51 +102,69 @@ fun CallLogSummaryDashboard(
     val startOfYear = remember(now) { now - 365L * 24 * 60 * 60 * 1000 }
 
     val activeRange = if (dashboardMode == "FULL") selectedRange else SummaryTimeRange.ALL
+    val isLargeLog = callRecords.size > 150
+    val firstId = callRecords.firstOrNull()?.id
+    val lastId = callRecords.lastOrNull()?.id
 
-    val filteredRecords = remember(
+    val syncStats = remember(
+        isLargeLog,
         callRecords.size,
-        callRecords.firstOrNull()?.id,
-        callRecords.lastOrNull()?.id,
+        firstId,
+        lastId,
         activeRange,
         startOfWeek,
         startOfMonth,
         startOfYear,
         context
     ) {
-        val currentLocale = getCurrentLocale(context)
-        val todayPrefix = SimpleDateFormat("MMM d", currentLocale).format(Date())
-
-        when (activeRange) {
-            SummaryTimeRange.TODAY -> {
-                val calToday = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-                val todayStartMs = calToday.timeInMillis
-                callRecords.filter { record ->
-                    if (record.timestampMs != 0L) record.timestampMs >= todayStartMs else record.timestamp.startsWith(todayPrefix)
-                }
-            }
-            SummaryTimeRange.WEEK -> filterByThreshold(callRecords, startOfWeek, currentLocale)
-            SummaryTimeRange.MONTH -> filterByThreshold(callRecords, startOfMonth, currentLocale)
-            SummaryTimeRange.YEAR -> filterByThreshold(callRecords, startOfYear, currentLocale)
-            SummaryTimeRange.ALL -> callRecords
+        if (!isLargeLog) {
+            computeDashboardStats(
+                callRecords = callRecords,
+                activeRange = activeRange,
+                locale = getCurrentLocale(context),
+                startOfWeek = startOfWeek,
+                startOfMonth = startOfMonth,
+                startOfYear = startOfYear
+            )
+        } else {
+            null
         }
     }
+    val asyncStats by produceState<CallDashboardStats?>(
+        initialValue = null,
+        isLargeLog,
+        callRecords.size,
+        firstId,
+        lastId,
+        activeRange,
+        startOfWeek,
+        startOfMonth,
+        startOfYear,
+        context
+    ) {
+        if (isLargeLog) {
+            val locale = getCurrentLocale(context)
+            value = withContext(Dispatchers.Default) {
+                computeDashboardStats(
+                    callRecords = callRecords,
+                    activeRange = activeRange,
+                    locale = locale,
+                    startOfWeek = startOfWeek,
+                    startOfMonth = startOfMonth,
+                    startOfYear = startOfYear
+                )
+            }
+        }
+    }
+    val stats = syncStats ?: asyncStats ?: CallDashboardStats()
 
-    val totalCallsCount = filteredRecords.size
-    val missedCallsCount = remember(filteredRecords) { filteredRecords.count { it.type == CallType.MISSED } }
-    val outgoingCallsCount = remember(filteredRecords) { filteredRecords.count { it.type == CallType.OUTGOING } }
-    val receivedCallsCount = remember(filteredRecords) { filteredRecords.count { it.type == CallType.INCOMING } }
-    val blockedCallsCount = remember(filteredRecords) {
-        filteredRecords.count { it.type == CallType.BLOCKED }
-    }
-    val rejectedCallsCount = remember(filteredRecords) {
-        filteredRecords.count { it.type == CallType.REJECTED }
-    }
-    val totalDurationSeconds = remember(filteredRecords) { filteredRecords.sumOf { it.duration } }
+    val totalCallsCount = stats.totalCallsCount
+    val missedCallsCount = stats.missedCallsCount
+    val outgoingCallsCount = stats.outgoingCallsCount
+    val receivedCallsCount = stats.receivedCallsCount
+    val blockedCallsCount = stats.blockedCallsCount
+    val rejectedCallsCount = stats.rejectedCallsCount
+    val totalDurationSeconds = stats.totalDurationSeconds
 
     val hrs = totalDurationSeconds / 3600
     val mins = (totalDurationSeconds % 3600) / 60
@@ -409,15 +439,73 @@ fun CallLogSummaryDashboard(
     }
 }
 
-// PERF FIX: Consolidated threshold filtering avoids repeated Date & Calendar allocations in loops
+private fun computeDashboardStats(
+    callRecords: List<CallRecord>,
+    activeRange: SummaryTimeRange,
+    locale: Locale,
+    startOfWeek: Long,
+    startOfMonth: Long,
+    startOfYear: Long
+): CallDashboardStats {
+    if (callRecords.isEmpty()) return CallDashboardStats()
+
+    val filtered = when (activeRange) {
+        SummaryTimeRange.TODAY -> {
+            val todayPrefix = DateTimeFormatHelper.getThreadFormatterForPattern(locale, "MMM d").format(Date())
+            val calToday = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val todayStartMs = calToday.timeInMillis
+            callRecords.filter { record ->
+                if (record.timestampMs != 0L) record.timestampMs >= todayStartMs else record.timestamp.startsWith(todayPrefix)
+            }
+        }
+        SummaryTimeRange.WEEK -> filterByThreshold(callRecords, startOfWeek, locale)
+        SummaryTimeRange.MONTH -> filterByThreshold(callRecords, startOfMonth, locale)
+        SummaryTimeRange.YEAR -> filterByThreshold(callRecords, startOfYear, locale)
+        SummaryTimeRange.ALL -> callRecords
+    }
+
+    var missed = 0
+    var outgoing = 0
+    var incoming = 0
+    var blocked = 0
+    var rejected = 0
+    var durationSum = 0L
+    for (i in filtered.indices) {
+        val r = filtered[i]
+        durationSum += r.duration
+        when (r.type) {
+            CallType.MISSED -> missed++
+            CallType.OUTGOING -> outgoing++
+            CallType.INCOMING -> incoming++
+            CallType.BLOCKED -> blocked++
+            CallType.REJECTED -> rejected++
+        }
+    }
+    return CallDashboardStats(
+        totalCallsCount = filtered.size,
+        missedCallsCount = missed,
+        outgoingCallsCount = outgoing,
+        receivedCallsCount = incoming,
+        blockedCallsCount = blocked,
+        rejectedCallsCount = rejected,
+        totalDurationSeconds = durationSum
+    )
+}
+
+// PERF FIX: Consolidated threshold filtering reuses DateTimeFormatHelper cached thread-local formatters
 private fun filterByThreshold(records: List<CallRecord>, thresholdMs: Long, locale: Locale): List<CallRecord> {
     val formatters by lazy {
         listOf(
-            DateFormat.getBestDateTimePattern(locale, "MMM d, HH:mm"),
-            DateFormat.getBestDateTimePattern(locale, "MMM d, h:mm a"),
+            DateTimeFormatHelper.getCachedPattern(locale, "MMM d, HH:mm"),
+            DateTimeFormatHelper.getCachedPattern(locale, "MMM d, h:mm a"),
             "MMM d, HH:mm",
             "MMM d, h:mm a"
-        ).distinct().map { pattern -> SimpleDateFormat(pattern, locale) }
+        ).distinct().map { pattern -> DateTimeFormatHelper.getThreadFormatterForPattern(locale, pattern) }
     }
     val currentYear by lazy { Calendar.getInstance().get(Calendar.YEAR) }
 

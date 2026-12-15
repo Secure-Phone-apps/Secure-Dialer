@@ -26,6 +26,8 @@ import android.provider.ContactsContract.CommonDataKinds.Phone
 import io.github.securephoneapps.securedialer.model.*
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -72,104 +74,117 @@ internal fun getPhoneNumberQualityScore(number: String): Int {
 suspend fun DialerRepository.fetchSystemContacts(): List<Contact> = withContext(Dispatchers.IO) {
     val contactMap = LinkedHashMap<String, Contact>()
 
-    val emailMap = mutableMapOf<String, MutableList<LabeledEmail>>()
-    try {
-        context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
-            arrayOf(
-                ContactsContract.CommonDataKinds.Email.CONTACT_ID,
-                ContactsContract.CommonDataKinds.Email.ADDRESS,
-                ContactsContract.CommonDataKinds.Email.TYPE,
-                ContactsContract.CommonDataKinds.Email.LABEL
-            ),
-            null, null, null
-        )?.use { cursor ->
-            val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.CONTACT_ID)
-            val addrIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
-            val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.TYPE)
-            val labelIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.LABEL)
-            while (cursor.moveToNext()) {
-                val cid = cursor.stringOrEmpty(idIdx)
-                val email = cursor.stringOrEmpty(addrIdx)
-                if (cid.isNotEmpty() && email.isNotEmpty()) {
-                    val type = cursor.intOrDefault(typeIdx, ContactsContract.CommonDataKinds.Email.TYPE_HOME)
-                    val label = if (type == ContactsContract.CommonDataKinds.Email.TYPE_CUSTOM) {
-                        cursor.stringOrEmpty(labelIdx).ifEmpty { "Custom" }
-                    } else when (type) {
-                        ContactsContract.CommonDataKinds.Email.TYPE_WORK -> "Work"
-                        ContactsContract.CommonDataKinds.Email.TYPE_OTHER -> "Other"
-                        else -> "Home"
-                    }
-                    val list = emailMap.getOrPut(cid) { mutableListOf() }
-                    if (list.none { it.email.equals(email, ignoreCase = true) }) {
-                        list.add(LabeledEmail(email = email, label = label))
+    val (emailMap, addressMap, noteMap) = coroutineScope {
+        val emailDeferred = async(Dispatchers.IO) {
+            val map = mutableMapOf<String, MutableList<LabeledEmail>>()
+            try {
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                    arrayOf(
+                        ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+                        ContactsContract.CommonDataKinds.Email.ADDRESS,
+                        ContactsContract.CommonDataKinds.Email.TYPE,
+                        ContactsContract.CommonDataKinds.Email.LABEL
+                    ),
+                    null, null, null
+                )?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.CONTACT_ID)
+                    val addrIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
+                    val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.TYPE)
+                    val labelIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.LABEL)
+                    while (cursor.moveToNext()) {
+                        val cid = cursor.stringOrEmpty(idIdx)
+                        val email = cursor.stringOrEmpty(addrIdx)
+                        if (cid.isNotEmpty() && email.isNotEmpty()) {
+                            val type = cursor.intOrDefault(typeIdx, ContactsContract.CommonDataKinds.Email.TYPE_HOME)
+                            val label = if (type == ContactsContract.CommonDataKinds.Email.TYPE_CUSTOM) {
+                                cursor.stringOrEmpty(labelIdx).ifEmpty { "Custom" }
+                            } else when (type) {
+                                ContactsContract.CommonDataKinds.Email.TYPE_WORK -> "Work"
+                                ContactsContract.CommonDataKinds.Email.TYPE_OTHER -> "Other"
+                                else -> "Home"
+                            }
+                            val list = map.getOrPut(cid) { mutableListOf() }
+                            if (list.none { it.email.equals(email, ignoreCase = true) }) {
+                                list.add(LabeledEmail(email = email, label = label))
+                            }
+                        }
                     }
                 }
-            }
+            } catch (_: Exception) {}
+            map
         }
-    } catch (_: Exception) {}
 
-    val addressMap = mutableMapOf<String, MutableList<LabeledAddress>>()
-    try {
-        context.contentResolver.query(
-            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_URI,
-            arrayOf(
-                ContactsContract.CommonDataKinds.StructuredPostal.CONTACT_ID,
-                ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS,
-                ContactsContract.CommonDataKinds.StructuredPostal.TYPE,
-                ContactsContract.CommonDataKinds.StructuredPostal.LABEL
-            ),
-            null, null, null
-        )?.use { cursor ->
-            val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.CONTACT_ID)
-            val addrIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS)
-            val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.TYPE)
-            val labelIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.LABEL)
-            while (cursor.moveToNext()) {
-                val cid = cursor.stringOrEmpty(idIdx)
-                val addr = cursor.stringOrEmpty(addrIdx)
-                if (cid.isNotEmpty() && addr.isNotEmpty()) {
-                    val type = cursor.intOrDefault(typeIdx, ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME)
-                    val label = if (type == ContactsContract.CommonDataKinds.StructuredPostal.TYPE_CUSTOM) {
-                        cursor.stringOrEmpty(labelIdx).ifEmpty { "Custom" }
-                    } else when (type) {
-                        ContactsContract.CommonDataKinds.StructuredPostal.TYPE_WORK -> "Work"
-                        ContactsContract.CommonDataKinds.StructuredPostal.TYPE_OTHER -> "Other"
-                        else -> "Home"
-                    }
-                    val list = addressMap.getOrPut(cid) { mutableListOf() }
-                    if (list.none { it.address.equals(addr, ignoreCase = true) }) {
-                        list.add(LabeledAddress(address = addr, label = label))
+        val addressDeferred = async(Dispatchers.IO) {
+            val map = mutableMapOf<String, MutableList<LabeledAddress>>()
+            try {
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_URI,
+                    arrayOf(
+                        ContactsContract.CommonDataKinds.StructuredPostal.CONTACT_ID,
+                        ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS,
+                        ContactsContract.CommonDataKinds.StructuredPostal.TYPE,
+                        ContactsContract.CommonDataKinds.StructuredPostal.LABEL
+                    ),
+                    null, null, null
+                )?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.CONTACT_ID)
+                    val addrIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS)
+                    val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.TYPE)
+                    val labelIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredPostal.LABEL)
+                    while (cursor.moveToNext()) {
+                        val cid = cursor.stringOrEmpty(idIdx)
+                        val addr = cursor.stringOrEmpty(addrIdx)
+                        if (cid.isNotEmpty() && addr.isNotEmpty()) {
+                            val type = cursor.intOrDefault(typeIdx, ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME)
+                            val label = if (type == ContactsContract.CommonDataKinds.StructuredPostal.TYPE_CUSTOM) {
+                                cursor.stringOrEmpty(labelIdx).ifEmpty { "Custom" }
+                            } else when (type) {
+                                ContactsContract.CommonDataKinds.StructuredPostal.TYPE_WORK -> "Work"
+                                ContactsContract.CommonDataKinds.StructuredPostal.TYPE_OTHER -> "Other"
+                                else -> "Home"
+                            }
+                            val list = map.getOrPut(cid) { mutableListOf() }
+                            if (list.none { it.address.equals(addr, ignoreCase = true) }) {
+                                list.add(LabeledAddress(address = addr, label = label))
+                            }
+                        }
                     }
                 }
-            }
+            } catch (_: Exception) {}
+            map
         }
-    } catch (_: Exception) {}
 
-    val noteMap = mutableMapOf<String, String>()
-    try {
-        context.contentResolver.query(
-            ContactsContract.Data.CONTENT_URI,
-            arrayOf(
-                ContactsContract.Data.CONTACT_ID,
-                ContactsContract.CommonDataKinds.Note.NOTE
-            ),
-            "${ContactsContract.Data.MIMETYPE} = ?",
-            arrayOf(ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE),
-            null
-        )?.use { cursor ->
-            val idIdx = cursor.getColumnIndex(ContactsContract.Data.CONTACT_ID)
-            val noteIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Note.NOTE)
-            while (cursor.moveToNext()) {
-                val cid = cursor.stringOrEmpty(idIdx)
-                val noteVal = cursor.stringOrEmpty(noteIdx).trim()
-                if (cid.isNotEmpty() && noteVal.isNotEmpty()) {
-                    val existing = noteMap[cid]
-                    noteMap[cid] = if (existing.isNullOrBlank()) noteVal else "$existing\n$noteVal"
+        val noteDeferred = async(Dispatchers.IO) {
+            val map = mutableMapOf<String, String>()
+            try {
+                context.contentResolver.query(
+                    ContactsContract.Data.CONTENT_URI,
+                    arrayOf(
+                        ContactsContract.Data.CONTACT_ID,
+                        ContactsContract.CommonDataKinds.Note.NOTE
+                    ),
+                    "${ContactsContract.Data.MIMETYPE} = ?",
+                    arrayOf(ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE),
+                    null
+                )?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(ContactsContract.Data.CONTACT_ID)
+                    val noteIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Note.NOTE)
+                    while (cursor.moveToNext()) {
+                        val cid = cursor.stringOrEmpty(idIdx)
+                        val noteVal = cursor.stringOrEmpty(noteIdx).trim()
+                        if (cid.isNotEmpty() && noteVal.isNotEmpty()) {
+                            val existing = map[cid]
+                            map[cid] = if (existing.isNullOrBlank()) noteVal else "$existing\n$noteVal"
+                        }
+                    }
                 }
-            }
+            } catch (_: Exception) {}
+            map
         }
-    } catch (_: Exception) {}
+
+        Triple(emailDeferred.await(), addressDeferred.await(), noteDeferred.await())
+    }
 
     // Safe cursor query that falls back to standard projection if OEM ROM rejects RawContacts columns
     val primaryProjection = arrayOf(
@@ -249,7 +264,6 @@ suspend fun DialerRepository.fetchSystemContacts(): List<Contact> = withContext(
             }
             val isPrimaryVal = c.intOrDefault(isPrimaryIdx, 0) == 1 || c.intOrDefault(isSuperPrimaryIdx, 0) == 1
 
-            val pair = AvatarPalette.colorPairFor(name)
             val uniqueId = if (contactIdVal != 0L) contactIdVal else if (idVal != 0L) idVal else (contactMap.size + 1).toLong()
             val personKey = if (contactIdVal != 0L) "c-$contactIdVal" else if (rawIdVal != 0L) "r-$rawIdVal" else "n-${name.lowercase(Locale.ROOT).trim()}"
             val labeledNum = LabeledNumber(number = num, label = phoneLabel, isPrimary = isPrimaryVal)
@@ -264,10 +278,10 @@ suspend fun DialerRepository.fetchSystemContacts(): List<Contact> = withContext(
                     name = name,
                     label = phoneLabel,
                     favorite = fav,
-                    avatarText = getInitials(name),
-                    avatarBgValue = pair.first.value.toLong(),
-                    avatarTextColorValue = pair.second.value.toLong(),
-                    t9Mapping = nameToT9(name),
+                    avatarText = "",
+                    avatarBgValue = 0L,
+                    avatarTextColorValue = 0L,
+                    t9Mapping = "",
                     email = emailsForContact.firstOrNull()?.email ?: "",
                     photoUri = photoUri,
                     accountName = accName,
@@ -275,12 +289,16 @@ suspend fun DialerRepository.fetchSystemContacts(): List<Contact> = withContext(
                     numbers = if (num.isNotBlank()) listOf(labeledNum) else emptyList(),
                     emails = emailsForContact,
                     addresses = addressesForContact,
-                    note = noteForContact
+                    note = noteForContact,
+                    normalizedNumber = "",
+                    numberSuffix7 = "",
+                    sortKeyFirst = "",
+                    sortKeyLast = ""
                 )
             } else {
                 val existingNumbers = existing.numbers.toMutableList()
-                val numDigits = num.filter { it.isDigit() }
-                val existingIndex = existingNumbers.indexOfFirst { it.number.filter { ch -> ch.isDigit() } == numDigits }
+                val numDigits = extractPhoneDigits(num)
+                val existingIndex = existingNumbers.indexOfFirst { extractPhoneDigits(it.number) == numDigits }
 
                 if (existingIndex == -1 && num.isNotBlank()) {
                     existingNumbers.add(LabeledNumber(number = num, label = phoneLabel, isPrimary = isPrimaryVal))
@@ -304,21 +322,45 @@ suspend fun DialerRepository.fetchSystemContacts(): List<Contact> = withContext(
     }
 
     val finalizedContacts = contactMap.values.map { contact ->
-        val numbers = contact.numbers.toMutableList()
+        val pair = AvatarPalette.colorPairFor(contact.name)
+        val initials = getInitials(contact.name)
+        val t9 = nameToT9(contact.name)
+        val sortFirst = computeContactSortKey(contact.name, lastNameFirst = false)
+        val sortLast = computeContactSortKey(contact.name, lastNameFirst = true)
+        val numbers = contact.numbers
         if (numbers.isNotEmpty()) {
             val primaryIdx = numbers.indexOfFirst { it.isPrimary }
             val chosenIdx = if (primaryIdx != -1) primaryIdx else 0
             val normalizedNumbers = numbers.mapIndexed { idx, n ->
-                n.copy(isPrimary = idx == chosenIdx)
+                if (n.isPrimary == (idx == chosenIdx)) n else n.copy(isPrimary = idx == chosenIdx)
             }
             val primaryNum = normalizedNumbers[chosenIdx]
+            val norm = extractPhoneDigits(primaryNum.number)
             contact.copy(
                 number = primaryNum.number,
                 label = primaryNum.label,
-                numbers = normalizedNumbers
+                numbers = normalizedNumbers,
+                avatarText = initials,
+                avatarBgValue = pair.first.value.toLong(),
+                avatarTextColorValue = pair.second.value.toLong(),
+                t9Mapping = t9,
+                normalizedNumber = norm,
+                numberSuffix7 = norm.takeLast(7),
+                sortKeyFirst = sortFirst,
+                sortKeyLast = sortLast
             )
         } else {
-            contact
+            val norm = extractPhoneDigits(contact.number)
+            contact.copy(
+                avatarText = initials,
+                avatarBgValue = pair.first.value.toLong(),
+                avatarTextColorValue = pair.second.value.toLong(),
+                t9Mapping = t9,
+                normalizedNumber = norm,
+                numberSuffix7 = norm.takeLast(7),
+                sortKeyFirst = sortFirst,
+                sortKeyLast = sortLast
+            )
         }
     }
     return@withContext finalizedContacts

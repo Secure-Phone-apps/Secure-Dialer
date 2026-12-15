@@ -45,10 +45,15 @@
 -dontwarn androidx.sqlite.**
 
 # SQLCipher Hardware Crypto Bindings (sqlcipher-android 4.20.0)
--keep class net.zetetic.database.** { *; }
--keepclassmembers class net.zetetic.database.** { *; }
+-keep class net.zetetic.database.sqlcipher.SupportOpenHelperFactory { *; }
+-keep class net.zetetic.database.sqlcipher.SQLiteDatabaseHook { *; }
+-keep class net.zetetic.database.sqlcipher.SQLiteOpenHelper { *; }
 -keep class * extends net.zetetic.database.sqlcipher.SQLiteOpenHelper { *; }
 -keep class net.zetetic.database.sqlcipher.SQLiteDatabase {
+    public <methods>;
+    native <methods>;
+}
+-keep class net.zetetic.database.sqlcipher.SQLiteConnection {
     native <methods>;
 }
 -keepclasseswithmembernames class * {
@@ -57,9 +62,8 @@
 -dontwarn net.zetetic.database.**
 
 # =========================================================
-# 3. EXTERNAL LIBRARIES (Coil)
+# 3. EXTERNAL LIBRARIES (Coil - AAR ships consumer rules)
 # =========================================================
--keep class coil.** { *; }
 -dontwarn coil.**
 -keepclassmembers class * implements coil.request.Request { *; }
 
@@ -98,15 +102,11 @@
 -keep class kotlinx.coroutines.internal.MainDispatcherFactory { *; }
 -keep class kotlinx.coroutines.android.AndroidDispatcherFactory { *; }
 -keep class kotlinx.coroutines.CoroutineExceptionHandler { *; }
--keepclassmembers class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
 
 # =========================================================
 # 7. JETPACK COMPOSE & UI
 # =========================================================
--keepclassmembers class ** {
-    @androidx.compose.runtime.Composable *;
-}
 -keepclassmembers class androidx.compose.runtime.Recomposer { *; }
 -keep class androidx.paging.** { *; }
 -dontwarn androidx.compose.**

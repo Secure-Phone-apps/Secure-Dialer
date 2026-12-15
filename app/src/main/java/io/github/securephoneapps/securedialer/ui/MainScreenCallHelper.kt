@@ -14,9 +14,9 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
-import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.getContactNameFromNumberAsync
 import io.github.securephoneapps.securedialer.getSavedCnapName
+import io.github.securephoneapps.securedialer.model.SpeedDial
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
 import io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper
 import io.github.securephoneapps.securedialer.util.MultiSimManager
@@ -82,7 +82,8 @@ internal fun initiateMainScreenCall(
     onUpdateActiveCallName: (String) -> Unit,
     isDefaultDialer: Boolean = CallScreenPermissionHelper.isDefaultDialer(context),
     bypassDefaultDialerWarning: Boolean = false,
-    onWarnNotDefaultDialer: ((resolvedName: String, number: String, resolvedSimChoice: String?) -> Unit)? = null
+    onWarnNotDefaultDialer: ((resolvedName: String, number: String, resolvedSimChoice: String?) -> Unit)? = null,
+    speedDialList: List<SpeedDial> = emptyList()
 ) {
     focusManager.clearFocus()
     keyboardController?.hide()
@@ -127,18 +128,11 @@ internal fun initiateMainScreenCall(
         } else if (!memoryCnap.isNullOrBlank()) {
             resolvedName = memoryCnap
         } else if (resolvedName == "Speed Dial") {
-            try {
-                val speedDialList = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    AppDatabase.getDatabase(context).dialerDao().getSpeedDialList()
-                }
-                val matchedSpeedDial = speedDialList.find { it.number == number }
-                if (!matchedSpeedDial?.name.isNullOrBlank()) {
-                    resolvedName = matchedSpeedDial!!.name
-                } else {
-                    resolvedName = number
-                }
-            } catch (_: Throwable) {
-                resolvedName = number
+            val matchedSpeedDial = speedDialList.firstOrNull { it.number == number }
+            resolvedName = if (!matchedSpeedDial?.name.isNullOrBlank()) {
+                matchedSpeedDial!!.name
+            } else {
+                number
             }
         }
     }
@@ -170,19 +164,29 @@ internal fun initiateMainScreenCall(
             }
             // If no warning handler was supplied, place honestly via system dialer without masking
             CallManager.setCallerName(resolvedName)
-            CallManager.placeCall(context, number, targetSim)
+            CallManager.placeCall(context, number, targetSim, preResolvedActiveSims = activeSims)
         }
         OutgoingCallUiDecision.SYSTEM_DIALER_PASSTHROUGH -> {
             // Do NOT mask the call inside Secure Dialer's ActiveCallScreen when ROLE_DIALER is not held;
             // Telecom hands the active UI to the system default Phone app.
             onHideDialpad()
             CallManager.setCallerName(resolvedName)
-            CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
+            CallManager.placeCall(
+                context = context,
+                number = number,
+                preferredSim = if (isEmergency) "Ask" else targetSim,
+                preResolvedActiveSims = activeSims
+            )
         }
         OutgoingCallUiDecision.SECURE_DIALER_IN_APP -> {
             CallManager.prepareOutgoingCall(resolvedName, number)
             onActivateCallUi(resolvedName, number)
-            CallManager.placeCall(context, number, if (isEmergency) "Ask" else targetSim)
+            CallManager.placeCall(
+                context = context,
+                number = number,
+                preferredSim = if (isEmergency) "Ask" else targetSim,
+                preResolvedActiveSims = activeSims
+            )
 
             if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
                 coroutineScope.launch {

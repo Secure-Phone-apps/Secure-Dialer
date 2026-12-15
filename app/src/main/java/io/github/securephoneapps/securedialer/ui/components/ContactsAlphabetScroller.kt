@@ -7,7 +7,6 @@ package io.github.securephoneapps.securedialer.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -29,13 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.ContactNameFormat
@@ -46,6 +46,7 @@ import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
 import io.github.securephoneapps.securedialer.ui.theme.SquircleShape
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -107,6 +108,7 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val hapticFeedback = LocalHapticFeedback.current
     val isAmoled = LocalAmoledMode.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -117,6 +119,15 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
     var isTapPreviewActive by remember { mutableStateOf(false) }
     var scrubbedChar by remember { mutableStateOf<Char?>(null) }
     var scrubOffsetYFraction by remember { mutableFloatStateOf(0f) }
+    var activeScrollJob by remember { mutableStateOf<Job?>(null) }
+
+    fun fireScrollerDetent(style: RichHapticEngine.HapticStyle) {
+        if (!RichHapticEngine.isHapticsEnabled(context)) return
+        RichHapticEngine.performHaptic(context, style)
+        if (style == RichHapticEngine.HapticStyle.KEY_TICK) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
 
     LaunchedEffect(tapPreviewToken) {
         if (tapPreviewToken > 0) {
@@ -144,6 +155,7 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
             if (step <= 1) alphabet else alphabet.filterIndexed { i, _ -> i % step == 0 || i == alphabet.lastIndex }
         }
         var lastScrubbedChar by remember { mutableStateOf<Char?>(null) }
+        var lastScrolledIndex by remember { mutableIntStateOf(-1) }
 
         Column(
             modifier = Modifier
@@ -160,8 +172,10 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                         tapPreviewToken += 1
                         letterToIndex[char]?.let { targetIndex ->
                             val safeIndex = targetIndex.coerceIn(0, maxScrollTarget.coerceAtLeast(0))
-                            RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                            coroutineScope.launch {
+                            lastScrolledIndex = safeIndex
+                            fireScrollerDetent(RichHapticEngine.HapticStyle.CLICK)
+                            activeScrollJob?.cancel()
+                            activeScrollJob = coroutineScope.launch {
                                 listState.animateScrollToItem(safeIndex)
                             }
                         }
@@ -171,6 +185,7 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                     detectDragGestures(
                         onDragStart = { offset ->
                             lastScrubbedChar = null
+                            lastScrolledIndex = -1
                             isDragging = true
                             isTapPreviewActive = false
                             if (visibleAlphabet.isNotEmpty()) {
@@ -182,8 +197,10 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                                 lastScrubbedChar = char
                                 letterToIndex[char]?.let { targetIndex ->
                                     val safeIndex = targetIndex.coerceIn(0, maxScrollTarget.coerceAtLeast(0))
-                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                    coroutineScope.launch {
+                                    lastScrolledIndex = safeIndex
+                                    fireScrollerDetent(RichHapticEngine.HapticStyle.KEY_TICK)
+                                    activeScrollJob?.cancel()
+                                    activeScrollJob = coroutineScope.launch {
                                         listState.scrollToItem(safeIndex)
                                     }
                                 }
@@ -191,10 +208,12 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                         },
                         onDragEnd = {
                             lastScrubbedChar = null
+                            lastScrolledIndex = -1
                             isDragging = false
                         },
                         onDragCancel = {
                             lastScrubbedChar = null
+                            lastScrolledIndex = -1
                             isDragging = false
                         }
                     ) { change, _ ->
@@ -208,9 +227,13 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
                             lastScrubbedChar = char
                             letterToIndex[char]?.let { targetIndex ->
                                 val safeIndex = targetIndex.coerceIn(0, maxScrollTarget.coerceAtLeast(0))
-                                RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                                coroutineScope.launch {
-                                    listState.scrollToItem(safeIndex)
+                                if (safeIndex != lastScrolledIndex) {
+                                    lastScrolledIndex = safeIndex
+                                    fireScrollerDetent(RichHapticEngine.HapticStyle.KEY_TICK)
+                                    activeScrollJob?.cancel()
+                                    activeScrollJob = coroutineScope.launch {
+                                        listState.scrollToItem(safeIndex)
+                                    }
                                 }
                             }
                         }
@@ -258,7 +281,9 @@ internal fun BoxScope.ContactsAlphabetScrollerRail(
         modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(end = 58.dp)
-            .offset { IntOffset(0, animatedBubbleTopPx.toInt()) }
+            .graphicsLayer {
+                translationY = if (isDragging) rawBubbleTopPx else animatedBubbleTopPx
+            }
     ) {
         Surface(
             modifier = Modifier
@@ -294,21 +319,13 @@ private fun AlphabetLetterPill(
     isActive: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val pillColor by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        animationSpec = MotionTokens.colorSpring(),
-        label = "az_rail_pill_color"
-    )
-    val letterTint by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-        animationSpec = MotionTokens.colorSpring(),
-        label = "az_rail_letter_tint"
-    )
-    val letterScale by animateFloatAsState(
-        targetValue = if (isActive) 1.16f else 1.0f,
-        animationSpec = MotionTokens.navIconSpring(),
-        label = "az_rail_letter_scale"
-    )
+    val pillColor = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    val letterTint = if (isActive) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+    }
+    val letterScale = if (isActive) 1.16f else 1.0f
 
     Box(
         contentAlignment = Alignment.Center,

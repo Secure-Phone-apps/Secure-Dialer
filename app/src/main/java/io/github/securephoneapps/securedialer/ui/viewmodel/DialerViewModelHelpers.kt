@@ -12,6 +12,7 @@ import androidx.paging.cachedIn
 import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.model.ContactIndexEntry
 import io.github.securephoneapps.securedialer.model.DialpadMatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,21 @@ internal object DialerViewModelHelpers {
         repository.getAllContactsFlow(format == ContactNameFormat.LAST_NAME_FIRST)
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), repository.getInitialAllContacts())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun createContactIndexEntriesFlow(
+        repository: DialerRepository,
+        scope: CoroutineScope,
+        selectedAccountFilterFlow: StateFlow<String>,
+        contactNameFormatFlow: StateFlow<ContactNameFormat>
+    ): StateFlow<List<ContactIndexEntry>> = combine(
+        selectedAccountFilterFlow,
+        contactNameFormatFlow
+    ) { account, format ->
+        account to (format == ContactNameFormat.LAST_NAME_FIRST)
+    }.flatMapLatest { (account, isLastNameFirst) ->
+        repository.getContactIndexEntriesFlow(account, isLastNameFirst)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     @OptIn(FlowPreview::class)
     fun createDialpadMatchesFlow(
         scope: CoroutineScope,
@@ -75,7 +91,7 @@ internal object DialerViewModelHelpers {
     ): StateFlow<List<DialpadMatch>> = combine(
         allContactsFlow,
         allCallHistoryFlow,
-        dialpadInputFlow.debounce(100),
+        dialpadInputFlow.debounce(35),
         contactNameFormatFlow
     ) { contacts, recents, query, nameFormat ->
         DialerDialpadMatchEngine.computeMatches(contacts, recents, query, nameFormat)

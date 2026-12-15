@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">ブロックした通話はありません</string>
     <string name="empty_rejected_title">拒否した通話はありません</string>
     <string name="empty_filtered_subtitle">このフィルターに一致する通話がここに表示されます</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">着信音</string>
+    <string name="settings_phone_ringtone">電話の着信音</string>
+    <string name="settings_sim_ringtone_title">%1$s の着信音</string>
+    <string name="settings_sim_ringtone_title_with_carrier">%1$s の着信音 (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">SIM 着信音</string>
+    <string name="settings_sim_ringtones_nav_sub">SIM 1 と SIM 2 の着信音を個別に設定します</string>
+    <string name="ringtone_system_default">システムのデフォルト</string>
+    <string name="ringtone_system_default_with_name">システムのデフォルト (%1$s)</string>
+    <string name="ringtone_silent">サイレント</string>
+    <string name="ringtone_custom_audio">カスタム音声</string>
+    <string name="ringtone_custom_selected">選択した着信音</string>
+    <string name="ringtone_dialog_title">%1$s を選択</string>
+    <string name="ringtone_option_follow_system">システムの着信音に従う</string>
+    <string name="ringtone_option_follow_system_sub">端末の着信音設定を使用します (%1$s)</string>
+    <string name="ringtone_option_choose_system">システムの着信音から選択</string>
+    <string name="ringtone_option_choose_system_sub">内蔵の着信音ピッカーを開きます</string>
+    <string name="ringtone_option_choose_file">音声ファイルを選択</string>
+    <string name="ringtone_option_choose_file_sub">.mp3、.ogg、.wav、または .m4a ファイルを選択</string>
+    <string name="ringtone_option_silent">サイレント</string>
+    <string name="ringtone_option_silent_sub">この SIM の着信音を鳴らしません</string>
+    <string name="ringtone_picker_empty">この端末で利用できるシステム着信音がありません</string>
+    <string name="ringtone_custom_import_success">着信音を更新しました</string>
+    <string name="ringtone_custom_import_failed">選択した音声ファイルを読み込めませんでした（最大 25 MB）</string>
+    <string name="ringtone_reset_desc">システムのデフォルトにリセット</string>
+    <string name="search_item_ringtones">着信音 (SIM 1 &amp; SIM 2)</string>
+    <string name="search_desc_ringtones">カスタムまたは SIM ごとの着信音を選択</string>
 </resources>

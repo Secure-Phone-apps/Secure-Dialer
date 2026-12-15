@@ -183,6 +183,13 @@ internal object DialerContactProviderHelper {
         if (number.isBlank()) return null
         ContactCache.getContact(number)?.let { return it }
 
+        try {
+            val fastHit = dao.getContactByNumber(number)
+            if (fastHit != null && (fallbackName.isBlank() || fastHit.name.equals(fallbackName, ignoreCase = true))) {
+                return fastHit
+            }
+        } catch (_: Exception) {}
+
         val allContacts = try {
             dao.getAllContactsList()
         } catch (_: Exception) {

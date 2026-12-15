@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">暂无已拦截通话</string>
     <string name="empty_rejected_title">暂无已拒接通话</string>
     <string name="empty_filtered_subtitle">符合此筛选条件的通话将显示在此处</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">铃声</string>
+    <string name="settings_phone_ringtone">电话铃声</string>
+    <string name="settings_sim_ringtone_title">%1$s 铃声</string>
+    <string name="settings_sim_ringtone_title_with_carrier">%1$s 铃声 (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">SIM 卡铃声</string>
+    <string name="settings_sim_ringtones_nav_sub">为 SIM 1 和 SIM 2 单独设置来电铃声</string>
+    <string name="ringtone_system_default">系统默认</string>
+    <string name="ringtone_system_default_with_name">系统默认 (%1$s)</string>
+    <string name="ringtone_silent">静音</string>
+    <string name="ringtone_custom_audio">自定义音频</string>
+    <string name="ringtone_custom_selected">已选铃声</string>
+    <string name="ringtone_dialog_title">选择 %1$s</string>
+    <string name="ringtone_option_follow_system">跟随系统铃声</string>
+    <string name="ringtone_option_follow_system_sub">使用您的设备铃声设置 (%1$s)</string>
+    <string name="ringtone_option_choose_system">从系统铃声中选择</string>
+    <string name="ringtone_option_choose_system_sub">打开内置铃声选择器</string>
+    <string name="ringtone_option_choose_file">选择音频文件</string>
+    <string name="ringtone_option_choose_file_sub">选择 .mp3、.ogg、.wav 或 .m4a 文件</string>
+    <string name="ringtone_option_silent">静音</string>
+    <string name="ringtone_option_silent_sub">此 SIM 卡不播放铃声</string>
+    <string name="ringtone_picker_empty">此设备上没有可用的系统铃声</string>
+    <string name="ringtone_custom_import_success">铃声已更新</string>
+    <string name="ringtone_custom_import_failed">无法加载所选音频文件（最大 25 MB）</string>
+    <string name="ringtone_reset_desc">重置为系统默认</string>
+    <string name="search_item_ringtones">铃声 (SIM 1 和 SIM 2)</string>
+    <string name="search_desc_ringtones">选择自定义或各 SIM 卡铃声</string>
 </resources>

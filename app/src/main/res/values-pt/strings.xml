@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">Nenhuma chamada bloqueada</string>
     <string name="empty_rejected_title">Nenhuma chamada rejeitada</string>
     <string name="empty_filtered_subtitle">As chamadas deste filtro aparecerão aqui</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">TOQUES</string>
+    <string name="settings_phone_ringtone">Toque do telefone</string>
+    <string name="settings_sim_ringtone_title">Toque do %1$s</string>
+    <string name="settings_sim_ringtone_title_with_carrier">Toque do %1$s (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">Toques de SIM</string>
+    <string name="settings_sim_ringtones_nav_sub">Configure toques individuais para o SIM 1 e o SIM 2</string>
+    <string name="ringtone_system_default">Padrão do sistema</string>
+    <string name="ringtone_system_default_with_name">Padrão do sistema (%1$s)</string>
+    <string name="ringtone_silent">Silencioso</string>
+    <string name="ringtone_custom_audio">Áudio personalizado</string>
+    <string name="ringtone_custom_selected">Toque selecionado</string>
+    <string name="ringtone_dialog_title">Selecionar %1$s</string>
+    <string name="ringtone_option_follow_system">Seguir toque do sistema</string>
+    <string name="ringtone_option_follow_system_sub">Usar a configuração de toque do dispositivo (%1$s)</string>
+    <string name="ringtone_option_choose_system">Escolher nos toques do sistema</string>
+    <string name="ringtone_option_choose_system_sub">Abrir o seletor de toques integrado</string>
+    <string name="ringtone_option_choose_file">Escolher arquivo de áudio</string>
+    <string name="ringtone_option_choose_file_sub">Escolha um arquivo .mp3, .ogg, .wav ou .m4a</string>
+    <string name="ringtone_option_silent">Silencioso</string>
+    <string name="ringtone_option_silent_sub">Não reproduzir toque para este SIM</string>
+    <string name="ringtone_picker_empty">Nenhum toque do sistema disponível neste dispositivo</string>
+    <string name="ringtone_custom_import_success">Toque atualizado</string>
+    <string name="ringtone_custom_import_failed">Não foi possível carregar o arquivo de áudio selecionado (máx. 25 MB)</string>
+    <string name="ringtone_reset_desc">Restaurar para o padrão do sistema</string>
+    <string name="search_item_ringtones">Toques (SIM 1 e SIM 2)</string>
+    <string name="search_desc_ringtones">Escolha toques personalizados ou por SIM</string>
 </resources>

@@ -217,12 +217,7 @@ object ContactCache {
             for (contact in contacts) {
                 jsonArray.put(contactToJson(contact))
             }
-            val data = jsonArray.toString().toByteArray(Charsets.UTF_8)
-            FileOutputStream(tempFile).use { fos ->
-                fos.write(data)
-                fos.flush()
-                try { fos.fd.sync() } catch (_: Throwable) {}
-            }
+            tempFile.writeText(jsonArray.toString(), Charsets.UTF_8)
             if (!tempFile.renameTo(targetFile)) {
                 targetFile.delete()
                 tempFile.renameTo(targetFile)
@@ -510,33 +505,48 @@ enum class ContactNameFormat(val key: String) {
     LAST_NAME_FIRST("LAST_NAME_FIRST")
 }
 
+private val WHITESPACE_SPLIT_REGEX = Regex("\\s+")
+private val formattedNameCache: MutableMap<String, String> = java.util.Collections.synchronizedMap(
+    object : java.util.LinkedHashMap<String, String>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 2048
+    }
+)
+
 fun formatContactName(rawName: String, format: ContactNameFormat): String {
     val trimmed = rawName.trim()
     if (trimmed.isEmpty()) return ""
 
-    if (trimmed.contains(",")) {
+    val cacheKey = "${format.ordinal}|$trimmed"
+    formattedNameCache[cacheKey]?.let { return it }
+
+    val formatted = if (trimmed.contains(",")) {
         val parts = trimmed.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.size >= 2) {
             val lastName = parts[0]
             val firstName = parts.drop(1).joinToString(" ")
-            return when (format) {
+            when (format) {
+                ContactNameFormat.FIRST_NAME_FIRST -> "$firstName $lastName"
+                ContactNameFormat.LAST_NAME_FIRST -> "$lastName, $firstName"
+            }
+        } else {
+            trimmed
+        }
+    } else {
+        val parts = trimmed.split(WHITESPACE_SPLIT_REGEX).filter { it.isNotEmpty() }
+        if (parts.size <= 1) {
+            trimmed
+        } else {
+            val firstName = parts.dropLast(1).joinToString(" ")
+            val lastName = parts.last()
+            when (format) {
                 ContactNameFormat.FIRST_NAME_FIRST -> "$firstName $lastName"
                 ContactNameFormat.LAST_NAME_FIRST -> "$lastName, $firstName"
             }
         }
-        return trimmed
     }
 
-    val parts = trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
-    if (parts.size <= 1) return trimmed
-
-    val firstName = parts.dropLast(1).joinToString(" ")
-    val lastName = parts.last()
-
-    return when (format) {
-        ContactNameFormat.FIRST_NAME_FIRST -> "$firstName $lastName"
-        ContactNameFormat.LAST_NAME_FIRST -> "$lastName, $firstName"
-    }
+    formattedNameCache[cacheKey] = formatted
+    return formatted
 }
 
 fun getContactSortKey(rawName: String, format: ContactNameFormat): String {

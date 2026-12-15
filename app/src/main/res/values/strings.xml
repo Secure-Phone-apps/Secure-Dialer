@@ -857,4 +857,32 @@
     <string name="empty_blocked_title">No blocked calls</string>
     <string name="empty_rejected_title">No rejected calls</string>
     <string name="empty_filtered_subtitle">Calls matching this filter will appear here</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">RINGTONES</string>
+    <string name="settings_phone_ringtone">Phone Ringtone</string>
+    <string name="settings_sim_ringtone_title">%1$s Ringtone</string>
+    <string name="settings_sim_ringtone_title_with_carrier">%1$s Ringtone (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">SIM Ringtones</string>
+    <string name="settings_sim_ringtones_nav_sub">Configure individual ringtones for SIM 1 and SIM 2</string>
+    <string name="ringtone_system_default">System default</string>
+    <string name="ringtone_system_default_with_name">System default (%1$s)</string>
+    <string name="ringtone_silent">Silent</string>
+    <string name="ringtone_custom_audio">Custom audio</string>
+    <string name="ringtone_custom_selected">Selected ringtone</string>
+    <string name="ringtone_dialog_title">Select %1$s</string>
+    <string name="ringtone_option_follow_system">Follow System Ringtone</string>
+    <string name="ringtone_option_follow_system_sub">Use your device\'s ringtone setting (%1$s)</string>
+    <string name="ringtone_option_choose_system">Choose from System Ringtones</string>
+    <string name="ringtone_option_choose_system_sub">Open the built-in ringtone picker</string>
+    <string name="ringtone_option_choose_file">Choose Audio File</string>
+    <string name="ringtone_option_choose_file_sub">Pick an .mp3, .ogg, .wav, or .m4a file</string>
+    <string name="ringtone_option_silent">Silent</string>
+    <string name="ringtone_option_silent_sub">Do not play a ringtone sound for this SIM</string>
+    <string name="ringtone_picker_empty">No system ringtones available on this device</string>
+    <string name="ringtone_custom_import_success">Ringtone updated</string>
+    <string name="ringtone_custom_import_failed">Could not load the selected audio file (max 25 MB)</string>
+    <string name="ringtone_reset_desc">Reset to system default</string>
+    <string name="search_item_ringtones">Ringtones (SIM 1 &amp; SIM 2)</string>
+    <string name="search_desc_ringtones">Choose custom or per-SIM ringtones</string>
 </resources>

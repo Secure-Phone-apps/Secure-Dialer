@@ -18,9 +18,6 @@
 package io.github.securephoneapps.securedialer.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
@@ -96,64 +93,31 @@ fun ContactRow(
     } else {
         MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
     }
-    val targetContainerColor = when {
+    val containerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         isRowExpanded -> if (isAmoled) MaterialTheme.colorScheme.surfaceVariant else searchBarColor.copy(alpha = minOf(1f, searchBarColor.alpha + 0.15f))
         else -> searchBarColor
     }
-    val containerColor by animateColorAsState(
-        targetValue = targetContainerColor,
-        animationSpec = MotionTokens.colorSpring(),
-        label = "contact_row_container_color"
-    )
-    val cardElevation by animateDpAsState(
-        targetValue = if (isRowExpanded && !isAmoled) 3.dp else 0.dp,
-        animationSpec = MotionTokens.elevationSpring(),
-        label = "contact_row_elevation"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            isSelected -> MaterialTheme.colorScheme.primary
-            isRowExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
-            isAmoled -> MaterialTheme.colorScheme.outlineVariant
-            else -> Color.Transparent
-        },
-        animationSpec = MotionTokens.colorSpring(),
-        label = "contact_row_border_color"
-    )
-    val avatarScale = animateFloatAsState(
-        targetValue = if (isRowExpanded) 1.06f else 1.0f,
-        animationSpec = MotionTokens.tactileSurfaceSpring(),
-        label = "contact_avatar_scale"
-    )
-    val multiNumPillScale = animateFloatAsState(
-        targetValue = if (isRowExpanded) 1.08f else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
-        label = "contact_multinum_scale"
-    )
-    val multiNumBg by animateColorAsState(
-        targetValue = if (isRowExpanded) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-        },
-        animationSpec = MotionTokens.colorSpring(),
-        label = "contact_multinum_bg"
-    )
-    val multiNumFg by animateColorAsState(
-        targetValue = if (isRowExpanded) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        },
-        animationSpec = MotionTokens.colorSpring(),
-        label = "contact_multinum_fg"
-    )
-    val starScale = animateFloatAsState(
-        targetValue = if (contact.favorite) 1.12f else 1.0f,
-        animationSpec = MotionTokens.tactileKeySpring(),
-        label = "contact_favorite_scale"
-    )
+    val cardElevation = if (isRowExpanded && !isAmoled) 3.dp else 0.dp
+    val borderColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary
+        isRowExpanded -> MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.45f else 0.30f)
+        isAmoled -> MaterialTheme.colorScheme.outlineVariant
+        else -> Color.Transparent
+    }
+    val avatarScale = if (isRowExpanded) 1.06f else 1.0f
+    val multiNumPillScale = if (isRowExpanded) 1.08f else 1.0f
+    val multiNumBg = if (isRowExpanded) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+    }
+    val multiNumFg = if (isRowExpanded) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val starScale = if (contact.favorite) 1.12f else 1.0f
 
     val allNumbers = remember(contact) { contact.getAllNumbers() }
     val allEmails = remember(contact, isRowExpanded) { if (isRowExpanded) contact.getAllEmails() else emptyList() }
@@ -231,9 +195,8 @@ fun ContactRow(
                                 Box(
                                     modifier = Modifier
                                         .graphicsLayer {
-                                            val s = multiNumPillScale.value
-                                            scaleX = s
-                                            scaleY = s
+                                            scaleX = multiNumPillScale
+                                            scaleY = multiNumPillScale
                                         }
                                         .clip(AppShapes.Chip)
                                         .background(multiNumBg)
@@ -292,9 +255,8 @@ fun ContactRow(
                     Box(
                         modifier = Modifier
                             .graphicsLayer {
-                                val s = avatarScale.value
-                                scaleX = s
-                                scaleY = s
+                                scaleX = avatarScale
+                                scaleY = avatarScale
                             }
                             .size(42.dp)
                             .clip(AppShapes.Avatar)
@@ -355,9 +317,8 @@ fun ContactRow(
                                 contentDescription = stringResource(R.string.tab_favorites),
                                 tint = if (contact.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                                 modifier = Modifier.graphicsLayer {
-                                    val s = starScale.value
-                                    scaleX = s
-                                    scaleY = s
+                                    scaleX = starScale
+                                    scaleY = starScale
                                 }
                             )
                         }

@@ -42,12 +42,15 @@ import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
+import io.github.securephoneapps.securedialer.util.RingtoneResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DialerViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
@@ -200,6 +203,8 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         DialerViewModelHelpers.createFavoriteContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
     val allContactsFlow: StateFlow<List<Contact>> =
         DialerViewModelHelpers.createAllContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
+    val contactIndexEntriesFlow: StateFlow<List<ContactIndexEntry>> =
+        DialerViewModelHelpers.createContactIndexEntriesFlow(repository, viewModelScope, _selectedAccountFilterFlow, _contactNameFormatFlow)
     val privateContactsCountFlow: StateFlow<Int> =
         repository.getPrivateContactsCountFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
     val allCallHistoryFlow: StateFlow<List<CallRecord>> =
@@ -271,6 +276,10 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var dialpadTonesEnabled = boolPref("dialpad_tones_enabled", true)
     var vibrateOnClickEnabled = boolPref("vibrate_on_click_enabled", true)
     var flipToSilenceEnabled = boolPref("flip_to_silence_enabled", false)
+    var sim1RingtoneUri = strPref(RingtoneResolver.PREF_SIM1_RINGTONE_URI, "")
+    var sim2RingtoneUri = strPref(RingtoneResolver.PREF_SIM2_RINGTONE_URI, "")
+    var sim1RingtoneTitle = strPref(RingtoneResolver.PREF_SIM1_RINGTONE_TITLE, "")
+    var sim2RingtoneTitle = strPref(RingtoneResolver.PREF_SIM2_RINGTONE_TITLE, "")
     var isHideCallerIdEnabled = boolPref("is_hide_caller_id_enabled", false)
     var isBlockUnknownPrivateEnabled = boolPref(BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, false)
     var clirPrefix = strPref("clir_prefix", "#31#")
@@ -365,6 +374,86 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateDialpadTonesEnabled(enabled: Boolean) = setBool(dialpadTonesEnabled, "dialpad_tones_enabled", enabled)
     fun updateVibrateOnClickEnabled(enabled: Boolean) { vibrateOnClickEnabled.value = enabled; settingsCoordinator.updateVibrateOnClickEnabled(enabled) }
     fun updateFlipToSilenceEnabled(enabled: Boolean) = setBool(flipToSilenceEnabled, "flip_to_silence_enabled", enabled)
+
+    fun updateSimRingtone(simSlot: Int, uriValue: String, title: String) {
+        if (simSlot == 2) {
+            setStr(sim2RingtoneUri, RingtoneResolver.PREF_SIM2_RINGTONE_URI, uriValue)
+            setStr(sim2RingtoneTitle, RingtoneResolver.PREF_SIM2_RINGTONE_TITLE, title)
+        } else {
+            setStr(sim1RingtoneUri, RingtoneResolver.PREF_SIM1_RINGTONE_URI, uriValue)
+            setStr(sim1RingtoneTitle, RingtoneResolver.PREF_SIM1_RINGTONE_TITLE, title)
+        }
+        if (!uriValue.startsWith(RingtoneResolver.RINGTONE_LOCAL_FILE_PREFIX)) {
+            viewModelScope.launch(Dispatchers.IO) {
+                RingtoneResolver.deleteCustomRingtoneFileForSlot(getApplication(), simSlot)
+            }
+        }
+    }
+
+    fun setSimSystemRingtoneUri(simSlot: Int, pickedUri: Uri?) {
+        if (pickedUri == null) {
+            updateSimRingtone(simSlot, RingtoneResolver.RINGTONE_SILENT_SENTINEL, "")
+            return
+        }
+        if (pickedUri == android.provider.Settings.System.DEFAULT_RINGTONE_URI) {
+            clearSimRingtoneToSystemDefault(simSlot)
+            return
+        }
+        val appCtx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val resolvedTitle = RingtoneResolver.resolveUriTitle(appCtx, pickedUri)
+            val persisted = try {
+                appCtx.contentResolver.takePersistableUriPermission(
+                    pickedUri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                true
+            } catch (_: Throwable) {
+                false
+            }
+            val uriStr = pickedUri.toString()
+            val isExternalMedia = uriStr.contains("/external/", ignoreCase = true) ||
+                (!persisted &&
+                    pickedUri.scheme.equals("content", ignoreCase = true) &&
+                    !uriStr.contains("/internal/", ignoreCase = true) &&
+                    pickedUri.authority != "settings")
+
+            if (isExternalMedia) {
+                val imported = RingtoneResolver.importCustomRingtoneAudio(appCtx, simSlot, pickedUri)
+                if (imported != null) {
+                    val finalTitle = resolvedTitle.ifBlank { imported.title }
+                    withContext(Dispatchers.Main) {
+                        updateSimRingtone(simSlot, imported.prefValue, finalTitle)
+                    }
+                    return@launch
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+                updateSimRingtone(simSlot, uriStr, resolvedTitle)
+            }
+        }
+    }
+
+    fun clearSimRingtoneToSystemDefault(simSlot: Int) {
+        updateSimRingtone(simSlot, "", "")
+    }
+
+    fun importCustomRingtoneForSim(simSlot: Int, sourceUri: Uri, onComplete: (Boolean) -> Unit = {}) {
+        val appCtx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val imported = RingtoneResolver.importCustomRingtoneAudio(appCtx, simSlot, sourceUri)
+            withContext(Dispatchers.Main) {
+                if (imported != null) {
+                    updateSimRingtone(simSlot, imported.prefValue, imported.title)
+                    onComplete(true)
+                } else {
+                    onComplete(false)
+                }
+            }
+        }
+    }
+
     fun updateCallWaitingEnabled(enabled: Boolean) = setBool(callWaitingEnabled, "call_waiting_enabled", enabled)
     fun updateHideCallerIdEnabled(enabled: Boolean) = setBool(isHideCallerIdEnabled, "is_hide_caller_id_enabled", enabled)
     fun updateClirPrefix(prefix: String) = setStr(clirPrefix, "clir_prefix", prefix.trim().ifBlank { "#31#" })
@@ -451,6 +540,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun startDataSyncAndObservation() = contactsCoordinator.startDataSyncAndObservation()
     fun refreshAvailableAccounts() = contactsCoordinator.refreshAvailableAccounts()
     fun syncData(force: Boolean = true) = contactsCoordinator.syncData(force)
+    fun syncCallLogs(force: Boolean = true) = contactsCoordinator.syncCallLogs(force)
 
     fun addContact(name: String, number: String, label: String, email: String = "", accountName: String = "", accountType: String = "") =
         contactsCoordinator.addContact(name, number, label, email, accountName, accountType)

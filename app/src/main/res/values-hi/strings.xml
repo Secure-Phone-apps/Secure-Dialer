@@ -794,4 +794,32 @@
     <string name="empty_blocked_title">कोई ब्लॉक कॉल नहीं</string>
     <string name="empty_rejected_title">कोई अस्वीकृत कॉल नहीं</string>
     <string name="empty_filtered_subtitle">इस फ़िल्टर से मेल खाने वाली कॉल यहाँ दिखेंगी</string>
+
+    <!-- Per-SIM Ringtone Settings -->
+    <string name="header_ringtones">रिंगटोन</string>
+    <string name="settings_phone_ringtone">फ़ोन रिंगटोन</string>
+    <string name="settings_sim_ringtone_title">%1$s रिंगटोन</string>
+    <string name="settings_sim_ringtone_title_with_carrier">%1$s रिंगटोन (%2$s)</string>
+    <string name="settings_sim_ringtones_nav">SIM रिंगटोन</string>
+    <string name="settings_sim_ringtones_nav_sub">SIM 1 और SIM 2 के लिए अलग-अलग रिंगटोन सेट करें</string>
+    <string name="ringtone_system_default">सिस्टम डिफ़ॉल्ट</string>
+    <string name="ringtone_system_default_with_name">सिस्टम डिफ़ॉल्ट (%1$s)</string>
+    <string name="ringtone_silent">साइलेंट</string>
+    <string name="ringtone_custom_audio">कस्टम ऑडियो</string>
+    <string name="ringtone_custom_selected">चयनित रिंगटोन</string>
+    <string name="ringtone_dialog_title">%1$s चुनें</string>
+    <string name="ringtone_option_follow_system">सिस्टम रिंगटोन का पालन करें</string>
+    <string name="ringtone_option_follow_system_sub">अपने डिवाइस की रिंगटोन सेटिंग उपयोग करें (%1$s)</string>
+    <string name="ringtone_option_choose_system">सिस्टम रिंगटोन में से चुनें</string>
+    <string name="ringtone_option_choose_system_sub">इनबिल्ट रिंगटोन पिकर खोलें</string>
+    <string name="ringtone_option_choose_file">ऑडियो फ़ाइल चुनें</string>
+    <string name="ringtone_option_choose_file_sub">.mp3, .ogg, .wav, या .m4a फ़ाइल चुनें</string>
+    <string name="ringtone_option_silent">साइलेंट</string>
+    <string name="ringtone_option_silent_sub">इस SIM के लिए रिंगटोन ध्वनि न बजाएं</string>
+    <string name="ringtone_picker_empty">इस डिवाइस पर कोई सिस्टम रिंगटोन उपलब्ध नहीं है</string>
+    <string name="ringtone_custom_import_success">रिंगटोन अपडेट हो गई</string>
+    <string name="ringtone_custom_import_failed">चयनित ऑडियो फ़ाइल लोड नहीं हो सकी (अधिकतम 25 MB)</string>
+    <string name="ringtone_reset_desc">सिस्टम डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="search_item_ringtones">रिंगटोन (SIM 1 और SIM 2)</string>
+    <string name="search_desc_ringtones">कस्टम या प्रत्येक SIM की रिंगटोन चुनें</string>
 </resources>

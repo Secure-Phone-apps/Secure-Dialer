@@ -17,6 +17,7 @@
 
 package io.github.securephoneapps.securedialer.ui
 
+import android.app.ActivityManager
 import android.content.Context
 import android.telecom.CallAudioState
 import android.widget.Toast
@@ -109,10 +110,17 @@ internal fun MainScreenTabContentPager(
 ) {
     Box(modifier = modifier) {
         val currentSlot = tabSlots.getOrElse(pagerState.currentPage) { "RECENTS" }
+        val isLowRamDevice = remember(context) {
+            try {
+                (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+            } catch (_: Exception) {
+                false
+            }
+        }
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = 1,
+            beyondViewportPageCount = if (isLowRamDevice) 0 else 1,
             userScrollEnabled = !isRowSwipeEnabled || currentSlot != "RECENTS"
         ) { page ->
             when (tabSlots.getOrElse(page) { "RECENTS" }) {
