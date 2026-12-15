@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -57,6 +58,7 @@ class MainActivity : BaseDialerActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CallManager.appContext = applicationContext
+        viewModel.isSystemDark.value = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
         // FIXED: Do not restore authentication across process recreation if biometric lock is enabled
         if (savedInstanceState != null && !viewModel.isBiometricLockEnabled.value) {
@@ -88,7 +90,7 @@ class MainActivity : BaseDialerActivity() {
         setContent {
             val context = LocalContext.current
             var showRestrictedSettingsDialog by remember { mutableStateOf(false) }
-            val isDarkTheme by viewModel.isDarkTheme
+            val themeMode by viewModel.themeMode
             val isCallActive by viewModel.isCallActive
 
             // FIXED: Prevent lock screen back-gesture from revealing private contacts or recents
@@ -151,7 +153,8 @@ class MainActivity : BaseDialerActivity() {
             val useDynamicColor by viewModel.useDynamicColor
 
             MyApplicationTheme(
-                darkTheme = isDarkTheme,
+                themeMode = themeMode,
+                isSystemDark = viewModel.isSystemDark.value,
                 dynamicColor = useDynamicColor,
                 themeColor = currentThemeColor,
                 customColorHex = customColorHex,
@@ -192,6 +195,17 @@ class MainActivity : BaseDialerActivity() {
                 }
             }
         }
+    }
+
+    // PR NOTE
+    // Intercepts config changes to update the theme instantly without recreating the Activity.
+    // Right now, letting the Activity recreate would wipe out UI state (like scroll positions
+    // or text inputs) because our state management isn't fully set up to handle configuration
+    // changes yet. This workaround keeps the theme transition seamless until we can properly
+    // refactor those screens to survive recreation.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        viewModel.isSystemDark.value = (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

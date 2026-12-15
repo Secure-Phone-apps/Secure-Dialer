@@ -193,6 +193,10 @@
     <string name="settings_m3_expressive">Material 3 Expressive</string>
     <string name="settings_m3_expressive_sub">Vibrant colors, extra rounded squircle shapes, and dynamic styling</string>
     <string name="settings_accent_color">Accent Color</string>
+    <string name="settings_theme_mode">Theme mode</string>
+    <string name="settings_theme_mode_sub">Follow system or set a fixed theme to the interface</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="theme_custom_title">Custom Theme Seed Color</string>
     <string name="theme_custom_desc">Enter any HEX color code (e.g. #FF5722 or #00E676) to dynamically generate an M3 color scheme.</string>
     <string name="theme_hex_code_label">HEX Color Code</string>
@@ -200,7 +204,7 @@
     <string name="theme_apply">Apply Theme</string>
     <string name="settings_pure_black">Pure AMOLED Pitch Black</string>
     <string name="settings_pure_black_sub">Deep black surfaces for true OLED battery savings and high contrast</string>
-    <string name="settings_pure_black_sub_disabled_dark">True #000000 pitch black for maximum OLED battery savings (activates Dark Theme)</string>
+    <string name="settings_pure_black_sub_disabled_dark">True #000000 pitch black for maximum OLED battery savings</string>
     <string name="settings_tab_layout">Custom Tab Layout (Left, Middle, Right)</string>
     <string name="settings_tab_layout_sub">Assign individual screens to each navigation slot. Selection automatically swaps duplicates.</string>
     <string name="settings_default_startup_tab">Default Startup Tab</string>

@@ -33,6 +33,7 @@ import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.QuickResponse
 import io.github.securephoneapps.securedialer.ui.components.ActiveCallScreen
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import io.github.securephoneapps.securedialer.util.compatState
@@ -42,7 +43,7 @@ import kotlinx.coroutines.launch
 
 @Immutable
 internal data class InCallPreferences(
-    val isDarkTheme: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isAmoledMode: Boolean = false,
     val isM3Expressive: Boolean = true,
     val useDynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
@@ -109,7 +110,7 @@ class InCallActivity : BaseDialerActivity() {
                 AppDatabase.getDatabase(applicationContext).dialerDao()
             }
             val uiPrefs by uiPreferencesState
-            val isDarkTheme = uiPrefs.isDarkTheme
+            val themeMode = uiPrefs.themeMode
             val isAmoledMode = uiPrefs.isAmoledMode
             val isM3Expressive = uiPrefs.isM3Expressive
             val useDynamicColor = uiPrefs.useDynamicColor
@@ -207,7 +208,7 @@ class InCallActivity : BaseDialerActivity() {
             }
 
             MyApplicationTheme(
-                darkTheme = isDarkTheme,
+                themeMode = themeMode,
                 dynamicColor = useDynamicColor,
                 themeColor = themeColor,
                 customColorHex = customColorHex,
@@ -395,8 +396,9 @@ class InCallActivity : BaseDialerActivity() {
     }
 
     private fun readPreferences(sp: SharedPreferences): InCallPreferences {
+        val themeModeString = sp.getString("theme_mode", ThemeMode.SYSTEM.name)
         return InCallPreferences(
-            isDarkTheme = sp.getBoolean("is_dark_theme", true),
+            themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeString } ?: ThemeMode.SYSTEM,
             isAmoledMode = sp.getBoolean("is_amoled_mode", false),
             isM3Expressive = sp.getBoolean("is_m3_expressive", true),
             useDynamicColor = sp.getBoolean("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),

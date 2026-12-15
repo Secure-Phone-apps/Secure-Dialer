@@ -48,6 +48,7 @@ import io.github.securephoneapps.securedialer.ui.components.CallGroup
 import io.github.securephoneapps.securedialer.ui.components.InCallHeader
 import io.github.securephoneapps.securedialer.ui.components.RecentCallRow
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerContactsCoordinator
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.LocaleHelper
@@ -626,7 +627,7 @@ class P1P2AuditHardeningTest {
                 LocalDensity provides Density(density.density, fontScale = 1.5f),
                 LocalLayoutDirection provides LayoutDirection.Rtl
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredWidth(320.dp)) {
                         RecentCallRow(
                             group = CallGroup(primary = record, calls = listOf(record)),
@@ -659,7 +660,7 @@ class P1P2AuditHardeningTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredWidth(320.dp)) {
                         InCallHeader(
                             isOnHold = false,

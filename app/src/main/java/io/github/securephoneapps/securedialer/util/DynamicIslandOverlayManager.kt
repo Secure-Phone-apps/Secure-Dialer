@@ -54,6 +54,7 @@ import io.github.securephoneapps.securedialer.InCallActivity
 import io.github.securephoneapps.securedialer.MainActivity
 import io.github.securephoneapps.securedialer.ui.components.DynamicIslandPill
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -167,7 +168,7 @@ object DynamicIslandOverlayManager {
     )
 
     private data class OverlayThemePrefs(
-        val isDarkTheme: Boolean,
+        val themeMode: ThemeMode,
         val useDynamicColor: Boolean,
         val themeColor: String,
         val customColorHex: String,
@@ -176,8 +177,9 @@ object DynamicIslandOverlayManager {
     )
 
     private fun readOverlayThemePrefs(prefs: SharedPreferences): OverlayThemePrefs {
+        val themeModeString = prefs.getString("theme_mode", ThemeMode.SYSTEM.name)
         return OverlayThemePrefs(
-            isDarkTheme = prefs.getBoolean("is_dark_theme", true),
+            themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeString } ?: ThemeMode.SYSTEM,
             useDynamicColor = prefs.getBoolean("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),
             themeColor = prefs.getString("theme_color", "expressive_lime") ?: "expressive_lime",
             customColorHex = prefs.getString("custom_color_hex", "#68A500") ?: "#68A500",
@@ -400,7 +402,7 @@ object DynamicIslandOverlayManager {
                     }
 
                     MyApplicationTheme(
-                        darkTheme = themePrefs.isDarkTheme,
+                        themeMode = themePrefs.themeMode,
                         dynamicColor = themePrefs.useDynamicColor,
                         themeColor = themePrefs.themeColor,
                         customColorHex = themePrefs.customColorHex,

@@ -36,6 +36,7 @@ import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.ui.components.CallingAccountsSettings
 import io.github.securephoneapps.securedialer.ui.components.SoundAndGesturesSettings
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.InCallServiceAudioCoordinator
@@ -367,7 +368,7 @@ class PerSimRingtoneTest {
         composeRule.mainClock.autoAdvance = true
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = true) {
+            MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 2.0f, fontScale = 1.5f)
                 ) {
@@ -416,7 +417,7 @@ class PerSimRingtoneTest {
         var openedRingtones = false
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 CallingAccountsSettings(
                     viewModel = vm,
                     cardBgColor = MaterialTheme.colorScheme.surfaceVariant,

@@ -9,6 +9,7 @@ import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,6 +38,7 @@ class AmoledThemeAuditTest {
         assertFalse(prefs.getBoolean("is_amoled_mode", true))
     }
 
+    @Ignore("Behavior changed: AMOLED mode no longer auto-activates dark theme. Kept for historical reference.")
     @Test
     fun `verify enabling amoled mode auto-activates dark theme if disabled`() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()

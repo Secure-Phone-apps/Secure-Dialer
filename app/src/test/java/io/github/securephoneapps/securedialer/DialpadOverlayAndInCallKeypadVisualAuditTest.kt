@@ -36,6 +36,7 @@ import io.github.securephoneapps.securedialer.ui.components.DialpadTabContent
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -137,7 +138,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         viewModel.onDialpadInputChange("5550123456")
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.requiredSize(320.dp, 560.dp)) {
                     DialpadTabContent(
                         inputValue = "5550123456",
@@ -170,7 +171,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         viewModel.isDefaultDialer.value = true
         viewModel.onDialpadInputChange("5550123456")
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(320.dp, 560.dp)) {
                     DialpadOverlay(
                         inputValue = "5550123456",
@@ -214,7 +215,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
                         DialpadOverlay(
                             inputValue = "5550123456",
@@ -247,7 +248,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         viewModel.isDialpadVisible.value = true
         viewModel.onDialpadInputChange("5550123456")
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(673.dp, 841.dp)) {
                     MainScreen(
                         viewModel = viewModel,
@@ -279,7 +280,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(840.dp, 520.dp)) {
                         MainScreen(
                             viewModel = viewModel,
@@ -304,7 +305,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         var minTouchPx = 0f
         composeRule.setContent {
             minTouchPx = with(LocalDensity.current) { 48.dp.toPx() }
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(320.dp, 560.dp)) {
                     ActiveCallScreen(
                         contactName = "Alex Mercer",
@@ -348,7 +349,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
                         ActiveCallScreen(
                             contactName = "Alex Mercer",
@@ -384,7 +385,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
     fun foldablePortrait_inCallKeypad_twoPaneZeroOverflow() {
         val keypadLabel = app.getString(R.string.keypad)
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(673.dp, 841.dp)) {
                     ActiveCallScreen(
                         contactName = "Alex Mercer",
@@ -421,7 +422,7 @@ class DialpadOverlayAndInCallKeypadVisualAuditTest {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(840.dp, 520.dp)) {
                         ActiveCallScreen(
                             contactName = "Alex Mercer",

@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.model.AppSetting
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -46,16 +47,16 @@ class DialerSettingsCoordinator(
         }
     }
 
+    fun updateThemeMode(mode: ThemeMode) {
+        updateSettingString("theme_mode", mode.name)
+    }
+
     fun updateDarkTheme(dark: Boolean) {
         updateSettingBoolean("is_dark_theme", dark)
     }
 
     fun updateAmoledMode(amoled: Boolean, isDarkTheme: Boolean, onDarkThemeForceTrue: () -> Unit) {
         updateSettingBoolean("is_amoled_mode", amoled)
-        if (amoled && !isDarkTheme) {
-            onDarkThemeForceTrue()
-            updateSettingBoolean("is_dark_theme", true)
-        }
     }
 
     fun updateCustomColorHex(hex: String) {

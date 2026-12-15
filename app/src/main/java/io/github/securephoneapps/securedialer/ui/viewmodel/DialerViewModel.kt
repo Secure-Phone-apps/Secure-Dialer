@@ -25,11 +25,13 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -38,6 +40,7 @@ import androidx.paging.cachedIn
 import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.data.BackupRestoreManager
 import io.github.securephoneapps.securedialer.model.*
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
@@ -217,7 +220,12 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isDialpadVisible = mutableStateOf(false)
     var dialpadInput = mutableStateOf("")
     var isSettingsVisible = mutableStateOf(false)
+    var themeMode = mutableStateOf(ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name))
+    var isSystemDark = mutableStateOf(false)
+
+    @Deprecated(message = "Use themeMode for better control over Light/Dark/System modes.")
     var isDarkTheme = boolPref("is_dark_theme", true)
+
     var isAmoledMode = boolPref("is_amoled_mode", false)
     var customColorHex = strPref("custom_color_hex", "#68A500")
     var isM3Expressive = boolPref("is_m3_expressive", true)
@@ -351,8 +359,12 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updatePreferredSim(sim: String) { preferredSim.value = sim; settingsCoordinator.updatePreferredSim(sim) }
+    fun updateThemeMode(mode: ThemeMode) { themeMode.value = mode; settingsCoordinator.updateThemeMode(mode) }
+
+    @Deprecated(message = "Use updateThemeMode() for better control over Light/Dark/System modes.")
     fun updateDarkTheme(dark: Boolean) { isDarkTheme.value = dark; settingsCoordinator.updateDarkTheme(dark) }
-    fun updateAmoledMode(amoled: Boolean) { isAmoledMode.value = amoled; settingsCoordinator.updateAmoledMode(amoled, isDarkTheme.value) { isDarkTheme.value = true } }
+
+    fun updateAmoledMode(amoled: Boolean) { isAmoledMode.value = amoled; settingsCoordinator.updateAmoledMode(amoled, isSystemDark.value) { themeMode.value = ThemeMode.DARK }}
     fun updateCustomColorHex(hex: String) { customColorHex.value = hex; settingsCoordinator.updateCustomColorHex(hex) }
     fun updateM3Expressive(expressive: Boolean) { isM3Expressive.value = expressive; settingsCoordinator.updateM3Expressive(expressive) }
     fun updateAvatarShapeType(shapeType: String) { avatarShapeType.value = shapeType; settingsCoordinator.updateAvatarShapeType(shapeType) }

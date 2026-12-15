@@ -42,6 +42,7 @@ import io.github.securephoneapps.securedialer.ui.components.SimSelectDialog
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -176,7 +177,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     MainScreen(
                         viewModel = viewModel,
                         onShowRestrictedSettings = {},
@@ -201,7 +202,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(width = 320.dp, height = 560.dp)) {
                         DialpadOverlay(
                             inputValue = "5550123",
@@ -232,7 +233,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.DARK) {
                     Box(modifier = Modifier.requiredSize(width = 320.dp, height = 560.dp)) {
                         DialpadTabContent(
                             inputValue = "5550199",
@@ -264,7 +265,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(width = 320.dp, height = 640.dp)) {
                         ActiveCallScreen(
                             contactName = "Mehmet Yilmaz",
@@ -299,7 +300,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     androidx.compose.material3.Surface(
                         color = MaterialTheme.colorScheme.background,
                         modifier = Modifier.requiredSize(width = 320.dp, height = 640.dp)
@@ -329,7 +330,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     androidx.compose.material3.Surface(
                         color = MaterialTheme.colorScheme.background,
                         modifier = Modifier.requiredSize(width = 320.dp, height = 760.dp)
@@ -360,7 +361,7 @@ class MultiLanguageOverflowAuditTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     MainScreen(
                         viewModel = viewModel,
                         onShowRestrictedSettings = {},
@@ -388,7 +389,7 @@ class MultiLanguageOverflowAuditTest {
                 LocalDensity provides Density(density.density, fontScale = 1.5f),
                 LocalLayoutDirection provides LayoutDirection.Rtl
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     MainScreen(
                         viewModel = viewModel,
                         onShowRestrictedSettings = {},
@@ -422,7 +423,7 @@ class MultiLanguageOverflowAuditTest {
                 LocalLayoutDirection provides dir,
                 LocalDensity provides Density(density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(width = 320.dp, height = 600.dp)) {
                         if (!showSimDialog.value) {
                             DialpadOverlay(

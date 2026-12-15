@@ -21,6 +21,7 @@ import io.github.securephoneapps.securedialer.ui.components.RecentCallRow
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import io.github.securephoneapps.securedialer.data.isBackupPayloadEncrypted
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import org.junit.After
@@ -73,7 +74,7 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val prefs = app.getSharedPreferences(LockScreenCallPolicy.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().clear()
-            .putBoolean("is_dark_theme", true)
+            .putString("theme_mode", ThemeMode.DARK.name)
             .putBoolean("is_amoled_mode", false)
             .putString("theme_color", "expressive_lime")
             .putBoolean("is_call_notes_enabled", true)
@@ -87,7 +88,7 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
 
         val activity = controller.get()
         val initial = activity.currentPreferencesForTest()
-        assertTrue(initial.isDarkTheme)
+        assertEquals(ThemeMode.DARK, initial.themeMode)
         assertFalse(initial.isAmoledMode)
         assertEquals("expressive_lime", initial.themeColor)
         assertFalse(initial.isPocketProtectionEnabled)
@@ -95,7 +96,7 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
         // Simulate user changing theme, notes, and pocket protection while InCallActivity is backgrounded
         controller.pause().stop()
         prefs.edit()
-            .putBoolean("is_dark_theme", false)
+            .putString("theme_mode", ThemeMode.LIGHT.name)
             .putBoolean("is_amoled_mode", true)
             .putString("theme_color", "ocean_blue")
             .putBoolean("is_call_notes_enabled", false)
@@ -106,7 +107,7 @@ class Batch6PerformanceNullSafetyAndReleaseTest {
         controller.newIntent(Intent(app, InCallActivity::class.java)).start().resume()
 
         val refreshed = activity.currentPreferencesForTest()
-        assertFalse(refreshed.isDarkTheme)
+        assertEquals(ThemeMode.LIGHT, refreshed.themeMode)
         assertTrue(refreshed.isAmoledMode)
         assertEquals("ocean_blue", refreshed.themeColor)
         assertFalse(refreshed.callNotesEnabled)

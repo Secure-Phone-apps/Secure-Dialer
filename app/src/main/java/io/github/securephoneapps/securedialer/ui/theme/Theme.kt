@@ -18,6 +18,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
+enum class ThemeMode {
+    LIGHT,
+    DARK,
+    SYSTEM
+}
+
 val UnifiedSquircleMaterialShapes = Shapes(
     extraSmall = AppShapes.Small,
     small = AppShapes.Chip,
@@ -95,7 +101,8 @@ fun getRejectedCallColor(): Color {
 
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    isSystemDark: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     themeColor: String = "expressive_lime",
     customColorHex: String = "#68A500",
@@ -103,6 +110,12 @@ fun MyApplicationTheme(
     isM3Expressive: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val darkTheme = when (themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemDark
+    }
+
     var colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current

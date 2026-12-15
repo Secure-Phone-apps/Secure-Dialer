@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import io.github.securephoneapps.securedialer.ui.components.ActiveCallScreen
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -186,7 +187,7 @@ class LockScreenCallBehaviorTest {
         var unlockPromptCount = 0
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = true) {
+            MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 ActiveCallScreen(
                     contactName = "Alice",
                     contactNumber = "+15550199",
@@ -222,7 +223,7 @@ class LockScreenCallBehaviorTest {
     @Test
     fun activeCallScreen_showsMinimizeWhenDeviceUnlocked() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = true) {
+            MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 ActiveCallScreen(
                     contactName = "Alice",
                     contactNumber = "+15550199",

@@ -60,6 +60,7 @@ import io.github.securephoneapps.securedialer.ui.components.PostCallSheet
 import io.github.securephoneapps.securedialer.ui.components.RecentCallRow
 import io.github.securephoneapps.securedialer.ui.components.SoundAndGesturesSettings
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper
 import io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager
@@ -170,7 +171,7 @@ class GlobalHardeningPassTest {
                 LocalLifecycleOwner provides owner,
                 LocalDensity provides Density(density = 1f, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.width(320.dp).fillMaxHeight()) {
                         SoundAndGesturesSettings(
                             viewModel = viewModel,
@@ -215,7 +216,7 @@ class GlobalHardeningPassTest {
     @Test
     fun postCallSheet_closeButtonMeetsMinimum48dpTouchTarget() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 PostCallSheet(
                     data = PostCallData(
                         number = "+15551234567",
@@ -267,7 +268,7 @@ class GlobalHardeningPassTest {
                 LocalConfiguration provides esConfig,
                 LocalDensity provides Density(density = 1f, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(320.dp, 720.dp)) {
                         ContactRow(
                             contact = contact,
@@ -319,7 +320,7 @@ class GlobalHardeningPassTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = 1f, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
                         RecentCallRow(
                             group = group,
@@ -364,7 +365,7 @@ class GlobalHardeningPassTest {
                 LocalContext provides jaContext,
                 LocalConfiguration provides jaConfig
             ) {
-                MyApplicationTheme(darkTheme = true) {
+                MyApplicationTheme(themeMode = ThemeMode.DARK) {
                     InCallHeader(
                         isOnHold = false,
                         callState = Call.STATE_ACTIVE,
@@ -419,7 +420,7 @@ class GlobalHardeningPassTest {
         val pagingFlow = flowOf(PagingData.from(sampleContacts))
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(360.dp, 640.dp)) {
                     val pagedItems = pagingFlow.collectAsLazyPagingItems()
                     ContactsTabContent(

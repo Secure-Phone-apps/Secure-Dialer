@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.LocaleHelper
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
@@ -190,7 +191,7 @@ class BaseDialerActivityTest {
 
         // Verify currentPreferencesForTest() continues to return valid preferences
         val prefs = activity.currentPreferencesForTest()
-        assertTrue(prefs.isDarkTheme)
+        assertEquals(ThemeMode.SYSTEM, prefs.themeMode)
         assertEquals("expressive_lime", prefs.themeColor)
 
         // Ensure activity stays stable while locked (no crash or leak when unlocking afterwards)

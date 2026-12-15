@@ -46,6 +46,7 @@ import io.github.securephoneapps.securedialer.ui.components.ContactsTabContent
 import io.github.securephoneapps.securedialer.ui.components.DialpadOverlay
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.theme.computeAdaptiveLayoutMetrics
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.CallAudioRouteCoordinator
@@ -336,7 +337,7 @@ class Api35To37VerificationMatrixTest {
         val pagingFlow = flowOf(PagingData.from(contacts))
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
                     val adaptive = computeAdaptiveLayoutMetrics(320.dp, 640.dp, 1.0f)
                     CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {
@@ -377,7 +378,7 @@ class Api35To37VerificationMatrixTest {
         )
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
                     val adaptive = computeAdaptiveLayoutMetrics(320.dp, 640.dp, 1.0f)
                     CompositionLocalProvider(LocalAdaptiveLayout provides adaptive) {
@@ -412,7 +413,7 @@ class Api35To37VerificationMatrixTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = density.density, fontScale = 1.5f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(320.dp, 1800.dp)) {
                         AppearanceSettings(
                             viewModel = viewModel,
@@ -450,7 +451,7 @@ class Api35To37VerificationMatrixTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = density.density, fontScale = 1.0f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(600.dp, 1800.dp)) {
                         AppearanceSettings(
                             viewModel = viewModel,
@@ -493,7 +494,7 @@ class Api35To37VerificationMatrixTest {
         var calledNumber: String? = null
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(320.dp, 640.dp)) {
                     DialpadOverlay(
                         inputValue = "254",

@@ -28,6 +28,7 @@ import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.model.BlockedNumber
 import io.github.securephoneapps.securedialer.ui.components.DefaultDialerGuideDialog
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper
 import io.github.securephoneapps.securedialer.util.InCallNotificationCoordinator
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
@@ -378,7 +379,7 @@ class IncomingCallRoutingHardeningTest {
         Shadows.shadowOf(tm).setDefaultDialer("com.google.android.dialer")
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 DefaultDialerGuideDialog(onDismiss = {})
             }
         }

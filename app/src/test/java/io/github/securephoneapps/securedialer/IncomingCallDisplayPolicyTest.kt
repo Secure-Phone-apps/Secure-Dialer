@@ -34,6 +34,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.ui.components.SoundAndGesturesSettings
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.FakeCallReceiver
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
@@ -231,7 +232,7 @@ class IncomingCallDisplayPolicyTest {
         composeRule.mainClock.autoAdvance = true
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = true) {
+            MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 2.0f, fontScale = 1.5f)
                 ) {

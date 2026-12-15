@@ -9,6 +9,7 @@ import io.github.securephoneapps.securedialer.ui.MainScreen
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +35,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -51,7 +52,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = true) {
+            MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -69,7 +70,7 @@ class DialerScreenshotTest {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
             viewModel.isDialpadVisible.value = true
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -90,7 +91,7 @@ class DialerScreenshotTest {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
             viewModel.isDialpadVisible.value = true
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -108,7 +109,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -126,7 +127,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = true) {
+            MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -151,7 +152,7 @@ class DialerScreenshotTest {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides customDensity
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     MainScreen(
                         viewModel = viewModel,
                         onShowRestrictedSettings = {},
@@ -169,7 +170,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 io.github.securephoneapps.securedialer.ui.components.DialpadOverlay(
                     inputValue = "",
                     onValueChange = {},
@@ -204,7 +205,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -222,7 +223,7 @@ class DialerScreenshotTest {
         composeTestRule.setContent {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
             val viewModel = DialerViewModel(context)
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -237,7 +238,7 @@ class DialerScreenshotTest {
     @Test
     fun incoming_call_screen_light_mode() {
         composeTestRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 io.github.securephoneapps.securedialer.ui.components.ActiveCallScreen(
                     contactName = "John Smith",
                     contactNumber = "555-0144",
@@ -258,7 +259,7 @@ class DialerScreenshotTest {
     @Test
     fun active_call_screen_active_state() {
         composeTestRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 io.github.securephoneapps.securedialer.ui.components.ActiveCallScreen(
                     contactName = "Jane Doe",
                     contactNumber = "555-0199",

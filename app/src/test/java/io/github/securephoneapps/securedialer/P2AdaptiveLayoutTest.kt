@@ -31,6 +31,7 @@ import io.github.securephoneapps.securedialer.ui.components.SimSelectDialog
 import io.github.securephoneapps.securedialer.ui.theme.ContainerHeightClass
 import io.github.securephoneapps.securedialer.ui.theme.ContainerWidthClass
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.theme.computeAdaptiveLayoutMetrics
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import org.junit.Assert.assertEquals
@@ -126,7 +127,7 @@ class P2AdaptiveLayoutTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val viewModel = DialerViewModel(context)
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -145,7 +146,7 @@ class P2AdaptiveLayoutTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val viewModel = DialerViewModel(context)
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 MainScreen(
                     viewModel = viewModel,
                     onShowRestrictedSettings = {},
@@ -165,7 +166,7 @@ class P2AdaptiveLayoutTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val viewModel = DialerViewModel(context)
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 640.dp, height = 360.dp)) {
                     MainScreen(
                         viewModel = viewModel,
@@ -187,7 +188,7 @@ class P2AdaptiveLayoutTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = currentDensity.density, fontScale = 1.6f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(width = 320.dp, height = 533.dp)) {
                         DialpadTabContent(
                             inputValue = "5550199",
@@ -212,7 +213,7 @@ class P2AdaptiveLayoutTest {
     @Config(qualifiers = "w1280dp-h800dp-land-hdpi", sdk = [34])
     fun dialpadTab_landscapePhoneTwoPane_rendersKeysAndCallButton() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 640.dp, height = 360.dp)) {
                     DialpadTabContent(
                         inputValue = "5550199",
@@ -236,7 +237,7 @@ class P2AdaptiveLayoutTest {
     @Config(qualifiers = "w320dp-h533dp-port-hdpi", sdk = [34])
     fun dialpadOverlay_tinyPhone_unsavedChipsAndCallButtonDisplayed() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 320.dp, height = 480.dp)) {
                     DialpadOverlay(
                         inputValue = "5550123",
@@ -260,7 +261,7 @@ class P2AdaptiveLayoutTest {
     @Config(qualifiers = "w1280dp-h800dp-land-hdpi", sdk = [34])
     fun dialpadOverlay_landscapePhone_scrollsAndDisplaysCallButton() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 640.dp, height = 360.dp)) {
                     DialpadOverlay(
                         inputValue = "5550123",
@@ -289,7 +290,7 @@ class P2AdaptiveLayoutTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = currentDensity.density, fontScale = 1.6f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     Box(modifier = Modifier.requiredSize(width = 320.dp, height = 480.dp)) {
                         ActiveCallScreen(
                             contactName = "Alex Mercer",
@@ -317,7 +318,7 @@ class P2AdaptiveLayoutTest {
     @Config(qualifiers = "w1280dp-h800dp-land-hdpi", sdk = [34])
     fun activeCall_landscapePhoneTwoPane_incomingAnswerAndHangupDisplayed() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 640.dp, height = 360.dp)) {
                     ActiveCallScreen(
                         contactName = "John Smith",
@@ -342,7 +343,7 @@ class P2AdaptiveLayoutTest {
     @Config(qualifiers = "w1280dp-h800dp-land-hdpi", sdk = [34])
     fun activeCall_tabletTwoPane_hangupDisplayed() {
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 900.dp, height = 800.dp)) {
                     ActiveCallScreen(
                         contactName = "Jane Doe",
@@ -373,7 +374,7 @@ class P2AdaptiveLayoutTest {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = currentDensity.density, fontScale = 1.6f)
             ) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     SimSelectDialog(
                         context = context,
                         pendingCallNumber = "+1 555-0100",
@@ -395,7 +396,7 @@ class P2AdaptiveLayoutTest {
         val viewModel = DialerViewModel(context)
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MyApplicationTheme(darkTheme = false) {
+                MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                     MainScreen(
                         viewModel = viewModel,
                         onShowRestrictedSettings = {},
@@ -428,7 +429,7 @@ class P2AdaptiveLayoutTest {
         )
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 900.dp, height = 700.dp)) {
                     val adaptive = computeAdaptiveLayoutMetrics(maxWidth = 900.dp, maxHeight = 700.dp)
                     CompositionLocalProvider(io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout provides adaptive) {

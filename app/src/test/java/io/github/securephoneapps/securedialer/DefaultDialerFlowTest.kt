@@ -27,6 +27,7 @@ import io.github.securephoneapps.securedialer.ui.components.CallSystemPermission
 import io.github.securephoneapps.securedialer.ui.components.DefaultDialerGuideDialog
 import io.github.securephoneapps.securedialer.ui.resolveOutgoingCallUiDecision
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +134,7 @@ class DefaultDialerFlowTest {
         viewModel.isDefaultDialer.value = false
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.requiredSize(width = 360.dp, height = 640.dp)) {
                     CallSystemPermissionsCard(viewModel = viewModel)
                 }
@@ -164,7 +165,7 @@ class DefaultDialerFlowTest {
         var proceededViaSystem = false
 
         composeRule.setContent {
-            MyApplicationTheme(darkTheme = false) {
+            MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 if (showDialog.value) {
                     DefaultDialerGuideDialog(
                         pendingOutgoingNumber = "+1 555 0199",

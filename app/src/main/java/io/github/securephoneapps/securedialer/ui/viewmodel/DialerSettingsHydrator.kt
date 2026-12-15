@@ -18,6 +18,7 @@ import io.github.securephoneapps.securedialer.DialerRepository
 import io.github.securephoneapps.securedialer.getPreferredSim
 import io.github.securephoneapps.securedialer.getVoicemailNumber
 import io.github.securephoneapps.securedialer.model.AppSetting
+import io.github.securephoneapps.securedialer.ui.theme.ThemeMode
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
@@ -78,6 +79,14 @@ internal object DialerSettingsHydrator {
                 savedVoicemail
             } else {
                 readCarrierVoicemailNumber(repository.context)
+            }
+
+            settings["theme_mode"]?.let { value ->
+                val themeMode = ThemeMode.entries.firstOrNull {
+                    it.name == value
+                } ?: ThemeMode.SYSTEM
+                vm.themeMode.value = themeMode
+                stageString("theme_mode", themeMode.name)
             }
 
             settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let {
