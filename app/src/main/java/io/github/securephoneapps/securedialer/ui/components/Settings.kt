@@ -63,6 +63,7 @@ fun SettingsPanel(
     var highlightedTitle by remember { mutableStateOf(viewModel.pendingSettingsHighlight.value) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    val ringtoneHighlightLabel = stringResource(R.string.search_item_ringtones)
 
     val pendingTab by viewModel.pendingSettingsTab
     LaunchedEffect(pendingTab) {
@@ -195,7 +196,7 @@ fun SettingsPanel(
                         highlightedTitle = highlightedTitle,
                         onOpenBatteryGuide = { activeTab = 9 },
                         onOpenRingtoneSettings = {
-                            highlightedTitle = "Ringtone"
+                            highlightedTitle = ringtoneHighlightLabel
                             activeTab = 2
                         }
                     )

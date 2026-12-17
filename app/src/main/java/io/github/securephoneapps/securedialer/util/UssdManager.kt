@@ -64,7 +64,7 @@ object UssdManager {
 
         val appContext = context.applicationContext
 
-        // 1. Intercept *#06# (IMEI display)
+        // 1. Intercept *#06# (IMEI display / system MMI delegation on Android 10+)
         if (trimmed == "*#06#") {
             val tm = appContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
             val imeiList = mutableListOf<String>()
@@ -74,9 +74,16 @@ object UssdManager {
                 if (!imei1.isNullOrBlank()) imeiList.add(context.getString(R.string.ussd_imei_line, 1, imei1))
                 val imei2 = tm?.getImei(1)
                 if (!imei2.isNullOrBlank()) imeiList.add(context.getString(R.string.ussd_imei_line, 2, imei2))
+                if (imeiList.isEmpty()) {
+                    val singleImei = tm?.imei
+                    if (!singleImei.isNullOrBlank()) {
+                        imeiList.add(context.getString(R.string.ussd_imei_line, 1, singleImei))
+                    }
+                }
+            } catch (_: SecurityException) {
             } catch (_: Exception) {}
 
-            if (imeiList.isEmpty()) {
+            if (imeiList.isEmpty() && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 try {
                     @Suppress("DEPRECATION")
                     val deviceId = tm?.deviceId
@@ -84,6 +91,25 @@ object UssdManager {
                         imeiList.add(context.getString(R.string.ussd_device_id_line, deviceId))
                     }
                 } catch (_: Exception) {}
+            }
+
+            if (imeiList.isEmpty()) {
+                val telecomManager = appContext.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+                val delegated = try {
+                    if (accountHandle != null) {
+                        telecomManager?.handleMmi(trimmed, accountHandle) == true
+                    } else {
+                        telecomManager?.handleMmi(trimmed) == true
+                    }
+                } catch (_: SecurityException) {
+                    false
+                } catch (_: Exception) {
+                    false
+                }
+                if (delegated) {
+                    _ussdDialogData.value = null
+                    return true
+                }
             }
 
             val message = if (imeiList.isNotEmpty()) {

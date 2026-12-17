@@ -43,18 +43,38 @@ object CallLogCache {
     private val _snapshotFlow = MutableStateFlow<List<CallRecord>>(emptyList())
     val snapshotFlow: StateFlow<List<CallRecord>> = _snapshotFlow.asStateFlow()
 
+    private val _diskLoadFinishedFlow = MutableStateFlow(false)
+    val diskLoadFinishedFlow: StateFlow<Boolean> = _diskLoadFinishedFlow.asStateFlow()
+
+    @Volatile
+    private var diskLoadDeferred = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     @Volatile
     private var isDiskLoaded = false
 
     fun init(context: Context) {
         if (initialized.compareAndSet(false, true)) {
-            awaitPendingDiskWrites()
-            val loaded = loadFromDisk(context.applicationContext)
-            if (loaded.isNotEmpty()) {
-                _snapshotFlow.value = loaded
+            try {
+                awaitPendingDiskWrites()
+                val loaded = loadFromDisk(context.applicationContext ?: context)
+                if (loaded.isNotEmpty() && _snapshotFlow.value.isEmpty()) {
+                    _snapshotFlow.value = loaded
+                }
+            } finally {
                 isDiskLoaded = true
+                _diskLoadFinishedFlow.value = true
+                diskLoadDeferred.complete(Unit)
             }
         }
+    }
+
+    suspend fun awaitDiskLoad(context: Context) {
+        if (!initialized.get()) {
+            init(context)
+        }
+        try {
+            diskLoadDeferred.await()
+        } catch (_: Throwable) {}
     }
 
     fun isWarmedUp(): Boolean = isDiskLoaded || _snapshotFlow.value.isNotEmpty()
@@ -68,6 +88,8 @@ object CallLogCache {
         }
         _snapshotFlow.value = records
         isDiskLoaded = true
+        _diskLoadFinishedFlow.value = true
+        diskLoadDeferred.complete(Unit)
         if (context != null && records.isNotEmpty()) {
             val toSave = if (records.size > MAX_PERSISTED_RECORDS) records.take(MAX_PERSISTED_RECORDS) else records
             scheduleSaveToDisk(context, toSave)
@@ -83,6 +105,8 @@ object CallLogCache {
         }
         _snapshotFlow.value = updated
         isDiskLoaded = true
+        _diskLoadFinishedFlow.value = true
+        diskLoadDeferred.complete(Unit)
         if (context != null) {
             val toSave = if (updated.size > MAX_PERSISTED_RECORDS) updated.take(MAX_PERSISTED_RECORDS) else updated
             scheduleSaveToDisk(context, toSave)
@@ -227,6 +251,8 @@ object CallLogCache {
         awaitPendingDiskWrites()
         _snapshotFlow.value = emptyList()
         isDiskLoaded = false
+        _diskLoadFinishedFlow.value = false
+        diskLoadDeferred = kotlinx.coroutines.CompletableDeferred()
         initialized.set(false)
     }
 }

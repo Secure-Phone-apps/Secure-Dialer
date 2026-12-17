@@ -26,7 +26,8 @@ import io.github.securephoneapps.securedialer.model.BlockedNumber
 import io.github.securephoneapps.securedialer.model.extractPhoneDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
+import java.util.LinkedHashMap
 
 /**
  * Native integration for system-wide and local call blocking + offline spam screening.
@@ -55,12 +56,16 @@ object BlockedNumberContractManager {
         } else null
     }
 
-    private val regexCache: MutableMap<String, Regex> = java.util.Collections.synchronizedMap(
-        object : java.util.LinkedHashMap<String, Regex>(64, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Regex>?): Boolean = size > 256
+    private val regexCache: MutableMap<String, Regex> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, Regex>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Regex>?): Boolean = size > 512
         }
     )
-    private val compiledRuleCache = ConcurrentHashMap<String, CompiledRule>()
+    private val compiledRuleCache: MutableMap<String, CompiledRule> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, CompiledRule>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CompiledRule>?): Boolean = size > 1024
+        }
+    )
 
     fun invalidateCaches() {
         compiledRuleCache.clear()
@@ -113,10 +118,9 @@ object BlockedNumberContractManager {
 
     private fun getCompiledRule(rulePattern: String): CompiledRule {
         compiledRuleCache[rulePattern]?.let { return it }
-        if (compiledRuleCache.size > 2048) {
-            compiledRuleCache.clear()
+        return CompiledRule(rulePattern).also { compiled ->
+            compiledRuleCache[rulePattern] = compiled
         }
-        return CompiledRule(rulePattern).also { compiledRuleCache.putIfAbsent(rulePattern, it) }
     }
 
     /**
@@ -292,18 +296,22 @@ object BlockedNumberContractManager {
                 }
             } catch (_: Exception) {}
 
-            // 2. Check Local Room Blocklist (SQL fast path + pre-compiled rule fallback)
+            // 2. Check Local Room Blocklist (PK fast path + bounded SQL candidate matching)
             if (dao != null) {
+                val suffix7 = if (candidateDigits.length >= 7) candidateDigits.takeLast(7) else ""
                 try {
-                    val isLocalBlocked = dao.isBlocked(cleanNum) ||
-                        dao.isBlocked(trimmed) ||
-                        dao.isBlockedSql(cleanNum) ||
-                        dao.isBlockedSql(trimmed)
-                    if (isLocalBlocked) return@withContext true
+                    val isLocalExact = (cleanNum.isNotEmpty() && dao.isBlocked(cleanNum)) ||
+                        (trimmed != cleanNum && dao.isBlocked(trimmed))
+                    if (isLocalExact) return@withContext true
 
-                    val allBlocked = dao.getBlockedNumbersList()
-                    for (entry in allBlocked) {
-                        if (matchesCompiledRule(trimmed, cleanNum, candidateDigits, getCompiledRule(entry.number))) {
+                    val candidateBlocked = dao.findCandidateBlockedNumbers(
+                        raw = trimmed,
+                        clean = cleanNum,
+                        digits = candidateDigits,
+                        suffix7 = suffix7
+                    )
+                    for (rule in candidateBlocked) {
+                        if (matchesCompiledRule(trimmed, cleanNum, candidateDigits, getCompiledRule(rule))) {
                             return@withContext true
                         }
                     }
@@ -312,12 +320,18 @@ object BlockedNumberContractManager {
                 // 3. Check Offline Spam Database when screening incoming calls
                 if (includeSpam) {
                     try {
-                        if (dao.isSpamNumber(cleanNum) || dao.isSpamNumber(trimmed)) {
-                            return@withContext true
-                        }
-                        val allSpam = dao.getAllSpamNumbersList()
-                        for (entry in allSpam) {
-                            if (matchesCompiledRule(trimmed, cleanNum, candidateDigits, getCompiledRule(entry.number))) {
+                        val isSpamExact = (cleanNum.isNotEmpty() && dao.isSpamNumber(cleanNum)) ||
+                            (trimmed != cleanNum && dao.isSpamNumber(trimmed))
+                        if (isSpamExact) return@withContext true
+
+                        val candidateSpam = dao.findCandidateSpamNumbers(
+                            raw = trimmed,
+                            clean = cleanNum,
+                            digits = candidateDigits,
+                            suffix7 = suffix7
+                        )
+                        for (rule in candidateSpam) {
+                            if (matchesCompiledRule(trimmed, cleanNum, candidateDigits, getCompiledRule(rule))) {
                                 return@withContext true
                             }
                         }

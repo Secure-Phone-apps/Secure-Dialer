@@ -29,6 +29,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +109,7 @@ internal fun CallHistoryNotesSection(
                                 color = MaterialTheme.colorScheme.tertiaryContainer
                             ) {
                                 Text(
-                                    text = stringResource(R.string.call_notes_count_badge, numberNotes.size),
+                                    text = pluralStringResource(R.plurals.call_notes_count_badge, numberNotes.size, numberNotes.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -187,7 +188,7 @@ internal fun CallHistoryNotesSection(
     if (showNotesListModal && numberNotes.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { showNotesListModal = false },
-            title = { Text(stringResource(R.string.call_notes_count_title, numberNotes.size)) },
+            title = { Text(pluralStringResource(R.plurals.call_notes_count_title, numberNotes.size, numberNotes.size)) },
             text = {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(10.dp),

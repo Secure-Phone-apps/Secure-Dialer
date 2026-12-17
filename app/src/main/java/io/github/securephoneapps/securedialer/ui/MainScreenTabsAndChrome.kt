@@ -33,8 +33,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -117,18 +121,25 @@ internal fun MainScreenTabContentPager(
                 false
             }
         }
+        var precomposeAdjacentPages by remember { mutableStateOf(false) }
+        LaunchedEffect(isLowRamDevice) {
+            if (!isLowRamDevice) {
+                withFrameNanos { }
+                precomposeAdjacentPages = true
+            }
+        }
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = if (isLowRamDevice) 0 else 1,
+            beyondViewportPageCount = if (precomposeAdjacentPages && !isLowRamDevice) 1 else 0,
             userScrollEnabled = !isRowSwipeEnabled || currentSlot != "RECENTS"
         ) { page ->
             when (tabSlots.getOrElse(page) { "RECENTS" }) {
                 "RECENTS" -> {
-                    val allCallHistory by viewModel.allCallHistoryFlow.collectAsStateWithLifecycle()
+                    val callHistoryPaged = viewModel.callHistoryPaged.collectAsLazyPagingItems()
                     RecentsTabContent(
                         viewModel = viewModel,
-                        callRecords = allCallHistory,
+                        callHistoryPaged = callHistoryPaged,
                         onCallClick = { onInitiateCall(it.name, it.number, it.label, null) },
                         onDeleteRecord = { id -> viewModel.deleteCallLog(id) },
                         hasPermission = hasCallLogPermission,
@@ -156,7 +167,7 @@ internal fun MainScreenTabContentPager(
                             viewModel.deleteContact(contact) { deleted ->
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.toast_deleted_contacts, deleted),
+                                    context.resources.getQuantityString(R.plurals.toast_deleted_contacts, deleted, deleted),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }

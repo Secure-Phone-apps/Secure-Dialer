@@ -1,0 +1,20 @@
+# Human-Readable Baseline Profile for Secure-Dialer Cold Startup & Smooth 120Hz UI
+HSPLio/github/securephoneapps/securedialer/DialerApplication;->**(**)**
+HSPLio/github/securephoneapps/securedialer/BaseDialerActivity;->**(**)**
+HSPLio/github/securephoneapps/securedialer/MainActivity;->**(**)**
+HSPLio/github/securephoneapps/securedialer/CallLogCache;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ContactCache;->**(**)**
+HSPLio/github/securephoneapps/securedialer/DialerRepository;->**(**)**
+HSPLio/github/securephoneapps/securedialer/data/AppDatabase;->**(**)**
+HSPLio/github/securephoneapps/securedialer/data/AppDatabase$Companion;->**(**)**
+HSPLio/github/securephoneapps/securedialer/data/DatabaseKeyManager;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/DirectBootPrefs;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/LocaleHelper;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/MainScreen**;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/RecentsTab**;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/RecentCallRow**;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/ContactsTab**;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/ContactRow**;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/SquircleControlsKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/theme/**;->**(**)**

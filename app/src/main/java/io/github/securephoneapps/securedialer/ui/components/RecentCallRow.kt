@@ -364,9 +364,10 @@ fun RecentCallRow(
                         BlockedNumberContractManager.matchesAnyRule(record.number, blockedNumbers, context)
                     }
                     val expandedMatchedContact = remember(record.number, record.name, allContacts) {
+                        val contactsPool = if (allContacts.isNotEmpty()) allContacts else viewModel.allContactsFlow.value
                         io.github.securephoneapps.securedialer.ContactCache.getContact(record.number) ?: run {
-                            if (record.name.isNotBlank() && record.name != "Unknown" && allContacts.isNotEmpty()) {
-                                allContacts.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
+                            if (record.name.isNotBlank() && record.name != "Unknown" && contactsPool.isNotEmpty()) {
+                                contactsPool.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
                             } else null
                         }
                     }
@@ -414,9 +415,10 @@ fun RecentCallRow(
 
     if (showCallerActionsDialog) {
         val dialogMatchedContact = remember(record.number, record.name, allContacts) {
+            val contactsPool = if (allContacts.isNotEmpty()) allContacts else viewModel.allContactsFlow.value
             io.github.securephoneapps.securedialer.ContactCache.getContact(record.number) ?: run {
-                if (record.name.isNotBlank() && record.name != "Unknown" && allContacts.isNotEmpty()) {
-                    allContacts.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
+                if (record.name.isNotBlank() && record.name != "Unknown" && contactsPool.isNotEmpty()) {
+                    contactsPool.firstOrNull { it.name.equals(record.name, ignoreCase = true) }
                 } else null
             }
         }

@@ -11,7 +11,6 @@
     <string name="search_placeholder">Buscar contatos e números</string>
     <string name="search_settings_placeholder">Pesquisar configurações...</string>
     <string name="search_clear">Limpar</string>
-    <string name="search_results_count">Resultados da busca (%1$d)</string>
     <string name="no_matching_settings">Nenhuma configuração encontrada</string>
     <string name="no_matching_settings_desc">Tente buscar por Modo Escuro, SIM, Bloqueio ou Gestos.</string>
     <string name="no_results_title">Nenhum resultado encontrado</string>
@@ -70,7 +69,6 @@
     <string name="call_type_missed">Chamada perdida</string>
     <string name="unknown">Desconhecido</string>
     <string name="recent_label_format">Recente • %1$s</string>
-    <string name="calls_count">%1$d chamadas</string>
     <string name="call_count_label">Quantidade de Chamadas:</string>
     <string name="call_summary_prefix">Resumo de chamadas de %1$s</string>
     <string name="today_call_summary">Resumo de chamadas de hoje</string>
@@ -117,7 +115,6 @@
     <string name="call_waiting_notice">Atender colocará sua chamada atual em espera.</string>
     <string name="call_waiting_swipe_hint">Deslize o cartão para silenciar o alerta</string>
     <string name="call_waiting_incoming_from">Chamada recebida de:</string>
-    <string name="conference">Conferência (%1$d)</string>
     <string name="caller_verified">Verificado</string>
     <string name="no_answer">Sem resposta</string>
     <string name="no_favorites_title">Nenhum favorito ainda</string>
@@ -251,7 +248,6 @@
     <string name="settings_spam_protection">Proteção de Spam Offline</string>
     <string name="local_offline_protection">Proteção Local Offline</string>
     <string name="spam_entries_label">Entradas de Spam</string>
-    <string name="spam_numbers_blocked">%1$d números bloqueados</string>
     <string name="label_phone_number_hint">Número de Telefone</string>
     <string name="label_spam_label_hint">Rótulo</string>
     <string name="btn_add_to_offline_db">Adicionar ao Banco de Dados Local</string>
@@ -261,8 +257,6 @@
     <string name="btn_clear_all">Limpar Tudo</string>
     <string name="btn_export_blocklist">Exportar lista de bloqueio</string>
     <string name="btn_import_blocklist">Importar arquivo</string>
-    <string name="blocklist_import_count_success">%1$d números bloqueados importados!</string>
-    <string name="spam_import_count_success">%1$d entradas de spam importadas!</string>
     <string name="settings_dynamic_island_title">Cápsula Dynamic Island</string>
     <string name="settings_dynamic_island_sub">Exibe uma pílula interativa ao redor da câmera durante chamadas ativas</string>
     <string name="settings_dynamic_island_speaker_only">Mostrar apenas no viva-voz</string>
@@ -287,7 +281,7 @@
     <string name="backup_restore_btn">Restaurar</string>
     <string name="backup_restored_success_toast">Backup restaurado com sucesso!</string>
     <string name="backup_restore_failed_toast">Falha ao restaurar o backup. Verifique a senha ou a string de dados.</string>
-    <string name="vcf_migration_desc">Exporte ou importe contatos em formato vCard (.vcf).</string>
+    <string name="vcf_migration_desc">Exporte seus contatos locais como um arquivo vCard (.vcf) ou importe contatos de um arquivo vCard existente.</string>
     <string name="header_contacts_import_export">IMPORTAÇÃO E EXPORTAÇÃO DE CONTATOS</string>
     <string name="settings_export_contacts_vcard">Exportar contatos (vCard)</string>
     <string name="settings_import_contacts_vcard">Importar contatos (vCard)</string>
@@ -307,7 +301,7 @@
     <string name="pocket_lock_active">Bloqueio de bolso ativo</string>
     <string name="pocket_lock_desc">Mantenha o sensor de proximidade livre para desbloquear</string>
     <string name="app_locked_title">Discador Seguro Bloqueado</string>
-    <string name="app_locked_desc">Este aplicativo está protegido. Autentique-se com o bloqueio do dispositivo para continuar.</string>
+    <string name="app_locked_desc">Este aplicativo está protegido para garantir sua privacidade. Autentique-se com o bloqueio do dispositivo para continuar.</string>
     <string name="btn_unlock_dialer">Desbloquear Discador</string>
     <string name="device_auth_title">Discador Seguro</string>
     <string name="device_auth_subtitle">Autentique-se para abrir o Discador Seguro</string>
@@ -315,7 +309,6 @@
     <string name="call_details">Detalhes da chamada</string>
     <string name="delete_all_history">Excluir todo o histórico</string>
     <string name="no_matching_calls_for">Nenhuma chamada correspondente para \&quot;%1$s\&quot;</string>
-    <string name="summary_missed_and_time">Perdidas: %1$d • Tempo: %2$s</string>
     <string name="summary_range_today">Hoje</string>
     <string name="total_talk_time">Tempo total de conversação</string>
     <string name="summary_range_week_tab">Semana</string>
@@ -333,8 +326,6 @@
     <string name="search_notes_placeholder">Pesquisar notas ou números...</string>
     <string name="note_deleted_toast">Nota de chamada excluída</string>
     <string name="add_call_note_btn">Adicionar nota de chamada</string>
-    <string name="call_notes_count_title">Notas de chamadas (%1$d)</string>
-    <string name="call_notes_count_badge">%1$d notas</string>
     <string name="jot_call_note_title">Anotar nota da chamada</string>
     <string name="call_note">Nota da chamada</string>
     <string name="note_saved">Nota salva com segurança</string>
@@ -345,7 +336,6 @@
     <string name="settings_post_call_timer">Contagem regressiva de fechamento</string>
     <string name="settings_post_call_timer_sub">Fechar automaticamente a tela de ações após o término da contagem</string>
     <string name="timer_never">Nunca</string>
-    <string name="timer_seconds_format">%1$d s</string>
     <string name="settings_fake_call_sim">Simulador de Chamada Falsa</string>
     <string name="settings_fake_call_sim_sub">Agende uma chamada simulada para sair de reuniões chotas</string>
     <string name="caller_identity">Identidade do Chamador</string>
@@ -355,8 +345,6 @@
     <string name="sequential_multi_call_title">Opções de Chamadas Múltiplas</string>
     <string name="sequential_multi_call_desc">Dispara chamadas em sequência para saídas de emergência.</string>
     <string name="repeat_interval_label">Intervalo de Repetição</string>
-    <string name="schedule_sequential_calls">Agendar %1$d Chamadas Consecutivas</string>
-    <string name="schedule_escape_call">Agendar Chamada Falsa (%1$d seg)</string>
     <string name="schedule_call_btn">Agendar chamada</string>
     <string name="btn_cancel_scheduled_escape_calls">Cancelar Chamadas Simuladas</string>
     <string name="fake_call_mode_timer">Temporizador</string>
@@ -381,7 +369,6 @@
     <string name="unit_min">min</string>
     <string name="unit_hour">hora</string>
     <string name="callback_reminders_title">Lembretes de retorno de chamada</string>
-    <string name="callback_reminders_stats">%1$d ativos, %2$d concluídos</string>
     <string name="active_reminders_title">Lembretes Ativos</string>
     <string name="no_active_reminders_title">Nenhum lembrete ativo</string>
     <string name="no_active_reminders_desc">Nos detalhes de qualquer chamada, você pode agendar um lembrete.</string>
@@ -461,23 +448,17 @@
     <string name="move_to_private_vault">Mover para o Cofre</string>
     <string name="export_to_system_contacts">Copiar para o dispositivo</string>
     <string name="action_select_contacts">Selecionar</string>
-    <string name="multi_select_title">%1$d selecionados</string>
     <string name="action_select_all">Selecionar tudo</string>
     <string name="action_deselect_all">Limpar</string>
     <string name="action_export_vcf">Exportar VCF</string>
     <string name="confirm_delete_contact_title">Excluir contato?</string>
     <string name="confirm_delete_contact_msg">Remover permanentemente %1$s?</string>
-    <string name="confirm_delete_contacts_title">Excluir %1$d contatos?</string>
-    <string name="confirm_delete_contacts_msg">Remover permanentemente %1$d contatos selecionados? Esta ação não pode ser desfeita.</string>
     <string name="vcf_import_dest_title">Escolher armazenamento de importação</string>
     <string name="vcf_import_dest_desc">Onde os contatos vCard importados devem ser salvos?</string>
     <string name="vcf_import_dest_private">Cofre Privado (Criptografado)</string>
     <string name="vcf_import_dest_private_sub">Oculto dos contatos do sistema Android e outros apps</string>
     <string name="vcf_import_dest_system">Conta de contatos do dispositivo</string>
     <string name="vcf_import_dest_system_sub">Salva na sua conta do sistema selecionada (Contatos Android)</string>
-    <string name="vcf_imported_summary">%1$d contatos importados com todos os detalhes</string>
-    <string name="toast_moved_to_private_vault">%1$d contatos movidos para o Cofre Privado</string>
-    <string name="toast_deleted_contacts">%1$d contatos excluídos</string>
     <string name="toast_copied_to_device">%1$s copiado para os contatos do dispositivo</string>
     <string name="btn_dismiss">Dispensar</string>
     <string name="btn_learn_more">Saiba mais</string>
@@ -518,7 +499,6 @@
     <string name="call_type_blocked">Chamada bloqueada</string>
     <string name="screened_by_app">Filtrada por %1$s</string>
     <string name="private_number">Número privado</string>
-    <string name="missed_calls_notification_title">%1$d chamadas perdidas</string>
     <string name="tap_to_view_call_log">Toque para ver o registro de chamadas</string>
     <string name="search_cat_appearance">Aparência</string>
     <string name="search_cat_sound_gestures">Som e gestos</string>
@@ -768,7 +748,6 @@
     <string name="about_signing_sha256_label">SHA-256 da assinatura (Toque para copiar):\n%1$s</string>
     <string name="about_fingerprint_copied">SHA-256 da assinatura copiado</string>
     <string name="unit_day">dia</string>
-    <string name="conference_participants_count">%1$d participantes</string>
     <string name="desc_split_call">Separar chamada</string>
     <string name="desc_drop_participant">Desconectar participante</string>
     <string name="palette_expressive_lime">Lima expressiva</string>
@@ -822,4 +801,104 @@
     <string name="ringtone_reset_desc">Restaurar para o padrão do sistema</string>
     <string name="search_item_ringtones">Toques (SIM 1 e SIM 2)</string>
     <string name="search_desc_ringtones">Escolha toques personalizados ou por SIM</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">Padrão</string>
+    <string name="badge_default_short">P</string>
+    <string name="cd_set_default_number">Definir como número padrão</string>
+    <string name="label_main">Principal</string>
+    <string name="label_custom">Personalizado</string>
+    <string name="label_default_carrier">Operadora</string>
+    <string name="label_mobile_network">Rede móvel</string>
+    <string name="callback_reminders_stats_format">%1$s, %2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="one">Resultado da busca (%1$d)</item>
+        <item quantity="other">Resultados da busca (%1$d)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="one">%1$d chamada</item>
+        <item quantity="other">%1$d chamadas</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="one">Conferência (%1$d)</item>
+        <item quantity="other">Conferência (%1$d)</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="one">%1$d número bloqueado</item>
+        <item quantity="other">%1$d números bloqueados</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="one">%1$d número bloqueado importado!</item>
+        <item quantity="other">%1$d números bloqueados importados!</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="one">%1$d entrada de spam importada!</item>
+        <item quantity="other">%1$d entradas de spam importadas!</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="one">Perdida: %1$d • Tempo: %2$s</item>
+        <item quantity="other">Perdidas: %1$d • Tempo: %2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="one">Nota de chamada (%1$d)</item>
+        <item quantity="other">Notas de chamadas (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="one">%1$d nota</item>
+        <item quantity="other">%1$d notas</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="one">%1$d s</item>
+        <item quantity="other">%1$d s</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="one">Agendar %1$d Chamada Consecutiva</item>
+        <item quantity="other">Agendar %1$d Chamadas Consecutivas</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="one">Agendar Chamada Falsa (%1$d seg)</item>
+        <item quantity="other">Agendar Chamada Falsa (%1$d seg)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="one">%1$d ativo</item>
+        <item quantity="other">%1$d ativos</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="one">%1$d concluído</item>
+        <item quantity="other">%1$d concluídos</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="one">Excluir %1$d contato?</item>
+        <item quantity="other">Excluir %1$d contatos?</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="one">Remover permanentemente %1$d contato selecionado? Esta ação não pode ser desfeita.</item>
+        <item quantity="other">Remover permanentemente %1$d contatos selecionados? Esta ação não pode ser desfeita.</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="one">%1$d contato importado com todos os detalhes</item>
+        <item quantity="other">%1$d contatos importados com todos os detalhes</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="one">%1$d contato movido para o Cofre Privado</item>
+        <item quantity="other">%1$d contatos movidos para o Cofre Privado</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="one">%1$d contato excluído</item>
+        <item quantity="other">%1$d contatos excluídos</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="one">%1$d chamada perdida</item>
+        <item quantity="other">%1$d chamadas perdidas</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="one">%1$d participante</item>
+        <item quantity="other">%1$d participantes</item>
+    </plurals>
 </resources>

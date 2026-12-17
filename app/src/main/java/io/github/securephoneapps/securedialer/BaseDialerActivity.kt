@@ -50,11 +50,16 @@ abstract class BaseDialerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        recreateIfLocaleChanged(resources.configuration)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val targetLocale = LocaleHelper.resolveEffectiveLocale(this, newConfig)
+        recreateIfLocaleChanged(newConfig)
+    }
+
+    private fun recreateIfLocaleChanged(config: Configuration) {
+        val targetLocale = LocaleHelper.resolveEffectiveLocale(this, config)
         val newTag = targetLocale.toLanguageTag()
         val newDirection = if (LocaleHelper.isRtlLocale(targetLocale)) {
             View.LAYOUT_DIRECTION_RTL

@@ -20,10 +20,12 @@ package io.github.securephoneapps.securedialer.data
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
+import androidx.room.withTransaction
 import io.github.securephoneapps.securedialer.DialerRepository
 import io.github.securephoneapps.securedialer.model.*
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -155,14 +157,10 @@ object BackupRestoreManager {
 
     suspend fun importBlockedNumbers(context: Context, rawData: String): Int = withContext(Dispatchers.IO) {
         try {
-            val dao = AppDatabase.getDatabase(context).dialerDao()
-            val existingRules = dao.getBlockedNumbersList()
-                .map { it.number.trim() }
-                .filter { it.isNotEmpty() }
-                .toMutableSet()
-            var count = 0
             val trimmed = rawData.trim()
+            if (trimmed.isEmpty()) return@withContext 0
 
+            val candidateRules = LinkedHashSet<String>()
             if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
                 try {
                     val array = if (trimmed.startsWith("[")) {
@@ -172,28 +170,42 @@ object BackupRestoreManager {
                     }
                     for (i in 0 until array.length()) {
                         val num = array.optString(i, "").trim()
-                        if (BlockedNumberContractManager.isValidBlockRule(num) && existingRules.add(num)) {
-                            dao.insertBlockedNumber(BlockedNumber(number = num))
-                            count++
+                        if (BlockedNumberContractManager.isValidBlockRule(num)) {
+                            candidateRules.add(num)
                         }
                     }
                 } catch (_: Exception) {}
             }
 
-            if (count == 0) {
+            if (candidateRules.isEmpty()) {
                 trimmed.lineSequence()
                     .map { it.trim().replace("\"", "") }
                     .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("//") }
                     .map { if (it.contains(",")) it.split(",")[0].trim() else it }
                     .filter { it.length >= 2 && BlockedNumberContractManager.isValidBlockRule(it) }
-                    .forEach { rule ->
-                        if (existingRules.add(rule)) {
-                            dao.insertBlockedNumber(BlockedNumber(number = rule))
-                            count++
-                        }
-                    }
+                    .forEach { candidateRules.add(it) }
             }
-            count
+
+            if (candidateRules.isEmpty()) return@withContext 0
+
+            val db = AppDatabase.getDatabase(context)
+            val dao = db.dialerDao()
+            db.withTransaction {
+                val existingRules = dao.getBlockedNumbersList()
+                    .map { it.number.trim() }
+                    .filter { it.isNotEmpty() }
+                    .toMutableSet()
+                var count = 0
+                candidateRules.forEach { rule ->
+                    if (existingRules.add(rule)) {
+                        dao.insertBlockedNumber(BlockedNumber(number = rule))
+                        count++
+                    }
+                }
+                count
+            }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {
             0
         }
@@ -325,7 +337,8 @@ object BackupRestoreManager {
     }
 
     suspend fun importBackup(context: Context, rawData: String, passwordChars: CharArray): Boolean = withContext(Dispatchers.IO) {
-        val dao = AppDatabase.getDatabase(context).dialerDao()
+        val db = AppDatabase.getDatabase(context)
+        val dao = db.dialerDao()
         val converters = Converters()
         try {
             val format = detectBackupFormat(rawData)
@@ -347,143 +360,147 @@ object BackupRestoreManager {
 
             val json = JSONObject(jsonString)
 
-            json.optJSONArray("blocked_numbers")?.let { arr ->
-                val existingBlocked = dao.getBlockedNumbersList().map { it.number.trim() }.toMutableSet()
-                for (i in 0 until arr.length()) {
-                    val rule = arr.optString(i, "").trim()
-                    if (BlockedNumberContractManager.isValidBlockRule(rule) && existingBlocked.add(rule)) {
-                        dao.insertBlockedNumber(BlockedNumber(rule))
+            db.withTransaction {
+                json.optJSONArray("blocked_numbers")?.let { arr ->
+                    val existingBlocked = dao.getBlockedNumbersList().map { it.number.trim() }.toMutableSet()
+                    for (i in 0 until arr.length()) {
+                        val rule = arr.optString(i, "").trim()
+                        if (BlockedNumberContractManager.isValidBlockRule(rule) && existingBlocked.add(rule)) {
+                            dao.insertBlockedNumber(BlockedNumber(rule))
+                        }
                     }
                 }
-            }
 
-            json.optJSONArray("speed_dial")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    dao.insertSpeedDial(SpeedDial(obj.getInt("key"), obj.getString("number"), obj.getString("name")))
-                }
-            }
-
-            json.optJSONArray("quick_responses")?.let { arr ->
-                val existingQuick = dao.getQuickResponsesList()
-                    .map { it.message.trim().lowercase(Locale.ROOT) }
-                    .toMutableSet()
-                for (i in 0 until arr.length()) {
-                    val message = arr.optString(i, "").trim()
-                    if (message.isNotEmpty() && existingQuick.add(message.lowercase(Locale.ROOT))) {
-                        dao.insertQuickResponse(QuickResponse(message = message))
+                json.optJSONArray("speed_dial")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        dao.insertSpeedDial(SpeedDial(obj.getInt("key"), obj.getString("number"), obj.getString("name")))
                     }
                 }
-            }
 
-            json.optJSONArray("app_settings")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    dao.insertSetting(AppSetting(obj.getString("key"), obj.getString("value")))
+                json.optJSONArray("quick_responses")?.let { arr ->
+                    val existingQuick = dao.getQuickResponsesList()
+                        .map { it.message.trim().lowercase(Locale.ROOT) }
+                        .toMutableSet()
+                    for (i in 0 until arr.length()) {
+                        val message = arr.optString(i, "").trim()
+                        if (message.isNotEmpty() && existingQuick.add(message.lowercase(Locale.ROOT))) {
+                            dao.insertQuickResponse(QuickResponse(message = message))
+                        }
+                    }
                 }
-            }
 
-            json.optJSONArray("call_notes")?.let { arr ->
-                val existingNotes = dao.getAllCallNotesList()
-                    .map { normalizeDedupNumberKey(it.number) to it.note.trim() }
-                    .toMutableSet()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val number = obj.optString("number", "").trim()
-                    val note = obj.optString("note", "").trim()
-                    if (number.isNotEmpty() && note.isNotEmpty() &&
-                        existingNotes.add(normalizeDedupNumberKey(number) to note)
-                    ) {
-                        dao.insertCallNote(
-                            CallNote(
+                json.optJSONArray("app_settings")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        dao.insertSetting(AppSetting(obj.getString("key"), obj.getString("value")))
+                    }
+                }
+
+                json.optJSONArray("call_notes")?.let { arr ->
+                    val existingNotes = dao.getAllCallNotesList()
+                        .map { normalizeDedupNumberKey(it.number) to it.note.trim() }
+                        .toMutableSet()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val number = obj.optString("number", "").trim()
+                        val note = obj.optString("note", "").trim()
+                        if (number.isNotEmpty() && note.isNotEmpty() &&
+                            existingNotes.add(normalizeDedupNumberKey(number) to note)
+                        ) {
+                            dao.insertCallNote(
+                                CallNote(
+                                    number = number,
+                                    note = note,
+                                    lastUpdated = obj.optLong("lastUpdated", System.currentTimeMillis())
+                                )
+                            )
+                        }
+                    }
+                }
+
+                json.optJSONArray("spam_numbers")?.let { arr ->
+                    val existingSpam = dao.getAllSpamNumbersList().map { it.number.trim() }.toMutableSet()
+                    val spamList = mutableListOf<SpamNumber>()
+                    for (i in 0 until arr.length()) {
+                        val spamNum = arr.optString(i, "").trim()
+                        if (spamNum.isNotEmpty() && existingSpam.add(spamNum)) {
+                            spamList.add(SpamNumber(spamNum))
+                        }
+                    }
+                    if (spamList.isNotEmpty()) {
+                        dao.insertSpamNumbers(spamList)
+                    }
+                }
+
+                json.optJSONArray("call_reminders")?.let { arr ->
+                    val existingReminders = dao.getAllRemindersList()
+                        .map { Triple(normalizeDedupNumberKey(it.number), it.reminderTime, it.note.trim()) }
+                        .toMutableSet()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val number = obj.optString("number", "").trim()
+                        val reminderTime = obj.getLong("reminderTime")
+                        val note = obj.optString("note", "").trim()
+                        if (number.isNotEmpty() &&
+                            existingReminders.add(Triple(normalizeDedupNumberKey(number), reminderTime, note))
+                        ) {
+                            dao.insertReminder(
+                                CallReminder(
+                                    number = number,
+                                    name = obj.optString("contactName", ""),
+                                    reminderTime = reminderTime,
+                                    note = note
+                                )
+                            )
+                        }
+                    }
+                }
+
+                json.optJSONArray("private_contacts")?.let { arr ->
+                    val existing = dao.getAllPrivateContactsList()
+                    val existingKeys = existing.map { "${it.name.lowercase(Locale.ROOT)}|${it.number.filter { c -> c.isDigit() }}" }.toMutableSet()
+                    val toInsert = mutableListOf<PrivateContact>()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val name = obj.optString("name", "")
+                        val number = obj.optString("number", "")
+                        val key = "${name.lowercase(Locale.ROOT)}|${number.filter { c -> c.isDigit() }}"
+                        if (key in existingKeys) continue
+                        existingKeys.add(key)
+
+                        val numbers = converters.toLabeledNumberList(obj.optString("numbersJson", ""))
+                        val emails = converters.toLabeledEmailList(obj.optString("emailsJson", ""))
+                        val addresses = converters.toLabeledAddressList(obj.optString("addressesJson", ""))
+                        val pair = AvatarPalette.colorPairFor(name)
+                        toInsert.add(
+                            PrivateContact(
                                 number = number,
-                                note = note,
-                                lastUpdated = obj.optLong("lastUpdated", System.currentTimeMillis())
+                                name = name.ifBlank { number.ifBlank { "Unknown" } },
+                                label = obj.optString("label", "Mobile"),
+                                favorite = obj.optBoolean("favorite", false),
+                                avatarText = getInitials(name.ifBlank { number }),
+                                avatarBgValue = pair.first.value.toLong(),
+                                avatarTextColorValue = pair.second.value.toLong(),
+                                t9Mapping = io.github.securephoneapps.securedialer.nameToT9(name.ifBlank { number }),
+                                email = obj.optString("email", ""),
+                                photoUri = obj.optString("photoUri", ""),
+                                numbers = if (numbers.isNotEmpty()) numbers else if (number.isNotBlank()) listOf(LabeledNumber(number, obj.optString("label", "Mobile"), true)) else emptyList(),
+                                emails = emails,
+                                addresses = addresses,
+                                note = obj.optString("note", "")
                             )
                         )
                     }
-                }
-            }
-
-            json.optJSONArray("spam_numbers")?.let { arr ->
-                val existingSpam = dao.getAllSpamNumbersList().map { it.number.trim() }.toMutableSet()
-                val spamList = mutableListOf<SpamNumber>()
-                for (i in 0 until arr.length()) {
-                    val spamNum = arr.optString(i, "").trim()
-                    if (spamNum.isNotEmpty() && existingSpam.add(spamNum)) {
-                        spamList.add(SpamNumber(spamNum))
+                    if (toInsert.isNotEmpty()) {
+                        dao.insertPrivateContacts(toInsert)
                     }
-                }
-                if (spamList.isNotEmpty()) {
-                    dao.insertSpamNumbers(spamList)
-                }
-            }
-
-            json.optJSONArray("call_reminders")?.let { arr ->
-                val existingReminders = dao.getAllRemindersList()
-                    .map { Triple(normalizeDedupNumberKey(it.number), it.reminderTime, it.note.trim()) }
-                    .toMutableSet()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val number = obj.optString("number", "").trim()
-                    val reminderTime = obj.getLong("reminderTime")
-                    val note = obj.optString("note", "").trim()
-                    if (number.isNotEmpty() &&
-                        existingReminders.add(Triple(normalizeDedupNumberKey(number), reminderTime, note))
-                    ) {
-                        dao.insertReminder(
-                            CallReminder(
-                                number = number,
-                                name = obj.optString("contactName", ""),
-                                reminderTime = reminderTime,
-                                note = note
-                            )
-                        )
-                    }
-                }
-            }
-
-            json.optJSONArray("private_contacts")?.let { arr ->
-                val existing = dao.getAllPrivateContactsList()
-                val existingKeys = existing.map { "${it.name.lowercase(Locale.ROOT)}|${it.number.filter { c -> c.isDigit() }}" }.toMutableSet()
-                val toInsert = mutableListOf<PrivateContact>()
-                for (i in 0 until arr.length()) {
-                    val obj = arr.getJSONObject(i)
-                    val name = obj.optString("name", "")
-                    val number = obj.optString("number", "")
-                    val key = "${name.lowercase(Locale.ROOT)}|${number.filter { c -> c.isDigit() }}"
-                    if (key in existingKeys) continue
-                    existingKeys.add(key)
-
-                    val numbers = converters.toLabeledNumberList(obj.optString("numbersJson", ""))
-                    val emails = converters.toLabeledEmailList(obj.optString("emailsJson", ""))
-                    val addresses = converters.toLabeledAddressList(obj.optString("addressesJson", ""))
-                    val pair = AvatarPalette.colorPairFor(name)
-                    toInsert.add(
-                        PrivateContact(
-                            number = number,
-                            name = name.ifBlank { number.ifBlank { "Unknown" } },
-                            label = obj.optString("label", "Mobile"),
-                            favorite = obj.optBoolean("favorite", false),
-                            avatarText = getInitials(name.ifBlank { number }),
-                            avatarBgValue = pair.first.value.toLong(),
-                            avatarTextColorValue = pair.second.value.toLong(),
-                            t9Mapping = io.github.securephoneapps.securedialer.nameToT9(name.ifBlank { number }),
-                            email = obj.optString("email", ""),
-                            photoUri = obj.optString("photoUri", ""),
-                            numbers = if (numbers.isNotEmpty()) numbers else if (number.isNotBlank()) listOf(LabeledNumber(number, obj.optString("label", "Mobile"), true)) else emptyList(),
-                            emails = emails,
-                            addresses = addresses,
-                            note = obj.optString("note", "")
-                        )
-                    )
-                }
-                if (toInsert.isNotEmpty()) {
-                    dao.insertPrivateContacts(toInsert)
                 }
             }
             io.github.securephoneapps.securedialer.util.ReminderScheduler.rescheduleAllPending(context)
             true
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {
             false
         } finally {

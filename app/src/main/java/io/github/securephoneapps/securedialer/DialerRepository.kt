@@ -42,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.retryWhen
@@ -94,12 +95,23 @@ class DialerRepository private constructor(rawContext: Context) {
         }
     }
 
+    suspend fun awaitDao() = AppDatabase.readyDatabaseFlow(context).first().dialerDao()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeContactsForCache() {
         repositoryScope.launch {
-            var cachedSettings = try { dao.getAllSettingsList() } catch (_: Exception) { emptyList() }
-            AppDatabase.databaseGeneration
-                .flatMapLatest { dao.getAllContactsFlow() }
+            AppDatabase.readyDatabaseFlow(context)
+                .flatMapLatest { database ->
+                    val cachedSettings = try {
+                        database.dialerDao().getAllSettingsList()
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                    val flow = database.dialerDao().getAllContactsFlow()
+                    kotlinx.coroutines.flow.flow {
+                        flow.collect { contacts -> emit(contacts to cachedSettings) }
+                    }
+                }
                 .retryWhen { cause, attempt ->
                     if (cause is CancellationException) {
                         false
@@ -108,7 +120,7 @@ class DialerRepository private constructor(rawContext: Context) {
                         true
                     }
                 }
-                .collectLatest { contacts ->
+                .collectLatest { (contacts, cachedSettings) ->
                     try {
                         ContactCache.updateContacts(contacts, context, cachedSettings)
                     } catch (_: Exception) {}
@@ -127,15 +139,19 @@ class DialerRepository private constructor(rawContext: Context) {
 
     // --- Paging & Flows ---
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun getContactsPaged(query: String, accountName: String = "", isLastNameFirst: Boolean = false): Flow<PagingData<Contact>> {
         val sanitizedQuery = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        return Pager(
-            config = PagingConfig(pageSize = 50, enablePlaceholders = false),
-            pagingSourceFactory = {
-                if (query.isEmpty()) dao.getContactsPaged(accountName, isLastNameFirst)
-                else dao.searchContacts("%$sanitizedQuery%", accountName, isLastNameFirst)
-            }
-        ).flow
+        return AppDatabase.readyDatabaseFlow(context).flatMapLatest { database ->
+            val currentDao = database.dialerDao()
+            Pager(
+                config = PagingConfig(pageSize = 50, enablePlaceholders = false),
+                pagingSourceFactory = {
+                    if (query.isEmpty()) currentDao.getContactsPaged(accountName, isLastNameFirst)
+                    else currentDao.searchContacts("%$sanitizedQuery%", accountName, isLastNameFirst)
+                }
+            ).flow
+        }
     }
 
     fun getInitialFavoriteContacts(): List<Contact> = ContactCache.getSnapshotFavorites()
@@ -143,42 +159,93 @@ class DialerRepository private constructor(rawContext: Context) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun getFavoriteContacts(isLastNameFirst: Boolean = false): Flow<List<Contact>> =
-        AppDatabase.databaseGeneration.flatMapLatest { dao.getFavoriteContacts(isLastNameFirst) }
+        AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getFavoriteContacts(isLastNameFirst) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun getAllContactsFlow(isLastNameFirst: Boolean = false): Flow<List<Contact>> =
-        AppDatabase.databaseGeneration.flatMapLatest { dao.getAllContactsFlow(isLastNameFirst) }
+        AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getAllContactsFlow(isLastNameFirst) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun getContactIndexEntriesFlow(accountName: String = "", isLastNameFirst: Boolean = false): Flow<List<ContactIndexEntry>> =
-        AppDatabase.databaseGeneration.flatMapLatest { dao.getContactIndexEntries(accountName, isLastNameFirst) }
+        AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getContactIndexEntries(accountName, isLastNameFirst) }
+
+    suspend fun searchContactIndexEntries(
+        query: String,
+        accountName: String = "",
+        isLastNameFirst: Boolean = false
+    ): List<ContactIndexEntry> = withContext(Dispatchers.IO) {
+        val sanitizedQuery = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        awaitDao().searchContactIndexEntries("%$sanitizedQuery%", accountName, isLastNameFirst)
+    }
+
+    suspend fun getContactsByIds(ids: Collection<Long>): List<Contact> = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext emptyList()
+        val currentDao = awaitDao()
+        val resultById = HashMap<Long, Contact>(ids.size)
+        val systemIds = ids.filter { it > 0L }.distinct()
+        val privateIds = ids.filter { it < 0L }.map { -it }.distinct()
+        systemIds.chunked(500).forEach { chunk ->
+            currentDao.getSystemContactsByIds(chunk).forEach { contact ->
+                resultById[contact.id] = contact
+            }
+        }
+        privateIds.chunked(500).forEach { chunk ->
+            currentDao.getPrivateContactsAsContactByIds(chunk).forEach { contact ->
+                resultById[contact.id] = contact
+            }
+        }
+        ids.mapNotNull { resultById[it] }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun getPrivateContactsCountFlow(): Flow<Int> =
-        AppDatabase.databaseGeneration.flatMapLatest { dao.getPrivateContactsCountFlow() }
+        AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getPrivateContactsCountFlow() }
 
-    fun getCallHistoryPaged(): Flow<PagingData<CallRecord>> {
-        return Pager(
-            config = PagingConfig(pageSize = 50, enablePlaceholders = false),
-            pagingSourceFactory = { dao.getCallHistoryPaged() }
-        ).flow
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun getCallHistoryPaged(
+        filterType: String = "",
+        query: String = ""
+    ): Flow<PagingData<CallRecord>> {
+        val sanitizedQuery = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        val finalQuery = if (sanitizedQuery.isEmpty()) "" else "%$sanitizedQuery%"
+        return AppDatabase.readyDatabaseFlow(context).flatMapLatest { database ->
+            val currentDao = database.dialerDao()
+            Pager(
+                config = PagingConfig(pageSize = 50, enablePlaceholders = false),
+                pagingSourceFactory = { currentDao.getCallHistoryPaged(filterType, finalQuery) }
+            ).flow
+        }
     }
+
+    suspend fun getCallRecordById(id: Int): CallRecord? = withContext(Dispatchers.IO) {
+        awaitDao().getCallRecordById(id)
+    }
+
+    suspend fun getCallDashboardStats(sinceMs: Long = 0L): CallDashboardStats = withContext(Dispatchers.IO) {
+        awaitDao().getCallDashboardStats(sinceMs)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun getCallDashboardStatsFlow(sinceMs: Long = 0L): Flow<CallDashboardStats> =
+        AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getCallDashboardStatsFlow(sinceMs) }
 
     fun getInitialCallRecords(): List<CallRecord> = CallLogCache.getSnapshot()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun getAllCallHistoryFlow(): Flow<List<CallRecord>> = channelFlow {
         val dbEmitted = AtomicBoolean(false)
-        launch {
-            val cached = CallLogCache.snapshotFlow.firstOrNull { it.isNotEmpty() }
-            if (cached != null && !dbEmitted.get()) {
-                trySend(cached)
+        val cacheJob = launch {
+            CallLogCache.snapshotFlow.collect { cached ->
+                if (!dbEmitted.get() && cached.isNotEmpty()) {
+                    trySend(cached)
+                }
             }
         }
-        AppDatabase.databaseGeneration
-            .flatMapLatest { dao.getAllCallHistoryFlow() }
+        AppDatabase.readyDatabaseFlow(context)
+            .flatMapLatest { it.dialerDao().getAllCallHistoryFlow() }
             .collect { records ->
                 dbEmitted.set(true)
+                cacheJob.cancel()
                 if (records.isNotEmpty() || CallLogCache.isWarmedUp()) {
                     CallLogCache.update(records, context)
                 }

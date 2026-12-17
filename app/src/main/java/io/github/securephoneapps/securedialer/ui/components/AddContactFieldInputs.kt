@@ -112,15 +112,10 @@ internal fun AddContactPhoneInputRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(end = 4.dp)
             ) {
-                // Unified "Default" pill in highlighted or non-highlighted state
-                Surface(
-                    shape = AppShapes.Chip,
-                    color = if (phoneItem.isPrimary) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    },
+                // Unified "Default" pill in highlighted or non-highlighted state with 48dp touch target
+                Box(
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .clip(AppShapes.Chip)
                         .clickable {
                             if (!phoneItem.isPrimary) {
@@ -129,19 +124,29 @@ internal fun AddContactPhoneInputRow(
                             } else {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             }
-                        }
-                ) {
-                    Text(
-                        text = "Default",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (phoneItem.isPrimary) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         },
-                        fontWeight = if (phoneItem.isPrimary) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = if (phoneItem.isPrimary) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.label_default_number),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (phoneItem.isPrimary) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            },
+                            fontWeight = if (phoneItem.isPrimary) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
 
                 SquircleIconButton(
@@ -149,7 +154,7 @@ internal fun AddContactPhoneInputRow(
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onRemoveOrClear()
                     },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,

@@ -128,9 +128,9 @@ internal fun initiateMainScreenCall(
         } else if (!memoryCnap.isNullOrBlank()) {
             resolvedName = memoryCnap
         } else if (resolvedName == "Speed Dial") {
-            val matchedSpeedDial = speedDialList.firstOrNull { it.number == number }
-            resolvedName = if (!matchedSpeedDial?.name.isNullOrBlank()) {
-                matchedSpeedDial!!.name
+            val speedDialName = speedDialList.firstOrNull { it.number == number }?.name
+            resolvedName = if (!speedDialName.isNullOrBlank()) {
+                speedDialName
             } else {
                 number
             }

@@ -372,7 +372,8 @@ class ReleaseHardeningAuditTest {
         assertTrue("dependenciesInfo.includeInApk must be false", appBuild.contains("includeInApk = false"))
         assertTrue("dependenciesInfo.includeInBundle must be false", appBuild.contains("includeInBundle = false"))
         assertTrue("vcsInfo.include must be false for F-Droid RB", appBuild.contains("vcsInfo") && appBuild.contains("include = false"))
-        assertTrue("ArtProfile tasks must be disabled for deterministic APK outputs", appBuild.contains("ArtProfile"))
+        assertFalse("Baseline Profile (ArtProfile) tasks must remain enabled for AOT startup optimization", appBuild.contains("ArtProfile"))
+        assertTrue("Curated startup baseline-prof.txt must exist", File("src/main/baseline-prof.txt").isFile)
         assertTrue("Uncompressed 16KB-aligned jniLibs packaging must be enabled", appBuild.contains("useLegacyPackaging = false"))
 
         val wrapperProps = File("../gradle/wrapper/gradle-wrapper.properties").readText()

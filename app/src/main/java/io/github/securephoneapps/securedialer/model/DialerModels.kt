@@ -181,6 +181,17 @@ enum class CallType {
 }
 
 @Immutable
+data class CallDashboardStats(
+    val totalCallsCount: Int = 0,
+    val missedCallsCount: Int = 0,
+    val outgoingCallsCount: Int = 0,
+    val receivedCallsCount: Int = 0,
+    val blockedCallsCount: Int = 0,
+    val rejectedCallsCount: Int = 0,
+    val totalDurationSeconds: Long = 0L
+)
+
+@Immutable
 data class ContactAccount(
     val name: String,
     val type: String,

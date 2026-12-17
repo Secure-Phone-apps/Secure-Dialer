@@ -215,7 +215,10 @@ fun RingtoneSettingsSection(
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .testTag("ringtones_card"),
         cardBgColor = cardBgColor,
-        isHighlighted = isMatchTitle("Ringtone", highlightedTitle) ||
+        isHighlighted = isMatchTitle(stringResource(R.string.search_item_ringtones), highlightedTitle) ||
+            isMatchTitle(sim1RowTitle, highlightedTitle) ||
+            isMatchTitle(sim2RowTitle, highlightedTitle) ||
+            isMatchTitle("Ringtone", highlightedTitle) ||
             isMatchTitle("SIM 1 Ringtone", highlightedTitle) ||
             isMatchTitle("SIM 2 Ringtone", highlightedTitle) ||
             isMatchTitle("Ringtones (SIM 1 & SIM 2)", highlightedTitle),

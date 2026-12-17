@@ -24,6 +24,9 @@ import java.util.concurrent.ConcurrentHashMap
 object DirectBootPrefs {
 
     private val syncedPrefsNames = ConcurrentHashMap.newKeySet<String>()
+    private val backgroundMirrorExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "DirectBootPrefs-Sync").apply { isDaemon = true }
+    }
 
     fun isUserUnlocked(context: Context): Boolean {
         return try {
@@ -71,7 +74,9 @@ object DirectBootPrefs {
         } ?: return cePrefs
 
         if (syncedPrefsNames.add(name)) {
-            copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
+            backgroundMirrorExecutor.execute {
+                copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
+            }
         }
 
         return DualSyncSharedPreferences(primary = cePrefs, mirror = dePrefs)

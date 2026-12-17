@@ -15,6 +15,7 @@ import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.compose.runtime.Immutable
+import io.github.securephoneapps.securedialer.R
 
 @Immutable
 data class SimAccountInfo(
@@ -94,10 +95,10 @@ object MultiSimManager {
 
                     val displayLabel = subInfo.displayName?.toString()?.takeIf { it.isNotBlank() }
                         ?: subInfo.carrierName?.toString()?.takeIf { it.isNotBlank() }
-                        ?: "SIM ${hardwareSlot + 1}"
+                        ?: context.getString(R.string.label_sim_slot, hardwareSlot + 1)
                     val carrier = subInfo.carrierName?.toString()?.takeIf { it.isNotBlank() }
                         ?: subInfo.displayName?.toString()?.takeIf { it.isNotBlank() }
-                        ?: "Carrier"
+                        ?: context.getString(R.string.label_default_carrier)
 
                     val isEmbedded = try {
                         subInfo.isEmbedded
@@ -155,7 +156,7 @@ object MultiSimManager {
                 // FALLBACK: TelecomManager PhoneAccounts (Essential for eSIM & Delayed Permission states)
                 val simOnlyMetas = accountMetas.filter { it.isSimSubscription }.ifEmpty { accountMetas }
                 simOnlyMetas.forEachIndexed { index, meta ->
-                    val label = meta.label.ifBlank { "SIM ${index + 1}" }
+                    val label = meta.label.ifBlank { context.getString(R.string.label_sim_slot, index + 1) }
                     val subId = if (meta.resolvedSubscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && meta.resolvedSubscriptionId > 0) {
                         meta.resolvedSubscriptionId
                     } else {
@@ -166,7 +167,7 @@ object MultiSimManager {
                             slotIndex = index,
                             subscriptionId = subId,
                             displayName = label,
-                            carrierName = meta.shortDescription.ifBlank { label.ifBlank { "Mobile Network" } },
+                            carrierName = meta.shortDescription.ifBlank { label.ifBlank { context.getString(R.string.label_mobile_network) } },
                             number = "",
                             accountHandle = meta.handle,
                             isEmbedded = false
@@ -197,12 +198,13 @@ object MultiSimManager {
                     while (nextSlot in existingSlots) nextSlot++
                     val spareHandle = handles.firstOrNull { it !in claimedHandles }
                     if (spareHandle != null) claimedHandles.add(spareHandle)
+                    val slotLabel = context.getString(R.string.label_sim_slot, nextSlot + 1)
                     simList.add(
                         SimAccountInfo(
                             slotIndex = nextSlot,
                             subscriptionId = nextSlot + 1,
-                            displayName = "SIM ${nextSlot + 1}",
-                            carrierName = "SIM ${nextSlot + 1}",
+                            displayName = slotLabel,
+                            carrierName = slotLabel,
                             number = "",
                             accountHandle = spareHandle,
                             isEmbedded = false
@@ -383,24 +385,33 @@ object MultiSimManager {
     ): Int =
         MultiSimSlotMatcher.resolveCallLogSimSlot(trackedSimSlot, phoneAccountId, subIdToSlotMap, defaultIfUnknown)
 
+    @Volatile
+    private var cachedPhysicalSimCount: Int? = null
+
+    fun getCachedPhysicalSimCountOrDefault(default: Int = 1): Int = cachedPhysicalSimCount ?: default
+
     @SuppressLint("MissingPermission")
     fun getPhysicalSimCount(context: Context): Int {
-        return try {
+        val count = try {
             val sm = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
             val subCount = try {
                 (sm?.activeSubscriptionInfoList ?: emptyList()).size
             } catch (_: SecurityException) { 0 } catch (_: Exception) { 0 }
-            if (subCount > 0) return subCount
-
-            val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                telephonyManager?.activeModemCount ?: 1
+            if (subCount > 0) {
+                subCount
             } else {
-                @Suppress("DEPRECATION")
-                telephonyManager?.phoneCount ?: 1
+                val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    telephonyManager?.activeModemCount ?: 1
+                } else {
+                    @Suppress("DEPRECATION")
+                    telephonyManager?.phoneCount ?: 1
+                }
             }
         } catch (_: Exception) {
             1
         }
+        cachedPhysicalSimCount = count
+        return count
     }
 }

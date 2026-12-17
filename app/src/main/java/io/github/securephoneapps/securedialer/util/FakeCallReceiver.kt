@@ -110,21 +110,27 @@ class FakeCallReceiver : BroadcastReceiver() {
                 isKeyguardLocked = isKeyguardLocked
             )
 
+            val shadeChannelId = "${channelId}_shade_v2"
             val channelToUse = if (decision.useSilentShadeNotification) {
-                "${channelId}_shade"
+                shadeChannelId
             } else {
                 channelId
             }
 
             if (decision.useSilentShadeNotification) {
+                try {
+                    nm.deleteNotificationChannel("${channelId}_shade")
+                } catch (_: Exception) {}
+                // Android 10-16 silently drops fullScreenIntent on channels below IMPORTANCE_HIGH.
                 val shadeChannel = NotificationChannel(
-                    channelToUse,
+                    shadeChannelId,
                     appContext.getString(R.string.notif_channel_incoming_shade_name),
-                    NotificationManager.IMPORTANCE_DEFAULT
+                    NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = appContext.getString(R.string.notif_channel_incoming_shade_desc)
                     enableVibration(true)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    setBypassDnd(true)
                     setSound(
                         RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
                         AudioAttributes.Builder()
@@ -136,18 +142,28 @@ class FakeCallReceiver : BroadcastReceiver() {
                 nm.createNotificationChannel(shadeChannel)
             }
 
+            val canUseFsi = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                CallScreenPermissionHelper.canUseFullScreenIntent(appContext)
+            val attachFsi = decision.attachFullScreenIntent && canUseFsi
+
             // Authentic incoming call appearance: zero "fake" branding on lockscreen or status bar
             val notification = NotificationCompat.Builder(appContext, channelToUse)
                 .setSmallIcon(android.R.drawable.sym_action_call)
                 .setContentTitle(name)
                 .setContentText(appContext.getString(R.string.notif_incoming_call_number, number))
-                .setPriority(if (decision.useSilentShadeNotification) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_MAX)
+                .setPriority(
+                    if (attachFsi || !decision.useSilentShadeNotification) {
+                        NotificationCompat.PRIORITY_MAX
+                    } else {
+                        NotificationCompat.PRIORITY_DEFAULT
+                    }
+                )
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(fullScreenPendingIntent)
                 .setAutoCancel(true)
                 .also {
-                    if (decision.attachFullScreenIntent) {
+                    if (attachFsi) {
                         it.setFullScreenIntent(fullScreenPendingIntent, true)
                     }
                 }
@@ -158,7 +174,7 @@ class FakeCallReceiver : BroadcastReceiver() {
             if (canNotify) {
                 nm.notify(NOTIFICATION_ID, notification)
             }
-            if (decision.launchFullScreenUi && (!canNotify || !decision.attachFullScreenIntent)) {
+            if (decision.launchFullScreenUi && (!canNotify || !attachFsi)) {
                 try {
                     appContext.startActivity(mainIntent)
                 } catch (_: Exception) {}

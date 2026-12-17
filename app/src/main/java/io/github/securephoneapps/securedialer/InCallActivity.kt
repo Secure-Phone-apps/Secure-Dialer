@@ -104,10 +104,6 @@ class InCallActivity : BaseDialerActivity() {
         val repository = DialerRepository.getInstance(applicationContext)
 
         setContent {
-            val dbGeneration by AppDatabase.databaseGeneration.collectAsStateWithLifecycle()
-            val dao = remember(dbGeneration) {
-                AppDatabase.getDatabase(applicationContext).dialerDao()
-            }
             val uiPrefs by uiPreferencesState
             val isDarkTheme = uiPrefs.isDarkTheme
             val isAmoledMode = uiPrefs.isAmoledMode
@@ -129,7 +125,7 @@ class InCallActivity : BaseDialerActivity() {
             val callerCnapName by CallManager.callerCnapName.collectAsStateWithLifecycle()
             val isDeviceLocked by isDeviceLockedState
 
-            val quickResponseEntities by remember(dao) { dao.getQuickResponsesFlow() }
+            val quickResponseEntities by remember(repository) { repository.getQuickResponses() }
                 .collectAsStateWithLifecycle(initialValue = emptyList<QuickResponse>())
             val quickResponses = remember(quickResponseEntities) { quickResponseEntities.map { it.message } }
 
@@ -139,11 +135,11 @@ class InCallActivity : BaseDialerActivity() {
             }
 
             // Only subscribe to full contact list for Add Call picker/conference once unlocked and requested
-            val contactsFlow = remember(dao, uiPrefs.isLastNameFirst, isDeviceLocked, shouldLoadAllContacts) {
+            val contactsFlow = remember(repository, uiPrefs.isLastNameFirst, isDeviceLocked, shouldLoadAllContacts) {
                 if (isDeviceLocked || !shouldLoadAllContacts) {
                     flowOf(emptyList<Contact>())
                 } else {
-                    dao.getAllContactsFlow(uiPrefs.isLastNameFirst)
+                    repository.getAllContactsFlow(uiPrefs.isLastNameFirst)
                 }
             }
             val dbContacts by contactsFlow.collectAsStateWithLifecycle(initialValue = emptyList<Contact>())

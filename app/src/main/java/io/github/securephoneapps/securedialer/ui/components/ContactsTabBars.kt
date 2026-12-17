@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,7 +83,7 @@ internal fun ContactsPermissionBanner(
 internal fun ContactsMultiSelectBar(
     selectedCount: Int,
     selectedContactsList: List<Contact>,
-    activeContactsList: List<Contact>,
+    allVisibleIds: Set<Long>,
     selectedContactIds: Set<Long>,
     onCloseSelection: () -> Unit,
     onUpdateSelection: (Set<Long>) -> Unit,
@@ -125,7 +126,7 @@ internal fun ContactsMultiSelectBar(
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
                     }
                     Text(
-                        text = stringResource(R.string.multi_select_title, selectedCount),
+                        text = pluralStringResource(R.plurals.multi_select_title, selectedCount, selectedCount),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -133,7 +134,6 @@ internal fun ContactsMultiSelectBar(
                     )
                 }
 
-                val allVisibleIds = remember(activeContactsList) { activeContactsList.map { it.id }.toSet() }
                 val isAllSelected = allVisibleIds.isNotEmpty() && selectedContactIds.containsAll(allVisibleIds)
                 TextButton(
                     onClick = {
@@ -336,7 +336,7 @@ internal fun ContactsDeleteConfirmDialog(
         title = {
             Text(
                 text = if (isBulk) {
-                    stringResource(R.string.confirm_delete_contacts_title, targetsToDelete.size)
+                    pluralStringResource(R.plurals.confirm_delete_contacts_title, targetsToDelete.size, targetsToDelete.size)
                 } else {
                     stringResource(R.string.confirm_delete_contact_title)
                 }
@@ -345,7 +345,7 @@ internal fun ContactsDeleteConfirmDialog(
         text = {
             Text(
                 text = if (isBulk) {
-                    stringResource(R.string.confirm_delete_contacts_msg, targetsToDelete.size)
+                    pluralStringResource(R.plurals.confirm_delete_contacts_msg, targetsToDelete.size, targetsToDelete.size)
                 } else {
                     stringResource(R.string.confirm_delete_contact_msg, targetsToDelete.first().name)
                 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -86,7 +87,11 @@ fun SpamDatabaseSettings(
             viewModel.readTextFromUri(uri) { content ->
                 if (!content.isNullOrBlank()) {
                     viewModel.importSpamNumbersFromCsv(content) { count ->
-                        Toast.makeText(context, context.getString(R.string.spam_import_count_success, count), Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            context,
+                            context.resources.getQuantityString(R.plurals.spam_import_count_success, count, count),
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 } else {
                     Toast.makeText(context, context.getString(R.string.file_read_failed), Toast.LENGTH_SHORT).show()
@@ -116,7 +121,7 @@ fun SpamDatabaseSettings(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = stringResource(R.string.spam_numbers_blocked, spamList.size),
+                                text = pluralStringResource(R.plurals.spam_numbers_blocked, spamList.size, spamList.size),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary

@@ -72,6 +72,10 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        private val _readyDatabase = MutableStateFlow<AppDatabase?>(null)
+
+        fun peekDatabaseOrNull(): AppDatabase? = INSTANCE
+
         @Volatile
         private var lastRecoveryAttemptAtMs: Long = 0L
         private const val AUTO_RECOVERY_COOLDOWN_MS = 1_500L
@@ -101,14 +105,76 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Emits the active [AppDatabase] instance without blocking the caller thread.
+         * Triggers asynchronous warm-up on [Dispatchers.IO] when the database is not yet initialized.
+         */
+        fun readyDatabaseFlow(context: Context): kotlinx.coroutines.flow.Flow<AppDatabase> {
+            val appContext = context.applicationContext ?: context
+            if (isRobolectricEnvironment()) {
+                val db = getDatabase(appContext)
+                if (_readyDatabase.value !== db) {
+                    _readyDatabase.value = db
+                }
+                return kotlinx.coroutines.flow.flow {
+                    emit(db)
+                    _readyDatabase.collect { next ->
+                        if (next != null && next !== db) {
+                            emit(next)
+                        }
+                    }
+                }
+            }
+            val current = INSTANCE
+            if (current != null) {
+                if (_integrityStatus.value is DatabaseIntegrityStatus.TransientKeystoreError &&
+                    isDeviceUserUnlocked(appContext)
+                ) {
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        retryOpenOnTransientRecoveryIfUnlocked(appContext)
+                    }
+                } else if (_readyDatabase.value !== current) {
+                    _readyDatabase.value = current
+                }
+            } else {
+                warmUpAsync(appContext)
+            }
+            return kotlinx.coroutines.flow.flow {
+                var lastEmitted: AppDatabase? = null
+                _readyDatabase.collect { next ->
+                    if (next != null && next !== lastEmitted) {
+                        lastEmitted = next
+                        emit(next)
+                    }
+                }
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             val current = INSTANCE
             if (current != null) {
+                if (_readyDatabase.value !== current) {
+                    _readyDatabase.value = current
+                }
                 if (_integrityStatus.value is DatabaseIntegrityStatus.TransientKeystoreError &&
                     isDeviceUserUnlocked(context)
                 ) {
                     retryOpenOnTransientRecoveryIfUnlocked(context)
                     return INSTANCE ?: current
+                }
+                return current
+            }
+            return getDatabaseInternal(context, validateCipherBeforeOpen = true)
+        }
+
+        private fun getDatabaseInternal(
+            context: Context,
+            validateCipherBeforeOpen: Boolean
+        ): AppDatabase {
+            val current = INSTANCE
+            if (current != null) {
+                if (_readyDatabase.value !== current) {
+                    _readyDatabase.value = current
                 }
                 return current
             }
@@ -120,10 +186,18 @@ abstract class AppDatabase : RoomDatabase() {
                     ) {
                         retryOpenOnTransientRecoveryIfUnlocked(context)
                     }
-                    INSTANCE ?: lockedCurrent
+                    val resolved = INSTANCE ?: lockedCurrent
+                    if (_readyDatabase.value !== resolved) {
+                        _readyDatabase.value = resolved
+                    }
+                    resolved
                 } else {
-                    buildDatabase(context.applicationContext).also {
+                    buildDatabase(
+                        appContext = context.applicationContext ?: context,
+                        validateCipherBeforeOpen = validateCipherBeforeOpen
+                    ).also {
                         INSTANCE = it
+                        _readyDatabase.value = it
                         bumpGeneration()
                     }
                 }
@@ -170,13 +244,14 @@ abstract class AppDatabase : RoomDatabase() {
             lastRecoveryAttemptAtMs = now
 
             val prevInstance = INSTANCE
-            val reopened = buildDatabase(context.applicationContext)
+            val reopened = buildDatabase(context.applicationContext ?: context, validateCipherBeforeOpen = true)
             val newStatus = _integrityStatus.value
             return if (newStatus == DatabaseIntegrityStatus.Healthy ||
                 newStatus is DatabaseIntegrityStatus.CorruptedQuarantined ||
                 newStatus is DatabaseIntegrityStatus.RobolectricTestFallback
             ) {
                 INSTANCE = reopened
+                _readyDatabase.value = reopened
                 bumpGeneration()
                 if (prevInstance != null && prevInstance !== reopened) {
                     try { prevInstance.close() } catch (_: Throwable) {}
@@ -189,8 +264,10 @@ abstract class AppDatabase : RoomDatabase() {
                         try { reopened.close() } catch (_: Throwable) {}
                     }
                     INSTANCE = prevInstance
+                    _readyDatabase.value = prevInstance
                 } else {
                     INSTANCE = reopened
+                    _readyDatabase.value = reopened
                 }
                 false
             }
@@ -217,7 +294,7 @@ abstract class AppDatabase : RoomDatabase() {
                 deferredToRun = kotlinx.coroutines.CompletableDeferred()
                 warmUpCompleted = deferredToRun
             }
-            val appContext = context.applicationContext
+            val appContext = context.applicationContext ?: context
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                 try {
                     if (!isRobolectricEnvironment()) {
@@ -227,12 +304,61 @@ abstract class AppDatabase : RoomDatabase() {
                             // buildDatabase will report NativeCryptoLoadError if missing
                         }
                     }
-                    val db = getDatabase(appContext)
-                    db.dialerDao().getContactsCount()
+                    // Build without redundant pre-open canOpenDatabase() so SQLCipher runs PBKDF2 only ONCE.
+                    val db = getDatabaseInternal(appContext, validateCipherBeforeOpen = false)
+                    try {
+                        db.dialerDao().getContactsCount()
+                    } catch (openError: Throwable) {
+                        if (!isRobolectricEnvironment() && isDeviceUserUnlocked(appContext)) {
+                            recoverFailedWarmUpDatabase(appContext, db, openError)
+                        }
+                    }
                 } catch (_: Throwable) {
                 } finally {
                     deferredToRun.complete(Unit)
                 }
+            }
+        }
+
+        private fun recoverFailedWarmUpDatabase(
+            appContext: Context,
+            failedDb: AppDatabase,
+            openError: Throwable
+        ) {
+            synchronized(this) {
+                val dbFile = appContext.getDatabasePath(DATABASE_NAME)
+                try { failedDb.close() } catch (_: Throwable) {}
+                val rebuilt = try {
+                    val dbKey = DatabaseKeyManager.getDatabaseKey(appContext)
+                    if (dbFile.exists()) {
+                        ensureDatabaseIntegrity(appContext, dbKey)
+                    }
+                    val factory = SupportOpenHelperFactory(dbKey.copyOf())
+                    Room.databaseBuilder(
+                        appContext,
+                        AppDatabase::class.java,
+                        DATABASE_NAME
+                    )
+                        .openHelperFactory(factory)
+                        .addMigrations(*ALL_MIGRATIONS)
+                        .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                        .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+                        .build()
+                } catch (e: TransientKeystoreException) {
+                    _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
+                        e.message ?: "Android Keystore temporarily unavailable"
+                    )
+                    Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
+                } catch (_: Throwable) {
+                    if (dbFile.exists() && openError !is UnsatisfiedLinkError) {
+                        val backupName = quarantineDatabaseFiles(dbFile)
+                        _integrityStatus.value = DatabaseIntegrityStatus.CorruptedQuarantined(backupName)
+                    }
+                    Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
+                }
+                INSTANCE = rebuilt
+                _readyDatabase.value = rebuilt
+                bumpGeneration()
             }
         }
 
@@ -247,6 +373,7 @@ abstract class AppDatabase : RoomDatabase() {
                 lastRecoveryAttemptAtMs = 0L
                 val prev = INSTANCE
                 INSTANCE = null
+                _readyDatabase.value = null
                 try { prev?.close() } catch (_: Throwable) {}
                 _integrityStatus.value = status
                 bumpGeneration()
@@ -257,7 +384,10 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private fun buildDatabase(appContext: Context): AppDatabase {
+        private fun buildDatabase(
+            appContext: Context,
+            validateCipherBeforeOpen: Boolean = true
+        ): AppDatabase {
             if (isRobolectricEnvironment()) {
                 _integrityStatus.value = DatabaseIntegrityStatus.RobolectricTestFallback("Robolectric JVM test runtime")
                 return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
@@ -282,7 +412,12 @@ abstract class AppDatabase : RoomDatabase() {
 
             return try {
                 val dbKey = DatabaseKeyManager.getDatabaseKey(appContext)
-                ensureDatabaseIntegrity(appContext, dbKey)
+                val dbFile = appContext.getDatabasePath(DATABASE_NAME)
+                if (validateCipherBeforeOpen || isPlaintextDatabase(dbFile)) {
+                    ensureDatabaseIntegrity(appContext, dbKey)
+                } else {
+                    _integrityStatus.value = DatabaseIntegrityStatus.Healthy
+                }
                 val factory = SupportOpenHelperFactory(dbKey.copyOf())
 
                 Room.databaseBuilder(

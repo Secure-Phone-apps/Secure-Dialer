@@ -115,6 +115,78 @@ class LocalizationIntegrityTest {
         }
     }
 
+    private fun loadPlurals(file: File): LinkedHashMap<String, LinkedHashMap<String, String>> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val pluralNodes = doc.getElementsByTagName("plurals")
+        val result = LinkedHashMap<String, LinkedHashMap<String, String>>(pluralNodes.length)
+        for (i in 0 until pluralNodes.length) {
+            val pluralEl = pluralNodes.item(i) as Element
+            val name = pluralEl.getAttribute("name")
+            assertTrue("Duplicate plurals key '$name' in ${file.name}", !result.containsKey(name))
+            val items = pluralEl.getElementsByTagName("item")
+            val qMap = LinkedHashMap<String, String>(items.length)
+            for (j in 0 until items.length) {
+                val itemEl = items.item(j) as Element
+                val qty = itemEl.getAttribute("quantity")
+                qMap[qty] = itemEl.textContent ?: ""
+            }
+            result[name] = qMap
+        }
+        return result
+    }
+
+    private fun requiredPluralQuantitiesForLocale(locale: String): Set<String> = when (locale) {
+        "ar" -> setOf("zero", "one", "two", "few", "many", "other")
+        "pl" -> setOf("one", "few", "many", "other")
+        "fr" -> setOf("one", "many", "other")
+        "ja", "zh" -> setOf("other")
+        else -> setOf("one", "other")
+    }
+
+    @Test
+    fun testAllLocalesPluralsParityAndCldrCompleteness() {
+        val baseFile = File("src/main/res/values/strings.xml")
+        val enPlurals = loadPlurals(baseFile)
+        assertTrue("Canonical <plurals> must exist", enPlurals.size >= 20)
+
+        val formatPattern = Pattern.compile("%(?:(\\d+)\\$)?([a-zA-Z])")
+        fun extractSpecifiers(text: String): List<String> {
+            val m = formatPattern.matcher(text)
+            val list = mutableListOf<String>()
+            while (m.find()) list.add(m.group())
+            return list
+        }
+
+        for ((pKey, qMap) in enPlurals) {
+            assertEquals("EN plural '$pKey' quantities", setOf("one", "other"), qMap.keys)
+        }
+
+        for (locale in supportedLocales) {
+            val localeFile = File("src/main/res/values-$locale/strings.xml")
+            val locPlurals = loadPlurals(localeFile)
+            assertEquals("Plurals key order/parity mismatch in $locale", enPlurals.keys.toList(), locPlurals.keys.toList())
+
+            val expectedQuantities = requiredPluralQuantitiesForLocale(locale)
+            for ((pKey, enQMap) in enPlurals) {
+                val enSpecifiers = extractSpecifiers(enQMap["other"] ?: "")
+                val locQMap = locPlurals[pKey] ?: continue
+                assertEquals(
+                    "CLDR plural quantities mismatch in $locale/$pKey",
+                    expectedQuantities,
+                    locQMap.keys
+                )
+                for ((qty, text) in locQMap) {
+                    assertTrue("Blank plural item $locale/$pKey[$qty]", text.isNotBlank())
+                    assertEquals(
+                        "Plural specifier mismatch in $locale/$pKey[$qty]",
+                        enSpecifiers,
+                        extractSpecifiers(text)
+                    )
+                }
+            }
+        }
+    }
+
     @Test
     fun testXmlEntitySafety() {
         // Ensure no raw unescaped & exists inside string tags in any strings.xml file

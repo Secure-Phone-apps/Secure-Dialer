@@ -412,6 +412,8 @@ fun localizeContactLabel(label: String): String {
                 "mobile" -> stringResource(R.string.label_mobile)
                 "work" -> stringResource(R.string.label_work)
                 "home" -> stringResource(R.string.label_home)
+                "main" -> stringResource(R.string.label_main)
+                "custom" -> stringResource(R.string.label_custom)
                 "other" -> stringResource(R.string.label_other)
                 else -> subLabel
             }
@@ -422,6 +424,8 @@ fun localizeContactLabel(label: String): String {
                 "mobile" -> stringResource(R.string.label_mobile)
                 "work" -> stringResource(R.string.label_work)
                 "home" -> stringResource(R.string.label_home)
+                "main" -> stringResource(R.string.label_main)
+                "custom" -> stringResource(R.string.label_custom)
                 "other" -> stringResource(R.string.label_other)
                 else -> label
             }

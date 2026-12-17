@@ -11,7 +11,6 @@
     <string name="search_placeholder">البحث في جهات الاتصال والأرقام</string>
     <string name="search_settings_placeholder">البحث في الإعدادات...</string>
     <string name="search_clear">مسح</string>
-    <string name="search_results_count">نتائج البحث (%1$d)</string>
     <string name="no_matching_settings">لا توجد إعدادات مطابقة</string>
     <string name="no_matching_settings_desc">جرب البحث عن مصطلحات مثل الوضع الداكن أو الشريحة أو الحظر أو الإيماءات.</string>
     <string name="no_results_title">لم يتم العثور على نتائج</string>
@@ -70,7 +69,6 @@
     <string name="call_type_missed">مكالمة لم يرد عليها</string>
     <string name="unknown">غير معروف</string>
     <string name="recent_label_format">الأخيرة • %1$s</string>
-    <string name="calls_count">%1$d مكالمات</string>
     <string name="call_count_label">عدد المكالمات:</string>
     <string name="call_summary_prefix">ملخص مكالمات %1$s</string>
     <string name="today_call_summary">ملخص مكالمات اليوم</string>
@@ -117,7 +115,6 @@
     <string name="call_waiting_notice">الرد سيضع مكالمتك الحالية قيد الانتظار.</string>
     <string name="call_waiting_swipe_hint">اسحب البطاقة لكتم صوت التنبيه</string>
     <string name="call_waiting_incoming_from">مكالمة واردة من:</string>
-    <string name="conference">مكالمة جماعية (%1$d)</string>
     <string name="caller_verified">موثق</string>
     <string name="no_answer">بلا إجابة</string>
     <string name="no_favorites_title">لا توجد مفضلة بعد</string>
@@ -130,7 +127,7 @@
     <string name="cat_call_blocking">حظر المكالمات والبريد العشوائي</string>
     <string name="cat_contacts_data">جهات الاتصال والبيانات</string>
     <string name="cat_advanced_features">أدوات متقدمة</string>
-    <string name="cat_privacy_security_about">الخصوصية حول التطبيق</string>
+    <string name="cat_privacy_security_about">الخصوصية وحول التطبيق</string>
     <string name="cat_appearance_color">المظهر</string>
     <string name="cat_appearance_color_sub">الوضع الداكن والألوان والديناميكية</string>
     <string name="cat_sound_gestures_sub">النغمات ونغمات اللمس والإيماءات</string>
@@ -169,8 +166,8 @@
     <string name="settings_pure_black">الأسود النقي (OLED)</string>
     <string name="settings_pure_black_sub">توفير أقصى قدر من طاقة شاشات OLED بخلفية سوداء بالكامل #000000</string>
     <string name="settings_pure_black_sub_disabled_dark">خلفية سوداء بالكامل #000000 لتوفير طاقة شاشات OLED (يتطلب تفعيل المظهر الداكن)</string>
-    <string name="settings_tab_layout">تخطيط شريط التبويب</string>
-    <string name="settings_tab_layout_sub">تخصيص مواقع الأقسام في شريط التنقل</string>
+    <string name="settings_tab_layout">تخطيط التبويبات (يسار، وسط، يمين)</string>
+    <string name="settings_tab_layout_sub">تعيين شاشة مستقلة لكل علامة تبويب في شريط التنقل. يتم تبديل التكرارات تلقائياً.</string>
     <string name="settings_default_startup_tab">التبويب الافتراضي عند البدء</string>
     <string name="settings_dialpad_tones">نغمات لوحة الاتصال</string>
     <string name="settings_dialpad_tones_sub">تشغيل أصوات عند النقر على المفاتيح</string>
@@ -190,7 +187,7 @@
     <string name="settings_preferred_sim_sub">حدد شريحة SIM للمكالمات الصادرة</string>
     <string name="sim_1">SIM 1</string>
     <string name="sim_2">SIM 2</string>
-    <string name="sim_ask">السؤال</string>
+    <string name="sim_ask">اسأل دائماً</string>
     <string name="select_sim_card">تحديد بطاقة SIM</string>
     <string name="choose_sim_card">اختر بطاقة SIM لإجراء هذه المكالمة إلى %1$s:</string>
     <string name="header_caller_id_privacy">هوية المتصل والخصوصية الصادرة (CLIR)</string>
@@ -251,7 +248,6 @@
     <string name="settings_spam_protection">الحماية من الإزعاج دون اتصال</string>
     <string name="local_offline_protection">حماية محلية دون اتصال</string>
     <string name="spam_entries_label">إدخالات الإزعاج</string>
-    <string name="spam_numbers_blocked">تم حظر %1$d رقماً</string>
     <string name="label_phone_number_hint">رقم الهاتف</string>
     <string name="label_spam_label_hint">التصنيف</string>
     <string name="btn_add_to_offline_db">إضافة إلى قاعدة البيانات المحلية</string>
@@ -261,8 +257,6 @@
     <string name="btn_clear_all">مسح الكل</string>
     <string name="btn_export_blocklist">تصدير قائمة الحظر</string>
     <string name="btn_import_blocklist">استيراد قائمة الحظر</string>
-    <string name="blocklist_import_count_success">تم استيراد %1$d رقم محظور بنجاح!</string>
-    <string name="spam_import_count_success">تم استيراد %1$d رقم سبام بنجاح!</string>
     <string name="settings_dynamic_island_title">كبسولة الجزيرة التفاعلية (Dynamic Island)</string>
     <string name="settings_dynamic_island_sub">إظهار كبسولة اتصال عائمة وتفاعلية حول ثقب الكاميرا أثناء المكالمات الجارية</string>
     <string name="settings_dynamic_island_speaker_only">إظهار عند تشغيل مكبر الصوت فقط</string>
@@ -307,7 +301,7 @@
     <string name="pocket_lock_active">قفل الجيب نشط</string>
     <string name="pocket_lock_desc">يرجى إبعاد أي عائق عن مستشعر التقارب لإلغاء القفل</string>
     <string name="app_locked_title">التطبيق مقفل</string>
-    <string name="app_locked_desc">مطلوب المصادقة البيومترية أو رقم PIN لفتح تطبيق الهاتف.</string>
+    <string name="app_locked_desc">هذا التطبيق مؤمّن لحماية خصوصيتك. يرجى المصادقة باستخدام قفل جهازك للمتابعة.</string>
     <string name="btn_unlock_dialer">إلغاء قفل لوحة الاتصال</string>
     <string name="device_auth_title">Secure Dialer</string>
     <string name="device_auth_subtitle">تحقق من هويتك للمتابعة</string>
@@ -315,7 +309,6 @@
     <string name="call_details">تفاصيل المكالمة</string>
     <string name="delete_all_history">حذف السجل بالكامل</string>
     <string name="no_matching_calls_for">لا توجد مكالمات مطابقة لـ \&quot;%1$s\&quot;</string>
-    <string name="summary_missed_and_time">الفائتة: %1$d • الوقت: %2$s</string>
     <string name="summary_range_today">اليوم</string>
     <string name="total_talk_time">إجمالي وقت التحدث</string>
     <string name="summary_range_week_tab">أسبوع</string>
@@ -333,8 +326,6 @@
     <string name="search_notes_placeholder">البحث في الملاحظات أو الأرقام...</string>
     <string name="note_deleted_toast">تم حذف ملاحظة المكالمة</string>
     <string name="add_call_note_btn">إضافة ملاحظة مكالمة</string>
-    <string name="call_notes_count_title">ملاحظات المكالمات (%1$d)</string>
-    <string name="call_notes_count_badge">%1$d ملاحظات</string>
     <string name="jot_call_note_title">تدوين ملاحظة مكالمة</string>
     <string name="call_note">ملاحظة المكالمة</string>
     <string name="note_saved">تم حفظ الملاحظة بأمان</string>
@@ -345,7 +336,6 @@
     <string name="settings_post_call_timer">مؤقت الإغلاق التلقائي</string>
     <string name="settings_post_call_timer_sub">إغلاق ورقة الإجراءات تلقائياً بعد انتهاء العد التنازلي</string>
     <string name="timer_never">أبداً</string>
-    <string name="timer_seconds_format">%1$d ثوانٍ</string>
     <string name="settings_fake_call_sim">محاكي المكالمة الوهمية</string>
     <string name="settings_fake_call_sim_sub">جدولة مكالمة واردة وهمية للخروج من المواقف المخرجة</string>
     <string name="caller_identity">هوية المتصل</string>
@@ -355,8 +345,6 @@
     <string name="sequential_multi_call_title">خيارات المكالمات المتعددة المتتالية</string>
     <string name="sequential_multi_call_desc">إطلاق عدة مكالمات واردة متتالية</string>
     <string name="repeat_interval_label">فاصل التكرار</string>
-    <string name="schedule_sequential_calls">جدولة %1$d مكالمات</string>
-    <string name="schedule_escape_call">جدولة مكالمة (%1$d ثانية)</string>
     <string name="schedule_call_btn">جدولة مكالمة</string>
     <string name="btn_cancel_scheduled_escape_calls">إلغاء المكالمات المجدولة</string>
     <string name="fake_call_mode_timer">مؤقت زمني</string>
@@ -381,7 +369,6 @@
     <string name="unit_min">دقيقة</string>
     <string name="unit_hour">ساعة</string>
     <string name="callback_reminders_title">تذكيرات إعادة الاتصال</string>
-    <string name="callback_reminders_stats">%1$d نشطة، %2$d مكتملة</string>
     <string name="active_reminders_title">التذكيرات النشطة</string>
     <string name="no_active_reminders_title">لا توجد تذكيرات نشطة</string>
     <string name="no_active_reminders_desc">اضبط منبهات التذكير مباشرة من تفاصيل المكالمة</string>
@@ -461,23 +448,17 @@
     <string name="move_to_private_vault">نقل إلى الخزنة</string>
     <string name="export_to_system_contacts">نسخ للجهاز</string>
     <string name="action_select_contacts">تحديد</string>
-    <string name="multi_select_title">تم تحديد %1$d</string>
     <string name="action_select_all">تحديد الكل</string>
     <string name="action_deselect_all">مسح</string>
     <string name="action_export_vcf">تصدير VCF</string>
     <string name="confirm_delete_contact_title">حذف جهة الاتصال؟</string>
     <string name="confirm_delete_contact_msg">هل تريد إزالة %1$s نهائياً؟</string>
-    <string name="confirm_delete_contacts_title">حذف %1$d جهات اتصال؟</string>
-    <string name="confirm_delete_contacts_msg">هل تريد إزالة %1$d من جهات الاتصال المحددة نهائياً؟ لا يمكن التراجع عن ذلك.</string>
     <string name="vcf_import_dest_title">اختر موقع حفظ الاستيراد</string>
     <string name="vcf_import_dest_desc">أين تريد حفظ جهات الاتصال المستوردة من ملف vCard؟</string>
     <string name="vcf_import_dest_private">الخزنة الخاصة للتطبيق (مشفرة)</string>
     <string name="vcf_import_dest_private_sub">مخفية عن جهات اتصال Android والتطبيقات الأخرى</string>
     <string name="vcf_import_dest_system">حساب جهات اتصال الجهاز</string>
     <string name="vcf_import_dest_system_sub">تُحفظ في حساب النظام المحدد (جهات اتصال Android)</string>
-    <string name="vcf_imported_summary">تم استيراد %1$d جهة اتصال بكامل التفاصيل</string>
-    <string name="toast_moved_to_private_vault">تم نقل %1$d إلى الخزنة الخاصة</string>
-    <string name="toast_deleted_contacts">تم حذف %1$d من جهات الاتصال</string>
     <string name="toast_copied_to_device">تم نسخ %1$s إلى جهات اتصال الجهاز</string>
     <string name="btn_dismiss">تجاهل</string>
     <string name="btn_learn_more">معرفة المزيد</string>
@@ -518,7 +499,6 @@
     <string name="call_type_blocked">مكالمة محظورة</string>
     <string name="screened_by_app">تمت التصفية بواسطة %1$s</string>
     <string name="private_number">رقم خاص</string>
-    <string name="missed_calls_notification_title">%1$d مكالمات فائتة</string>
     <string name="tap_to_view_call_log">انقر لعرض سجل المكالمات</string>
     <string name="search_cat_appearance">المظهر</string>
     <string name="search_cat_sound_gestures">الصوت والإيماءات</string>
@@ -768,7 +748,6 @@
     <string name="about_signing_sha256_label">بصمة التوقيع SHA-256 (انقر للنسخ):\n%1$s</string>
     <string name="about_fingerprint_copied">تم نسخ بصمة التوقيع SHA-256</string>
     <string name="unit_day">يوم</string>
-    <string name="conference_participants_count">%1$d مشاركين</string>
     <string name="desc_split_call">فصل المكالمة</string>
     <string name="desc_drop_participant">إنهاء مشاركة المتصل</string>
     <string name="palette_expressive_lime">ليموني حيوي</string>
@@ -822,4 +801,192 @@
     <string name="ringtone_reset_desc">إعادة التعيين إلى افتراضي النظام</string>
     <string name="search_item_ringtones">نغمات الرنين (SIM 1 و SIM 2)</string>
     <string name="search_desc_ringtones">اختر نغمات مخصصة أو لكل شريحة SIM</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">افتراضي</string>
+    <string name="badge_default_short">ف</string>
+    <string name="cd_set_default_number">تعيين كرقم افتراضي</string>
+    <string name="label_main">رئيسي</string>
+    <string name="label_custom">مخصص</string>
+    <string name="label_default_carrier">المشغّل</string>
+    <string name="label_mobile_network">شبكة الجوال</string>
+    <string name="callback_reminders_stats_format">%1$s، %2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="zero">لا توجد نتائج (%1$d)</item>
+        <item quantity="one">نتيجة بحث واحدة (%1$d)</item>
+        <item quantity="two">نتيجتا بحث (%1$d)</item>
+        <item quantity="few">نتائج البحث (%1$d)</item>
+        <item quantity="many">نتائج البحث (%1$d)</item>
+        <item quantity="other">نتائج البحث (%1$d)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="zero">لا توجد مكالمات (%1$d)</item>
+        <item quantity="one">مكالمة واحدة (%1$d)</item>
+        <item quantity="two">مكالمتان (%1$d)</item>
+        <item quantity="few">%1$d مكالمات</item>
+        <item quantity="many">%1$d مكالمة</item>
+        <item quantity="other">%1$d مكالمة</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="zero">مكالمة جماعية (%1$d)</item>
+        <item quantity="one">مكالمة جماعية (%1$d)</item>
+        <item quantity="two">مكالمة جماعية (%1$d)</item>
+        <item quantity="few">مكالمة جماعية (%1$d)</item>
+        <item quantity="many">مكالمة جماعية (%1$d)</item>
+        <item quantity="other">مكالمة جماعية (%1$d)</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="zero">لم يتم حظر أي رقم (%1$d)</item>
+        <item quantity="one">تم حظر رقم واحد (%1$d)</item>
+        <item quantity="two">تم حظر رقمين (%1$d)</item>
+        <item quantity="few">تم حظر %1$d أرقام</item>
+        <item quantity="many">تم حظر %1$d رقماً</item>
+        <item quantity="other">تم حظر %1$d رقم</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="zero">لم يتم استيراد أي رقم (%1$d)</item>
+        <item quantity="one">تم استيراد رقم محظور واحد (%1$d)!</item>
+        <item quantity="two">تم استيراد رقمين محظورين (%1$d)!</item>
+        <item quantity="few">تم استيراد %1$d أرقام محظورة!</item>
+        <item quantity="many">تم استيراد %1$d رقماً محظوراً!</item>
+        <item quantity="other">تم استيراد %1$d رقم محظور!</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="zero">لم يتم استيراد أي سجل (%1$d)</item>
+        <item quantity="one">تم استيراد سجل مزعج واحد (%1$d)!</item>
+        <item quantity="two">تم استيراد سجلين مزعجين (%1$d)!</item>
+        <item quantity="few">تم استيراد %1$d سجلات مزعجة!</item>
+        <item quantity="many">تم استيراد %1$d سجلاً مزعجاً!</item>
+        <item quantity="other">تم استيراد %1$d سجل مزعج!</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="zero">الفائتة: %1$d • الوقت: %2$s</item>
+        <item quantity="one">فائتة: %1$d • الوقت: %2$s</item>
+        <item quantity="two">فائتتان: %1$d • الوقت: %2$s</item>
+        <item quantity="few">فائتة: %1$d • الوقت: %2$s</item>
+        <item quantity="many">فائتة: %1$d • الوقت: %2$s</item>
+        <item quantity="other">الفائتة: %1$d • الوقت: %2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="zero">ملاحظات المكالمات (%1$d)</item>
+        <item quantity="one">ملاحظة مكالمة (%1$d)</item>
+        <item quantity="two">ملاحظتا مكالمة (%1$d)</item>
+        <item quantity="few">ملاحظات المكالمات (%1$d)</item>
+        <item quantity="many">ملاحظات المكالمات (%1$d)</item>
+        <item quantity="other">ملاحظات المكالمات (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="zero">لا توجد ملاحظات (%1$d)</item>
+        <item quantity="one">ملاحظة واحدة (%1$d)</item>
+        <item quantity="two">ملاحظتان (%1$d)</item>
+        <item quantity="few">%1$d ملاحظات</item>
+        <item quantity="many">%1$d ملاحظة</item>
+        <item quantity="other">%1$d ملاحظة</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="zero">%1$d ثوانٍ</item>
+        <item quantity="one">ثانية واحدة (%1$d)</item>
+        <item quantity="two">ثانيتان (%1$d)</item>
+        <item quantity="few">%1$d ثوانٍ</item>
+        <item quantity="many">%1$d ثانية</item>
+        <item quantity="other">%1$d ثانية</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="zero">جدولة %1$d مكالمة</item>
+        <item quantity="one">جدولة مكالمة واحدة (%1$d)</item>
+        <item quantity="two">جدولة مكالمتين (%1$d)</item>
+        <item quantity="few">جدولة %1$d مكالمات</item>
+        <item quantity="many">جدولة %1$d مكالمة</item>
+        <item quantity="other">جدولة %1$d مكالمة</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="zero">جدولة مكالمة (%1$d ثوانٍ)</item>
+        <item quantity="one">جدولة مكالمة (ثانية %1$d)</item>
+        <item quantity="two">جدولة مكالمة (ثانيتان %1$d)</item>
+        <item quantity="few">جدولة مكالمة (%1$d ثوانٍ)</item>
+        <item quantity="many">جدولة مكالمة (%1$d ثانية)</item>
+        <item quantity="other">جدولة مكالمة (%1$d ثانية)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="zero">%1$d نشطة</item>
+        <item quantity="one">%1$d نشط</item>
+        <item quantity="two">%1$d نشطان</item>
+        <item quantity="few">%1$d نشطة</item>
+        <item quantity="many">%1$d نشطاً</item>
+        <item quantity="other">%1$d نشط</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="zero">%1$d مكتملة</item>
+        <item quantity="one">%1$d مكتمل</item>
+        <item quantity="two">%1$d مكتملان</item>
+        <item quantity="few">%1$d مكتملة</item>
+        <item quantity="many">%1$d مكتملاً</item>
+        <item quantity="other">%1$d مكتمل</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="zero">لم يتم تحديد أي عنصر (%1$d)</item>
+        <item quantity="one">تم تحديد عنصر واحد (%1$d)</item>
+        <item quantity="two">تم تحديد عنصرين (%1$d)</item>
+        <item quantity="few">تم تحديد %1$d عناصر</item>
+        <item quantity="many">تم تحديد %1$d عنصراً</item>
+        <item quantity="other">تم تحديد %1$d عنصر</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="zero">حذف %1$d جهة اتصال؟</item>
+        <item quantity="one">حذف جهة اتصال واحدة (%1$d)؟</item>
+        <item quantity="two">حذف جهتي اتصال (%1$d)؟</item>
+        <item quantity="few">حذف %1$d جهات اتصال؟</item>
+        <item quantity="many">حذف %1$d جهة اتصال؟</item>
+        <item quantity="other">حذف %1$d جهة اتصال؟</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="zero">إزالة %1$d جهة اتصال محددة نهائياً؟ لا يمكن التراجع عن ذلك.</item>
+        <item quantity="one">إزالة جهة اتصال محددة واحدة (%1$d) نهائياً؟ لا يمكن التراجع عن ذلك.</item>
+        <item quantity="two">إزالة جهتي اتصال محددتين (%1$d) نهائياً؟ لا يمكن التراجع عن ذلك.</item>
+        <item quantity="few">إزالة %1$d جهات اتصال محددة نهائياً؟ لا يمكن التراجع عن ذلك.</item>
+        <item quantity="many">إزالة %1$d جهة اتصال محددة نهائياً؟ لا يمكن التراجع عن ذلك.</item>
+        <item quantity="other">إزالة %1$d من جهات الاتصال المحددة نهائياً؟ لا يمكن التراجع عن ذلك.</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="zero">لم يتم استيراد أي جهة اتصال (%1$d)</item>
+        <item quantity="one">تم استيراد جهة اتصال واحدة (%1$d) بكامل التفاصيل</item>
+        <item quantity="two">تم استيراد جهتي اتصال (%1$d) بكامل التفاصيل</item>
+        <item quantity="few">تم استيراد %1$d جهات اتصال بكامل التفاصيل</item>
+        <item quantity="many">تم استيراد %1$d جهة اتصال بكامل التفاصيل</item>
+        <item quantity="other">تم استيراد %1$d جهة اتصال بكامل التفاصيل</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="zero">تم نقل %1$d جهة اتصال إلى الخزنة الخاصة</item>
+        <item quantity="one">تم نقل جهة اتصال واحدة (%1$d) إلى الخزنة الخاصة</item>
+        <item quantity="two">تم نقل جهتي اتصال (%1$d) إلى الخزنة الخاصة</item>
+        <item quantity="few">تم نقل %1$d جهات اتصال إلى الخزنة الخاصة</item>
+        <item quantity="many">تم نقل %1$d جهة اتصال إلى الخزنة الخاصة</item>
+        <item quantity="other">تم نقل %1$d من جهات الاتصال إلى الخزنة الخاصة</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="zero">تم حذف %1$d جهة اتصال</item>
+        <item quantity="one">تم حذف جهة اتصال واحدة (%1$d)</item>
+        <item quantity="two">تم حذف جهتي اتصال (%1$d)</item>
+        <item quantity="few">تم حذف %1$d جهات اتصال</item>
+        <item quantity="many">تم حذف %1$d جهة اتصال</item>
+        <item quantity="other">تم حذف %1$d من جهات الاتصال</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="zero">لا توجد مكالمات فائتة (%1$d)</item>
+        <item quantity="one">مكالمة فائتة واحدة (%1$d)</item>
+        <item quantity="two">مكالمتان فائتتان (%1$d)</item>
+        <item quantity="few">%1$d مكالمات فائتة</item>
+        <item quantity="many">%1$d مكالمة فائتة</item>
+        <item quantity="other">%1$d مكالمة فائتة</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="zero">لا يوجد مشاركون (%1$d)</item>
+        <item quantity="one">مشارك واحد (%1$d)</item>
+        <item quantity="two">مشاركان (%1$d)</item>
+        <item quantity="few">%1$d مشاركين</item>
+        <item quantity="many">%1$d مشاركاً</item>
+        <item quantity="other">%1$d مشارك</item>
+    </plurals>
 </resources>

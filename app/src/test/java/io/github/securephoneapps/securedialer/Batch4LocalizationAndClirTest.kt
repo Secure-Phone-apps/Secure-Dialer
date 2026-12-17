@@ -97,7 +97,22 @@ class Batch4LocalizationAndClirTest {
 
         // German specific fixes
         val deMap = parseStrings(File("src/main/res/values-de/strings.xml"))
-        assertEquals("Anruf planen (%1\$d Sek.)", deMap["schedule_escape_call"])
+        val deDoc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values-de/strings.xml"))
+        val dePlurals = deDoc.getElementsByTagName("plurals")
+        var deScheduleEscapeOther = ""
+        for (i in 0 until dePlurals.length) {
+            val el = dePlurals.item(i) as Element
+            if (el.getAttribute("name") == "schedule_escape_call") {
+                val items = el.getElementsByTagName("item")
+                for (j in 0 until items.length) {
+                    val itemEl = items.item(j) as Element
+                    if (itemEl.getAttribute("quantity") == "other") {
+                        deScheduleEscapeOther = itemEl.textContent ?: ""
+                    }
+                }
+            }
+        }
+        assertEquals("Anruf planen (%1\$d Sek.)", deScheduleEscapeOther)
         assertEquals("NAVIGATION & ANSICHT", deMap["header_navigation_layout"])
 
         // French specific fixes

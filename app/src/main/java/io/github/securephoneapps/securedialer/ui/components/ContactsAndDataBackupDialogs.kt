@@ -189,7 +189,7 @@ internal fun VcfImportDestinationDialog(
                             Toast.makeText(
                                 context,
                                 if (res.importedCount > 0) {
-                                    context.getString(R.string.vcf_imported_summary, res.importedCount)
+                                    context.resources.getQuantityString(R.plurals.vcf_imported_summary, res.importedCount, res.importedCount)
                                 } else {
                                     context.getString(R.string.file_read_failed)
                                 },
@@ -242,7 +242,7 @@ internal fun VcfImportDestinationDialog(
                             Toast.makeText(
                                 context,
                                 if (res.importedCount > 0) {
-                                    context.getString(R.string.vcf_imported_summary, res.importedCount)
+                                    context.resources.getQuantityString(R.plurals.vcf_imported_summary, res.importedCount, res.importedCount)
                                 } else {
                                     context.getString(R.string.file_read_failed)
                                 },

@@ -27,16 +27,22 @@ import kotlinx.coroutines.launch
 
 internal object DialerPreferenceActionHelper {
 
-    fun loadCustomSimLabels(prefs: SharedPreferences, target: MutableMap<Int, String>) {
+    fun readCustomSimLabels(prefs: SharedPreferences): Map<Int, String> {
+        val result = HashMap<Int, String>()
         val allPrefs = prefs.all
         for ((key, value) in allPrefs) {
             if (key.startsWith("custom_sim_label_") && value is String) {
                 val subId = key.removePrefix("custom_sim_label_").toIntOrNull()
                 if (subId != null) {
-                    target[subId] = value
+                    result[subId] = value
                 }
             }
         }
+        return result
+    }
+
+    fun loadCustomSimLabels(prefs: SharedPreferences, target: MutableMap<Int, String>) {
+        target.putAll(readCustomSimLabels(prefs))
     }
 
     fun updateSimCustomLabel(
@@ -83,9 +89,9 @@ internal object DialerPreferenceActionHelper {
         accountName: String
     ) {
         prefs.edit { putString("selected_account_filter", accountName) }
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
-                repository.dao.insertSetting(AppSetting("selected_account_filter", accountName))
+                repository.awaitDao().insertSetting(AppSetting("selected_account_filter", accountName))
             } catch (_: Exception) {}
         }
     }
@@ -101,10 +107,11 @@ internal object DialerPreferenceActionHelper {
             putString("default_contact_account_name", accountName)
             putString("default_contact_account_type", accountType)
         }
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
-                repository.dao.insertSetting(AppSetting("default_contact_account_name", accountName))
-                repository.dao.insertSetting(AppSetting("default_contact_account_type", accountType))
+                val dao = repository.awaitDao()
+                dao.insertSetting(AppSetting("default_contact_account_name", accountName))
+                dao.insertSetting(AppSetting("default_contact_account_type", accountType))
             } catch (_: Exception) {}
         }
     }

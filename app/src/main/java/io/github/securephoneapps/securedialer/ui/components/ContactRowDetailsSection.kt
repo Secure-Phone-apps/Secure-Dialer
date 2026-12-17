@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -127,6 +129,7 @@ internal fun ContactRowExpandedDetails(
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                     }
 
+                    val defaultActionDesc = stringResource(R.string.cd_set_default_number)
                     SquircleIconButton(
                         onClick = {
                             if (!isDefault) {
@@ -137,17 +140,27 @@ internal fun ContactRowExpandedDetails(
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             }
                         },
-                        containerColor = dContainerColor,
+                        containerColor = Color.Transparent,
                         contentColor = dContentColor,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
+                            .semantics { contentDescription = defaultActionDesc }
                             .testTag("contact_default_btn_${labeledNum.number}")
                     ) {
-                        Text(
-                            text = "D",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(AppShapes.FullSquircle)
+                                .background(dContainerColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.badge_default_short),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = dContentColor,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
                     SquircleIconButton(
@@ -155,7 +168,7 @@ internal fun ContactRowExpandedDetails(
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                             WhatsAppHelper.openWhatsAppChat(context, labeledNum.number)
                         },
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Chat,
@@ -176,7 +189,7 @@ internal fun ContactRowExpandedDetails(
                                 }
                             } catch (_: Exception) {}
                         },
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,

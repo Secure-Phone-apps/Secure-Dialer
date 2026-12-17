@@ -29,7 +29,7 @@ import java.util.Locale
 // Blocked Numbers
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getBlockedNumbers(): Flow<List<BlockedNumber>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getBlockedNumbersFlow() }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getBlockedNumbersFlow() }
 suspend fun DialerRepository.addBlockedNumber(number: String) {
     BlockedNumberContractManager.blockNumber(context, number, dao)
 }
@@ -56,7 +56,7 @@ suspend fun DialerRepository.importBackup(rawData: String, passwordChars: CharAr
 // Speed Dial
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getSpeedDial(): Flow<List<SpeedDial>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getSpeedDialFlow() }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getSpeedDialFlow() }
 suspend fun DialerRepository.saveSpeedDial(key: Int, number: String, name: String) =
     dao.insertSpeedDial(SpeedDial(key, number, name))
 suspend fun DialerRepository.deleteSpeedDial(key: Int) = dao.deleteSpeedDial(key)
@@ -64,7 +64,7 @@ suspend fun DialerRepository.deleteSpeedDial(key: Int) = dao.deleteSpeedDial(key
 // Quick Responses
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getQuickResponses(): Flow<List<QuickResponse>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getQuickResponsesFlow() }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getQuickResponsesFlow() }
 suspend fun DialerRepository.addQuickResponse(message: String) =
     dao.insertQuickResponse(QuickResponse(message = message))
 suspend fun DialerRepository.deleteQuickResponse(response: QuickResponse) =
@@ -83,10 +83,10 @@ suspend fun DialerRepository.savePreferredSim(sim: String) =
 suspend fun DialerRepository.getCallNote(number: String): CallNote? = dao.getLatestCallNote(number)
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getCallNotesForNumberFlow(number: String): Flow<List<CallNote>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getCallNotesForNumberFlow(number) }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getCallNotesForNumberFlow(number) }
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getAllCallNotes(): Flow<List<CallNote>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllCallNotesFlow() }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getAllCallNotesFlow() }
 suspend fun DialerRepository.saveCallNote(callNote: CallNote) = dao.insertCallNote(callNote)
 suspend fun DialerRepository.saveCallNote(number: String, note: String) =
     dao.insertCallNote(CallNote(number = number, note = note, lastUpdated = System.currentTimeMillis()))
@@ -97,7 +97,7 @@ suspend fun DialerRepository.deleteCallNotesForNumber(number: String) = dao.dele
 // Spam Management
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getAllSpamNumbers(): Flow<List<SpamNumber>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllSpamNumbersFlow() }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getAllSpamNumbersFlow() }
 suspend fun DialerRepository.addSpamNumber(number: String, label: String = "Spam") {
     dao.insertSpamNumber(SpamNumber(number.trim(), label.trim().ifBlank { "Spam" }))
     BlockedNumberContractManager.invalidateCaches()
@@ -154,7 +154,7 @@ suspend fun DialerRepository.exportSpamNumbersToCsv(): String {
 // Call Reminders
 @OptIn(ExperimentalCoroutinesApi::class)
 fun DialerRepository.getAllReminders(): Flow<List<CallReminder>> =
-    AppDatabase.databaseGeneration.flatMapLatest { dao.getAllRemindersFlow() }
+    AppDatabase.readyDatabaseFlow(context).flatMapLatest { it.dialerDao().getAllRemindersFlow() }
 suspend fun DialerRepository.saveReminder(reminder: CallReminder): Long = dao.insertReminder(reminder)
 suspend fun DialerRepository.updateReminder(reminder: CallReminder) = dao.updateReminder(reminder)
 suspend fun DialerRepository.deleteReminder(reminder: CallReminder) = dao.deleteReminder(reminder)

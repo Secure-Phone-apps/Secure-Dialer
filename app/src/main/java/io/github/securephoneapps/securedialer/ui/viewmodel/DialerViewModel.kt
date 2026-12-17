@@ -38,6 +38,7 @@ import androidx.paging.cachedIn
 import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.data.BackupRestoreManager
 import io.github.securephoneapps.securedialer.model.*
+import io.github.securephoneapps.securedialer.ui.components.RecentsFilter
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
@@ -115,6 +116,8 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
 
     var searchQuery = mutableStateOf("")
     private val _searchQueryFlow = MutableStateFlow("")
+    var recentsFilter = mutableStateOf(RecentsFilter.ALL)
+    private val _recentsFilterFlow = MutableStateFlow(RecentsFilter.ALL)
     private val initialAccountFilter = prefs.getString("selected_account_filter", "") ?: ""
     var selectedAccountFilter = mutableStateOf(initialAccountFilter)
     private val _selectedAccountFilterFlow = MutableStateFlow(initialAccountFilter)
@@ -137,6 +140,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun onSearchQueryChange(newQuery: String) {
         searchQuery.value = newQuery
         _searchQueryFlow.value = newQuery
+    }
+
+    fun onRecentsFilterChange(filter: RecentsFilter) {
+        recentsFilter.value = filter
+        _recentsFilterFlow.value = filter
     }
 
     fun onAccountFilterChange(accountName: String) {
@@ -199,6 +207,9 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     val contactsPaged: Flow<PagingData<Contact>> = DialerViewModelHelpers.createContactsPagedFlow(
         repository, viewModelScope, _searchQueryFlow, _selectedAccountFilterFlow, _contactNameFormatFlow
     )
+    val callHistoryPaged: Flow<PagingData<CallRecord>> = DialerViewModelHelpers.createCallHistoryPagedFlow(
+        repository, viewModelScope, _searchQueryFlow, _recentsFilterFlow
+    )
     val favoriteContacts: StateFlow<List<Contact>> =
         DialerViewModelHelpers.createFavoriteContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
     val allContactsFlow: StateFlow<List<Contact>> =
@@ -212,6 +223,18 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     val dialpadMatches: StateFlow<List<DialpadMatch>> = DialerViewModelHelpers.createDialpadMatchesFlow(
         viewModelScope, allContactsFlow, allCallHistoryFlow, _dialpadInputFlow, _contactNameFormatFlow
     )
+
+    suspend fun loadContactsByIds(ids: Collection<Long>): List<Contact> =
+        repository.getContactsByIds(ids)
+
+    suspend fun loadContactIndexEntriesForQuery(query: String): List<ContactIndexEntry> {
+        if (query.isEmpty()) return emptyList()
+        return repository.searchContactIndexEntries(
+            query = query,
+            accountName = selectedAccountFilter.value,
+            isLastNameFirst = contactNameFormat.value == ContactNameFormat.LAST_NAME_FIRST
+        )
+    }
 
     // UI & Preference State
     var isDialpadVisible = mutableStateOf(false)
@@ -316,16 +339,24 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     init {
         DialerViewModelHelpers.initializeViewModel(this, repository, prefs, customSimLabels, viewModelScope)
         viewModelScope.launch {
-            allCallHistoryFlow.collect {
-                isCallLogInitialLoadComplete.value = true
+            allCallHistoryFlow.collect { records ->
+                if (records.isNotEmpty() || CallLogCache.diskLoadFinishedFlow.value) {
+                    isCallLogInitialLoadComplete.value = true
+                }
             }
         }
-        if (initialCallLogPerm && CallLogCache.getSnapshot().isEmpty()) {
-            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        if (CallLogCache.getSnapshot().isEmpty()) {
+            viewModelScope.launch(Dispatchers.IO) {
                 try {
-                    repository.fastFetchRecentCallLogs(limit = 50)
-                } catch (_: Throwable) {} finally {
-                    isCallLogInitialLoadComplete.value = true
+                    CallLogCache.awaitDiskLoad(getApplication())
+                    if (CallLogCache.getSnapshot().isEmpty() && initialCallLogPerm) {
+                        repository.fastFetchRecentCallLogs(limit = 50)
+                    }
+                } catch (_: Throwable) {
+                } finally {
+                    withContext(Dispatchers.Main.immediate) {
+                        isCallLogInitialLoadComplete.value = true
+                    }
                 }
             }
         }
@@ -575,6 +606,9 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleFavorite(contact: Contact, isFavorite: Boolean) = contactsCoordinator.toggleFavorite(contact, isFavorite)
     fun toggleFavorite(number: String, isFavorite: Boolean) = contactsCoordinator.toggleFavorite(number, isFavorite)
     suspend fun getCallHistoryByNumber(number: String): List<CallRecord> = contactsCoordinator.getCallHistoryByNumber(number)
+    suspend fun getCallRecordById(id: Int): CallRecord? = repository.getCallRecordById(id)
+    suspend fun getCallDashboardStats(sinceMs: Long = 0L): CallDashboardStats = repository.getCallDashboardStats(sinceMs)
+    fun getCallDashboardStatsFlow(sinceMs: Long = 0L): Flow<CallDashboardStats> = repository.getCallDashboardStatsFlow(sinceMs)
 
     fun addSpamNumber(number: String, label: String = "Spam") = spamAndBackupCoordinator.addSpamNumber(number, label)
     fun deleteSpamNumber(spam: SpamNumber) = spamAndBackupCoordinator.deleteSpamNumber(spam)

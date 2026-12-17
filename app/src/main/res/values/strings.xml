@@ -25,7 +25,6 @@
     <string name="search_placeholder">Search contacts &amp; numbers</string>
     <string name="search_settings_placeholder">Search settings...</string>
     <string name="search_clear">Clear</string>
-    <string name="search_results_count">Search results (%1$d)</string>
     <string name="no_matching_settings">No matching settings</string>
     <string name="no_matching_settings_desc">Try searching for terms like Dark mode, SIM, Blocking, or Gestures.</string>
     <string name="no_results_title">No results found</string>
@@ -90,7 +89,6 @@
     <string name="call_type_missed">Missed call</string>
     <string name="unknown">Unknown</string>
     <string name="recent_label_format">Recent • %1$s</string>
-    <string name="calls_count">%1$d calls</string>
     <string name="call_count_label">Call Count:</string>
     <string name="call_summary_prefix">%1$s Call Summary</string>
     <string name="today_call_summary">Today\'s Call Summary</string>
@@ -141,7 +139,6 @@
     <string name="call_waiting_notice">Answering will put your current call on hold.</string>
     <string name="call_waiting_swipe_hint">Swipe card to silence alert</string>
     <string name="call_waiting_incoming_from">Incoming call from:</string>
-    <string name="conference" tools:ignore="UnusedResources">Conference (%1$d)</string>
     <string name="caller_verified">Verified</string>
     <string name="no_answer">No Answer</string>
 
@@ -295,7 +292,6 @@
     <string name="settings_spam_protection">Offline Spam Protection</string>
     <string name="local_offline_protection">Local Offline Protection</string>
     <string name="spam_entries_label">Spam Entries</string>
-    <string name="spam_numbers_blocked">%1$d numbers blocked</string>
     <string name="label_phone_number_hint">Phone Number</string>
     <string name="label_spam_label_hint">Label</string>
     <string name="btn_add_to_offline_db">Add to Offline Database</string>
@@ -305,8 +301,6 @@
     <string name="btn_clear_all">Clear All</string>
     <string name="btn_export_blocklist">Export Blocklist</string>
     <string name="btn_import_blocklist">Import File</string>
-    <string name="blocklist_import_count_success">Imported %1$d blocked numbers!</string>
-    <string name="spam_import_count_success">Imported %1$d spam entries!</string>
 
 
     <!-- Settings - Dynamic Island Call Capsule -->
@@ -370,7 +364,6 @@
     <string name="call_details">Call Details</string>
     <string name="delete_all_history">Delete all history</string>
     <string name="no_matching_calls_for">No matching calls for \"%1$s\"</string>
-    <string name="summary_missed_and_time">Missed: %1$d • Time: %2$s</string>
     <string name="summary_range_today">Today</string>
     <string name="total_talk_time">Total Talk Time</string>
     <string name="summary_range_week_tab">Week</string>
@@ -388,8 +381,6 @@
     <string name="search_notes_placeholder">Search notes or numbers...</string>
     <string name="note_deleted_toast">Call note deleted</string>
     <string name="add_call_note_btn">Add Call Note</string>
-    <string name="call_notes_count_title">Call Notes (%1$d)</string>
-    <string name="call_notes_count_badge">%1$d notes</string>
     <string name="jot_call_note_title">Jot Call Note</string>
     <string name="call_note">Call Note</string>
     <string name="note_saved">Note saved securely</string>
@@ -402,7 +393,6 @@
     <string name="settings_post_call_timer">Auto-Dismiss Countdown</string>
     <string name="settings_post_call_timer_sub">Automatically close action sheet after countdown expires</string>
     <string name="timer_never">Never</string>
-    <string name="timer_seconds_format">%1$d sec</string>
     <string name="settings_fake_call_sim">Fake Call Simulator</string>
     <string name="settings_fake_call_sim_sub">Schedule simulated incoming calls</string>
     <string name="caller_identity">Caller Identity</string>
@@ -412,8 +402,6 @@
     <string name="sequential_multi_call_title">Sequential Multi-Call Options</string>
     <string name="sequential_multi_call_desc">Trigger consecutive incoming calls</string>
     <string name="repeat_interval_label">Repeat Interval</string>
-    <string name="schedule_sequential_calls">Schedule %1$d Calls</string>
-    <string name="schedule_escape_call">Schedule Call (%1$d sec)</string>
     <string name="schedule_call_btn">Schedule Call</string>
     <string name="btn_cancel_scheduled_escape_calls">Cancel Scheduled Calls</string>
     <string name="fake_call_mode_timer">Timer Delay</string>
@@ -438,7 +426,6 @@
     <string name="unit_min">min</string>
     <string name="unit_hour">hour</string>
     <string name="callback_reminders_title">Callback Reminders</string>
-    <string name="callback_reminders_stats">%1$d active, %2$d completed</string>
     <string name="active_reminders_title">Active Reminders</string>
     <string name="no_active_reminders_title">No Active Reminders</string>
     <string name="no_active_reminders_desc">Set callback alarms directly from call details</string>
@@ -524,23 +511,17 @@
     <string name="move_to_private_vault">Move to Private Vault</string>
     <string name="export_to_system_contacts">Copy to Device</string>
     <string name="action_select_contacts">Select</string>
-    <string name="multi_select_title">%1$d selected</string>
     <string name="action_select_all">Select All</string>
     <string name="action_deselect_all">Clear</string>
     <string name="action_export_vcf">Export VCF</string>
     <string name="confirm_delete_contact_title">Delete contact?</string>
     <string name="confirm_delete_contact_msg">Permanently remove %1$s?</string>
-    <string name="confirm_delete_contacts_title">Delete %1$d contacts?</string>
-    <string name="confirm_delete_contacts_msg">Permanently remove %1$d selected contacts? This cannot be undone.</string>
     <string name="vcf_import_dest_title">Choose Import Storage</string>
     <string name="vcf_import_dest_desc">Where should the imported vCard contacts be saved?</string>
     <string name="vcf_import_dest_private">App Private Vault (Encrypted)</string>
     <string name="vcf_import_dest_private_sub">Hidden from Android system contacts &amp; other apps</string>
     <string name="vcf_import_dest_system">Device Contacts Account</string>
     <string name="vcf_import_dest_system_sub">Syncs with your selected system account (Android Contacts)</string>
-    <string name="vcf_imported_summary">Imported %1$d contacts with full details</string>
-    <string name="toast_moved_to_private_vault">Moved %1$d contacts to Private Vault</string>
-    <string name="toast_deleted_contacts">Deleted %1$d contacts</string>
     <string name="toast_copied_to_device">Copied %1$s to Device Contacts</string>
     <string name="btn_dismiss">Dismiss</string>
     <string name="btn_learn_more">Learn more</string>
@@ -581,7 +562,6 @@
     <string name="call_type_blocked">Blocked call</string>
     <string name="screened_by_app">Screened by %1$s</string>
     <string name="private_number">Private number</string>
-    <string name="missed_calls_notification_title">%1$d missed calls</string>
     <string name="tap_to_view_call_log">Tap to view call log</string>
     <string name="search_cat_appearance">Appearance</string>
     <string name="search_cat_sound_gestures">Sound &amp; Gestures</string>
@@ -831,7 +811,6 @@
     <string name="about_signing_sha256_label">Signing SHA-256 (Tap to copy):\n%1$s</string>
     <string name="about_fingerprint_copied">Signing SHA-256 copied to clipboard</string>
     <string name="unit_day">day</string>
-    <string name="conference_participants_count">%1$d participants</string>
     <string name="desc_split_call">Split call</string>
     <string name="desc_drop_participant">Drop participant</string>
     <string name="palette_expressive_lime">Expressive Lime</string>
@@ -885,4 +864,104 @@
     <string name="ringtone_reset_desc">Reset to system default</string>
     <string name="search_item_ringtones">Ringtones (SIM 1 &amp; SIM 2)</string>
     <string name="search_desc_ringtones">Choose custom or per-SIM ringtones</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">Default</string>
+    <string name="badge_default_short">D</string>
+    <string name="cd_set_default_number">Set as default number</string>
+    <string name="label_main">Main</string>
+    <string name="label_custom">Custom</string>
+    <string name="label_default_carrier">Carrier</string>
+    <string name="label_mobile_network">Mobile Network</string>
+    <string name="callback_reminders_stats_format">%1$s, %2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="one">Search result (%1$d)</item>
+        <item quantity="other">Search results (%1$d)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="one">%1$d call</item>
+        <item quantity="other">%1$d calls</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="one">Conference (%1$d)</item>
+        <item quantity="other">Conference (%1$d)</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="one">%1$d number blocked</item>
+        <item quantity="other">%1$d numbers blocked</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="one">Imported %1$d blocked number!</item>
+        <item quantity="other">Imported %1$d blocked numbers!</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="one">Imported %1$d spam entry!</item>
+        <item quantity="other">Imported %1$d spam entries!</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="one">Missed: %1$d • Time: %2$s</item>
+        <item quantity="other">Missed: %1$d • Time: %2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="one">Call Note (%1$d)</item>
+        <item quantity="other">Call Notes (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="one">%1$d sec</item>
+        <item quantity="other">%1$d sec</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="one">Schedule %1$d Call</item>
+        <item quantity="other">Schedule %1$d Calls</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="one">Schedule Call (%1$d sec)</item>
+        <item quantity="other">Schedule Call (%1$d sec)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="one">%1$d completed</item>
+        <item quantity="other">%1$d completed</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="one">Delete %1$d contact?</item>
+        <item quantity="other">Delete %1$d contacts?</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="one">Permanently remove %1$d selected contact? This cannot be undone.</item>
+        <item quantity="other">Permanently remove %1$d selected contacts? This cannot be undone.</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="one">Imported %1$d contact with full details</item>
+        <item quantity="other">Imported %1$d contacts with full details</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="one">Moved %1$d contact to Private Vault</item>
+        <item quantity="other">Moved %1$d contacts to Private Vault</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="one">Deleted %1$d contact</item>
+        <item quantity="other">Deleted %1$d contacts</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="one">%1$d missed call</item>
+        <item quantity="other">%1$d missed calls</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="one">%1$d participant</item>
+        <item quantity="other">%1$d participants</item>
+    </plurals>
 </resources>

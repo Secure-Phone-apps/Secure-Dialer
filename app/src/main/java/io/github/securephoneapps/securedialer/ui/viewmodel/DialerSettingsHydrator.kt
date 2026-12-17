@@ -38,8 +38,11 @@ internal object DialerSettingsHydrator {
         onAccountFilterHydrated: (String) -> Unit
     ) {
         try {
-            val settings = repository.dao.getAllSettingsList().associate { it.key to it.value }
-            val existingPrefs = prefs.all
+            val (settings, existingPrefs) = withContext(Dispatchers.IO) {
+                val loadedSettings = repository.awaitDao().getAllSettingsList().associate { it.key to it.value }
+                val loadedPrefs = prefs.all
+                loadedSettings to loadedPrefs
+            }
             val pendingStrings = ArrayList<Pair<String, String>>()
             val pendingBooleans = ArrayList<Pair<String, Boolean>>()
             val pendingInts = ArrayList<Pair<String, Int>>()
@@ -225,7 +228,9 @@ internal object DialerSettingsHydrator {
                 vm.isPostCallActionsEnabled.value = savedPostCallEnabled
                 stageBoolean("is_post_call_actions_enabled", savedPostCallEnabled)
             } else {
-                repository.dao.insertSetting(AppSetting("is_post_call_actions_enabled", vm.isPostCallActionsEnabled.value.toString()))
+                withContext(Dispatchers.IO) {
+                    repository.awaitDao().insertSetting(AppSetting("is_post_call_actions_enabled", vm.isPostCallActionsEnabled.value.toString()))
+                }
             }
 
             val savedDismissDuration = settings["post_call_dismiss_duration_seconds"]?.toIntOrNull()
@@ -233,7 +238,9 @@ internal object DialerSettingsHydrator {
                 vm.postCallDismissDurationSeconds.intValue = savedDismissDuration
                 stageInt("post_call_dismiss_duration_seconds", savedDismissDuration)
             } else {
-                repository.dao.insertSetting(AppSetting("post_call_dismiss_duration_seconds", vm.postCallDismissDurationSeconds.intValue.toString()))
+                withContext(Dispatchers.IO) {
+                    repository.awaitDao().insertSetting(AppSetting("post_call_dismiss_duration_seconds", vm.postCallDismissDurationSeconds.intValue.toString()))
+                }
             }
 
             settings["flash_alerts_enabled"]?.toBooleanStrictOrNull()?.let {
@@ -285,11 +292,13 @@ internal object DialerSettingsHydrator {
             }
 
             if (pendingStrings.isNotEmpty() || pendingBooleans.isNotEmpty() || pendingInts.isNotEmpty() || pendingLongs.isNotEmpty()) {
-                prefs.edit {
-                    for ((k, v) in pendingStrings) putString(k, v)
-                    for ((k, v) in pendingBooleans) putBoolean(k, v)
-                    for ((k, v) in pendingInts) putInt(k, v)
-                    for ((k, v) in pendingLongs) putLong(k, v)
+                withContext(Dispatchers.IO) {
+                    prefs.edit {
+                        for ((k, v) in pendingStrings) putString(k, v)
+                        for ((k, v) in pendingBooleans) putBoolean(k, v)
+                        for ((k, v) in pendingInts) putInt(k, v)
+                        for ((k, v) in pendingLongs) putLong(k, v)
+                    }
                 }
             }
         } catch (_: Exception) {}

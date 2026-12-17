@@ -11,7 +11,6 @@
     <string name="search_placeholder">搜索联系人和号码</string>
     <string name="search_settings_placeholder">搜索设置...</string>
     <string name="search_clear">清除</string>
-    <string name="search_results_count">搜索结果 (%1$d)</string>
     <string name="no_matching_settings">没有匹配的设置项</string>
     <string name="no_matching_settings_desc">尝试搜索深色模式、SIM 卡、拦截或手势等关键词。</string>
     <string name="no_results_title">未找到结果</string>
@@ -70,7 +69,6 @@
     <string name="call_type_missed">未接来电</string>
     <string name="unknown">未知</string>
     <string name="recent_label_format">最近 • %1$s</string>
-    <string name="calls_count">%1$d 次通话</string>
     <string name="call_count_label">来电次数：</string>
     <string name="call_summary_prefix">%1$s通话摘要</string>
     <string name="today_call_summary">今日通话摘要</string>
@@ -117,7 +115,6 @@
     <string name="call_waiting_notice">接听会将当前通话置于保持状态。</string>
     <string name="call_waiting_swipe_hint">滑动卡片静音提醒</string>
     <string name="call_waiting_incoming_from">来电来自：</string>
-    <string name="conference">多方通话（%1$d）</string>
     <string name="caller_verified">已验证</string>
     <string name="no_answer">无人接听</string>
     <string name="no_favorites_title">暂无收藏</string>
@@ -251,7 +248,6 @@
     <string name="settings_spam_protection">离线骚扰防护</string>
     <string name="local_offline_protection">本地离线防护</string>
     <string name="spam_entries_label">骚扰条目</string>
-    <string name="spam_numbers_blocked">已拦截 %1$d 个号码</string>
     <string name="label_phone_number_hint">电话号码</string>
     <string name="label_spam_label_hint">标签</string>
     <string name="btn_add_to_offline_db">添加到离线数据库</string>
@@ -261,8 +257,6 @@
     <string name="btn_clear_all">全部清除</string>
     <string name="btn_export_blocklist">导出拦截名单</string>
     <string name="btn_import_blocklist">导入文件</string>
-    <string name="blocklist_import_count_success">已导入 %1$d 个拦截号码！</string>
-    <string name="spam_import_count_success">已导入 %1$d 条骚扰条目！</string>
     <string name="settings_dynamic_island_title">灵动岛通话胶囊</string>
     <string name="settings_dynamic_island_sub">通话进行时在屏幕前置摄像头周围悬浮交互式通话胶囊</string>
     <string name="settings_dynamic_island_speaker_only">仅在免提扬声器时显示</string>
@@ -315,7 +309,6 @@
     <string name="call_details">通话详情</string>
     <string name="delete_all_history">删除所有历史记录</string>
     <string name="no_matching_calls_for">没有与“%1$s”匹配的通话</string>
-    <string name="summary_missed_and_time">未接：%1$d • 时长：%2$s</string>
     <string name="summary_range_today">今天</string>
     <string name="total_talk_time">通话总时长</string>
     <string name="summary_range_week_tab">周</string>
@@ -333,8 +326,6 @@
     <string name="search_notes_placeholder">搜索备注或号码...</string>
     <string name="note_deleted_toast">通话备注已删除</string>
     <string name="add_call_note_btn">添加通话备注</string>
-    <string name="call_notes_count_title">通话备注 (%1$d)</string>
-    <string name="call_notes_count_badge">%1$d 条备注</string>
     <string name="jot_call_note_title">记录通话备注</string>
     <string name="call_note">通话备注</string>
     <string name="note_saved">备注已安全保存</string>
@@ -345,7 +336,6 @@
     <string name="settings_post_call_timer">自动关闭倒计时</string>
     <string name="settings_post_call_timer_sub">倒计时结束后自动关闭快捷操作面板</string>
     <string name="timer_never">永不</string>
-    <string name="timer_seconds_format">%1$d秒</string>
     <string name="settings_fake_call_sim">模拟来电</string>
     <string name="settings_fake_call_sim_sub">预约模拟的来电</string>
     <string name="caller_identity">来电者身份</string>
@@ -355,8 +345,6 @@
     <string name="sequential_multi_call_title">连续多次来电选项</string>
     <string name="sequential_multi_call_desc">触发连续的来电</string>
     <string name="repeat_interval_label">重复间隔</string>
-    <string name="schedule_sequential_calls">预约 %1$d 次来电</string>
-    <string name="schedule_escape_call">预约来电 (%1$d 秒)</string>
     <string name="schedule_call_btn">预定来电</string>
     <string name="btn_cancel_scheduled_escape_calls">取消已预约的来电</string>
     <string name="fake_call_mode_timer">倒计时延迟</string>
@@ -381,7 +369,6 @@
     <string name="unit_min">分钟</string>
     <string name="unit_hour">小时</string>
     <string name="callback_reminders_title">回电提醒</string>
-    <string name="callback_reminders_stats">%1$d 个待处理，%2$d 个已完成</string>
     <string name="active_reminders_title">进行中的提醒</string>
     <string name="no_active_reminders_title">暂无进行中的提醒</string>
     <string name="no_active_reminders_desc">可直接在通话详情中设置回拨闹钟</string>
@@ -461,23 +448,17 @@
     <string name="move_to_private_vault">移至保险箱</string>
     <string name="export_to_system_contacts">复制到设备</string>
     <string name="action_select_contacts">选择</string>
-    <string name="multi_select_title">已选 %1$d 项</string>
     <string name="action_select_all">全选</string>
     <string name="action_deselect_all">清除</string>
     <string name="action_export_vcf">导出 VCF</string>
     <string name="confirm_delete_contact_title">删除联系人？</string>
     <string name="confirm_delete_contact_msg">确定永久删除 %1$s 吗？</string>
-    <string name="confirm_delete_contacts_title">删除 %1$d 位联系人？</string>
-    <string name="confirm_delete_contacts_msg">确定永久删除所选的 %1$d 位联系人吗？此操作无法撤销。</string>
     <string name="vcf_import_dest_title">选择导入保存位置</string>
     <string name="vcf_import_dest_desc">将导入的 vCard 联系人保存到哪里？</string>
     <string name="vcf_import_dest_private">应用隐私保险箱 (加密)</string>
     <string name="vcf_import_dest_private_sub">对 Android 系统通讯录和其他应用隐藏</string>
     <string name="vcf_import_dest_system">设备联系人账户</string>
     <string name="vcf_import_dest_system_sub">保存到您选择的系统账户 (Android 通讯录)</string>
-    <string name="vcf_imported_summary">已完整导入 %1$d 位联系人</string>
-    <string name="toast_moved_to_private_vault">已将 %1$d 位联系人移至隐私保险箱</string>
-    <string name="toast_deleted_contacts">已删除 %1$d 位联系人</string>
     <string name="toast_copied_to_device">已将 %1$s 复制到设备通讯录</string>
     <string name="btn_dismiss">忽略</string>
     <string name="btn_learn_more">了解更多</string>
@@ -517,8 +498,7 @@
     <string name="call_type_rejected">已拒接电话</string>
     <string name="call_type_blocked">已拦截电话</string>
     <string name="screened_by_app">由 %1$s 拦截</string>
-    <string name="private_number">私人号码</string>
-    <string name="missed_calls_notification_title">%1$d 个未接来电</string>
+    <string name="private_number">隐藏号码</string>
     <string name="tap_to_view_call_log">轻点查看通话记录</string>
     <string name="search_cat_appearance">外观</string>
     <string name="search_cat_sound_gestures">声音与手势</string>
@@ -686,7 +666,7 @@
     <string name="notif_channel_incoming_shade_name">来电（全屏界面已打开）</string>
     <string name="notif_channel_incoming_shade_desc">全屏来电界面显示期间在状态栏保留的来电条目</string>
     <string name="search_item_incoming_screen_on">来电显示方式（亮屏时）</string>
-    <string name="search_desc_incoming_screen_on">选择亮屏解锁时显示横幅通知或全屏来电</string>
+    <string name="search_desc_incoming_screen_on">选择亮屏解锁状态下显示横幅通知或全屏来电</string>
     <string name="search_item_incoming_screen_off">来电显示方式（息屏 / 锁屏时）</string>
     <string name="search_desc_incoming_screen_off">选择息屏或锁屏时唤醒全屏或仅显示通知</string>
     <string name="toast_spam_added">已将号码添加到离线骚扰数据库</string>
@@ -768,7 +748,6 @@
     <string name="about_signing_sha256_label">签名 SHA-256 指纹（点击复制）：\n%1$s</string>
     <string name="about_fingerprint_copied">签名 SHA-256 指纹已复制</string>
     <string name="unit_day">天</string>
-    <string name="conference_participants_count">%1$d 位参与者</string>
     <string name="desc_split_call">分离通话</string>
     <string name="desc_drop_participant">挂断此参与者</string>
     <string name="palette_expressive_lime">青柠绿</string>
@@ -822,4 +801,82 @@
     <string name="ringtone_reset_desc">重置为系统默认</string>
     <string name="search_item_ringtones">铃声 (SIM 1 和 SIM 2)</string>
     <string name="search_desc_ringtones">选择自定义或各 SIM 卡铃声</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">默认</string>
+    <string name="badge_default_short">默</string>
+    <string name="cd_set_default_number">设为默认号码</string>
+    <string name="label_main">主要</string>
+    <string name="label_custom">自定义</string>
+    <string name="label_default_carrier">运营商</string>
+    <string name="label_mobile_network">移动网络</string>
+    <string name="callback_reminders_stats_format">%1$s，%2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="other">搜索结果 (%1$d)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="other">%1$d 次通话</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="other">多方通话（%1$d）</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="other">已拦截 %1$d 个号码</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="other">已导入 %1$d 个拦截号码！</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="other">已导入 %1$d 条骚扰条目！</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="other">未接：%1$d • 时长：%2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="other">通话备注 (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="other">%1$d 条备注</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="other">%1$d秒</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="other">预约 %1$d 次来电</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="other">预约来电 (%1$d 秒)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="other">%1$d 个待处理</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="other">%1$d 个已完成</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="other">已选 %1$d 项</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="other">删除 %1$d 位联系人？</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="other">确定永久删除所选的 %1$d 位联系人吗？此操作无法撤销。</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="other">已完整导入 %1$d 位联系人</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="other">已将 %1$d 位联系人移至隐私保险箱</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="other">已删除 %1$d 位联系人</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="other">%1$d 个未接来电</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="other">%1$d 位参与者</item>
+    </plurals>
 </resources>

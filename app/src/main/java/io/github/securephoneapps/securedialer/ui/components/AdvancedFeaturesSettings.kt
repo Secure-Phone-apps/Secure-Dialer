@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -207,7 +208,7 @@ fun AdvancedFeaturesSettings(
                             )
                             val timerLabel = when (postCallDismissDuration) {
                                 0 -> stringResource(R.string.timer_never)
-                                else -> stringResource(R.string.timer_seconds_format, postCallDismissDuration)
+                                else -> pluralStringResource(R.plurals.timer_seconds_format, postCallDismissDuration, postCallDismissDuration)
                             }
                             Text(
                                 text = timerLabel,
@@ -231,7 +232,7 @@ fun AdvancedFeaturesSettings(
                                 val label = if (seconds == 0) {
                                     stringResource(R.string.timer_never)
                                 } else {
-                                    "${seconds}s"
+                                    stringResource(R.string.duration_s, seconds)
                                 }
                                 FilterChip(
                                     selected = isSelected,

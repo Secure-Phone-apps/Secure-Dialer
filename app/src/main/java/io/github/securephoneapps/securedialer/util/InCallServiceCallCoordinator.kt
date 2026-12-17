@@ -358,9 +358,9 @@ internal class InCallServiceCallCoordinator(
         } catch (_: Throwable) {
             true
         }
-        val fsiDeniedOnAndroid14Plus = decision.attachFullScreenIntent &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            !CallScreenPermissionHelper.canUseFullScreenIntent(service)
+        val canUseFsi = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            CallScreenPermissionHelper.canUseFullScreenIntent(service)
+        val fsiDeniedOnAndroid14Plus = decision.attachFullScreenIntent && !canUseFsi
 
         val shouldLaunchActivity = decision.launchFullScreenUi ||
             !notificationPosted ||
@@ -373,8 +373,36 @@ internal class InCallServiceCallCoordinator(
                 showIncomingNotification(
                     call,
                     false,
-                    decision.copy(attachFullScreenIntent = true, useSilentShadeNotification = false)
+                    decision.copy(
+                        attachFullScreenIntent = canUseFsi,
+                        useSilentShadeNotification = false
+                    )
                 )
+            } else if (decision.launchFullScreenUi && !CallManager.isInCallUiVisible.value) {
+                // Xiaomi HyperOS/MIUI, OPPO ColorOS, and Vivo FuntouchOS often drop background startActivity()
+                // silently without throwing. Verify UI visibility shortly after launch and promote heads-up fallback.
+                serviceScope.launch {
+                    delay(350L)
+                    withContext(Dispatchers.Main) {
+                        val stillRinging = call.compatState() == Call.STATE_RINGING &&
+                            !CallManager.isDisconnectRequested(call) &&
+                            !blockedRejectedCalls.contains(call) &&
+                            !CallManager.isPreCancelledCall(call)
+                        if (stillRinging && !CallManager.isInCallUiVisible.value) {
+                            showIncomingNotification(
+                                call,
+                                false,
+                                IncomingCallPresentationDecision(
+                                    launchFullScreenUi = true,
+                                    wakeScreen = decision.wakeScreen,
+                                    attachFullScreenIntent = canUseFsi,
+                                    useSilentShadeNotification = false
+                                )
+                            )
+                            launchCallScreen(answerOnLaunch = false)
+                        }
+                    }
+                }
             }
         }
         if (decision.wakeScreen) {

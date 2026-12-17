@@ -155,7 +155,7 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
             )
 
             val title = if (safeCount > 1) {
-                context.getString(R.string.missed_calls_notification_title, safeCount)
+                context.resources.getQuantityString(R.plurals.missed_calls_notification_title, safeCount, safeCount)
             } else {
                 context.getString(R.string.call_type_missed)
             }

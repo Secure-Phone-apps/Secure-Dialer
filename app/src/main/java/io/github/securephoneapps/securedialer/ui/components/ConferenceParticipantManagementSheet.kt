@@ -120,7 +120,7 @@ fun ConferenceParticipantManagementSheet(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.conference_participants_count, participants.size),
+                    text = pluralStringResource(R.plurals.conference_participants_count, participants.size, participants.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -190,6 +190,50 @@ interface DialerDao {
     fun searchContacts(query: String, accountName: String = "", isLastNameFirst: Boolean = false): PagingSource<Int, Contact> =
         if (isLastNameFirst) searchContactsLast(query, accountName) else searchContactsFirst(query, accountName)
 
+    @Query("""
+        SELECT id, name, accountName, accountType FROM (
+            SELECT id, name, number, t9Mapping, note, accountName, accountType, sortKeyFirst FROM contacts
+            UNION ALL
+            SELECT -id AS id, name, number, t9Mapping, note, accountName, accountType, sortKeyFirst FROM private_contacts
+        )
+        WHERE (:accountName = '' 
+           OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
+           OR accountName = :accountName COLLATE NOCASE) 
+          AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\') 
+        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+    """)
+    suspend fun searchContactIndexEntriesFirst(query: String, accountName: String = ""): List<ContactIndexEntry>
+
+    @Query("""
+        SELECT id, name, accountName, accountType FROM (
+            SELECT id, name, number, t9Mapping, note, accountName, accountType, sortKeyLast FROM contacts
+            UNION ALL
+            SELECT -id AS id, name, number, t9Mapping, note, accountName, accountType, sortKeyLast FROM private_contacts
+        )
+        WHERE (:accountName = '' 
+           OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault')) 
+           OR accountName = :accountName COLLATE NOCASE) 
+          AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\') 
+        ORDER BY sortKeyLast COLLATE NOCASE ASC
+    """)
+    suspend fun searchContactIndexEntriesLast(query: String, accountName: String = ""): List<ContactIndexEntry>
+
+    suspend fun searchContactIndexEntries(
+        query: String,
+        accountName: String = "",
+        isLastNameFirst: Boolean = false
+    ): List<ContactIndexEntry> =
+        if (isLastNameFirst) searchContactIndexEntriesLast(query, accountName) else searchContactIndexEntriesFirst(query, accountName)
+
+    @Query("SELECT * FROM contacts WHERE id IN (:ids)")
+    suspend fun getSystemContactsByIds(ids: List<Long>): List<Contact>
+
+    @Query("""
+        SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
+        FROM private_contacts WHERE id IN (:privateIds)
+    """)
+    suspend fun getPrivateContactsAsContactByIds(privateIds: List<Long>): List<Contact>
+
     @Transaction
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertContacts(contacts: List<Contact>)
@@ -307,8 +351,47 @@ interface DialerDao {
 
     // ================= CALL HISTORY =================
 
+    @Query("""
+        SELECT * FROM call_history
+        WHERE (:filterType = '' OR type = :filterType)
+          AND (:query = '' OR (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR callScreeningAppName LIKE :query ESCAPE '\'))
+        ORDER BY timestampMs DESC, id DESC
+    """)
+    fun getCallHistoryPaged(filterType: String, query: String): PagingSource<Int, CallRecord>
+
     @Query("SELECT * FROM call_history ORDER BY timestampMs DESC, id DESC")
     fun getCallHistoryPaged(): PagingSource<Int, CallRecord>
+
+    @Query("SELECT * FROM call_history WHERE id = :id LIMIT 1")
+    suspend fun getCallRecordById(id: Int): CallRecord?
+
+    @Query("""
+        SELECT 
+            COUNT(*) AS totalCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'MISSED' THEN 1 ELSE 0 END), 0) AS missedCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'OUTGOING' THEN 1 ELSE 0 END), 0) AS outgoingCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'INCOMING' THEN 1 ELSE 0 END), 0) AS receivedCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'BLOCKED' THEN 1 ELSE 0 END), 0) AS blockedCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedCallsCount,
+            COALESCE(SUM(duration), 0) AS totalDurationSeconds
+        FROM call_history
+        WHERE (:sinceMs <= 0 OR timestampMs >= :sinceMs)
+    """)
+    suspend fun getCallDashboardStats(sinceMs: Long = 0L): CallDashboardStats
+
+    @Query("""
+        SELECT 
+            COUNT(*) AS totalCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'MISSED' THEN 1 ELSE 0 END), 0) AS missedCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'OUTGOING' THEN 1 ELSE 0 END), 0) AS outgoingCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'INCOMING' THEN 1 ELSE 0 END), 0) AS receivedCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'BLOCKED' THEN 1 ELSE 0 END), 0) AS blockedCallsCount,
+            COALESCE(SUM(CASE WHEN type = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedCallsCount,
+            COALESCE(SUM(duration), 0) AS totalDurationSeconds
+        FROM call_history
+        WHERE (:sinceMs <= 0 OR timestampMs >= :sinceMs)
+    """)
+    fun getCallDashboardStatsFlow(sinceMs: Long = 0L): Flow<CallDashboardStats>
 
     @Query("SELECT * FROM call_history ORDER BY timestampMs DESC, id DESC LIMIT 5000")
     fun getAllCallHistoryFlow(): Flow<List<CallRecord>>
@@ -368,6 +451,16 @@ interface DialerDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM blocked_numbers WHERE number = :number)")
     suspend fun isBlocked(number: String): Boolean
+
+    @Query(
+        "SELECT number FROM blocked_numbers WHERE " +
+            "number LIKE '%*%' " +
+            "OR LOWER(number) = LOWER(:raw) " +
+            "OR number = :clean " +
+            "OR (:digits != '' AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(number, '+', ''), '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '/', '') = :digits) " +
+            "OR (:suffix7 != '' AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(number, '+', ''), '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '/', '') LIKE '%' || :suffix7)"
+    )
+    suspend fun findCandidateBlockedNumbers(raw: String, clean: String, digits: String, suffix7: String): List<String>
 
     // ================= SPEED DIAL =================
 
@@ -480,6 +573,16 @@ interface DialerDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM spam_numbers WHERE number = :number)")
     suspend fun isSpamNumber(number: String): Boolean
+
+    @Query(
+        "SELECT number FROM spam_numbers WHERE " +
+            "number LIKE '%*%' " +
+            "OR LOWER(number) = LOWER(:raw) " +
+            "OR number = :clean " +
+            "OR (:digits != '' AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(number, '+', ''), '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '/', '') = :digits) " +
+            "OR (:suffix7 != '' AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(number, '+', ''), '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '/', '') LIKE '%' || :suffix7)"
+    )
+    suspend fun findCandidateSpamNumbers(raw: String, clean: String, digits: String, suffix7: String): List<String>
 
     // ================= CALL REMINDERS =================
 

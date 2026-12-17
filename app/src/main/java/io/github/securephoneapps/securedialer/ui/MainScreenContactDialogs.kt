@@ -32,13 +32,13 @@ fun MainScreenContactDialogs(
     var isEditContactDialogVisible by viewModel.isEditContactDialogVisible
     var isAddToExistingSheetVisible by viewModel.isAddToExistingSheetVisible
     val addToExistingPendingNumber by viewModel.addToExistingPendingNumber
-    val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
     var oldContactToEdit by viewModel.oldContactToEdit
     val newContactName by viewModel.newContactName
     val newContactNumber by viewModel.newContactNumber
     val newContactLabel by viewModel.newContactLabel
 
     if (isAddToExistingSheetVisible) {
+        val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
         AddToExistingContactSheet(
             contacts = allContacts,
             pendingNumber = addToExistingPendingNumber,

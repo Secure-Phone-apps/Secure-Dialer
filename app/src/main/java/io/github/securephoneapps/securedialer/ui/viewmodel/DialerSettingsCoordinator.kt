@@ -11,6 +11,7 @@ import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class DialerSettingsCoordinator(
@@ -21,27 +22,27 @@ class DialerSettingsCoordinator(
 
     fun updateSettingString(key: String, value: String) {
         prefs.edit { putString(key, value) }
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
-                repository.dao.insertSetting(AppSetting(key, value))
+                repository.awaitDao().insertSetting(AppSetting(key, value))
             } catch (_: Exception) {}
         }
     }
 
     fun updateSettingBoolean(key: String, value: Boolean) {
         prefs.edit { putBoolean(key, value) }
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
-                repository.dao.insertSetting(AppSetting(key, value.toString()))
+                repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
             } catch (_: Exception) {}
         }
     }
 
     fun updateSettingInt(key: String, value: Int) {
         prefs.edit { putInt(key, value) }
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
-                repository.dao.insertSetting(AppSetting(key, value.toString()))
+                repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
             } catch (_: Exception) {}
         }
     }
@@ -89,10 +90,10 @@ class DialerSettingsCoordinator(
 
     fun updatePreferredSim(sim: String) {
         prefs.edit { putString("preferred_sim", sim) }
-        scope.launch { repository.savePreferredSim(sim) }
+        scope.launch(Dispatchers.IO) { repository.savePreferredSim(sim) }
     }
 
     fun updateVoicemailNumber(num: String) {
-        scope.launch { repository.saveVoicemailNumber(num) }
+        scope.launch(Dispatchers.IO) { repository.saveVoicemailNumber(num) }
     }
 }

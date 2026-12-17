@@ -175,12 +175,6 @@ android {
   }
 }
 
-tasks.configureEach {
-  if (name.contains("ArtProfile", ignoreCase = true)) {
-    enabled = false
-  }
-}
-
 configurations.all {
   resolutionStrategy {
     force("org.bouncycastle:bcprov-jdk18on:1.84")

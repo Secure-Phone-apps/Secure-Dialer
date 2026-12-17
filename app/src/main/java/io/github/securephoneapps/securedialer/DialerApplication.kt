@@ -32,9 +32,12 @@ class DialerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Ultra-fast non-blocking cold startup:
-        // Offload CallLogCache, ContactCache, and DirectBoot SharedPreferences mirroring to Dispatchers.IO
+        // Prioritize CallLogCache load first on its own IO coroutine so recents are ready before Frame 1,
+        // without waiting behind ContactCache or DirectBoot SharedPreferences mirroring.
         applicationScope.launch(Dispatchers.IO) {
             CallLogCache.init(this@DialerApplication)
+        }
+        applicationScope.launch(Dispatchers.IO) {
             ContactCache.init(this@DialerApplication)
             DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
         }

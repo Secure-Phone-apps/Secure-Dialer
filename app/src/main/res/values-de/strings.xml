@@ -11,8 +11,7 @@
     <string name="search_placeholder">Kontakte &amp; Nummern suchen</string>
     <string name="search_settings_placeholder">Einstellungen suchen...</string>
     <string name="search_clear">Löschen</string>
-    <string name="search_results_count">Ergebnisse (%1$d)</string>
-    <string name="no_matching_settings">Keine</string>
+    <string name="no_matching_settings">Keine Treffer</string>
     <string name="no_matching_settings_desc">Versuchen Sie Begriffe wie Dunkelmodus, SIM, Blockieren oder Gesten.</string>
     <string name="no_results_title">Keine Ergebnisse gefunden</string>
     <string name="filter_all">Alle</string>
@@ -70,7 +69,6 @@
     <string name="call_type_missed">Entgangener Anruf</string>
     <string name="unknown">Unbekannt</string>
     <string name="recent_label_format">Letzte • %1$s</string>
-    <string name="calls_count">%1$d Anrufe</string>
     <string name="call_count_label">Anzahl:</string>
     <string name="call_summary_prefix">Zusammenfassung: %1$s</string>
     <string name="today_call_summary">Heutige Zusammenfassung</string>
@@ -117,7 +115,6 @@
     <string name="call_waiting_notice">Beim Antworten wird Ihr aktueller Anruf gehalten.</string>
     <string name="call_waiting_swipe_hint">Karte wischen, um Signalton stummzuschalten</string>
     <string name="call_waiting_incoming_from">Eingehender Anruf von:</string>
-    <string name="conference">Konferenz (%1$d)</string>
     <string name="caller_verified">Verifiziert</string>
     <string name="no_answer">Keine Antwort</string>
     <string name="no_favorites_title">Noch keine Favoriten</string>
@@ -150,7 +147,7 @@
     <string name="header_privacy_protection">DATENSCHUTZ</string>
     <string name="header_app_specs">APP-SPEZIFIKATIONEN</string>
     <string name="header_navigation_layout">NAVIGATION &amp; ANSICHT</string>
-    <string name="header_community">COMMUNITY &amp; UNTERSTÜTZUNG</string>
+    <string name="header_community">COMMUNITY</string>
     <string name="settings_carrier_call_settings">Netzbetreiber-Anrufeinstellungen</string>
     <string name="settings_carrier_call_settings_sub">Anklopfen, Anrufumleitung &amp; Zusatzdienste</string>
     <string name="settings_dark_theme">Dunkles Design</string>
@@ -166,7 +163,7 @@
     <string name="theme_hex_code_label">HEX</string>
     <string name="theme_hex_code_chip">Code</string>
     <string name="theme_apply">Anwenden</string>
-    <string name="settings_pure_black">Schwarz</string>
+    <string name="settings_pure_black">Reines AMOLED-Tiefschwarz</string>
     <string name="settings_pure_black_sub">Tiefschwarze Oberflächen für echte OLED-Akkuersparnis und hohen Kontrast</string>
     <string name="settings_pure_black_sub_disabled_dark">Echtes #000000 Schwarz für maximale OLED-Energieeinsparung (aktiviert Dunkles Design)</string>
     <string name="settings_tab_layout">Benutzerdefiniertes Tab-Layout (Links, Mitte, Rechts)</string>
@@ -180,8 +177,8 @@
     <string name="settings_flip_to_silence_sub">Klingelton bei eingehenden Anrufen durch Umdrehen des Telefons stummschalten</string>
     <string name="settings_swipe_actions">Wischen zum Anrufen / Nachricht senden</string>
     <string name="settings_swipe_actions_sub">Nach rechts wischen zum Anrufen, nach links für Nachricht in Anruflisten.</string>
-    <string name="settings_flash_alerts">Blitzlicht</string>
-    <string name="settings_flash_alerts_sub">Kamerablitz bei Anruf</string>
+    <string name="settings_flash_alerts">Blitzlicht bei Anruf</string>
+    <string name="settings_flash_alerts_sub">Lässt den Kamerablitz bei eingehenden Anrufen blinken</string>
     <string name="header_theme_styling">DESIGN &amp; STIL</string>
     <string name="header_sound_haptics">TON &amp; HAPTIK</string>
     <string name="settings_call_waiting">Anklopfen</string>
@@ -237,7 +234,7 @@
     <string name="block_this_number">Diese Nummer blockieren</string>
     <string name="blocked_callers_header">BLOCKIERTE ANRUFER</string>
     <string name="no_blocked_numbers_title">Keine blockierten Nummern</string>
-    <string name="no_blocked_numbers_desc">Blockierte Nummern erscheinen hier.</string>
+    <string name="no_blocked_numbers_desc">Blockierte Nummern erscheinen hier. Diese Kontakte können Sie nicht mehr anrufen.</string>
     <string name="block">Blockieren</string>
     <string name="unblock">Entsperren</string>
     <string name="block_number">Blockieren</string>
@@ -251,18 +248,15 @@
     <string name="settings_spam_protection">Spam-Schutz</string>
     <string name="local_offline_protection">Offline-Schutz</string>
     <string name="spam_entries_label">Spam-Einträge</string>
-    <string name="spam_numbers_blocked">%1$d blockiert</string>
     <string name="label_phone_number_hint">Nummer</string>
     <string name="label_spam_label_hint">Bezeichnung</string>
     <string name="btn_add_to_offline_db">Zur DB hinzufügen</string>
-    <string name="blocklist_empty_title">Leer</string>
+    <string name="blocklist_empty_title">Sperrliste ist leer</string>
     <string name="blocklist_empty_desc">Importieren Sie eine CSV-Sperrliste oder fügen Sie Nummern manuell hinzu, um Spam lokal zu blockieren.</string>
     <string name="blocked_offline_numbers_title">Offline blockiert</string>
     <string name="btn_clear_all">Leeren</string>
     <string name="btn_export_blocklist">Export</string>
     <string name="btn_import_blocklist">Import</string>
-    <string name="blocklist_import_count_success">%1$d importiert</string>
-    <string name="spam_import_count_success">%1$d importiert</string>
     <string name="settings_dynamic_island_title">Dynamic Island Anruf-Kapsel</string>
     <string name="settings_dynamic_island_sub">Schwebende interaktive Anrufpille um die Frontkamera für laufende Telefonate anzeigen</string>
     <string name="settings_dynamic_island_speaker_only">Nur im Freisprechmodus anzeigen</string>
@@ -276,26 +270,26 @@
     <string name="name_format_first_name_first">Vorname zuerst (Max Mustermann)</string>
     <string name="name_format_last_name_first">Nachname zuerst (Mustermann, Max)</string>
     <string name="btn_add_merge">Hinzufügen &amp; Zusammenführen</string>
-    <string name="settings_backup_restore_sub">Wiederherstellen</string>
+    <string name="settings_backup_restore_sub">Anrufprotokolle und Einstellungen aus verschlüsselter JSON-Datei wiederherstellen</string>
     <string name="service_health_header">Dienststatus</string>
     <string name="service_health_role_granted">Rolle: Erteilt</string>
     <string name="service_health_role_not_granted">Rolle: Nicht erteilt</string>
     <string name="backup_export_title">Verschlüsselte Sicherung</string>
-    <string name="backup_export_desc">Sperrlisten, Notizen und Kurzwahlen exportieren.</string>
-    <string name="backup_restore_desc">Aus Sicherung wiederherstellen.</string>
+    <string name="backup_export_desc">Sperrlisten, Anrufnotizen, Kurzwahlen und Schnellantworten in eine mit AES-256 verschlüsselte JSON-Sicherung exportieren.</string>
+    <string name="backup_restore_desc">Sperrlisten, Notizen und Einstellungen aus einer zuvor exportierten Sicherung wiederherstellen.</string>
     <string name="backup_password_label">Passwort</string>
     <string name="backup_restore_btn">Wiederherstellen</string>
     <string name="backup_restored_success_toast">Erfolgreich wiederhergestellt!</string>
     <string name="backup_restore_failed_toast">Wiederherstellung fehlgeschlagen. Passwort oder Datentext prüfen.</string>
-    <string name="vcf_migration_desc">Kontakte exportieren/importieren.</string>
+    <string name="vcf_migration_desc">Exportieren Sie lokale Kontakte als Standard-vCard (.vcf) oder importieren Sie Kontakte aus einer vorhandenen vCard-Datei.</string>
     <string name="header_contacts_import_export">Import</string>
     <string name="settings_export_contacts_vcard">Export</string>
     <string name="settings_import_contacts_vcard">Import</string>
-    <string name="settings_import_contacts_vcard_sub">Wiederherstellen</string>
+    <string name="settings_import_contacts_vcard_sub">Kontakte aus einer Standard-.vcf-Datei wiederherstellen</string>
     <string name="btn_restore_backup_file">Wiederherstellen</string>
-    <string name="file_saved_success">Erfolg</string>
-    <string name="file_save_failed">Fehler</string>
-    <string name="file_read_failed">Fehler</string>
+    <string name="file_saved_success">Datei erfolgreich gespeichert!</string>
+    <string name="file_save_failed">Datei konnte nicht gespeichert werden</string>
+    <string name="file_read_failed">Datei konnte nicht gelesen werden</string>
     <string name="settings_biometric_lock">App-Sperre</string>
     <string name="settings_biometric_lock_sub">Gerätesperre zum Öffnen der App anfordern</string>
     <string name="biometric_requires_screen_lock">Richten Sie zuerst eine PIN, ein Muster oder eine biometrische Displaysperre in den Android-Einstellungen ein.</string>
@@ -303,29 +297,28 @@
     <string name="settings_require_unlock_answer_sub">PIN, Muster oder Biometrie anfordern, bevor eingehende Anrufe vom Sperrbildschirm angenommen werden</string>
     <string name="lockscreen_unlock_for_action">Gerät entsperren, um diese Funktion zu nutzen</string>
     <string name="settings_pocket_protection">Taschen-Berührungsschutz</string>
-    <string name="settings_pocket_protection_sub">Blockiert Touch-Eingaben in der Tasche</string>
+    <string name="settings_pocket_protection_sub">Touch-Eingaben bei Anrufen sperren, wenn der Näherungssensor Nähe erkennt (z. B. in der Tasche)</string>
     <string name="pocket_lock_active">Taschensperre</string>
     <string name="pocket_lock_desc">Sensor freihalten</string>
-    <string name="app_locked_title">Gesperrt</string>
-    <string name="app_locked_desc">App ist geschützt.</string>
-    <string name="btn_unlock_dialer">Entsperren</string>
+    <string name="app_locked_title">Secure Dialer gesperrt</string>
+    <string name="app_locked_desc">Diese App ist zum Schutz Ihrer Privatsphäre gesperrt. Bitte authentifizieren Sie sich mit Ihrer Gerätesperre.</string>
+    <string name="btn_unlock_dialer">Telefon entsperren</string>
     <string name="device_auth_title">Secure Dialer</string>
-    <string name="device_auth_subtitle">Authentifizieren</string>
+    <string name="device_auth_subtitle">Zur Nutzung von Secure Dialer authentifizieren</string>
     <string name="history_timeline">Zeitleiste</string>
     <string name="call_details">Anrufdetails</string>
     <string name="delete_all_history">Verlauf löschen</string>
     <string name="no_matching_calls_for">Keine passenden Anrufe für \&quot;%1$s\&quot;</string>
-    <string name="summary_missed_and_time">Verpasst: %1$d • Zeit: %2$s</string>
     <string name="summary_range_today">Heute</string>
     <string name="total_talk_time">Sprechzeit</string>
     <string name="summary_range_week_tab">Woche</string>
     <string name="summary_range_month_tab">Monat</string>
     <string name="summary_range_year_tab">Jahr</string>
     <string name="summary_range_all_tab">Alle</string>
-    <string name="settings_call_log_dashboard">Dashboard</string>
-    <string name="settings_call_log_dashboard_sub">Statistik</string>
-    <string name="settings_call_log_filters">Filter</string>
-    <string name="settings_call_log_filters_sub">Anzuzeigen</string>
+    <string name="settings_call_log_dashboard">Anrufstatistik-Dashboard</string>
+    <string name="settings_call_log_dashboard_sub">Übersichtsstatistiken und Gesprächszeit für aktuelle Anrufe anzeigen</string>
+    <string name="settings_call_log_filters">Anruflisten-Schnellfilter</string>
+    <string name="settings_call_log_filters_sub">Schnellfilter-Chips (Alle, Verpasst, Eingehend, Gewählt) über Anruflisten anzeigen</string>
     <string name="settings_all_call_notes">Anrufnotizen</string>
     <string name="settings_all_call_notes_sub">Gespeicherte Notizen verwalten</string>
     <string name="no_notes_title">Keine Anrufnotizen</string>
@@ -333,8 +326,6 @@
     <string name="search_notes_placeholder">Notizen oder Nummern suchen...</string>
     <string name="note_deleted_toast">Anrufnotiz gelöscht</string>
     <string name="add_call_note_btn">Anrufnotiz hinzufügen</string>
-    <string name="call_notes_count_title">Notizen (%1$d)</string>
-    <string name="call_notes_count_badge">%1$d Notizen</string>
     <string name="jot_call_note_title">Anrufnotiz erstellen</string>
     <string name="call_note">Anrufnotiz</string>
     <string name="note_saved">Notiz sicher gespeichert</string>
@@ -345,7 +336,6 @@
     <string name="settings_post_call_timer">Automatischer Schließ-Timer</string>
     <string name="settings_post_call_timer_sub">Aktionsfenster nach Ablauf des Countdowns automatisch schließen</string>
     <string name="timer_never">Nie</string>
-    <string name="timer_seconds_format">%1$d Sek.</string>
     <string name="settings_fake_call_sim">Täuschungsanruf</string>
     <string name="settings_fake_call_sim_sub">Anruf simulieren</string>
     <string name="caller_identity">Identität</string>
@@ -355,8 +345,6 @@
     <string name="sequential_multi_call_title">Mehrere Anrufe</string>
     <string name="sequential_multi_call_desc">Mehrere Anrufe triggern</string>
     <string name="repeat_interval_label">Intervall</string>
-    <string name="schedule_sequential_calls">%1$d Anrufe planen</string>
-    <string name="schedule_escape_call">Anruf planen (%1$d Sek.)</string>
     <string name="schedule_call_btn">Anruf planen</string>
     <string name="btn_cancel_scheduled_escape_calls">Abbrechen</string>
     <string name="fake_call_mode_timer">Zeitverzögerung</string>
@@ -381,10 +369,9 @@
     <string name="unit_min">m</string>
     <string name="unit_hour">h</string>
     <string name="callback_reminders_title">Rückruf-Erinnerungen</string>
-    <string name="callback_reminders_stats">%1$d aktiv, %2$d erledigt</string>
     <string name="active_reminders_title">Aktiv</string>
-    <string name="no_active_reminders_title">Keine</string>
-    <string name="no_active_reminders_desc">Keine aktiven Erinnerungen</string>
+    <string name="no_active_reminders_title">Keine Erinnerungen</string>
+    <string name="no_active_reminders_desc">Rückruferinnerungen direkt in den Anrufdetails festlegen</string>
     <string name="history_passed_title">Vergangen</string>
     <string name="scheduled_prefix">Geplant: %1$s</string>
     <string name="triggered_prefix">Ausgelöst: %1$s</string>
@@ -411,16 +398,16 @@
     <string name="settings_about_sub">Versionsinfo und Lizenzen</string>
     <string name="settings_privacy">Datenschutzerklärung</string>
     <string name="settings_privacy_sub">Keine Datenerfassung</string>
-    <string name="about_mission_desc">Einfache, zuverlässige und sichere Telefon-App.</string>
-    <string name="about_app_desc">Secure Dialer ist eine datenschutzorientierte App.</string>
+    <string name="about_mission_desc">Eine einfache, zuverlässige und sichere Telefon-App ohne Kompromisse beim Datenschutz.</string>
+    <string name="about_app_desc">Secure Dialer ist ein datenschutzorientiertes Kommunikationstool, mit dem Sie die Kontrolle über Ihre Daten behalten. Alle Funktionen laufen lokal auf Ihrem Gerät.</string>
     <string name="privacy_policy_title">Datenschutzerklärung</string>
     <string name="privacy_intro">Bei Secure Dialer steht Ihre Privatsphäre an erster Stelle.</string>
-    <string name="privacy_section_1_desc">Ihre Kontakte und Anrufe werden niemals übertragen.</string>
+    <string name="privacy_section_1_desc">Ihre Kontakte, Anruflisten und Ihr Verlauf werden niemals an Server übertragen.</string>
     <string name="privacy_section_2_desc">Daten werden nur für grundlegende Telefonfunktionen verwendet: Kontaktzuordnung und Anzeige der Anrufliste.</string>
     <string name="privacy_section_3_desc">Wir geben keine Daten an Dritte weiter.</string>
     <string name="up_to_date_result">Secure Dialer ist aktuell!\nVersion v%1$s (Stabile Version)</string>
     <string name="settings_support_title">Secure Dialer unterstützen</string>
-    <string name="settings_support_desc">Secure Dialer ist 100 % kostenlos, Open-Source, werbefrei und datenschutzorientiert.</string>
+    <string name="settings_support_desc">Secure Dialer ist 100 % kostenlos, Open-Source, werbefrei und datenschutzorientiert. Wenn Ihnen diese App gefällt, tragen Sie gern Code bei, reichen Sie Übersetzungen ein oder unterstützen Sie die Entwicklung.</string>
     <string name="settings_contribute_github">Auf GitHub beitragen</string>
     <string name="btn_cancel">Abbrechen</string>
     <string name="btn_save">Speichern</string>
@@ -461,23 +448,17 @@
     <string name="move_to_private_vault">In Tresor verschieben</string>
     <string name="export_to_system_contacts">Auf Gerät kopieren</string>
     <string name="action_select_contacts">Auswählen</string>
-    <string name="multi_select_title">%1$d ausgewählt</string>
     <string name="action_select_all">Alle auswählen</string>
     <string name="action_deselect_all">Aufheben</string>
     <string name="action_export_vcf">VCF exportieren</string>
     <string name="confirm_delete_contact_title">Kontakt löschen?</string>
     <string name="confirm_delete_contact_msg">%1$s dauerhaft entfernen?</string>
-    <string name="confirm_delete_contacts_title">%1$d Kontakte löschen?</string>
-    <string name="confirm_delete_contacts_msg">%1$d ausgewählte Kontakte dauerhaft entfernen? Dies kann nicht rückgängig gemacht werden.</string>
     <string name="vcf_import_dest_title">Speicherort für Import wählen</string>
     <string name="vcf_import_dest_desc">Wo sollen die importierten vCard-Kontakte gespeichert werden?</string>
     <string name="vcf_import_dest_private">App-Privattresor (Verschlüsselt)</string>
     <string name="vcf_import_dest_private_sub">Vor Android-Systemkontakten &amp; anderen Apps verborgen</string>
     <string name="vcf_import_dest_system">Geräte-Kontaktkonto</string>
     <string name="vcf_import_dest_system_sub">Synchronisiert mit Ihrem gewählten Systemkonto (Android-Kontakte)</string>
-    <string name="vcf_imported_summary">%1$d Kontakte vollständig importiert</string>
-    <string name="toast_moved_to_private_vault">%1$d Kontakte in den Privattresor verschoben</string>
-    <string name="toast_deleted_contacts">%1$d Kontakte gelöscht</string>
     <string name="toast_copied_to_device">%1$s in Gerätekontakte kopiert</string>
     <string name="btn_dismiss">Schließen</string>
     <string name="btn_learn_more">Mehr erfahren</string>
@@ -518,7 +499,6 @@
     <string name="call_type_blocked">Blockierter Anruf</string>
     <string name="screened_by_app">Gefiltert durch %1$s</string>
     <string name="private_number">Unterdrückte Nummer</string>
-    <string name="missed_calls_notification_title">%1$d verpasste Anrufe</string>
     <string name="tap_to_view_call_log">Tippen, um Anrufliste anzuzeigen</string>
     <string name="search_cat_appearance">Darstellung</string>
     <string name="search_cat_sound_gestures">Ton &amp; Gesten</string>
@@ -768,7 +748,6 @@
     <string name="about_signing_sha256_label">Signatur-SHA-256 (Zum Kopieren tippen):\n%1$s</string>
     <string name="about_fingerprint_copied">Signatur-SHA-256 in Zwischenablage kopiert</string>
     <string name="unit_day">Tag</string>
-    <string name="conference_participants_count">%1$d Teilnehmer</string>
     <string name="desc_split_call">Anruf trennen</string>
     <string name="desc_drop_participant">Teilnehmer entfernen</string>
     <string name="palette_expressive_lime">Ausdrucksstarkes Limettengrün</string>
@@ -822,4 +801,104 @@
     <string name="ringtone_reset_desc">Auf Systemstandard zurücksetzen</string>
     <string name="search_item_ringtones">Klingeltöne (SIM 1 &amp; SIM 2)</string>
     <string name="search_desc_ringtones">Eigene oder SIM-spezifische Klingeltöne wählen</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">Standard</string>
+    <string name="badge_default_short">S</string>
+    <string name="cd_set_default_number">Als Standardnummer festlegen</string>
+    <string name="label_main">Hauptnummer</string>
+    <string name="label_custom">Benutzerdefiniert</string>
+    <string name="label_default_carrier">Mobilfunkanbieter</string>
+    <string name="label_mobile_network">Mobilfunknetz</string>
+    <string name="callback_reminders_stats_format">%1$s, %2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="one">Suchergebnis (%1$d)</item>
+        <item quantity="other">Suchergebnisse (%1$d)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="one">%1$d Anruf</item>
+        <item quantity="other">%1$d Anrufe</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="one">Konferenz (%1$d)</item>
+        <item quantity="other">Konferenz (%1$d)</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="one">%1$d Nummer blockiert</item>
+        <item quantity="other">%1$d Nummern blockiert</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="one">%1$d blockierte Nummer importiert!</item>
+        <item quantity="other">%1$d blockierte Nummern importiert!</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="one">%1$d Spam-Eintrag importiert!</item>
+        <item quantity="other">%1$d Spam-Einträge importiert!</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="one">Verpasst: %1$d • Zeit: %2$s</item>
+        <item quantity="other">Verpasst: %1$d • Zeit: %2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="one">Anrufnotiz (%1$d)</item>
+        <item quantity="other">Anrufnotizen (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="one">%1$d Notiz</item>
+        <item quantity="other">%1$d Notizen</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="one">%1$d Sek.</item>
+        <item quantity="other">%1$d Sek.</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="one">%1$d Anruf planen</item>
+        <item quantity="other">%1$d Anrufe planen</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="one">Anruf planen (%1$d Sek.)</item>
+        <item quantity="other">Anruf planen (%1$d Sek.)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="one">%1$d aktiv</item>
+        <item quantity="other">%1$d aktiv</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="one">%1$d erledigt</item>
+        <item quantity="other">%1$d erledigt</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="one">%1$d Kontakt löschen?</item>
+        <item quantity="other">%1$d Kontakte löschen?</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="one">%1$d ausgewählten Kontakt dauerhaft entfernen? Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">%1$d ausgewählte Kontakte dauerhaft entfernen? Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="one">%1$d Kontakt vollständig importiert</item>
+        <item quantity="other">%1$d Kontakte vollständig importiert</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="one">%1$d Kontakt in den Privattresor verschoben</item>
+        <item quantity="other">%1$d Kontakte in den Privattresor verschoben</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="one">%1$d Kontakt gelöscht</item>
+        <item quantity="other">%1$d Kontakte gelöscht</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="one">%1$d verpasster Anruf</item>
+        <item quantity="other">%1$d verpasste Anrufe</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="one">%1$d Teilnehmer</item>
+        <item quantity="other">%1$d Teilnehmer</item>
+    </plurals>
 </resources>

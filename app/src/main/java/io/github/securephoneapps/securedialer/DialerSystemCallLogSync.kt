@@ -75,7 +75,7 @@ suspend fun DialerRepository.fastFetchRecentCallLogs(limit: Int = 50): List<Call
     if (logs.isNotEmpty()) {
         CallLogCache.update(logs, context)
         try {
-            dao.insertCallLogs(logs)
+            awaitDao().insertCallLogs(logs)
         } catch (_: Throwable) {}
     }
     logs

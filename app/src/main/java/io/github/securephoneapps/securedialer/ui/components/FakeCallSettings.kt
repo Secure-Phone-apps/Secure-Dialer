@@ -36,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -298,9 +299,9 @@ fun FakeCallSettings(
                 Icon(Icons.Default.AccessTime, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 val btnText = if (repeatCount > 1) {
-                    stringResource(R.string.schedule_sequential_calls, repeatCount)
+                    pluralStringResource(R.plurals.schedule_sequential_calls, repeatCount, repeatCount)
                 } else if (scheduleMode == FakeCallScheduleMode.TIMER_DELAY) {
-                    stringResource(R.string.schedule_escape_call, effectiveDelaySeconds)
+                    pluralStringResource(R.plurals.schedule_escape_call, effectiveDelaySeconds, effectiveDelaySeconds)
                 } else {
                     stringResource(R.string.schedule_call_btn)
                 }

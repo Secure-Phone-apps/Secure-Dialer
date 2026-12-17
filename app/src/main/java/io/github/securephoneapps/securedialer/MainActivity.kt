@@ -73,7 +73,9 @@ class MainActivity : BaseDialerActivity() {
         // and calling remove() immediately dismisses the logo splash screen on first frame draw.
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splashScreenView ->
-                splashScreenView.remove()
+                try {
+                    splashScreenView.remove()
+                } catch (_: Throwable) {}
             }
         }
 
@@ -87,6 +89,12 @@ class MainActivity : BaseDialerActivity() {
 
         setContent {
             val context = LocalContext.current
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                try {
+                    reportFullyDrawn()
+                } catch (_: Throwable) {}
+            }
             var showRestrictedSettingsDialog by remember { mutableStateOf(false) }
             val isDarkTheme by viewModel.isDarkTheme
             val isCallActive by viewModel.isCallActive

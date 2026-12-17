@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +139,11 @@ fun GeneralSettings(
     val isDefaultDialer = viewModel.isDefaultDialer.value
     var searchQuery by remember { mutableStateOf("") }
 
+    val activeLocale = LocalConfiguration.current.locales.let { locales ->
+        if (!locales.isEmpty) locales[0] else Locale.getDefault()
+    }
+    val activeLocaleKey = activeLocale.toLanguageTag()
+
     val catAppearance = context.getString(R.string.search_cat_appearance)
     val catSoundGestures = context.getString(R.string.search_cat_sound_gestures)
     val catSimCalling = context.getString(R.string.search_cat_sim_calling)
@@ -147,7 +153,7 @@ fun GeneralSettings(
     val catAdvancedTools = context.getString(R.string.search_cat_advanced_tools)
     val catPrivacyAbout = context.getString(R.string.search_cat_privacy_about)
 
-    val settingsIndex = remember(context) {
+    val settingsIndex = remember(context, activeLocaleKey) {
         listOf(
             // 1. APPEARANCE
             SettingsSearchItem(context.getString(R.string.search_item_appearance), context.getString(R.string.search_item_appearance), context.getString(R.string.search_desc_appearance), catAppearance, 1, Icons.Default.Palette),
@@ -255,7 +261,7 @@ fun GeneralSettings(
         if (searchQuery.isNotBlank()) {
             item {
                 Text(
-                    text = stringResource(R.string.search_results_count, searchResults.size).uppercase(Locale.ROOT),
+                    text = pluralStringResource(R.plurals.search_results_count, searchResults.size, searchResults.size).uppercase(Locale.ROOT),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,

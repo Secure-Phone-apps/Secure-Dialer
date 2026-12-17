@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,8 +116,10 @@ fun ScheduledRemindersSettings(
             ) {
                 if (activeReminders.isNotEmpty() || completedReminders.isNotEmpty()) {
                     item(key = "stats_header") {
+                        val activeLabel = pluralStringResource(R.plurals.callback_reminders_active, activeReminders.size, activeReminders.size)
+                        val completedLabel = pluralStringResource(R.plurals.callback_reminders_completed, completedReminders.size, completedReminders.size)
                         Text(
-                            text = stringResource(R.string.callback_reminders_stats, activeReminders.size, completedReminders.size),
+                            text = stringResource(R.string.callback_reminders_stats_format, activeLabel, completedLabel),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

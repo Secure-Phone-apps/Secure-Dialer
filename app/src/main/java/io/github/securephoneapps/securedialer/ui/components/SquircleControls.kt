@@ -337,7 +337,7 @@ fun SquircleIconButton(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(AppShapes.FullSquircle)
             .background(if (enabled) containerColor else containerColor.copy(alpha = 0.38f))
             .clickable(

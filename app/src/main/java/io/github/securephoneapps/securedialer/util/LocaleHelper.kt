@@ -37,6 +37,7 @@ data class SupportedLanguage(
 object LocaleHelper {
     private const val PREFS_NAME = "secure_dialer_locale"
     private const val KEY_LANG = "app_language_tag"
+    private const val KEY_LM_SYNCED = "app_language_lm_synced"
     private val INITIAL_SYSTEM_LOCALE: Locale = readSystemConfigurationLocale()
 
     val SUPPORTED_LANGUAGES = listOf(
@@ -84,42 +85,68 @@ object LocaleHelper {
     }
 
     fun getPersistedLanguageTag(context: Context): String {
-        val prefsTag = DirectBootPrefs.getPrefs(context, PREFS_NAME)
-            .getString(KEY_LANG, null)
-        if (prefsTag != null) {
-            return normalizeToSupportedTag(prefsTag)
-        }
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
+        val prefsTagRaw = prefs.getString(KEY_LANG, null)
+        val prefsTag = prefsTagRaw?.let { normalizeToSupportedTag(it) }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 val lm = context.getSystemService(LocaleManager::class.java)
-                val appLocales = lm?.applicationLocales
-                if (appLocales != null && !appLocales.isEmpty) {
-                    val primary = appLocales.get(0)?.toLanguageTag().orEmpty()
-                    if (primary.isNotBlank()) {
-                        return normalizeToSupportedTag(primary)
+                if (lm != null) {
+                    val appLocales = lm.applicationLocales
+                    val osTag = if (appLocales.isEmpty) {
+                        ""
+                    } else {
+                        normalizeToSupportedTag(appLocales.get(0)?.toLanguageTag().orEmpty())
                     }
+                    val wasLmSynced = prefs.getBoolean(KEY_LM_SYNCED, false)
+                    if (!wasLmSynced && !prefsTag.isNullOrBlank() && osTag.isEmpty()) {
+                        lm.applicationLocales = LocaleList.forLanguageTags(prefsTag)
+                        prefs.edit { putBoolean(KEY_LM_SYNCED, true) }
+                        return prefsTag
+                    }
+                    if (prefsTag == null || osTag != prefsTag) {
+                        prefs.edit {
+                            putString(KEY_LANG, osTag)
+                            putBoolean(KEY_LM_SYNCED, true)
+                        }
+                        return osTag
+                    }
+                    if (!wasLmSynced) {
+                        prefs.edit { putBoolean(KEY_LM_SYNCED, true) }
+                    }
+                    return osTag
                 }
             } catch (_: Throwable) {}
         }
-        return ""
+
+        return prefsTag ?: ""
     }
 
     fun setPersistedLanguageTag(context: Context, languageTag: String) {
         val normalized = normalizeToSupportedTag(languageTag)
-        DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
-            putString(KEY_LANG, normalized)
-        }
+        var lmSynced = false
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 val lm = context.getSystemService(LocaleManager::class.java)
-                val localeList = if (normalized.isBlank()) {
-                    LocaleList.getEmptyLocaleList()
-                } else {
-                    LocaleList.forLanguageTags(normalized)
+                if (lm != null) {
+                    val localeList = if (normalized.isBlank()) {
+                        LocaleList.getEmptyLocaleList()
+                    } else {
+                        LocaleList.forLanguageTags(normalized)
+                    }
+                    lm.applicationLocales = localeList
+                    lmSynced = true
                 }
-                lm?.applicationLocales = localeList
             } catch (_: Throwable) {}
+        }
+
+        DirectBootPrefs.getPrefs(context, PREFS_NAME).edit {
+            putString(KEY_LANG, normalized)
+            if (lmSynced) {
+                putBoolean(KEY_LM_SYNCED, true)
+            }
         }
     }
 

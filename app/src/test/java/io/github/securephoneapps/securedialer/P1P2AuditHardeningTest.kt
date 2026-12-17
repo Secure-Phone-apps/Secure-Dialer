@@ -538,7 +538,25 @@ class P1P2AuditHardeningTest {
         assertEquals("Geschäftlich", de["whatsapp_business_label"])
         assertEquals("Webseite: ", de["website_colon_prefix"])
         assertEquals("Empresa", es["whatsapp_business_label"])
-        assertEquals("%1\$d s", fr["timer_seconds_format"])
+        val frDoc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values-fr/strings.xml"))
+        val frPlurals = frDoc.getElementsByTagName("plurals")
+        var frTimerOne = ""
+        var frTimerOther = ""
+        for (i in 0 until frPlurals.length) {
+            val el = frPlurals.item(i) as Element
+            if (el.getAttribute("name") == "timer_seconds_format") {
+                val items = el.getElementsByTagName("item")
+                for (j in 0 until items.length) {
+                    val itemEl = items.item(j) as Element
+                    when (itemEl.getAttribute("quantity")) {
+                        "one" -> frTimerOne = itemEl.textContent ?: ""
+                        "other" -> frTimerOther = itemEl.textContent ?: ""
+                    }
+                }
+            }
+        }
+        assertEquals("%1\$d s", frTimerOne)
+        assertEquals("%1\$d s", frTimerOther)
         assertEquals("Professionnel", fr["whatsapp_business_label"])
         assertEquals("Firma", pl["whatsapp_business_label"])
         assertEquals("Comercial", pt["whatsapp_business_label"])

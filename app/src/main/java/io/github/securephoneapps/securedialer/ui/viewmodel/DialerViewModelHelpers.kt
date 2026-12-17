@@ -39,7 +39,7 @@ internal object DialerViewModelHelpers {
         selectedAccountFilterFlow: StateFlow<String>,
         contactNameFormatFlow: StateFlow<ContactNameFormat>
     ): Flow<PagingData<Contact>> = combine(
-        searchQueryFlow.debounce(100),
+        searchQueryFlow.debounce { if (it.isEmpty()) 0L else 100L },
         selectedAccountFilterFlow,
         contactNameFormatFlow
     ) { query, account, format ->
@@ -81,6 +81,29 @@ internal object DialerViewModelHelpers {
         repository.getContactIndexEntriesFlow(account, isLastNameFirst)
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    fun createCallHistoryPagedFlow(
+        repository: DialerRepository,
+        scope: CoroutineScope,
+        searchQueryFlow: StateFlow<String>,
+        recentsFilterFlow: StateFlow<io.github.securephoneapps.securedialer.ui.components.RecentsFilter>
+    ): Flow<PagingData<CallRecord>> = combine(
+        searchQueryFlow.debounce { if (it.isEmpty()) 0L else 100L },
+        recentsFilterFlow
+    ) { query, filter ->
+        val filterType = when (filter) {
+            io.github.securephoneapps.securedialer.ui.components.RecentsFilter.ALL -> ""
+            io.github.securephoneapps.securedialer.ui.components.RecentsFilter.MISSED -> "MISSED"
+            io.github.securephoneapps.securedialer.ui.components.RecentsFilter.DIALED -> "OUTGOING"
+            io.github.securephoneapps.securedialer.ui.components.RecentsFilter.RECEIVED -> "INCOMING"
+            io.github.securephoneapps.securedialer.ui.components.RecentsFilter.BLOCKED -> "BLOCKED"
+            io.github.securephoneapps.securedialer.ui.components.RecentsFilter.REJECTED -> "REJECTED"
+        }
+        filterType to query
+    }.flatMapLatest { (filterType, query) ->
+        repository.getCallHistoryPaged(filterType, query)
+    }.cachedIn(scope)
+
     @OptIn(FlowPreview::class)
     fun createDialpadMatchesFlow(
         scope: CoroutineScope,
@@ -105,8 +128,13 @@ internal object DialerViewModelHelpers {
         customSimLabels: SnapshotStateMap<Int, String>,
         scope: CoroutineScope
     ) {
-        DialerPreferenceActionHelper.loadCustomSimLabels(prefs, customSimLabels)
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
+            val labels = DialerPreferenceActionHelper.readCustomSimLabels(prefs)
+            if (labels.isNotEmpty()) {
+                kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {
+                    customSimLabels.putAll(labels)
+                }
+            }
             vm.hydrateSettingsFromRoom()
             DialerPreferenceActionHelper.ensureDefaultQuickResponses(repository)
         }

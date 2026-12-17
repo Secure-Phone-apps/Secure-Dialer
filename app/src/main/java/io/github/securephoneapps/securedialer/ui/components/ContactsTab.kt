@@ -41,6 +41,7 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.model.ContactIndexEntry
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.launchWithReLockBypass
@@ -66,7 +67,6 @@ fun ContactsTabContent(
     val context = LocalContext.current
     val listState = rememberLazyListState()
 
-    val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
     val contactIndexEntries by viewModel.contactIndexEntriesFlow.collectAsStateWithLifecycle()
     val privateContactsCount by viewModel.privateContactsCountFlow.collectAsStateWithLifecycle()
     val selectedAccountFilter by viewModel.selectedAccountFilter
@@ -76,15 +76,30 @@ fun ContactsTabContent(
     val sortedFavorites = remember(favoriteContacts, nameFormat) {
         favoriteContacts.sortedBy { io.github.securephoneapps.securedialer.getContactSortKey(it.name, nameFormat) }
     }
+    val filteredFavorites = remember(sortedFavorites, searchQuery) {
+        val queryTrimmed = searchQuery.trim()
+        if (queryTrimmed.isEmpty()) {
+            sortedFavorites
+        } else {
+            sortedFavorites.filter {
+                it.name.contains(queryTrimmed, ignoreCase = true) ||
+                    it.number.contains(queryTrimmed, ignoreCase = true) ||
+                    it.t9Mapping.contains(queryTrimmed, ignoreCase = true) ||
+                    it.note.contains(queryTrimmed, ignoreCase = true)
+            }
+        }
+    }
 
     var isSelectionMode by remember { mutableStateOf(false) }
     var selectedContactIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var selectedContactsCache by remember { mutableStateOf<Map<Long, Contact>>(emptyMap()) }
     var pendingDeleteContacts by remember { mutableStateOf<List<Contact>?>(null) }
     var pendingExportVcfData by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = isSelectionMode) {
         isSelectionMode = false
         selectedContactIds = emptySet()
+        selectedContactsCache = emptyMap()
     }
 
     val saveSelectedVcfLauncher = rememberLauncherForActivityResult(
@@ -102,6 +117,7 @@ fun ContactsTabContent(
                 if (success) {
                     isSelectionMode = false
                     selectedContactIds = emptySet()
+                    selectedContactsCache = emptyMap()
                 }
             }
         } else {
@@ -109,76 +125,83 @@ fun ContactsTabContent(
         }
     }
 
-    val usePagedContacts = !showOnlyFavorites && contactsPaged.itemCount > 0
-    val needsFullContactsList = !usePagedContacts || isSelectionMode || searchQuery.isNotBlank()
-
-    // Skip in-memory full-list filtering & sorting during normal paged browsing; SQLite handles paging order cleanly
-    val activeContactsList = remember(
-        allContacts,
-        showOnlyFavorites,
-        sortedFavorites,
-        selectedAccountFilter,
-        searchQuery,
-        nameFormat,
-        needsFullContactsList
-    ) {
-        if (!needsFullContactsList && !showOnlyFavorites) {
-            return@remember emptyList()
-        }
-        val baseList = if (showOnlyFavorites) {
-            sortedFavorites
-        } else if (selectedAccountFilter.isBlank()) {
-            allContacts
-        } else if (selectedAccountFilter.equals("Phone", ignoreCase = true)) {
-            allContacts.filter {
-                it.accountName.isBlank() || it.accountName.equals("Phone", ignoreCase = true) || it.accountType.contains("local", ignoreCase = true)
-            }
+    var searchedIndexEntries by remember { mutableStateOf<List<ContactIndexEntry>>(emptyList()) }
+    LaunchedEffect(searchQuery, selectedAccountFilter, nameFormat, showOnlyFavorites) {
+        searchedIndexEntries = if (!showOnlyFavorites && searchQuery.isNotEmpty()) {
+            viewModel.loadContactIndexEntriesForQuery(searchQuery)
         } else {
-            allContacts.filter { it.accountName == selectedAccountFilter }
-        }
-        val queryTrimmed = searchQuery.trim()
-        val queryFiltered = if (queryTrimmed.isEmpty()) {
-            baseList
-        } else {
-            baseList.filter {
-                it.name.contains(queryTrimmed, ignoreCase = true) ||
-                    it.number.contains(queryTrimmed, ignoreCase = true) ||
-                    it.t9Mapping.contains(queryTrimmed, ignoreCase = true) ||
-                    it.note.contains(queryTrimmed, ignoreCase = true)
-            }
-        }
-        if (showOnlyFavorites) {
-            queryFiltered
-        } else {
-            queryFiltered.sortedBy { io.github.securephoneapps.securedialer.getContactSortKey(it.name, nameFormat) }
+            emptyList()
         }
     }
 
-    val selectedContactsList = remember(isSelectionMode, selectedContactIds, activeContactsList, sortedFavorites) {
+    val loadedContactsSnapshot = contactsPaged.itemSnapshotList
+    val loadedContactsById = remember(isSelectionMode, loadedContactsSnapshot, filteredFavorites) {
+        if (!isSelectionMode) {
+            emptyMap()
+        } else {
+            buildMap(filteredFavorites.size + loadedContactsSnapshot.items.size) {
+                filteredFavorites.forEach { put(it.id, it) }
+                loadedContactsSnapshot.items.forEach { put(it.id, it) }
+            }
+        }
+    }
+
+    LaunchedEffect(isSelectionMode, selectedContactIds) {
+        if (!isSelectionMode || selectedContactIds.isEmpty()) {
+            if (!isSelectionMode && selectedContactsCache.isNotEmpty()) {
+                selectedContactsCache = emptyMap()
+            }
+            return@LaunchedEffect
+        }
+        val missingIds = selectedContactIds.filter { id ->
+            id !in selectedContactsCache && id !in loadedContactsById
+        }
+        if (missingIds.isNotEmpty()) {
+            val fetched = viewModel.loadContactsByIds(missingIds)
+            if (fetched.isNotEmpty()) {
+                selectedContactsCache = selectedContactsCache + fetched.associateBy { it.id }
+            }
+        }
+    }
+
+    val selectedContactsList = remember(isSelectionMode, selectedContactIds, selectedContactsCache, loadedContactsById) {
         if (!isSelectionMode || selectedContactIds.isEmpty()) {
             emptyList()
         } else {
-            val pool = (activeContactsList + sortedFavorites).distinctBy { it.id }
-            pool.filter { it.id in selectedContactIds }
+            selectedContactIds.mapNotNull { id -> loadedContactsById[id] ?: selectedContactsCache[id] }
+        }
+    }
+
+    val activeIndexEntries = if (!showOnlyFavorites) {
+        if (searchQuery.isEmpty()) contactIndexEntries else searchedIndexEntries
+    } else {
+        emptyList()
+    }
+
+    val allVisibleIds = remember(showOnlyFavorites, filteredFavorites, activeIndexEntries, loadedContactsSnapshot) {
+        if (showOnlyFavorites) {
+            filteredFavorites.mapTo(LinkedHashSet()) { it.id }
+        } else if (activeIndexEntries.isNotEmpty()) {
+            activeIndexEntries.mapTo(LinkedHashSet()) { it.id }
+        } else {
+            loadedContactsSnapshot.items.mapTo(LinkedHashSet()) { it.id }
         }
     }
 
     val pagedCountForIndex = contactsPaged.itemCount
     val (alphabet, letterToIndex) = remember(
         showOnlyFavorites,
-        usePagedContacts,
-        searchQuery,
-        contactIndexEntries,
-        activeContactsList,
+        filteredFavorites,
+        activeIndexEntries,
         pagedCountForIndex,
         nameFormat
     ) {
         val indexNames: List<String> = when {
-            showOnlyFavorites || (searchQuery.isNotBlank() && activeContactsList.isNotEmpty()) || !usePagedContacts -> {
-                activeContactsList.map { it.name }
+            showOnlyFavorites -> {
+                filteredFavorites.map { it.name }
             }
-            contactIndexEntries.isNotEmpty() -> {
-                contactIndexEntries.map { it.name }
+            activeIndexEntries.isNotEmpty() -> {
+                activeIndexEntries.map { it.name }
             }
             else -> {
                 // Synthetic test PagingData fallback (e.g. PagingData.from(...) with empty Room DAO)
@@ -216,15 +239,13 @@ fun ContactsTabContent(
         finalAlphabet to indexMap
     }
 
-    val activeLetter = remember(listState, alphabet, showOnlyFavorites, usePagedContacts, sortedFavorites, activeContactsList, contactsPaged, nameFormat) {
+    val activeLetter = remember(listState, alphabet, showOnlyFavorites, filteredFavorites, contactsPaged, nameFormat) {
         derivedStateOf {
             val firstVisibleIndex = listState.firstVisibleItemIndex
             val contact = if (showOnlyFavorites) {
-                sortedFavorites.getOrNull(firstVisibleIndex)
-            } else if (usePagedContacts) {
-                if (firstVisibleIndex < contactsPaged.itemCount) contactsPaged.peek(firstVisibleIndex) else null
+                filteredFavorites.getOrNull(firstVisibleIndex)
             } else {
-                activeContactsList.getOrNull(firstVisibleIndex)
+                if (firstVisibleIndex < contactsPaged.itemCount) contactsPaged.peek(firstVisibleIndex) else null
             }
             val formatted = if (contact != null) io.github.securephoneapps.securedialer.formatContactName(contact.name, nameFormat).trim() else ""
             val firstChar = formatted.firstOrNull()?.uppercaseChar() ?: '#'
@@ -234,7 +255,7 @@ fun ContactsTabContent(
 
     val adaptive = LocalAdaptiveLayout.current
     val horizontalPadding = if (adaptive.isVeryNarrowWidth) 8.dp else 12.dp
-    val hasItems = if (showOnlyFavorites) sortedFavorites.isNotEmpty() else (usePagedContacts || activeContactsList.isNotEmpty())
+    val hasItems = if (showOnlyFavorites) filteredFavorites.isNotEmpty() else contactsPaged.itemCount > 0
     val scrollerGap = when {
         !hasItems -> 0.dp
         adaptive.isVeryNarrowWidth -> 32.dp
@@ -243,6 +264,7 @@ fun ContactsTabContent(
 
     fun toggleSelectionFor(contact: Contact) {
         selectedContactIds = if (contact.id in selectedContactIds) {
+            selectedContactsCache = selectedContactsCache - contact.id
             val next = selectedContactIds - contact.id
             if (next.isEmpty()) {
                 isSelectionMode = false
@@ -250,6 +272,7 @@ fun ContactsTabContent(
             next
         } else {
             isSelectionMode = true
+            selectedContactsCache = selectedContactsCache + (contact.id to contact)
             selectedContactIds + contact.id
         }
     }
@@ -277,11 +300,12 @@ fun ContactsTabContent(
                     ContactsMultiSelectBar(
                         selectedCount = selectedContactIds.size,
                         selectedContactsList = selectedContactsList,
-                        activeContactsList = activeContactsList,
+                        allVisibleIds = allVisibleIds,
                         selectedContactIds = selectedContactIds,
                         onCloseSelection = {
                             isSelectionMode = false
                             selectedContactIds = emptySet()
+                            selectedContactsCache = emptyMap()
                         },
                         onUpdateSelection = { selectedContactIds = it },
                         onDeleteSelected = { pendingDeleteContacts = selectedContactsList },
@@ -296,33 +320,35 @@ fun ContactsTabContent(
                             viewModel.moveContactsToPrivateVault(toMove) { movedCount ->
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.toast_moved_to_private_vault, movedCount),
+                                    context.resources.getQuantityString(R.plurals.toast_moved_to_private_vault, movedCount, movedCount),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
                             isSelectionMode = false
                             selectedContactIds = emptySet()
+                            selectedContactsCache = emptyMap()
                         }
                     )
                 } else {
                     ContactsFilterActionBar(
                         showOnlyFavorites = showOnlyFavorites,
-                        hasAnyContacts = activeContactsList.isNotEmpty() || contactsPaged.itemCount > 0,
+                        hasAnyContacts = hasItems || contactIndexEntries.isNotEmpty(),
                         isVeryNarrowWidth = adaptive.isVeryNarrowWidth,
                         onToggleFavorites = { showOnlyFavorites = !showOnlyFavorites },
                         onEnterSelectionMode = {
                             isSelectionMode = true
                             selectedContactIds = emptySet()
+                            selectedContactsCache = emptyMap()
                         },
                         onAddContactClick = onAddContactClick
                     )
                 }
             }
 
-            val listItemsCount = if (showOnlyFavorites) sortedFavorites.size else maxOf(contactsPaged.itemCount, activeContactsList.size)
+            val listItemsCount = if (showOnlyFavorites) filteredFavorites.size else contactsPaged.itemCount
             val isRefreshNotLoading = contactsPaged.loadState.refresh is LoadState.NotLoading
 
-            if (listItemsCount == 0 && (hasPermission || privateContactsCount > 0) && (showOnlyFavorites || (!showOnlyFavorites && isRefreshNotLoading))) {
+            if (listItemsCount == 0 && (hasPermission || privateContactsCount > 0) && (showOnlyFavorites || isRefreshNotLoading)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -334,7 +360,7 @@ fun ContactsTabContent(
                         subtitle = if (showOnlyFavorites) stringResource(R.string.no_favorites_subtitle) else stringResource(R.string.no_contacts_subtitle)
                     )
                 }
-            } else if (hasPermission || privateContactsCount > 0 || activeContactsList.isNotEmpty() || contactsPaged.itemCount > 0) {
+            } else if (hasPermission || privateContactsCount > 0 || contactsPaged.itemCount > 0) {
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -347,7 +373,7 @@ fun ContactsTabContent(
                         viewModel.moveContactsToPrivateVault(listOf(c)) { count ->
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.toast_moved_to_private_vault, count),
+                                context.resources.getQuantityString(R.plurals.toast_moved_to_private_vault, count, count),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -365,13 +391,13 @@ fun ContactsTabContent(
                     if (showOnlyFavorites) {
                         // FIXED: itemsIndexed eliminates O(N^2) indexOf lookup on every scroll frame
                         itemsIndexed(
-                            items = sortedFavorites,
+                            items = filteredFavorites,
                             key = { _, contact -> "${contact.id}_${contact.number}" },
                             contentType = { _, _ -> "contact" }
                         ) { index, contact ->
                             ContactListEntryWithHeader(
                                 contact = contact,
-                                prevContact = if (index > 0) sortedFavorites[index - 1] else null,
+                                prevContact = if (index > 0) filteredFavorites[index - 1] else null,
                                 nameFormat = nameFormat,
                                 viewModel = viewModel,
                                 isSelectionMode = isSelectionMode,
@@ -383,13 +409,14 @@ fun ContactsTabContent(
                                 onToggleSelect = { toggleSelectionFor(contact) },
                                 onLongPress = {
                                     isSelectionMode = true
+                                    selectedContactsCache = selectedContactsCache + (contact.id to contact)
                                     selectedContactIds = selectedContactIds + contact.id
                                 },
                                 onMoveToPrivateVault = moveToVaultAction,
                                 onExportPrivateToSystem = exportToSystemAction
                             )
                         }
-                    } else if (usePagedContacts) {
+                    } else {
                         items(
                             count = contactsPaged.itemCount,
                             key = contactsPaged.itemKey { "${it.id}_${it.number}" },
@@ -399,7 +426,7 @@ fun ContactsTabContent(
                             if (contact != null) {
                                 ContactListEntryWithHeader(
                                     contact = contact,
-                                    prevContact = if (index > 0) contactsPaged[index - 1] else null,
+                                    prevContact = if (index > 0) contactsPaged.peek(index - 1) else null,
                                     nameFormat = nameFormat,
                                     viewModel = viewModel,
                                     isSelectionMode = isSelectionMode,
@@ -411,38 +438,13 @@ fun ContactsTabContent(
                                     onToggleSelect = { toggleSelectionFor(contact) },
                                     onLongPress = {
                                         isSelectionMode = true
+                                        selectedContactsCache = selectedContactsCache + (contact.id to contact)
                                         selectedContactIds = selectedContactIds + contact.id
                                     },
                                     onMoveToPrivateVault = moveToVaultAction,
                                     onExportPrivateToSystem = exportToSystemAction
                                 )
                             }
-                        }
-                    } else {
-                        itemsIndexed(
-                            items = activeContactsList,
-                            key = { _, contact -> "${contact.id}_${contact.number}" },
-                            contentType = { _, _ -> "contact" }
-                        ) { index, contact ->
-                            ContactListEntryWithHeader(
-                                contact = contact,
-                                prevContact = if (index > 0) activeContactsList[index - 1] else null,
-                                nameFormat = nameFormat,
-                                viewModel = viewModel,
-                                isSelectionMode = isSelectionMode,
-                                isSelected = contact.id in selectedContactIds,
-                                onCallClick = onCallClick,
-                                onToggleFavorite = onToggleFavorite,
-                                onEditContact = onEditContact,
-                                onDeleteContact = { pendingDeleteContacts = listOf(it) },
-                                onToggleSelect = { toggleSelectionFor(contact) },
-                                onLongPress = {
-                                    isSelectionMode = true
-                                    selectedContactIds = selectedContactIds + contact.id
-                                },
-                                onMoveToPrivateVault = moveToVaultAction,
-                                onExportPrivateToSystem = exportToSystemAction
-                            )
                         }
                     }
 
@@ -458,7 +460,7 @@ fun ContactsTabContent(
         }
 
         if (hasItems) {
-            val maxScrollTarget = (if (showOnlyFavorites) sortedFavorites.size else if (usePagedContacts) contactsPaged.itemCount else activeContactsList.size) - 1
+            val maxScrollTarget = (if (showOnlyFavorites) filteredFavorites.size else contactsPaged.itemCount) - 1
             ContactsAlphabetScrollerRail(
                 alphabet = alphabet,
                 letterToIndex = letterToIndex,
@@ -485,7 +487,7 @@ fun ContactsTabContent(
                     viewModel.deleteContacts(targetsToDelete) { deleted ->
                         Toast.makeText(
                             context,
-                            context.getString(R.string.toast_deleted_contacts, deleted),
+                            context.resources.getQuantityString(R.plurals.toast_deleted_contacts, deleted, deleted),
                             Toast.LENGTH_SHORT
                         ).show()
                     }

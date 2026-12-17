@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,7 +90,7 @@ fun CallNotesSettings(
                 if (allNotes.isNotEmpty()) {
                     item(key = "notes_count_badge") {
                         Text(
-                            text = stringResource(R.string.call_notes_count_badge, allNotes.size),
+                            text = pluralStringResource(R.plurals.call_notes_count_badge, allNotes.size, allNotes.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

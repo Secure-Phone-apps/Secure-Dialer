@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.model.CallDashboardStats
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -54,22 +56,12 @@ import io.github.securephoneapps.securedialer.ui.theme.getDialedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getMissedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getReceivedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getRejectedCallColor
+import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.*
-
-@Immutable
-private data class CallDashboardStats(
-    val totalCallsCount: Int = 0,
-    val missedCallsCount: Int = 0,
-    val outgoingCallsCount: Int = 0,
-    val receivedCallsCount: Int = 0,
-    val blockedCallsCount: Int = 0,
-    val rejectedCallsCount: Int = 0,
-    val totalDurationSeconds: Long = 0L
-)
 
 enum class SummaryTimeRange {
     TODAY, WEEK, MONTH, YEAR, ALL
@@ -88,7 +80,8 @@ fun SummaryTimeRange.getLabel(): String {
 
 @Composable
 fun CallLogSummaryDashboard(
-    callRecords: List<CallRecord>,
+    callRecords: List<CallRecord> = emptyList(),
+    viewModel: DialerViewModel? = null,
     dashboardMode: String = "FULL",
     modifier: Modifier = Modifier
 ) {
@@ -102,11 +95,43 @@ fun CallLogSummaryDashboard(
     val startOfYear = remember(now) { now - 365L * 24 * 60 * 60 * 1000 }
 
     val activeRange = if (dashboardMode == "FULL") selectedRange else SummaryTimeRange.ALL
+
+    val sinceMs = remember(activeRange, startOfWeek, startOfMonth, startOfYear) {
+        when (activeRange) {
+            SummaryTimeRange.TODAY -> {
+                val calToday = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                calToday.timeInMillis
+            }
+            SummaryTimeRange.WEEK -> startOfWeek
+            SummaryTimeRange.MONTH -> startOfMonth
+            SummaryTimeRange.YEAR -> startOfYear
+            SummaryTimeRange.ALL -> 0L
+        }
+    }
+
+    val dbReactiveStats by produceState<CallDashboardStats?>(
+        initialValue = null,
+        viewModel,
+        sinceMs
+    ) {
+        if (viewModel != null) {
+            viewModel.getCallDashboardStatsFlow(sinceMs).collect {
+                value = it
+            }
+        }
+    }
+
     val isLargeLog = callRecords.size > 150
     val firstId = callRecords.firstOrNull()?.id
     val lastId = callRecords.lastOrNull()?.id
 
     val syncStats = remember(
+        viewModel,
         isLargeLog,
         callRecords.size,
         firstId,
@@ -117,7 +142,7 @@ fun CallLogSummaryDashboard(
         startOfYear,
         context
     ) {
-        if (!isLargeLog) {
+        if (viewModel == null && !isLargeLog) {
             computeDashboardStats(
                 callRecords = callRecords,
                 activeRange = activeRange,
@@ -132,6 +157,7 @@ fun CallLogSummaryDashboard(
     }
     val asyncStats by produceState<CallDashboardStats?>(
         initialValue = null,
+        viewModel,
         isLargeLog,
         callRecords.size,
         firstId,
@@ -142,7 +168,7 @@ fun CallLogSummaryDashboard(
         startOfYear,
         context
     ) {
-        if (isLargeLog) {
+        if (viewModel == null && isLargeLog) {
             val locale = getCurrentLocale(context)
             value = withContext(Dispatchers.Default) {
                 computeDashboardStats(
@@ -156,7 +182,7 @@ fun CallLogSummaryDashboard(
             }
         }
     }
-    val stats = syncStats ?: asyncStats ?: CallDashboardStats()
+    val stats = dbReactiveStats ?: syncStats ?: asyncStats ?: CallDashboardStats()
 
     val totalCallsCount = stats.totalCallsCount
     val missedCallsCount = stats.missedCallsCount
@@ -224,7 +250,7 @@ fun CallLogSummaryDashboard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!isExpanded) {
                         Text(
-                            text = stringResource(R.string.summary_missed_and_time, missedCallsCount, formattedTotalDuration),
+                            text = pluralStringResource(R.plurals.summary_missed_and_time, missedCallsCount, missedCallsCount, formattedTotalDuration),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(end = 6.dp)

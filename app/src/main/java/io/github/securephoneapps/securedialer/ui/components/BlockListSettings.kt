@@ -86,7 +86,11 @@ fun BlockListSettings(
             viewModel.readTextFromUri(uri) { content ->
                 if (!content.isNullOrBlank()) {
                     viewModel.importBlockedNumbers(content) { count ->
-                        Toast.makeText(context, context.getString(R.string.blocklist_import_count_success, count), Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            context,
+                            context.resources.getQuantityString(R.plurals.blocklist_import_count_success, count, count),
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 } else {
                     Toast.makeText(context, context.getString(R.string.file_read_failed), Toast.LENGTH_SHORT).show()

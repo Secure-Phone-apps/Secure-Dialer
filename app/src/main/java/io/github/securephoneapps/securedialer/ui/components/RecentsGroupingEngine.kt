@@ -211,3 +211,26 @@ fun groupCallRecordsByDate(
     }
     return sections
 }
+
+fun getTodayAndYesterdayStartMs(nowMs: Long = System.currentTimeMillis()): Pair<Long, Long> {
+    val cal = Calendar.getInstance().apply {
+        timeInMillis = nowMs
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    val todayStartMs = cal.timeInMillis
+    cal.add(Calendar.DAY_OF_YEAR, -1)
+    val yesterdayStartMs = cal.timeInMillis
+    return todayStartMs to yesterdayStartMs
+}
+
+fun getCallDateBucket(timestampMs: Long, todayStartMs: Long, yesterdayStartMs: Long): CallDateBucket {
+    return when {
+        timestampMs >= todayStartMs -> CallDateBucket.TODAY
+        timestampMs >= yesterdayStartMs -> CallDateBucket.YESTERDAY
+        else -> CallDateBucket.EARLIER
+    }
+}
+

@@ -80,8 +80,6 @@ internal object OutgoingCallPlacementCoordinator {
         onSimSlotResolved(targetSlot)
         SimCallTracker.recordOutgoingCall(context, number, targetSlot)
 
-        currentCall?.takeIf { it.compatState() == Call.STATE_ACTIVE }?.hold()
-
         val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
         val hideId = prefs.getBoolean("is_hide_caller_id_enabled", false)
         val clirPrefix = prefs.getString("clir_prefix", "#31#") ?: "#31#"
@@ -108,6 +106,24 @@ internal object OutgoingCallPlacementCoordinator {
             }
         }
 
+        // Only hold an active call when placement does not await an interactive "Ask" SIM prompt;
+        // if "Ask" shows Telecom's chooser, Telecom holds upon SIM confirmation rather than stranding
+        // the live call if the user cancels the prompt.
+        val activeCallToHold = if (shouldBindExplicitAccount || isEmergency || activeSims.size <= 1) {
+            currentCall?.takeIf { it.compatState() == Call.STATE_ACTIVE }
+        } else {
+            null
+        }
+        var didHoldActiveCall = false
+        if (activeCallToHold != null) {
+            try {
+                activeCallToHold.hold()
+                didHoldActiveCall = true
+            } catch (_: Exception) {
+                didHoldActiveCall = false
+            }
+        }
+
         disconnectCoordinator.onOutgoingCallPlaced()
 
         val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
@@ -128,15 +144,25 @@ internal object OutgoingCallPlacementCoordinator {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 context.startActivity(callIntent)
+                placedSuccessfully = true
             } catch (_: Exception) {
-                disconnectCoordinator.clearPlacementWindow()
+                placedSuccessfully = false
+            }
+        }
+
+        if (!placedSuccessfully) {
+            disconnectCoordinator.clearPlacementWindow()
+            if (didHoldActiveCall) {
                 try {
-                    val dialIntent = Intent(Intent.ACTION_DIAL, uri).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    context.startActivity(dialIntent)
+                    activeCallToHold?.unhold()
                 } catch (_: Exception) {}
             }
+            try {
+                val dialIntent = Intent(Intent.ACTION_DIAL, uri).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(dialIntent)
+            } catch (_: Exception) {}
         }
     }
 

@@ -51,21 +51,29 @@ class DialerContactsCoordinator(
     }
 
     fun refreshAvailableAccounts() {
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
                 val accounts = repository.fetchAvailableAccounts()
-                availableAccounts.clear()
-                availableAccounts.addAll(accounts)
+                kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {
+                    availableAccounts.clear()
+                    availableAccounts.addAll(accounts)
+                }
             } catch (_: Exception) {}
         }
     }
 
     fun syncData(force: Boolean = true) {
         scope.launch(Dispatchers.IO) {
-            try {
-                repository.syncContacts(force)
-                repository.syncCallLogs(force)
-            } catch (_: Exception) {}
+            launch {
+                try {
+                    repository.syncCallLogs(force)
+                } catch (_: Exception) {}
+            }
+            launch {
+                try {
+                    repository.syncContacts(force)
+                } catch (_: Exception) {}
+            }
         }
     }
 

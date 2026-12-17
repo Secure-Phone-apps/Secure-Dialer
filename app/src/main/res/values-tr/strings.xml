@@ -11,7 +11,6 @@
     <string name="search_placeholder">Kişileri ve numaraları ara</string>
     <string name="search_settings_placeholder">Ayarlarda ara...</string>
     <string name="search_clear">Temizle</string>
-    <string name="search_results_count">Arama sonuçları (%1$d)</string>
     <string name="no_matching_settings">Eşleşen ayar yok</string>
     <string name="no_matching_settings_desc">Karanlık mod, SIM, Engelleme veya Hareketler gibi terimleri aramayı deneyin.</string>
     <string name="no_results_title">Sonuç bulunamadı</string>
@@ -70,7 +69,6 @@
     <string name="call_type_missed">Cevapsız arama</string>
     <string name="unknown">Bilinmiyor</string>
     <string name="recent_label_format">Son • %1$s</string>
-    <string name="calls_count">%1$d arama</string>
     <string name="call_count_label">Arama Sayısı:</string>
     <string name="call_summary_prefix">%1$s Arama Özeti</string>
     <string name="today_call_summary">Bugünün Arama Özeti</string>
@@ -117,7 +115,6 @@
     <string name="call_waiting_notice">Yanıtlarsanız mevcut aramanız beklemeye alınacak.</string>
     <string name="call_waiting_swipe_hint">Uyarıyı sessize almak için kartı kaydırın</string>
     <string name="call_waiting_incoming_from">Arayan:</string>
-    <string name="conference">Konferans (%1$d)</string>
     <string name="caller_verified">Doğrulandı</string>
     <string name="no_answer">Cevap Yok</string>
     <string name="no_favorites_title">Henüz favori yok</string>
@@ -251,7 +248,6 @@
     <string name="settings_spam_protection">Çevrimdışı Spam Koruması</string>
     <string name="local_offline_protection">Yerel Çevrimdışı Koruma</string>
     <string name="spam_entries_label">Spam Girdileri</string>
-    <string name="spam_numbers_blocked">%1$d numara engellendi</string>
     <string name="label_phone_number_hint">Telefon Numarası</string>
     <string name="label_spam_label_hint">Etiket</string>
     <string name="btn_add_to_offline_db">Çevrimdışı Veritabanına Ekle</string>
@@ -261,8 +257,6 @@
     <string name="btn_clear_all">Tümünü Temizle</string>
     <string name="btn_export_blocklist">Engel Listesini Dışa Aktar</string>
     <string name="btn_import_blocklist">Dosya İçe Aktar</string>
-    <string name="blocklist_import_count_success">%1$d engellenen numara içe aktarıldı!</string>
-    <string name="spam_import_count_success">%1$d spam girdisi içe aktarıldı!</string>
     <string name="settings_dynamic_island_title">Dynamic Island Arama Kapsülü</string>
     <string name="settings_dynamic_island_sub">Devam eden aramalar için kamera çentiği etrafında yüzen etkileşimli bir arama kapsülü göster</string>
     <string name="settings_dynamic_island_speaker_only">Yalnızca Hoparlördeyken Göster</string>
@@ -315,7 +309,6 @@
     <string name="call_details">Arama Ayrıntıları</string>
     <string name="delete_all_history">Tüm geçmişi sil</string>
     <string name="no_matching_calls_for">\&quot;%1$s\&quot; için eşleşen arama yok</string>
-    <string name="summary_missed_and_time">Cevapsız: %1$d • Süre: %2$s</string>
     <string name="summary_range_today">Bugün</string>
     <string name="total_talk_time">Toplam Görüşme Süresi</string>
     <string name="summary_range_week_tab">Hafta</string>
@@ -333,8 +326,6 @@
     <string name="search_notes_placeholder">Notlarda veya numaralarda ara...</string>
     <string name="note_deleted_toast">Arama notu silindi</string>
     <string name="add_call_note_btn">Arama Notu Ekle</string>
-    <string name="call_notes_count_title">Arama Notları (%1$d)</string>
-    <string name="call_notes_count_badge">%1$d not</string>
     <string name="jot_call_note_title">Arama Notu Yaz</string>
     <string name="call_note">Arama Notu</string>
     <string name="note_saved">Not güvenli şekilde kaydedildi</string>
@@ -345,7 +336,6 @@
     <string name="settings_post_call_timer">Otomatik Kapatma Geri Sayımı</string>
     <string name="settings_post_call_timer_sub">Geri sayım bittiğinde eylem sayfasını otomatik olarak kapat</string>
     <string name="timer_never">Asla</string>
-    <string name="timer_seconds_format">%1$d sn</string>
     <string name="settings_fake_call_sim">Sahte Arama Simülatörü</string>
     <string name="settings_fake_call_sim_sub">Simüle edilmiş gelen aramalar planlayın</string>
     <string name="caller_identity">Arayan Kimliği</string>
@@ -355,8 +345,6 @@
     <string name="sequential_multi_call_title">Sıralı Çoklu Arama Seçenekleri</string>
     <string name="sequential_multi_call_desc">Ardışık gelen aramaları tetikle</string>
     <string name="repeat_interval_label">Tekrar Aralığı</string>
-    <string name="schedule_sequential_calls">%1$d Arama Planla</string>
-    <string name="schedule_escape_call">Arama Planla (%1$d sn)</string>
     <string name="schedule_call_btn">Arama Planla</string>
     <string name="btn_cancel_scheduled_escape_calls">Planlanan Aramaları İptal Et</string>
     <string name="fake_call_mode_timer">Zamanlayıcı Gecikmesi</string>
@@ -381,7 +369,6 @@
     <string name="unit_min">dk</string>
     <string name="unit_hour">saat</string>
     <string name="callback_reminders_title">Geri Arama Hatırlatıcıları</string>
-    <string name="callback_reminders_stats">%1$d etkin, %2$d tamamlandı</string>
     <string name="active_reminders_title">Etkin Hatırlatıcılar</string>
     <string name="no_active_reminders_title">Etkin Hatırlatıcı Yok</string>
     <string name="no_active_reminders_desc">Geri arama alarmlarını doğrudan arama ayrıntılarından ayarlayın</string>
@@ -461,23 +448,17 @@
     <string name="move_to_private_vault">Özel Kasaya Taşı</string>
     <string name="export_to_system_contacts">Cihaza Kopyala</string>
     <string name="action_select_contacts">Seç</string>
-    <string name="multi_select_title">%1$d seçildi</string>
     <string name="action_select_all">Tümünü Seç</string>
     <string name="action_deselect_all">Temizle</string>
     <string name="action_export_vcf">VCF Dışa Aktar</string>
     <string name="confirm_delete_contact_title">Kişi silinsin mi?</string>
     <string name="confirm_delete_contact_msg">%1$s kalıcı olarak kaldırılsın mı?</string>
-    <string name="confirm_delete_contacts_title">&quot;%1$d kişi silinsin mi?&quot;</string>
-    <string name="confirm_delete_contacts_msg">Seçilen %1$d kişi kalıcı olarak kaldırılsın mı? Bu işlem geri alınamaz.</string>
     <string name="vcf_import_dest_title">İçe Aktarma Depolama Alanı Seç</string>
     <string name="vcf_import_dest_desc">İçe aktarılan vCard kişileri nereye kaydedilsin?</string>
     <string name="vcf_import_dest_private">Uygulama Özel Kasası (Şifreli)</string>
     <string name="vcf_import_dest_private_sub">Android sistem kişilerinden ve diğer uygulamalardan gizlenir</string>
     <string name="vcf_import_dest_system">Cihaz Kişileri Hesabı</string>
     <string name="vcf_import_dest_system_sub">Seçilen sistem hesabınızla eşitlenir (Android Kişileri)</string>
-    <string name="vcf_imported_summary">Ayrıntılarıyla birlikte %1$d kişi içe aktarıldı</string>
-    <string name="toast_moved_to_private_vault">%1$d kişi Özel Kasa\'ya taşındı</string>
-    <string name="toast_deleted_contacts">%1$d kişi silindi</string>
     <string name="toast_copied_to_device">%1$s Cihaz Kişilerine kopyalandı</string>
     <string name="btn_dismiss">Kapat</string>
     <string name="btn_learn_more">Daha fazla bilgi</string>
@@ -518,7 +499,6 @@
     <string name="call_type_blocked">Engellenen arama</string>
     <string name="screened_by_app">%1$s tarafından filtrelendi</string>
     <string name="private_number">Gizli numara</string>
-    <string name="missed_calls_notification_title">%1$d cevapsız arama</string>
     <string name="tap_to_view_call_log">Arama kaydını görmek için dokunun</string>
     <string name="search_cat_appearance">Görünüm</string>
     <string name="search_cat_sound_gestures">Ses ve Hareketler</string>
@@ -768,7 +748,6 @@
     <string name="about_signing_sha256_label">İmza SHA-256 (Kopyalamak için dokunun):\n%1$s</string>
     <string name="about_fingerprint_copied">İmza SHA-256 panoya kopyalandı</string>
     <string name="unit_day">gün</string>
-    <string name="conference_participants_count">%1$d katılımcı</string>
     <string name="desc_split_call">Aramayı ayır</string>
     <string name="desc_drop_participant">Katılımcıyı çıkar</string>
     <string name="palette_expressive_lime">Canlı Misket Limonu</string>
@@ -822,4 +801,104 @@
     <string name="ringtone_reset_desc">Sistem varsayılanına sıfırla</string>
     <string name="search_item_ringtones">Zil Sesleri (SIM 1 ve SIM 2)</string>
     <string name="search_desc_ringtones">Özel veya SIM başına zil sesi seçin</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">Varsayılan</string>
+    <string name="badge_default_short">V</string>
+    <string name="cd_set_default_number">Varsayılan numara olarak ayarla</string>
+    <string name="label_main">Ana</string>
+    <string name="label_custom">Özel</string>
+    <string name="label_default_carrier">Operatör</string>
+    <string name="label_mobile_network">Mobil Ağ</string>
+    <string name="callback_reminders_stats_format">%1$s, %2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="one">Arama sonucu (%1$d)</item>
+        <item quantity="other">Arama sonuçları (%1$d)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="one">%1$d arama</item>
+        <item quantity="other">%1$d arama</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="one">Konferans (%1$d)</item>
+        <item quantity="other">Konferans (%1$d)</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="one">%1$d numara engellendi</item>
+        <item quantity="other">%1$d numara engellendi</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="one">%1$d engellenen numara içe aktarıldı!</item>
+        <item quantity="other">%1$d engellenen numara içe aktarıldı!</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="one">%1$d spam girdisi içe aktarıldı!</item>
+        <item quantity="other">%1$d spam girdisi içe aktarıldı!</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="one">Cevapsız: %1$d • Süre: %2$s</item>
+        <item quantity="other">Cevapsız: %1$d • Süre: %2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="one">Arama Notu (%1$d)</item>
+        <item quantity="other">Arama Notları (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="one">%1$d not</item>
+        <item quantity="other">%1$d not</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="one">%1$d sn</item>
+        <item quantity="other">%1$d sn</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="one">%1$d Arama Planla</item>
+        <item quantity="other">%1$d Arama Planla</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="one">Arama Planla (%1$d sn)</item>
+        <item quantity="other">Arama Planla (%1$d sn)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="one">%1$d etkin</item>
+        <item quantity="other">%1$d etkin</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="one">%1$d tamamlandı</item>
+        <item quantity="other">%1$d tamamlandı</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="one">%1$d seçildi</item>
+        <item quantity="other">%1$d seçildi</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="one">%1$d kişi silinsin mi?</item>
+        <item quantity="other">%1$d kişi silinsin mi?</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="one">Seçilen %1$d kişi kalıcı olarak kaldırılsın mı? Bu işlem geri alınamaz.</item>
+        <item quantity="other">Seçilen %1$d kişi kalıcı olarak kaldırılsın mı? Bu işlem geri alınamaz.</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="one">Ayrıntılarıyla birlikte %1$d kişi içe aktarıldı</item>
+        <item quantity="other">Ayrıntılarıyla birlikte %1$d kişi içe aktarıldı</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="one">%1$d kişi Özel Kasa\'ya taşındı</item>
+        <item quantity="other">%1$d kişi Özel Kasa\'ya taşındı</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="one">%1$d kişi silindi</item>
+        <item quantity="other">%1$d kişi silindi</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="one">%1$d cevapsız arama</item>
+        <item quantity="other">%1$d cevapsız arama</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="one">%1$d katılımcı</item>
+        <item quantity="other">%1$d katılımcı</item>
+    </plurals>
 </resources>

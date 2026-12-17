@@ -11,12 +11,11 @@
     <string name="search_placeholder">連絡先や番号を検索</string>
     <string name="search_settings_placeholder">設定を検索...</string>
     <string name="search_clear">クリア</string>
-    <string name="search_results_count">検索結果 (%1$d件)</string>
     <string name="no_matching_settings">該当する設定がありません</string>
     <string name="no_matching_settings_desc">ダークモード、SIM、着信拒否、ジェスチャーなどの用語で検索してください。</string>
     <string name="no_results_title">該当なし</string>
     <string name="filter_all">すべて</string>
-    <string name="filter_missed">着信履歴のみ</string>
+    <string name="filter_missed">不在着信</string>
     <string name="filter_dialed">発信</string>
     <string name="filter_received">着信</string>
     <string name="default_dialer_warning">すべての機能を使用するにはデフォルトの通話アプリに設定してください。</string>
@@ -70,7 +69,6 @@
     <string name="call_type_missed">不在着信</string>
     <string name="unknown">不明</string>
     <string name="recent_label_format">履歴 • %1$s</string>
-    <string name="calls_count">%1$d 件の通話</string>
     <string name="call_count_label">着信回数:</string>
     <string name="call_summary_prefix">%1$s の通話要約</string>
     <string name="today_call_summary">今日の通話要約</string>
@@ -117,7 +115,6 @@
     <string name="call_waiting_notice">応答すると現在の通話は保留になります。</string>
     <string name="call_waiting_swipe_hint">カードをスワイプしてアラートを消音</string>
     <string name="call_waiting_incoming_from">着信中:</string>
-    <string name="conference">会議通話 (%1$d)</string>
     <string name="caller_verified">認証済み</string>
     <string name="no_answer">応答なし</string>
     <string name="no_favorites_title">お気に入りはまだありません</string>
@@ -251,7 +248,6 @@
     <string name="settings_spam_protection">オフライン迷惑電話対策</string>
     <string name="local_offline_protection">ローカルオフライン保護</string>
     <string name="spam_entries_label">迷惑電話エントリー</string>
-    <string name="spam_numbers_blocked">%1$d 件ブロック中</string>
     <string name="label_phone_number_hint">電話番号</string>
     <string name="label_spam_label_hint">ラベル</string>
     <string name="btn_add_to_offline_db">オフラインDBに追加</string>
@@ -261,8 +257,6 @@
     <string name="btn_clear_all">すべて消去</string>
     <string name="btn_export_blocklist">拒否リストをエクスポート</string>
     <string name="btn_import_blocklist">ファイルをインポート</string>
-    <string name="blocklist_import_count_success">%1$d 件の拒否番号をインポートしました！</string>
-    <string name="spam_import_count_success">%1$d 件のスパム項目をインポートしました！</string>
     <string name="settings_dynamic_island_title">ダイナミックアイランド通話カプセル</string>
     <string name="settings_dynamic_island_sub">通話中、カメラ周囲に対話型の通話ピルを表示</string>
     <string name="settings_dynamic_island_speaker_only">スピーカー時のみ表示</string>
@@ -315,7 +309,6 @@
     <string name="call_details">通話の詳細</string>
     <string name="delete_all_history">履歴をすべて削除</string>
     <string name="no_matching_calls_for">「%1$s」に一致する通話はありません</string>
-    <string name="summary_missed_and_time">不在着信 : %1$d • 時間 : %2$s</string>
     <string name="summary_range_today">今日</string>
     <string name="total_talk_time">通話時間合計</string>
     <string name="summary_range_week_tab">週間</string>
@@ -333,8 +326,6 @@
     <string name="search_notes_placeholder">メモまたは番号を検索...</string>
     <string name="note_deleted_toast">通話メモを削除しました</string>
     <string name="add_call_note_btn">通話メモを追加</string>
-    <string name="call_notes_count_title">通話メモ (%1$d)</string>
-    <string name="call_notes_count_badge">メモ %1$d件</string>
     <string name="jot_call_note_title">通話メモを作成</string>
     <string name="call_note">通話メモ</string>
     <string name="note_saved">メモを安全に保存しました</string>
@@ -345,7 +336,6 @@
     <string name="settings_post_call_timer">自動終了カウントダウン</string>
     <string name="settings_post_call_timer_sub">カウントダウン終了後にアクションシートを自動的に閉じる</string>
     <string name="timer_never">なし</string>
-    <string name="timer_seconds_format">%1$d秒</string>
     <string name="settings_fake_call_sim">偽着信シミュレーター</string>
     <string name="settings_fake_call_sim_sub">気まずい場面から抜け出すための偽着信をスケジュールする</string>
     <string name="caller_identity">発信者情報</string>
@@ -355,8 +345,6 @@
     <string name="sequential_multi_call_title">複数着信オプション</string>
     <string name="sequential_multi_call_desc">抜け出しにくい場面で連続して偽着信を発生させます。</string>
     <string name="repeat_interval_label">繰り返し間隔</string>
-    <string name="schedule_sequential_calls">%1$d 回の連続着信をスケジュール</string>
-    <string name="schedule_escape_call">偽着信をスケジュール (%1$d 秒)</string>
     <string name="schedule_call_btn">着信を予約</string>
     <string name="btn_cancel_scheduled_escape_calls">予約済み偽着信をキャンセル</string>
     <string name="fake_call_mode_timer">タイマー待機</string>
@@ -381,7 +369,6 @@
     <string name="unit_min">分</string>
     <string name="unit_hour">時間</string>
     <string name="callback_reminders_title">折り返しリマインダー</string>
-    <string name="callback_reminders_stats">%1$d件の有効、%2$d件の完了</string>
     <string name="active_reminders_title">アクティブなリマインダー</string>
     <string name="no_active_reminders_title">アクティブなリマインダーはありません</string>
     <string name="no_active_reminders_desc">通話履歴の画面から折り返しリマインダーを設定できます。</string>
@@ -461,23 +448,17 @@
     <string name="move_to_private_vault">保管庫へ移動</string>
     <string name="export_to_system_contacts">端末にコピー</string>
     <string name="action_select_contacts">選択</string>
-    <string name="multi_select_title">%1$d件を選択</string>
     <string name="action_select_all">すべて選択</string>
     <string name="action_deselect_all">解除</string>
     <string name="action_export_vcf">VCFを書き出し</string>
     <string name="confirm_delete_contact_title">連絡先を削除しますか？</string>
     <string name="confirm_delete_contact_msg">%1$s を完全に削除しますか？</string>
-    <string name="confirm_delete_contacts_title">%1$d件の連絡先を削除しますか？</string>
-    <string name="confirm_delete_contacts_msg">選択した %1$d件の連絡先を完全に削除しますか？この操作は元に戻せません。</string>
     <string name="vcf_import_dest_title">読み込み先を選択</string>
     <string name="vcf_import_dest_desc">読み込んだ vCard 連絡先をどこに保存しますか？</string>
     <string name="vcf_import_dest_private">アプリプライベート保管庫 (暗号化)</string>
     <string name="vcf_import_dest_private_sub">Android システムの連絡先や他アプリから非表示</string>
     <string name="vcf_import_dest_system">端末の連絡先アカウント</string>
     <string name="vcf_import_dest_system_sub">選択したシステムアカウント (Android 連絡先) に保存</string>
-    <string name="vcf_imported_summary">%1$d件の連絡先を全項目とともに読み込みました</string>
-    <string name="toast_moved_to_private_vault">%1$d件をプライベート保管庫へ移動しました</string>
-    <string name="toast_deleted_contacts">%1$d件の連絡先を削除しました</string>
     <string name="toast_copied_to_device">%1$s を端末の連絡先にコピーしました</string>
     <string name="btn_dismiss">閉じる</string>
     <string name="btn_learn_more">詳細を見る</string>
@@ -517,8 +498,7 @@
     <string name="call_type_rejected">拒否された通話</string>
     <string name="call_type_blocked">ブロックされた通話</string>
     <string name="screened_by_app">%1$s によりスクリーニング</string>
-    <string name="private_number">非通知番号</string>
-    <string name="missed_calls_notification_title">%1$d 件の不在着信</string>
+    <string name="private_number">非通知</string>
     <string name="tap_to_view_call_log">タップして通話履歴を表示</string>
     <string name="search_cat_appearance">外観</string>
     <string name="search_cat_sound_gestures">サウンドとジェスチャー</string>
@@ -768,7 +748,6 @@
     <string name="about_signing_sha256_label">署名 SHA-256（タップでコピー）:\n%1$s</string>
     <string name="about_fingerprint_copied">署名 SHA-256 をクリップボードにコピーしました</string>
     <string name="unit_day">日</string>
-    <string name="conference_participants_count">%1$d 人の参加者</string>
     <string name="desc_split_call">通話を分割</string>
     <string name="desc_drop_participant">参加者を切断</string>
     <string name="palette_expressive_lime">エクスプレッシブ・ライム</string>
@@ -822,4 +801,82 @@
     <string name="ringtone_reset_desc">システムのデフォルトにリセット</string>
     <string name="search_item_ringtones">着信音 (SIM 1 &amp; SIM 2)</string>
     <string name="search_desc_ringtones">カスタムまたは SIM ごとの着信音を選択</string>
+
+    <!-- Extracted UI Labels & Telemetry Fallbacks -->
+    <string name="label_default_number">デフォルト</string>
+    <string name="badge_default_short">既</string>
+    <string name="cd_set_default_number">デフォルトの番号に設定</string>
+    <string name="label_main">代表</string>
+    <string name="label_custom">カスタム</string>
+    <string name="label_default_carrier">通信事業者</string>
+    <string name="label_mobile_network">モバイルネットワーク</string>
+    <string name="callback_reminders_stats_format">%1$s・%2$s</string>
+
+    <!-- Quantity Plurals -->
+    <plurals name="search_results_count">
+        <item quantity="other">検索結果 (%1$d件)</item>
+    </plurals>
+    <plurals name="calls_count">
+        <item quantity="other">%1$d 件の通話</item>
+    </plurals>
+    <plurals name="conference">
+        <item quantity="other">会議通話 (%1$d)</item>
+    </plurals>
+    <plurals name="spam_numbers_blocked">
+        <item quantity="other">%1$d 件ブロック中</item>
+    </plurals>
+    <plurals name="blocklist_import_count_success">
+        <item quantity="other">%1$d 件の拒否番号をインポートしました！</item>
+    </plurals>
+    <plurals name="spam_import_count_success">
+        <item quantity="other">%1$d 件のスパム項目をインポートしました！</item>
+    </plurals>
+    <plurals name="summary_missed_and_time">
+        <item quantity="other">不在着信: %1$d • 時間: %2$s</item>
+    </plurals>
+    <plurals name="call_notes_count_title">
+        <item quantity="other">通話メモ (%1$d)</item>
+    </plurals>
+    <plurals name="call_notes_count_badge">
+        <item quantity="other">メモ %1$d件</item>
+    </plurals>
+    <plurals name="timer_seconds_format">
+        <item quantity="other">%1$d秒</item>
+    </plurals>
+    <plurals name="schedule_sequential_calls">
+        <item quantity="other">%1$d 回の連続着信をスケジュール</item>
+    </plurals>
+    <plurals name="schedule_escape_call">
+        <item quantity="other">偽着信をスケジュール (%1$d 秒)</item>
+    </plurals>
+    <plurals name="callback_reminders_active">
+        <item quantity="other">有効 %1$d件</item>
+    </plurals>
+    <plurals name="callback_reminders_completed">
+        <item quantity="other">完了 %1$d件</item>
+    </plurals>
+    <plurals name="multi_select_title">
+        <item quantity="other">%1$d件を選択</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_title">
+        <item quantity="other">%1$d件の連絡先を削除しますか？</item>
+    </plurals>
+    <plurals name="confirm_delete_contacts_msg">
+        <item quantity="other">選択した %1$d件の連絡先を完全に削除しますか？この操作は元に戻せません。</item>
+    </plurals>
+    <plurals name="vcf_imported_summary">
+        <item quantity="other">%1$d件の連絡先を全項目とともに読み込みました</item>
+    </plurals>
+    <plurals name="toast_moved_to_private_vault">
+        <item quantity="other">%1$d件をプライベート保管庫へ移動しました</item>
+    </plurals>
+    <plurals name="toast_deleted_contacts">
+        <item quantity="other">%1$d件の連絡先を削除しました</item>
+    </plurals>
+    <plurals name="missed_calls_notification_title">
+        <item quantity="other">%1$d 件の不在着信</item>
+    </plurals>
+    <plurals name="conference_participants_count">
+        <item quantity="other">%1$d 人の参加者</item>
+    </plurals>
 </resources>
