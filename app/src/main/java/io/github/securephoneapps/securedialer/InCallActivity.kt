@@ -391,8 +391,24 @@ class InCallActivity : BaseDialerActivity() {
     }
 
     private fun readPreferences(sp: SharedPreferences): InCallPreferences {
+        val themeModeStr = sp.getString("theme_mode", null)
+        val themeMode = if (themeModeStr != null) {
+            io.github.securephoneapps.securedialer.model.ThemeMode.fromString(themeModeStr)
+        } else if (sp.contains("is_dark_theme")) {
+            if (sp.getBoolean("is_dark_theme", true)) io.github.securephoneapps.securedialer.model.ThemeMode.DARK else io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT
+        } else {
+            io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM
+        }
+        val isDark = when (themeMode) {
+            io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
+            io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
+            io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> {
+                val uiMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+        }
         return InCallPreferences(
-            isDarkTheme = sp.getBoolean("is_dark_theme", true),
+            isDarkTheme = isDark,
             isAmoledMode = sp.getBoolean("is_amoled_mode", false),
             isM3Expressive = sp.getBoolean("is_m3_expressive", true),
             useDynamicColor = sp.getBoolean("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S),

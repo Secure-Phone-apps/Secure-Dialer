@@ -83,6 +83,18 @@ internal object DialerSettingsHydrator {
                 readCarrierVoicemailNumber(repository.context)
             }
 
+            val savedThemeMode = settings["theme_mode"]?.let { io.github.securephoneapps.securedialer.model.ThemeMode.fromString(it) }
+            if (savedThemeMode != null) {
+                vm.themeMode.value = savedThemeMode
+                stageString("theme_mode", savedThemeMode.name)
+            } else {
+                settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let { legacyDark ->
+                    val inferredMode = if (legacyDark) io.github.securephoneapps.securedialer.model.ThemeMode.DARK else io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT
+                    vm.themeMode.value = inferredMode
+                    stageString("theme_mode", inferredMode.name)
+                }
+            }
+
             settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let {
                 vm.isDarkTheme.value = it
                 stageBoolean("is_dark_theme", it)

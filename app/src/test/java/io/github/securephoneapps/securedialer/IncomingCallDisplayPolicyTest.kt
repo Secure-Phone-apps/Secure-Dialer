@@ -326,6 +326,7 @@ class IncomingCallDisplayPolicyTest {
 
         // Case 1: Screen-off Notification Only -> fullScreenIntent must be null
         LockScreenCallPolicy.setIncomingDisplayModeScreenOff(app, IncomingCallDisplayMode.NOTIFICATION)
+        nm.cancelAll()
         receiver.onReceive(app, intent)
         val notifyOnlyNotif = Shadows.shadowOf(nm).getNotification(FakeCallReceiver.NOTIFICATION_ID)
         assertNotNull(notifyOnlyNotif)
@@ -333,6 +334,7 @@ class IncomingCallDisplayPolicyTest {
 
         // Case 2: Screen-off Full Screen -> fullScreenIntent must be attached
         LockScreenCallPolicy.setIncomingDisplayModeScreenOff(app, IncomingCallDisplayMode.FULL_SCREEN)
+        nm.cancelAll()
         receiver.onReceive(app, intent)
         val fullScreenNotif = Shadows.shadowOf(nm).getNotification(FakeCallReceiver.NOTIFICATION_ID)
         assertNotNull(fullScreenNotif)

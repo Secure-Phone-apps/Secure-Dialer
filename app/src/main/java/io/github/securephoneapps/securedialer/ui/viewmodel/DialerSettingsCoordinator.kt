@@ -47,7 +47,23 @@ class DialerSettingsCoordinator(
         }
     }
 
+    fun updateThemeMode(mode: io.github.securephoneapps.securedialer.model.ThemeMode, onDarkThemeEvaluated: (Boolean) -> Unit) {
+        updateSettingString("theme_mode", mode.name)
+        val legacyDark = when (mode) {
+            io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
+            io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
+            io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> {
+                val uiMode = repository.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+        }
+        onDarkThemeEvaluated(legacyDark)
+        updateSettingBoolean("is_dark_theme", legacyDark)
+    }
+
     fun updateDarkTheme(dark: Boolean) {
+        val mode = if (dark) io.github.securephoneapps.securedialer.model.ThemeMode.DARK else io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT
+        updateSettingString("theme_mode", mode.name)
         updateSettingBoolean("is_dark_theme", dark)
     }
 
@@ -55,6 +71,7 @@ class DialerSettingsCoordinator(
         updateSettingBoolean("is_amoled_mode", amoled)
         if (amoled && !isDarkTheme) {
             onDarkThemeForceTrue()
+            updateSettingString("theme_mode", io.github.securephoneapps.securedialer.model.ThemeMode.DARK.name)
             updateSettingBoolean("is_dark_theme", true)
         }
     }

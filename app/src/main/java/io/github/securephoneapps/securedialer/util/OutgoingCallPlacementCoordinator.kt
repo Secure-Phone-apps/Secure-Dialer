@@ -5,10 +5,12 @@
 
 package io.github.securephoneapps.securedialer.util
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,6 +20,7 @@ import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import io.github.securephoneapps.securedialer.R
 
 internal object OutgoingCallPlacementCoordinator {
@@ -127,8 +130,9 @@ internal object OutgoingCallPlacementCoordinator {
         disconnectCoordinator.onOutgoingCallPlaced()
 
         val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+        val hasCallPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         var placedSuccessfully = false
-        if (tm != null) {
+        if (tm != null && hasCallPermission) {
             try {
                 tm.placeCall(uri, extras)
                 placedSuccessfully = true
@@ -137,7 +141,7 @@ internal object OutgoingCallPlacementCoordinator {
             }
         }
 
-        if (!placedSuccessfully) {
+        if (!placedSuccessfully && hasCallPermission) {
             try {
                 val callIntent = Intent(Intent.ACTION_CALL, uri).apply {
                     if (extras.size() > 0) putExtras(extras)

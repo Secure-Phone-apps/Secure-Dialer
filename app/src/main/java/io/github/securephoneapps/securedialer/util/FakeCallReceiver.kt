@@ -165,6 +165,8 @@ class FakeCallReceiver : BroadcastReceiver() {
                 .also {
                     if (attachFsi) {
                         it.setFullScreenIntent(fullScreenPendingIntent, true)
+                    } else {
+                        it.setFullScreenIntent(null, false)
                     }
                 }
                 .build()
@@ -172,6 +174,9 @@ class FakeCallReceiver : BroadcastReceiver() {
             val canNotify = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (canNotify) {
+                try {
+                    nm.cancel(NOTIFICATION_ID)
+                } catch (_: Exception) {}
                 nm.notify(NOTIFICATION_ID, notification)
             }
             if (decision.launchFullScreenUi && (!canNotify || !attachFsi)) {

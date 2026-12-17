@@ -22,10 +22,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import io.github.securephoneapps.securedialer.model.ThemeMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
@@ -77,6 +80,7 @@ fun AppearanceSettings(
     highlightedTitle: String? = null
 ) {
     val context = LocalContext.current
+    val currentThemeMode by viewModel.themeMode
     val isDarkTheme by viewModel.isDarkTheme
     val isAmoledMode by viewModel.isAmoledMode
     val useDynamicColor by viewModel.useDynamicColor
@@ -121,7 +125,7 @@ fun AppearanceSettings(
             PreferenceHeader(stringResource(R.string.header_theme_styling))
         }
 
-        // Dark Theme Card
+        // Theme Mode Card (System / Light / Dark)
         item {
             HighlightableCard(
                 modifier = Modifier
@@ -129,19 +133,120 @@ fun AppearanceSettings(
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
                 isHighlighted = isMatchTitle("Dark Mode & Theme Mode", highlightedTitle) ||
+                        isMatchTitle("Theme Mode", highlightedTitle) ||
+                        isMatchTitle("Dark Theme", highlightedTitle) ||
                         isMatchTitle("Appearance Settings", highlightedTitle) ||
                         isMatchTitle("Appearance & Theme", highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
-                SettingsRowToggle(
-                    title = stringResource(R.string.settings_dark_theme),
-                    subtitle = stringResource(R.string.settings_dark_theme_sub),
-                    checked = isDarkTheme,
-                    onCheckedChange = { viewModel.updateDarkTheme(it) },
-                    icon = Icons.Default.DarkMode,
-                    iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    iconTint = MaterialTheme.colorScheme.primary
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                    CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = when (currentThemeMode) {
+                                    ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                                    ThemeMode.LIGHT -> Icons.Default.LightMode
+                                    ThemeMode.DARK -> Icons.Default.DarkMode
+                                },
+                                contentDescription = stringResource(R.string.settings_theme_mode),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_theme_mode),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            val modeSubtitle = when (currentThemeMode) {
+                                ThemeMode.SYSTEM -> "${stringResource(R.string.settings_theme_mode_system)} — ${stringResource(R.string.settings_theme_mode_sub)}"
+                                ThemeMode.LIGHT -> stringResource(R.string.settings_theme_mode_light)
+                                ThemeMode.DARK -> stringResource(R.string.settings_theme_mode_dark)
+                            }
+                            Text(
+                                text = modeSubtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // 3-Option Segmented Row (System, Light, Dark)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                shape = MaterialTheme.shapes.small
+                            )
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val options = listOf(
+                            Triple(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_mode_system), Icons.Default.BrightnessAuto),
+                            Triple(ThemeMode.LIGHT, stringResource(R.string.settings_theme_mode_light), Icons.Default.LightMode),
+                            Triple(ThemeMode.DARK, stringResource(R.string.settings_theme_mode_dark), Icons.Default.DarkMode)
+                        )
+
+                        options.forEach { (mode, label, icon) ->
+                            val isSelected = currentThemeMode == mode
+                            Surface(
+                                onClick = {
+                                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
+                                    viewModel.updateThemeMode(mode)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("theme_mode_${mode.name.lowercase()}"),
+                                shape = MaterialTheme.shapes.small,
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

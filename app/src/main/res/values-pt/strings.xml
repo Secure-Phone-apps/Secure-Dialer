@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">Chamada em espera, encaminhamento e serviços adicionais</string>
     <string name="settings_dark_theme">Tema escuro</string>
     <string name="settings_dark_theme_sub">Aplicar tema visual escuro à interface</string>
+    <string name="settings_theme_mode">Modo do tema</string>
+    <string name="settings_theme_mode_sub">Escolha entre o padrão do sistema, claro ou escuro</string>
+    <string name="settings_theme_mode_system">Sistema</string>
+    <string name="settings_theme_mode_light">Claro</string>
+    <string name="settings_theme_mode_dark">Escuro</string>
     <string name="settings_dynamic_color">Cores Dinâmicas</string>
     <string name="settings_dynamic_color_sub">Usar cores do papel de parede (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">Cores do papel de parede (Requer Android 12+)</string>

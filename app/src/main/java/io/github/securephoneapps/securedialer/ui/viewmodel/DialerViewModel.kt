@@ -240,6 +240,17 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isDialpadVisible = mutableStateOf(false)
     var dialpadInput = mutableStateOf("")
     var isSettingsVisible = mutableStateOf(false)
+    var themeMode: MutableState<ThemeMode> = run {
+        val savedModeStr = prefs.getString("theme_mode", null)
+        val initialMode = if (savedModeStr != null) {
+            ThemeMode.fromString(savedModeStr)
+        } else if (prefs.contains("is_dark_theme")) {
+            if (prefs.getBoolean("is_dark_theme", true)) ThemeMode.DARK else ThemeMode.LIGHT
+        } else {
+            ThemeMode.SYSTEM
+        }
+        mutableStateOf(initialMode)
+    }
     var isDarkTheme = boolPref("is_dark_theme", true)
     var isAmoledMode = boolPref("is_amoled_mode", false)
     var customColorHex = strPref("custom_color_hex", "#68A500")
@@ -382,8 +393,31 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updatePreferredSim(sim: String) { preferredSim.value = sim; settingsCoordinator.updatePreferredSim(sim) }
-    fun updateDarkTheme(dark: Boolean) { isDarkTheme.value = dark; settingsCoordinator.updateDarkTheme(dark) }
-    fun updateAmoledMode(amoled: Boolean) { isAmoledMode.value = amoled; settingsCoordinator.updateAmoledMode(amoled, isDarkTheme.value) { isDarkTheme.value = true } }
+    fun updateThemeMode(mode: ThemeMode) {
+        themeMode.value = mode
+        val uiMode = getApplication<Application>().resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        val isDark = when (mode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        isDarkTheme.value = isDark
+        settingsCoordinator.updateThemeMode(mode) { evaluatedDark ->
+            isDarkTheme.value = evaluatedDark
+        }
+    }
+    fun updateDarkTheme(dark: Boolean) {
+        themeMode.value = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+        isDarkTheme.value = dark
+        settingsCoordinator.updateDarkTheme(dark)
+    }
+    fun updateAmoledMode(amoled: Boolean) {
+        isAmoledMode.value = amoled
+        settingsCoordinator.updateAmoledMode(amoled, isDarkTheme.value) {
+            themeMode.value = ThemeMode.DARK
+            isDarkTheme.value = true
+        }
+    }
     fun updateCustomColorHex(hex: String) { customColorHex.value = hex; settingsCoordinator.updateCustomColorHex(hex) }
     fun updateM3Expressive(expressive: Boolean) { isM3Expressive.value = expressive; settingsCoordinator.updateM3Expressive(expressive) }
     fun updateAvatarShapeType(shapeType: String) { avatarShapeType.value = shapeType; settingsCoordinator.updateAvatarShapeType(shapeType) }

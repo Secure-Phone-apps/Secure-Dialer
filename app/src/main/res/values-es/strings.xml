@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">Llamada en espera, desvío de llamadas y servicios adicionales</string>
     <string name="settings_dark_theme">Tema oscuro</string>
     <string name="settings_dark_theme_sub">Aplicar tema visual oscuro a la interfaz</string>
+    <string name="settings_theme_mode">Modo de tema</string>
+    <string name="settings_theme_mode_sub">Elige entre el tema del sistema, claro u oscuro</string>
+    <string name="settings_theme_mode_system">Sistema</string>
+    <string name="settings_theme_mode_light">Claro</string>
+    <string name="settings_theme_mode_dark">Oscuro</string>
     <string name="settings_dynamic_color">Color dinámico</string>
     <string name="settings_dynamic_color_sub">Usar esquema de colores del fondo de pantalla (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">Esquema de colores del fondo de pantalla (Requiere Android 12+)</string>

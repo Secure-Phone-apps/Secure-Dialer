@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">呼叫等待、呼叫转移及其他补充电话服务</string>
     <string name="settings_dark_theme">深色主题</string>
     <string name="settings_dark_theme_sub">为界面应用深色视觉效果</string>
+    <string name="settings_theme_mode">主题模式</string>
+    <string name="settings_theme_mode_sub">在跟随系统、浅色或深色主题之间进行选择</string>
+    <string name="settings_theme_mode_system">跟随系统</string>
+    <string name="settings_theme_mode_light">浅色</string>
+    <string name="settings_theme_mode_dark">深色</string>
     <string name="settings_dynamic_color">动态取色</string>
     <string name="settings_dynamic_color_sub">使用系统壁纸配色方案（Android 12 及以上）</string>
     <string name="settings_dynamic_color_sub_fallback">系统壁纸配色方案（需要 Android 12 及以上）</string>

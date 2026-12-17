@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">Double appel, renvoi d\'appel et services supplémentaires</string>
     <string name="settings_dark_theme">Thème sombre</string>
     <string name="settings_dark_theme_sub">Appliquer le thème sombre à l\'interface</string>
+    <string name="settings_theme_mode">Mode du thème</string>
+    <string name="settings_theme_mode_sub">Choisir entre le thème du système, clair ou sombre</string>
+    <string name="settings_theme_mode_system">Système</string>
+    <string name="settings_theme_mode_light">Clair</string>
+    <string name="settings_theme_mode_dark">Sombre</string>
     <string name="settings_dynamic_color">Couleur dynamique</string>
     <string name="settings_dynamic_color_sub">Utiliser les couleurs du fond d\'écran (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">Thème du fond d\'écran (Nécessite Android 12+)</string>

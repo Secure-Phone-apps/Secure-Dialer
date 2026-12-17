@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">कॉल वेटिंग, कॉल फॉरवर्डिंग और पूरक सेवाएं</string>
     <string name="settings_dark_theme">डार्क थीम</string>
     <string name="settings_dark_theme_sub">इंटरफ़ेस पर डार्क थीम लागू करें</string>
+    <string name="settings_theme_mode">थीम मोड</string>
+    <string name="settings_theme_mode_sub">सिस्टम डिफ़ॉल्ट, लाइट या डार्क थीम में से चुनें</string>
+    <string name="settings_theme_mode_system">सिस्टम</string>
+    <string name="settings_theme_mode_light">लाइट</string>
+    <string name="settings_theme_mode_dark">डार्क</string>
     <string name="settings_dynamic_color">डायनेमिक रंग</string>
     <string name="settings_dynamic_color_sub">सिस्टम वॉलपेपर रंग योजना का उपयोग करें (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">सिस्टम वॉलपेपर रंग (Android 12+ आवश्यक)</string>

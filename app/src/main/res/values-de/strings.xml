@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">Anklopfen, Anrufumleitung &amp; Zusatzdienste</string>
     <string name="settings_dark_theme">Dunkles Design</string>
     <string name="settings_dark_theme_sub">Dunkles visuelles Design anwenden</string>
+    <string name="settings_theme_mode">Design-Modus</string>
+    <string name="settings_theme_mode_sub">Wählen Sie zwischen Systemstandard, Hell oder Dunkel</string>
+    <string name="settings_theme_mode_system">System</string>
+    <string name="settings_theme_mode_light">Hell</string>
+    <string name="settings_theme_mode_dark">Dunkel</string>
     <string name="settings_dynamic_color">Dynamische Farben</string>
     <string name="settings_dynamic_color_sub">Hintergrundbild-Farbschema verwenden (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">Hintergrund-Farbschema (Erfordert Android 12+)</string>

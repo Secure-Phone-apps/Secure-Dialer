@@ -184,6 +184,11 @@
     <string name="settings_carrier_call_settings_sub">Call waiting, call forwarding &amp; supplementary phone services</string>
     <string name="settings_dark_theme">Dark Theme</string>
     <string name="settings_dark_theme_sub">Apply dark visual theme to the interface</string>
+    <string name="settings_theme_mode">Theme Mode</string>
+    <string name="settings_theme_mode_sub">Choose between System default, Light, or Dark theme</string>
+    <string name="settings_theme_mode_system">System</string>
+    <string name="settings_theme_mode_light">Light</string>
+    <string name="settings_theme_mode_dark">Dark</string>
     <string name="settings_dynamic_color">Dynamic Color</string>
     <string name="settings_dynamic_color_sub">Use system wallpaper color scheme (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">System wallpaper color scheme (Requires Android 12+)</string>

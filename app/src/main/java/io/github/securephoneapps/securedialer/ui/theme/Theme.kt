@@ -95,7 +95,12 @@ fun getRejectedCallColor(): Color {
 
 @Composable
 fun MyApplicationTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: io.github.securephoneapps.securedialer.model.ThemeMode = io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM,
+    darkTheme: Boolean = when (themeMode) {
+        io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
+        io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
+    },
     dynamicColor: Boolean = false,
     themeColor: String = "expressive_lime",
     customColorHex: String = "#68A500",

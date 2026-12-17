@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">انتظار المكالمات وتحويل المكالمات والخدمات الإضافية</string>
     <string name="settings_dark_theme">المظهر الداكن</string>
     <string name="settings_dark_theme_sub">تطبيق المظهر الداكن على الواجهة</string>
+    <string name="settings_theme_mode">وضع المظهر</string>
+    <string name="settings_theme_mode_sub">الاختيار بين مظهر النظام الافتراضي، أو الفاتح، أو الداكن</string>
+    <string name="settings_theme_mode_system">النظام</string>
+    <string name="settings_theme_mode_light">فاتح</string>
+    <string name="settings_theme_mode_dark">داكن</string>
     <string name="settings_dynamic_color">الألوان الديناميكية</string>
     <string name="settings_dynamic_color_sub">استخدام نظام ألوان خلفية الشاشة (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">نظام ألوان خلفية الشاشة (يتطلب Android 12+)</string>

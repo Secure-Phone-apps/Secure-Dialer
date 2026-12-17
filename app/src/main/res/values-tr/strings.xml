@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">Arama bekleme, arama yönlendirme ve ek telefon hizmetleri</string>
     <string name="settings_dark_theme">Karanlık Tema</string>
     <string name="settings_dark_theme_sub">Arayüze karanlık görsel tema uygula</string>
+    <string name="settings_theme_mode">Tema Modu</string>
+    <string name="settings_theme_mode_sub">Sistem varsayılanı, açık veya koyu tema arasında seçim yapın</string>
+    <string name="settings_theme_mode_system">Sistem</string>
+    <string name="settings_theme_mode_light">Açık</string>
+    <string name="settings_theme_mode_dark">Koyu</string>
     <string name="settings_dynamic_color">Dinamik Renk</string>
     <string name="settings_dynamic_color_sub">Sistem duvar kağıdı renk şemasını kullan (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">Sistem duvar kağıdı renk şeması (Android 12+ gerektirir)</string>

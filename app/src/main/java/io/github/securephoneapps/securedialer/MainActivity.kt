@@ -152,6 +152,7 @@ class MainActivity : BaseDialerActivity() {
 
             val dbIntegrityStatus by AppDatabase.integrityStatus.collectAsStateWithLifecycle()
 
+            val currentThemeMode by viewModel.themeMode
             val currentThemeColor by viewModel.themeColor
             val customColorHex by viewModel.customColorHex
             val isAmoledMode by viewModel.isAmoledMode
@@ -159,7 +160,7 @@ class MainActivity : BaseDialerActivity() {
             val useDynamicColor by viewModel.useDynamicColor
 
             MyApplicationTheme(
-                darkTheme = isDarkTheme,
+                themeMode = currentThemeMode,
                 dynamicColor = useDynamicColor,
                 themeColor = currentThemeColor,
                 customColorHex = customColorHex,

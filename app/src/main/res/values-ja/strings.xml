@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">割り込み通話、転送電話、付加サービス</string>
     <string name="settings_dark_theme">ダークテーマ</string>
     <string name="settings_dark_theme_sub">ダークテーマを適用します</string>
+    <string name="settings_theme_mode">テーマモード</string>
+    <string name="settings_theme_mode_sub">システム設定、ライト、またはダークから選択</string>
+    <string name="settings_theme_mode_system">システム</string>
+    <string name="settings_theme_mode_light">ライト</string>
+    <string name="settings_theme_mode_dark">ダーク</string>
     <string name="settings_dynamic_color">ダイナミックカラー</string>
     <string name="settings_dynamic_color_sub">壁紙の配色を使用する (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">壁紙の配色テーマ (Android 12以降が必要)</string>

@@ -152,6 +152,11 @@
     <string name="settings_carrier_call_settings_sub">Połączenia oczekujące, przekazywanie połączeń i dodatkowe usługi telefoniczne</string>
     <string name="settings_dark_theme">Ciemny motyw</string>
     <string name="settings_dark_theme_sub">Zastosuj ciemny motyw wizualny do interfejsu</string>
+    <string name="settings_theme_mode">Tryb motywu</string>
+    <string name="settings_theme_mode_sub">Wybierz motyw systemowy, jasny lub ciemny</string>
+    <string name="settings_theme_mode_system">Systemowy</string>
+    <string name="settings_theme_mode_light">Jasny</string>
+    <string name="settings_theme_mode_dark">Ciemny</string>
     <string name="settings_dynamic_color">Kolor dynamiczny</string>
     <string name="settings_dynamic_color_sub">Użyj kolorystyki tapety systemowej (Android 12+)</string>
     <string name="settings_dynamic_color_sub_fallback">Systemowa paleta kolorów oparta na tapecie (wymaga Androida 12+)</string>
