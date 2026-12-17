@@ -44,7 +44,12 @@ import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainer
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
+import io.github.securephoneapps.securedialer.ui.theme.checkContrast
+import io.github.securephoneapps.securedialer.ui.theme.compositeOver
 import io.github.securephoneapps.securedialer.ui.theme.getBlockedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getDialedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getMissedCallColor
@@ -63,10 +68,18 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
         CallType.BLOCKED -> Icons.Default.Block to getBlockedCallColor()
     }
 
+    val isAmoled = LocalAmoledMode.current
+    val cardContainerColor = if (isAmoled) {
+        AmoledSurfaceContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+    }
+
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+            containerColor = cardContainerColor
         ),
+        border = if (isAmoled) BorderStroke(1.dp, AmoledCardBorderSubtle) else null,
         shape = AppShapes.Card,
         modifier = Modifier
             .fillMaxWidth()
@@ -153,9 +166,15 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                     }
 
                     if (record.isVerified) {
+                        val verifiedChipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        val resolvedCardBg = if (isAmoled) cardContainerColor else compositeOver(cardContainerColor, MaterialTheme.colorScheme.surface)
+                        val verifiedInk = checkContrast(
+                            MaterialTheme.colorScheme.primary,
+                            compositeOver(verifiedChipBg, resolvedCardBg)
+                        )
                         Surface(
                             shape = AppShapes.Small,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                            color = verifiedChipBg,
                             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
                         ) {
                             Row(
@@ -166,7 +185,7 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = verifiedInk,
                                     modifier = Modifier.size(9.dp)
                                 )
                                 Text(
@@ -174,7 +193,7 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 8.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = verifiedInk
                                 )
                             }
                         }
@@ -242,7 +261,7 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = stringResource(R.string.btn_delete),
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f),
+                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
                     modifier = Modifier.size(18.dp)
                 )
             }

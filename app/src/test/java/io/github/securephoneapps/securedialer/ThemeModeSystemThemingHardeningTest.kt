@@ -6,18 +6,30 @@
 package io.github.securephoneapps.securedialer
 
 import android.app.Application
-import android.content.Context
+import android.content.res.Configuration
+import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.edit
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
+import io.github.securephoneapps.securedialer.data.AppDatabase
+import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.model.ThemeMode
 import io.github.securephoneapps.securedialer.ui.components.AppearanceSettings
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.DirectBootPrefs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,7 +37,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -40,8 +54,8 @@ class ThemeModeSystemThemingHardeningTest {
     @Before
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
-        val prefs = io.github.securephoneapps.securedialer.util.DirectBootPrefs.getPrefs(app, "dialer_prefs")
-        prefs.edit { clear() }
+        val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
+        prefs.edit(commit = true) { clear() }
     }
 
     @Test
@@ -58,10 +72,10 @@ class ThemeModeSystemThemingHardeningTest {
 
     @Test
     fun legacyBooleanMigration_infersThemeModeCorrectly() {
-        val prefs = io.github.securephoneapps.securedialer.util.DirectBootPrefs.getPrefs(app, "dialer_prefs")
-        
+        val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
+
         // 1. Existing install with is_dark_theme = false
-        prefs.edit {
+        prefs.edit(commit = true) {
             putBoolean("is_dark_theme", false)
             remove("theme_mode")
         }
@@ -70,7 +84,7 @@ class ThemeModeSystemThemingHardeningTest {
         assertFalse(vmLight.isDarkTheme.value)
 
         // 2. Existing install with is_dark_theme = true
-        prefs.edit {
+        prefs.edit(commit = true) {
             putBoolean("is_dark_theme", true)
             remove("theme_mode")
         }
@@ -79,7 +93,7 @@ class ThemeModeSystemThemingHardeningTest {
         assertTrue(vmDark.isDarkTheme.value)
 
         // 3. Fresh install without prior prefs defaults to SYSTEM
-        prefs.edit { clear() }
+        prefs.edit(commit = true) { clear() }
         val vmFresh = DialerViewModel(app)
         assertEquals(ThemeMode.SYSTEM, vmFresh.themeMode.value)
     }
@@ -87,7 +101,7 @@ class ThemeModeSystemThemingHardeningTest {
     @Test
     fun updateThemeMode_dualWritesToLegacyPreferencesAndState() {
         val viewModel = DialerViewModel(app)
-        val prefs = io.github.securephoneapps.securedialer.util.DirectBootPrefs.getPrefs(app, "dialer_prefs")
+        val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
 
         // Update to LIGHT
         viewModel.updateThemeMode(ThemeMode.LIGHT)
@@ -112,7 +126,7 @@ class ThemeModeSystemThemingHardeningTest {
     @Test
     fun amoledAutoActivation_preservesDarkThemeEngagement() {
         val viewModel = DialerViewModel(app)
-        val prefs = io.github.securephoneapps.securedialer.util.DirectBootPrefs.getPrefs(app, "dialer_prefs")
+        val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
 
         // Force LIGHT mode
         viewModel.updateThemeMode(ThemeMode.LIGHT)
@@ -131,10 +145,23 @@ class ThemeModeSystemThemingHardeningTest {
     @Test
     fun appearanceSettings_themeModeSegmentedButtons_interactive() {
         val viewModel = DialerViewModel(app)
-        viewModel.updateThemeMode(ThemeMode.SYSTEM)
+        viewModel.updateThemeMode(ThemeMode.SYSTEM, isSystemDark = false)
+
+        val pureBlackEnabledDesc = app.getString(R.string.settings_pure_black_sub)
+        val pureBlackDisabledDesc = app.getString(R.string.settings_pure_black_sub_disabled_dark)
 
         composeRule.setContent {
-            MyApplicationTheme {
+            val mode by viewModel.themeMode
+            val amoled by viewModel.isAmoledMode
+            MyApplicationTheme(
+                themeMode = mode,
+                darkTheme = when (mode) {
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                    ThemeMode.SYSTEM -> false
+                },
+                isAmoledMode = amoled
+            ) {
                 AppearanceSettings(
                     viewModel = viewModel,
                     cardBgColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
@@ -148,19 +175,145 @@ class ThemeModeSystemThemingHardeningTest {
         composeRule.onNodeWithTag("theme_mode_light").assertIsDisplayed()
         composeRule.onNodeWithTag("theme_mode_dark").assertIsDisplayed()
 
-        // Click Light
+        // Click Light -> Pure Black description must immediately show requires-dark prompt
         composeRule.onNodeWithTag("theme_mode_light").performClick()
         composeRule.waitForIdle()
         assertEquals(ThemeMode.LIGHT, viewModel.themeMode.value)
+        composeRule.onNodeWithText(pureBlackDisabledDesc).assertIsDisplayed()
 
-        // Click Dark
+        // Click Dark -> Pure Black description must immediately switch to active OLED description
         composeRule.onNodeWithTag("theme_mode_dark").performClick()
         composeRule.waitForIdle()
         assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
+        composeRule.onNodeWithText(pureBlackEnabledDesc).assertIsDisplayed()
 
-        // Click System
+        // Click System -> respects system light immediately
         composeRule.onNodeWithTag("theme_mode_system").performClick()
         composeRule.waitForIdle()
         assertEquals(ThemeMode.SYSTEM, viewModel.themeMode.value)
+        composeRule.onNodeWithText(pureBlackDisabledDesc).assertIsDisplayed()
+    }
+
+    @Test
+    fun pureBlackDescription_reactsInstantlyWhenSystemNightModeTogglesInSystemMode() {
+        val viewModel = DialerViewModel(app)
+        viewModel.updateThemeMode(ThemeMode.SYSTEM, isSystemDark = false)
+
+        val pureBlackEnabledDesc = app.getString(R.string.settings_pure_black_sub)
+        val pureBlackDisabledDesc = app.getString(R.string.settings_pure_black_sub_disabled_dark)
+        var simulatedSystemNight by mutableStateOf(false)
+
+        composeRule.setContent {
+            val mode by viewModel.themeMode
+            val amoled by viewModel.isAmoledMode
+            val effectiveDark = when (mode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> simulatedSystemNight
+            }
+            val overriddenConfig = Configuration(app.resources.configuration).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    if (simulatedSystemNight) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(LocalConfiguration provides overriddenConfig) {
+                MyApplicationTheme(
+                    themeMode = mode,
+                    darkTheme = effectiveDark,
+                    isAmoledMode = amoled
+                ) {
+                    AppearanceSettings(
+                        viewModel = viewModel,
+                        cardBgColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        // System Light -> shows disabled prompt
+        composeRule.onNodeWithText(pureBlackDisabledDesc).assertIsDisplayed()
+
+        // System flips to Dark -> description updates in 0ms without Activity recreation
+        simulatedSystemNight = true
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(pureBlackEnabledDesc).assertIsDisplayed()
+
+        // System flips back to Light -> tapping Pure Black toggle must auto-engage DARK mode cleanly
+        simulatedSystemNight = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(pureBlackDisabledDesc).assertIsDisplayed()
+
+        composeRule.onNodeWithText(app.getString(R.string.settings_pure_black)).performClick()
+        composeRule.waitForIdle()
+        assertTrue(viewModel.isAmoledMode.value)
+        assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
+        composeRule.onNodeWithText(pureBlackEnabledDesc).assertIsDisplayed()
+    }
+
+    @Test
+    fun mainActivity_onConfigurationChanged_syncsSystemNightModeWithoutRecreation() {
+        val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
+        prefs.edit(commit = true) {
+            putString("theme_mode", ThemeMode.SYSTEM.name)
+            putBoolean("is_dark_theme", false)
+        }
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        val activity = controller.get()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        val vm = ViewModelProvider(activity)[DialerViewModel::class.java]
+        assertEquals(ThemeMode.SYSTEM, vm.themeMode.value)
+
+        val nightConfig = Configuration(activity.resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+        }
+        activity.onConfigurationChanged(nightConfig)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertFalse(activity.isDestroyed)
+        assertEquals(ThemeMode.SYSTEM, vm.themeMode.value)
+        assertTrue(vm.isDarkTheme.value)
+        assertTrue(prefs.getBoolean("is_dark_theme", false))
+
+        val dayConfig = Configuration(activity.resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
+        }
+        activity.onConfigurationChanged(dayConfig)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(ThemeMode.SYSTEM, vm.themeMode.value)
+        assertFalse(vm.isDarkTheme.value)
+        assertFalse(prefs.getBoolean("is_dark_theme", true))
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun hydrateFromRoom_whenThemeModeSystem_ignoresStaleCachedDarkBoolean() {
+        val originalUiMode = app.resources.configuration.uiMode
+        try {
+            app.resources.configuration.uiMode =
+                (originalUiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
+
+            runBlocking(Dispatchers.IO) {
+                val dao = AppDatabase.getDatabase(app).dialerDao()
+                dao.insertSetting(AppSetting("theme_mode", ThemeMode.SYSTEM.name))
+                dao.insertSetting(AppSetting("is_dark_theme", "true"))
+            }
+
+            val vm = DialerViewModel(app)
+            runBlocking {
+                vm.hydrateSettingsFromRoom()
+            }
+
+            assertEquals(ThemeMode.SYSTEM, vm.themeMode.value)
+            assertFalse(
+                "Hydrating SYSTEM mode must evaluate current system night state instead of stale Room boolean",
+                vm.isDarkTheme.value
+            )
+        } finally {
+            app.resources.configuration.uiMode = originalUiMode
+        }
     }
 }

@@ -19,7 +19,9 @@ package io.github.securephoneapps.securedialer.ui.components
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -49,7 +51,12 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallDashboardStats
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainer
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceElevated
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.LocalM3Expressive
 import io.github.securephoneapps.securedialer.ui.theme.getBlockedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getDialedCallColor
@@ -202,15 +209,17 @@ fun CallLogSummaryDashboard(
     }
 
     val isExpressive = LocalM3Expressive.current
-    val cardColor = if (isExpressive) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val isAmoled = LocalAmoledMode.current
+    val cardColor = when {
+        isAmoled -> AmoledSurfaceContainer
+        isExpressive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
     }
 
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = cardColor),
+        border = if (isAmoled) BorderStroke(1.dp, AmoledCardBorderSubtle) else null,
         shape = AppShapes.Card
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
@@ -281,7 +290,10 @@ fun CallLogSummaryDashboard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(AppShapes.Chip)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                                    .background(
+                                        if (isAmoled) AmoledSurfaceElevated
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                    )
                                     .then(if (scrollTabs) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
                                     .padding(2.dp),
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -431,7 +443,10 @@ fun CallLogSummaryDashboard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(AppShapes.Small)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                .background(
+                                    if (isAmoled) AmoledSurfaceElevated
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                )
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -571,16 +586,18 @@ fun SummaryBox(
     modifier: Modifier = Modifier
 ) {
     val isExpressive = LocalM3Expressive.current
-    val bgColor = if (isExpressive) {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-    } else {
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+    val isAmoled = LocalAmoledMode.current
+    val bgColor = when {
+        isAmoled -> AmoledSurfaceElevated
+        isExpressive -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
     }
 
     Column(
         modifier = modifier
             .clip(AppShapes.Small)
             .background(bgColor)
+            .then(if (isAmoled) Modifier.border(0.5.dp, AmoledOutlineVariant, AppShapes.Small) else Modifier)
             .padding(vertical = 6.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -610,7 +627,7 @@ fun SummaryBox(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

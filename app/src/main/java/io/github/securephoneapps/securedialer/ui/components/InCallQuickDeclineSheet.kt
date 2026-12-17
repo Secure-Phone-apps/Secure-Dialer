@@ -17,6 +17,7 @@
 
 package io.github.securephoneapps.securedialer.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,8 +30,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.R
-import io.github.securephoneapps.securedialer.util.RichHapticEngine
+import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledOutline
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceElevated
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
+import io.github.securephoneapps.securedialer.util.RichHapticEngine
 
 @Composable
 fun InCallQuickDeclineSheet(
@@ -40,12 +46,19 @@ fun InCallQuickDeclineSheet(
     onQuickDecline: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val isAmoled = LocalAmoledMode.current
 
-    ElevatedCard(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        shape = MaterialTheme.shapes.large
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isAmoled) AmoledSurfaceContainerHigh else MaterialTheme.colorScheme.surfaceColorAtElevation(4.dp),
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        border = if (isAmoled) BorderStroke(1.dp, AmoledOutline) else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isAmoled) 0.dp else 4.dp)
     ) {
         Column(
             modifier = Modifier
@@ -55,6 +68,7 @@ fun InCallQuickDeclineSheet(
             Text(
                 text = stringResource(R.string.quick_responses),
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
@@ -72,13 +86,16 @@ fun InCallQuickDeclineSheet(
                             onQuickDecline(resp)
                         },
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            containerColor = if (isAmoled) AmoledSurfaceElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ),
+                        border = if (isAmoled) BorderStroke(1.dp, AmoledCardBorderSubtle) else null,
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = resp,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(16.dp),
                             style = MaterialTheme.typography.bodyLarge
                         )

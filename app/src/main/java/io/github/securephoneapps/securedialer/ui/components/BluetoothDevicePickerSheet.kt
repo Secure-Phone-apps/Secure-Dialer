@@ -37,9 +37,14 @@ import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.CallManager
+import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.LocalM3Expressive
+import io.github.securephoneapps.securedialer.ui.theme.checkContrast
+import io.github.securephoneapps.securedialer.ui.theme.compositeOver
 import io.github.securephoneapps.securedialer.util.CallAudioRouteCoordinator
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
@@ -172,15 +177,28 @@ fun BluetoothDevicePickerSheet(
         list
     }
 
-    val backgroundColor = if (isAmoled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface
-    val containerColor = if (isAmoled) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+    val backgroundColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surface
+    val containerColor = if (isAmoled) AmoledSurfaceContainerHigh else MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = sheetShape,
         containerColor = backgroundColor,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        tonalElevation = if (isAmoled) 0.dp else BottomSheetDefaults.Elevation,
+        dragHandle = {
+            if (isAmoled) {
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = 12.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(AppShapes.Chip)
+                        .background(AmoledDragHandle)
+                )
+            } else {
+                BottomSheetDefaults.DragHandle()
+            }
+        }
     ) {
         Column(
             modifier = Modifier
@@ -250,6 +268,9 @@ fun BluetoothDevicePickerSheet(
                     } else {
                         containerColor
                     }
+                    val resolvedBg = compositeOver(itemBg, backgroundColor)
+                    val activeAccentInk = checkContrast(MaterialTheme.colorScheme.primary, resolvedBg)
+                    val preferredSubInk = checkContrast(MaterialTheme.colorScheme.secondary, resolvedBg)
 
                     Surface(
                         modifier = Modifier
@@ -268,7 +289,12 @@ fun BluetoothDevicePickerSheet(
                             },
                         shape = cardShape,
                         color = itemBg,
-                        border = if (device.isCurrent) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = when {
+                            device.isCurrent -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                            isAmoled -> BorderStroke(1.dp, AmoledCardBorderSubtle)
+                            else -> null
+                        }
                     ) {
                         Row(
                             modifier = Modifier
@@ -290,20 +316,20 @@ fun BluetoothDevicePickerSheet(
                                         else -> Icons.Default.PhoneInTalk
                                     },
                                     contentDescription = null,
-                                    tint = if (device.isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (device.isCurrent) activeAccentInk else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Column {
                                     Text(
                                         text = device.name,
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = if (device.isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (device.isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        color = if (device.isCurrent) activeAccentInk else MaterialTheme.colorScheme.onSurface
                                     )
                                     if (isPreferred) {
                                         Text(
                                             text = stringResource(R.string.preferred_device),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.secondary
+                                            color = preferredSubInk
                                         )
                                     }
                                 }

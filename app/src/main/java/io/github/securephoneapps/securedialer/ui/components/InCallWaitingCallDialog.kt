@@ -50,6 +50,8 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
 import io.github.securephoneapps.securedialer.ui.theme.getCallGreenColor
 import io.github.securephoneapps.securedialer.ui.theme.getDeclineRedColor
@@ -72,6 +74,7 @@ fun InCallWaitingCallDialog(
     onSimulatedDecline: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val isAmoled = LocalAmoledMode.current
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
 
@@ -168,8 +171,8 @@ fun InCallWaitingCallDialog(
                 )
             },
         shape = MaterialTheme.shapes.extraLarge,
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp,
+        containerColor = if (isAmoled) AmoledSurfaceContainerHigh else MaterialTheme.colorScheme.surface,
+        tonalElevation = if (isAmoled) 0.dp else 6.dp,
         icon = {
             Icon(
                 imageVector = Icons.Default.Call,
@@ -259,14 +262,14 @@ fun InCallWaitingCallDialog(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.VolumeDown,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.call_waiting_swipe_hint),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
                     )
                 }
             }

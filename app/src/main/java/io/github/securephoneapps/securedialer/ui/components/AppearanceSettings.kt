@@ -23,6 +23,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +49,7 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalIsDarkTheme
 
 fun openSystemAppLanguageSettings(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -81,7 +83,8 @@ fun AppearanceSettings(
 ) {
     val context = LocalContext.current
     val currentThemeMode by viewModel.themeMode
-    val isDarkTheme by viewModel.isDarkTheme
+    val isSystemDarkNow = isSystemInDarkTheme()
+    val isEffectiveDark = LocalIsDarkTheme.current
     val isAmoledMode by viewModel.isAmoledMode
     val useDynamicColor by viewModel.useDynamicColor
     val isM3Expressive by viewModel.isM3Expressive
@@ -214,7 +217,7 @@ fun AppearanceSettings(
                             Surface(
                                 onClick = {
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                                    viewModel.updateThemeMode(mode)
+                                    viewModel.updateThemeMode(mode, isSystemDark = isSystemDarkNow)
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -265,13 +268,13 @@ fun AppearanceSettings(
             ) {
                 SettingsRowToggle(
                     title = stringResource(R.string.settings_pure_black),
-                    subtitle = if (!isDarkTheme) {
+                    subtitle = if (!isEffectiveDark) {
                         stringResource(R.string.settings_pure_black_sub_disabled_dark)
                     } else {
                         stringResource(R.string.settings_pure_black_sub)
                     },
-                    checked = isAmoledMode && isDarkTheme,
-                    onCheckedChange = { checked -> viewModel.updateAmoledMode(checked) },
+                    checked = isAmoledMode && isEffectiveDark,
+                    onCheckedChange = { checked -> viewModel.updateAmoledMode(checked, effectiveDark = isEffectiveDark) },
                     icon = Icons.Default.Contrast,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary

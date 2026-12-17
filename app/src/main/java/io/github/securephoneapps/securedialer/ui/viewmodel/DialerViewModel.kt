@@ -97,6 +97,9 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     @Volatile
     private var batteryWarningEditedByUser = false
 
+    @Volatile
+    private var themeEditedByUser = false
+
     private fun setBatteryWarningPreference(mode: String, snoozeUntilMs: Long) {
         batteryWarningEditedByUser = true
         batteryWarningMode.value = mode
@@ -109,7 +112,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         repository = repository,
         scope = viewModelScope,
         onDataChanged = { syncData() },
-        onBackupRestored = { viewModelScope.launch { hydrateSettingsFromRoom() } }
+        onBackupRestored = {
+            themeEditedByUser = false
+            batteryWarningEditedByUser = false
+            viewModelScope.launch { hydrateSettingsFromRoom() }
+        }
     )
 
     private val settingsCoordinator = DialerSettingsCoordinator(repository, prefs, viewModelScope)
@@ -377,6 +384,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         DialerSettingsHydrator.hydrateFromRoom(
             vm = this, repository = repository, prefs = prefs,
             batteryWarningEditedByUser = { batteryWarningEditedByUser },
+            themeEditedByUser = { themeEditedByUser },
             onContactNameFormatHydrated = { _contactNameFormatFlow.value = it },
             onAccountFilterHydrated = { _selectedAccountFilterFlow.value = it }
         )
@@ -393,27 +401,41 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updatePreferredSim(sim: String) { preferredSim.value = sim; settingsCoordinator.updatePreferredSim(sim) }
-    fun updateThemeMode(mode: ThemeMode) {
+    fun syncSystemNightMode(isSystemDark: Boolean) {
+        if (themeMode.value == ThemeMode.SYSTEM && isDarkTheme.value != isSystemDark) {
+            themeEditedByUser = true
+            isDarkTheme.value = isSystemDark
+            settingsCoordinator.updateSettingBoolean("is_dark_theme", isSystemDark)
+        }
+    }
+
+    fun updateThemeMode(mode: ThemeMode, isSystemDark: Boolean? = null) {
+        themeEditedByUser = true
         themeMode.value = mode
-        val uiMode = getApplication<Application>().resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        val resolvedSystemDark = isSystemDark ?: run {
+            val uiMode = getApplication<Application>().resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+            uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
         val isDark = when (mode) {
             ThemeMode.DARK -> true
             ThemeMode.LIGHT -> false
-            ThemeMode.SYSTEM -> uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            ThemeMode.SYSTEM -> resolvedSystemDark
         }
         isDarkTheme.value = isDark
-        settingsCoordinator.updateThemeMode(mode) { evaluatedDark ->
+        settingsCoordinator.updateThemeMode(mode, resolvedSystemDark) { evaluatedDark ->
             isDarkTheme.value = evaluatedDark
         }
     }
     fun updateDarkTheme(dark: Boolean) {
+        themeEditedByUser = true
         themeMode.value = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
         isDarkTheme.value = dark
         settingsCoordinator.updateDarkTheme(dark)
     }
-    fun updateAmoledMode(amoled: Boolean) {
+    fun updateAmoledMode(amoled: Boolean, effectiveDark: Boolean = isDarkTheme.value) {
+        themeEditedByUser = true
         isAmoledMode.value = amoled
-        settingsCoordinator.updateAmoledMode(amoled, isDarkTheme.value) {
+        settingsCoordinator.updateAmoledMode(amoled, effectiveDark) {
             themeMode.value = ThemeMode.DARK
             isDarkTheme.value = true
         }

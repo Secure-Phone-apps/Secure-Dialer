@@ -19,6 +19,8 @@ package io.github.securephoneapps.securedialer.ui.components
 
 import android.content.Context
 import android.telecom.Call
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.util.compatState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -45,7 +49,11 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.getDeclineRedColor
 import io.github.securephoneapps.securedialer.ui.theme.getOnDeclineRedColor
 import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
@@ -83,13 +91,28 @@ fun ConferenceParticipantManagementSheet(
     onSimulatedSplitParticipant: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val isAmoled = LocalAmoledMode.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = if (isAmoled) 0.dp else BottomSheetDefaults.Elevation,
+        dragHandle = {
+            if (isAmoled) {
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = 12.dp)
+                        .size(width = 36.dp, height = 4.dp)
+                        .clip(AppShapes.Chip)
+                        .background(AmoledDragHandle)
+                )
+            } else {
+                BottomSheetDefaults.DragHandle()
+            }
+        },
         modifier = Modifier.testTag("conference_participant_sheet")
     ) {
         Column(
@@ -140,7 +163,8 @@ fun ConferenceParticipantManagementSheet(
                 ) { (name, number) ->
                     Surface(
                         shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        color = if (isAmoled) AmoledSurfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = if (isAmoled) BorderStroke(1.dp, AmoledCardBorderSubtle) else null,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(

@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.ui.theme.AmoledOnSurfaceVariant
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHighest
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.util.WhatsAppHelper
@@ -49,6 +52,7 @@ internal fun RecentCallRowExpandedActions(
     onDeleteRecord: (Int) -> Unit,
     onHistoryClick: (String) -> Unit
 ) {
+    val isAmoled = LocalAmoledMode.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -121,8 +125,8 @@ internal fun RecentCallRowExpandedActions(
                 DetailActionItem(
                     icon = Icons.Default.History,
                     label = stringResource(R.string.history),
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    containerColor = if (isAmoled) AmoledSurfaceContainerHighest else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    contentColor = if (isAmoled) AmoledOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
                     onClick = {
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         onHistoryClick(if (hasValidNumber) record.number else "$RECORD_HISTORY_PREFIX${record.id}")

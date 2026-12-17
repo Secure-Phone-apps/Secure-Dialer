@@ -148,7 +148,7 @@ fun RecentCallRow(
                                     fontWeight = FontWeight.Medium,
                                     lineHeight = 20.sp,
                                     color = when (record.type) {
-                                        CallType.MISSED -> MaterialTheme.colorScheme.error
+                                        CallType.MISSED -> getMissedCallColor()
                                         CallType.BLOCKED -> getBlockedCallColor()
                                         CallType.REJECTED -> getRejectedCallColor()
                                         else -> MaterialTheme.colorScheme.onSurface
@@ -245,9 +245,15 @@ fun RecentCallRow(
                                 }
 
                                 if (record.isVerified) {
+                                    val verifiedChipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    val resolvedCardBg = if (isAmoled) containerColor else compositeOver(containerColor, MaterialTheme.colorScheme.surface)
+                                    val verifiedInk = checkContrast(
+                                        MaterialTheme.colorScheme.primary,
+                                        compositeOver(verifiedChipBg, resolvedCardBg)
+                                    )
                                     Surface(
                                         shape = AppShapes.Chip,
-                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                        color = verifiedChipBg,
                                         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                                         modifier = Modifier.align(Alignment.CenterVertically)
                                     ) {
@@ -259,7 +265,7 @@ fun RecentCallRow(
                                             Icon(
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = verifiedInk,
                                                 modifier = Modifier.size(11.dp)
                                             )
                                             Text(
@@ -267,7 +273,7 @@ fun RecentCallRow(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = verifiedInk
                                             )
                                         }
                                     }

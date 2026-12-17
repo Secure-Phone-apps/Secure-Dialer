@@ -47,14 +47,20 @@ class DialerSettingsCoordinator(
         }
     }
 
-    fun updateThemeMode(mode: io.github.securephoneapps.securedialer.model.ThemeMode, onDarkThemeEvaluated: (Boolean) -> Unit) {
+    fun updateThemeMode(
+        mode: io.github.securephoneapps.securedialer.model.ThemeMode,
+        systemDarkOverride: Boolean? = null,
+        onDarkThemeEvaluated: (Boolean) -> Unit
+    ) {
         updateSettingString("theme_mode", mode.name)
         val legacyDark = when (mode) {
             io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
             io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
             io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> {
-                val uiMode = repository.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                systemDarkOverride ?: run {
+                    val uiMode = repository.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                    uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                }
             }
         }
         onDarkThemeEvaluated(legacyDark)

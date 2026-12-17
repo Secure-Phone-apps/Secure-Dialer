@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +46,11 @@ import io.github.securephoneapps.securedialer.formatContactName
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledNumber
+import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHighest
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 
@@ -69,10 +75,18 @@ internal fun RecentCallCallerActionsDialog(
         record.number
     }
 
+    val isAmoled = LocalAmoledMode.current
+    val dialogContainerColor = if (isAmoled) AmoledSurfaceContainerHigh else AlertDialogDefaults.containerColor
+    val dialogTonalElevation = if (isAmoled) 0.dp else AlertDialogDefaults.TonalElevation
+    val neutralRowColor = if (isAmoled) AmoledSurfaceContainerHighest else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    val amoledRowBorder = if (isAmoled) BorderStroke(1.dp, AmoledOutlineVariant) else null
+
     if (availableNumbers.size > 1) {
         AlertDialog(
             onDismissRequest = onDismiss,
             shape = AppShapes.Dialog,
+            containerColor = dialogContainerColor,
+            tonalElevation = dialogTonalElevation,
             icon = {
                 Icon(
                     imageVector = Icons.Default.Call,
@@ -100,7 +114,9 @@ internal fun RecentCallCallerActionsDialog(
                     availableNumbers.forEach { labeledNum ->
                         Surface(
                             shape = AppShapes.Card,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            color = neutralRowColor,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            border = amoledRowBorder,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -209,6 +225,8 @@ internal fun RecentCallCallerActionsDialog(
         AlertDialog(
             onDismissRequest = onDismiss,
             shape = AppShapes.Dialog,
+            containerColor = dialogContainerColor,
+            tonalElevation = dialogTonalElevation,
             icon = {
                 Icon(
                     imageVector = Icons.Default.Phone,
@@ -240,6 +258,8 @@ internal fun RecentCallCallerActionsDialog(
                     Surface(
                         shape = AppShapes.Card,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = amoledRowBorder,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -272,6 +292,8 @@ internal fun RecentCallCallerActionsDialog(
                     Surface(
                         shape = AppShapes.Card,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = amoledRowBorder,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -298,7 +320,9 @@ internal fun RecentCallCallerActionsDialog(
                     // Copy Number Action
                     Surface(
                         shape = AppShapes.Card,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        color = neutralRowColor,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = amoledRowBorder,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -326,6 +350,8 @@ internal fun RecentCallCallerActionsDialog(
                     Surface(
                         shape = AppShapes.Card,
                         color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        border = amoledRowBorder,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {

@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 
 @Immutable
 internal data class InCallPreferences(
+    val themeMode: io.github.securephoneapps.securedialer.model.ThemeMode = io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM,
     val isDarkTheme: Boolean = true,
     val isAmoledMode: Boolean = false,
     val isM3Expressive: Boolean = true,
@@ -65,9 +66,17 @@ class InCallActivity : BaseDialerActivity() {
 
     private val isDeviceLockedState = mutableStateOf(false)
     private val uiPreferencesState = mutableStateOf(InCallPreferences())
+    private val systemNightModeState = mutableStateOf<Boolean?>(null)
     private var sharedPrefs: SharedPreferences? = null
     private var keyguardReceiverRegistered = false
     private var prefsListenerRegistered = false
+
+    private fun readIsNightMode(config: android.content.res.Configuration): Boolean? =
+        when (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) {
+            android.content.res.Configuration.UI_MODE_NIGHT_YES -> true
+            android.content.res.Configuration.UI_MODE_NIGHT_NO -> false
+            else -> null
+        }
 
     private val prefsChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ ->
         uiPreferencesState.value = readPreferences(sp)
@@ -82,6 +91,7 @@ class InCallActivity : BaseDialerActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CallManager.appContext = applicationContext
+        systemNightModeState.value = readIsNightMode(resources.configuration)
 
         enableEdgeToEdge()
         LockScreenCallPolicy.applyLockScreenWindowFlags(
@@ -202,8 +212,27 @@ class InCallActivity : BaseDialerActivity() {
                 moveTaskToBack(true)
             }
 
+            val systemNightOverride by systemNightModeState
+            val effectiveDark = when (uiPrefs.themeMode) {
+                io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
+                io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
+                io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> systemNightOverride ?: isDarkTheme
+            }
+            LaunchedEffect(effectiveDark) {
+                val barStyle = if (effectiveDark) {
+                    androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
+                )
+            }
+
             MyApplicationTheme(
-                darkTheme = isDarkTheme,
+                themeMode = uiPrefs.themeMode,
+                darkTheme = effectiveDark,
                 dynamicColor = useDynamicColor,
                 themeColor = themeColor,
                 customColorHex = customColorHex,
@@ -287,8 +316,15 @@ class InCallActivity : BaseDialerActivity() {
         refreshPreferences()
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        systemNightModeState.value = readIsNightMode(newConfig)
+        refreshPreferences()
+    }
+
     override fun onResume() {
         super.onResume()
+        systemNightModeState.value = readIsNightMode(resources.configuration)
         CallManager.setInCallUiVisible(true)
         (CallManager.inCallService as? MyInCallService)?.refreshIncomingNotificationIfRinging()
         refreshLockState()
@@ -390,7 +426,7 @@ class InCallActivity : BaseDialerActivity() {
         uiPreferencesState.value = readPreferences(sp)
     }
 
-    private fun readPreferences(sp: SharedPreferences): InCallPreferences {
+    private fun readPreferences(sp: SharedPreferences, nightOverride: Boolean? = systemNightModeState.value): InCallPreferences {
         val themeModeStr = sp.getString("theme_mode", null)
         val themeMode = if (themeModeStr != null) {
             io.github.securephoneapps.securedialer.model.ThemeMode.fromString(themeModeStr)
@@ -403,11 +439,18 @@ class InCallActivity : BaseDialerActivity() {
             io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
             io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
             io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> {
-                val uiMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                nightOverride ?: run {
+                    val uiMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                    if (uiMode == android.content.res.Configuration.UI_MODE_NIGHT_UNDEFINED) {
+                        sp.getBoolean("is_dark_theme", true)
+                    } else {
+                        uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    }
+                }
             }
         }
         return InCallPreferences(
+            themeMode = themeMode,
             isDarkTheme = isDark,
             isAmoledMode = sp.getBoolean("is_amoled_mode", false),
             isM3Expressive = sp.getBoolean("is_m3_expressive", true),

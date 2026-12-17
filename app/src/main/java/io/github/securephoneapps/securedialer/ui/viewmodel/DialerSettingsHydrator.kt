@@ -34,6 +34,7 @@ internal object DialerSettingsHydrator {
         repository: DialerRepository,
         prefs: SharedPreferences,
         batteryWarningEditedByUser: () -> Boolean,
+        themeEditedByUser: () -> Boolean = { false },
         onContactNameFormatHydrated: (ContactNameFormat) -> Unit,
         onAccountFilterHydrated: (String) -> Unit
     ) {
@@ -83,25 +84,34 @@ internal object DialerSettingsHydrator {
                 readCarrierVoicemailNumber(repository.context)
             }
 
-            val savedThemeMode = settings["theme_mode"]?.let { io.github.securephoneapps.securedialer.model.ThemeMode.fromString(it) }
-            if (savedThemeMode != null) {
-                vm.themeMode.value = savedThemeMode
-                stageString("theme_mode", savedThemeMode.name)
-            } else {
-                settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let { legacyDark ->
-                    val inferredMode = if (legacyDark) io.github.securephoneapps.securedialer.model.ThemeMode.DARK else io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT
-                    vm.themeMode.value = inferredMode
-                    stageString("theme_mode", inferredMode.name)
+            if (!themeEditedByUser()) {
+                val savedThemeMode = settings["theme_mode"]?.let { io.github.securephoneapps.securedialer.model.ThemeMode.fromString(it) }
+                if (savedThemeMode != null) {
+                    vm.themeMode.value = savedThemeMode
+                    stageString("theme_mode", savedThemeMode.name)
+                } else {
+                    settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let { legacyDark ->
+                        val inferredMode = if (legacyDark) io.github.securephoneapps.securedialer.model.ThemeMode.DARK else io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT
+                        vm.themeMode.value = inferredMode
+                        stageString("theme_mode", inferredMode.name)
+                    }
                 }
-            }
 
-            settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let {
-                vm.isDarkTheme.value = it
-                stageBoolean("is_dark_theme", it)
-            }
-            settings["is_amoled_mode"]?.toBooleanStrictOrNull()?.let {
-                vm.isAmoledMode.value = it
-                stageBoolean("is_amoled_mode", it)
+                if (savedThemeMode == io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM) {
+                    val uiMode = repository.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                    val systemIsDark = uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    vm.isDarkTheme.value = systemIsDark
+                    stageBoolean("is_dark_theme", systemIsDark)
+                } else {
+                    settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let {
+                        vm.isDarkTheme.value = it
+                        stageBoolean("is_dark_theme", it)
+                    }
+                }
+                settings["is_amoled_mode"]?.toBooleanStrictOrNull()?.let {
+                    vm.isAmoledMode.value = it
+                    stageBoolean("is_amoled_mode", it)
+                }
             }
             settings["custom_color_hex"]?.takeIf { it.isNotBlank() }?.let {
                 vm.customColorHex.value = it

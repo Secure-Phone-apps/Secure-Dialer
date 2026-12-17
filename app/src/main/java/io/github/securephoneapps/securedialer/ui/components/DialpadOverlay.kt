@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.DialpadMatch
+import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutline
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -111,7 +112,7 @@ fun DialpadOverlay(
                         .width(40.dp)
                         .height(4.dp)
                         .clip(AppShapes.Chip)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
+                        .background(if (isAmoled) AmoledDragHandle else MaterialTheme.colorScheme.outlineVariant)
                         .clickable {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onClose()
@@ -232,7 +233,7 @@ fun DialpadOverlay(
                                 visualTransformation = phoneVisualTransformation,
                                 viewModel = viewModel,
                                 onValueChange = onValueChange,
-                                placeholderAlpha = 0.5f,
+                                placeholderAlpha = 0.68f,
                                 baseFontSize = 32.sp,
                                 mediumFontSize = 26.sp,
                                 longFontSize = 22.sp,

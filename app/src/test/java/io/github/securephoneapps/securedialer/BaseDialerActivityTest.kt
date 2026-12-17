@@ -163,6 +163,10 @@ class BaseDialerActivityTest {
     fun inCallActivitySkipsContactSubscriptionWhileLockedAndPreservesPreferencesAccessor() {
         val km = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         Shadows.shadowOf(km).setKeyguardLocked(true)
+        app.getSharedPreferences(LockScreenCallPolicy.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("is_dark_theme", true)
+            .commit()
 
         runBlocking(Dispatchers.IO) {
             val dao = AppDatabase.getDatabase(app).dialerDao()

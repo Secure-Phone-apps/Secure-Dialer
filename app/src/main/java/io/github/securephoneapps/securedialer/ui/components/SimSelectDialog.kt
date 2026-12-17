@@ -22,6 +22,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
+import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
 import io.github.securephoneapps.securedialer.ui.theme.tactileScale
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
@@ -60,6 +65,7 @@ fun SimSelectDialog(
     onDismiss: () -> Unit,
     onSimSelected: (simLabel: String) -> Unit
 ) {
+    val isAmoled = LocalAmoledMode.current
     val realSimList = remember(context) { MultiSimManager.getActiveSimAccounts(context) }
 
     // DUAL SIM FIX: Always provide slots for SIM 1 and SIM 2 so the user is never locked out
@@ -125,8 +131,9 @@ fun SimSelectDialog(
                         .padding(16.dp)
                         .testTag("sim_select_sheet"),
                     shape = AppShapes.Dialog,
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp
+                    color = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surface,
+                    border = if (isAmoled) BorderStroke(1.dp, AmoledOutlineVariant) else null,
+                    tonalElevation = if (isAmoled) 0.dp else 8.dp
                 ) {
                 Column(
                     modifier = Modifier
@@ -139,7 +146,7 @@ fun SimSelectDialog(
                         modifier = Modifier
                             .size(36.dp, 4.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                color = if (isAmoled) AmoledDragHandle else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                                 shape = AppShapes.Small
                             )
                     )
@@ -200,7 +207,8 @@ fun SimSelectDialog(
                                     MaterialTheme.colorScheme.onSecondaryContainer
                                 },
                                 shape = AppShapes.Keypad,
-                                tonalElevation = 2.dp
+                                border = if (isAmoled) BorderStroke(1.dp, AmoledCardBorderSubtle) else null,
+                                tonalElevation = if (isAmoled) 0.dp else 2.dp
                             ) {
                                 Column(
                                     modifier = Modifier

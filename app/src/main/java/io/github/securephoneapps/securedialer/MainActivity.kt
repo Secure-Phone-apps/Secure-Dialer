@@ -21,12 +21,16 @@ import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import android.view.KeyEvent
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -35,6 +39,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.data.DatabaseIntegrityStatus
 import io.github.securephoneapps.securedialer.data.DatabaseKeyManager
+import io.github.securephoneapps.securedialer.model.ThemeMode
 import io.github.securephoneapps.securedialer.ui.MainScreen
 import io.github.securephoneapps.securedialer.ui.components.MainActivityBiometricLockScreen
 import io.github.securephoneapps.securedialer.ui.components.MainActivityIntegrityDialogs
@@ -49,14 +54,26 @@ class MainActivity : BaseDialerActivity() {
 
     private val viewModel: DialerViewModel by viewModels()
     private val isAppAuthenticated = mutableStateOf(false)
+    private val systemNightModeState = mutableStateOf<Boolean?>(null)
     private var isAuthenticating = false
     private var suppressAutoAuthUntilStop = false
     private var isAppStopped = false
     private var isLaunchedForCall = false
 
+    private fun readIsNightMode(config: Configuration): Boolean? =
+        when (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
+            Configuration.UI_MODE_NIGHT_YES -> true
+            Configuration.UI_MODE_NIGHT_NO -> false
+            else -> null
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CallManager.appContext = applicationContext
+        readIsNightMode(resources.configuration)?.let { isNight ->
+            systemNightModeState.value = isNight
+            viewModel.syncSystemNightMode(isNight)
+        }
 
         // FIXED: Do not restore authentication across process recreation if biometric lock is enabled
         if (savedInstanceState != null && !viewModel.isBiometricLockEnabled.value) {
@@ -96,7 +113,6 @@ class MainActivity : BaseDialerActivity() {
                 } catch (_: Throwable) {}
             }
             var showRestrictedSettingsDialog by remember { mutableStateOf(false) }
-            val isDarkTheme by viewModel.isDarkTheme
             val isCallActive by viewModel.isCallActive
 
             // FIXED: Prevent lock screen back-gesture from revealing private contacts or recents
@@ -153,6 +169,24 @@ class MainActivity : BaseDialerActivity() {
             val dbIntegrityStatus by AppDatabase.integrityStatus.collectAsStateWithLifecycle()
 
             val currentThemeMode by viewModel.themeMode
+            val systemNightOverride by systemNightModeState
+            val effectiveDark = when (currentThemeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> systemNightOverride ?: isSystemInDarkTheme()
+            }
+            LaunchedEffect(effectiveDark) {
+                val barStyle = if (effectiveDark) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
+                )
+            }
+
             val currentThemeColor by viewModel.themeColor
             val customColorHex by viewModel.customColorHex
             val isAmoledMode by viewModel.isAmoledMode
@@ -161,6 +195,7 @@ class MainActivity : BaseDialerActivity() {
 
             MyApplicationTheme(
                 themeMode = currentThemeMode,
+                darkTheme = effectiveDark,
                 dynamicColor = useDynamicColor,
                 themeColor = currentThemeColor,
                 customColorHex = customColorHex,
@@ -230,8 +265,20 @@ class MainActivity : BaseDialerActivity() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        readIsNightMode(newConfig)?.let { isNight ->
+            systemNightModeState.value = isNight
+            viewModel.syncSystemNightMode(isNight)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        readIsNightMode(resources.configuration)?.let { isNight ->
+            systemNightModeState.value = isNight
+            viewModel.syncSystemNightMode(isNight)
+        }
         CallManager.setAppInForeground(true)
         BiometricReLockGuard.onActivityResume()
         updateDefaultDialerStatus(this)

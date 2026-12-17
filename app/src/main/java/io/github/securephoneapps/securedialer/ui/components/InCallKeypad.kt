@@ -243,7 +243,7 @@ fun InCallKeypadButton(
                         fontSize = if (fontScale >= 1.35f) 8.5.sp else 9.sp,
                         lineHeight = 11.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     letterSpacing = 0.8.sp,
                     maxLines = 1,
                     softWrap = false

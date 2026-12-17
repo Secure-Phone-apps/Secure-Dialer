@@ -13,6 +13,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -48,10 +49,14 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.PostCallData
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.theme.AmoledOutline
+import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.LocalM3Expressive
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
+import io.github.securephoneapps.securedialer.ui.theme.checkContrast
+import io.github.securephoneapps.securedialer.ui.theme.compositeOver
 import io.github.securephoneapps.securedialer.ui.theme.getCallGreenColor
 import io.github.securephoneapps.securedialer.ui.theme.getOnCallGreenColor
 import io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor
@@ -94,12 +99,10 @@ fun PostCallSheet(
         label = "post_call_progress"
     )
 
-    val cardColor = if (isAmoled) {
-        MaterialTheme.colorScheme.surfaceVariant
-    } else if (isExpressive) {
-        MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
+    val cardColor = when {
+        isAmoled -> AmoledSurfaceContainerHigh
+        isExpressive -> MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
+        else -> MaterialTheme.colorScheme.surfaceVariant
     }
 
     val countryIso = remember(context) { PhoneFormatHelper.getCountryIso(context) }
@@ -128,7 +131,8 @@ fun PostCallSheet(
             .testTag("post_call_card"),
         shape = AppShapes.Card,
         colors = CardDefaults.cardColors(containerColor = cardColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        border = if (isAmoled) BorderStroke(1.dp, AmoledOutline) else null,
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isAmoled) 0.dp else 8.dp)
     ) {
         Column(
             modifier = Modifier
@@ -244,13 +248,16 @@ fun PostCallSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val resolvedCardBg = if (isAmoled) cardColor else compositeOver(cardColor, MaterialTheme.colorScheme.surface)
                     val chipModifier = if (scrollChips) Modifier else Modifier.weight(1f)
                     // 1. WhatsApp Action
+                    val waChipBg = getWhatsAppAccentColor().copy(alpha = 0.20f)
+                    val waChipFg = checkContrast(getWhatsAppAccentColor(), compositeOver(waChipBg, resolvedCardBg))
                     PostCallActionChip(
                         icon = Icons.AutoMirrored.Filled.Chat,
                         label = stringResource(R.string.whatsapp_standard),
-                        containerColor = getWhatsAppAccentColor().copy(alpha = 0.20f),
-                        contentColor = getWhatsAppAccentColor(),
+                        containerColor = waChipBg,
+                        contentColor = waChipFg,
                         modifier = chipModifier,
                         testTag = "post_call_whatsapp"
                     ) {
@@ -260,11 +267,13 @@ fun PostCallSheet(
                     }
 
                     // 2. Call Back Action
+                    val callChipBg = getCallGreenColor().copy(alpha = 0.22f)
+                    val callChipFg = checkContrast(getCallGreenColor(), compositeOver(callChipBg, resolvedCardBg))
                     PostCallActionChip(
                         icon = Icons.Default.Call,
                         label = stringResource(R.string.btn_call_back),
-                        containerColor = getCallGreenColor().copy(alpha = 0.22f),
-                        contentColor = getCallGreenColor(),
+                        containerColor = callChipBg,
+                        contentColor = callChipFg,
                         modifier = chipModifier,
                         testTag = "post_call_callback"
                     ) {
@@ -274,11 +283,13 @@ fun PostCallSheet(
                     }
 
                     // 3. Message / SMS Action
+                    val smsChipBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                    val smsChipFg = checkContrast(MaterialTheme.colorScheme.onSecondaryContainer, compositeOver(smsChipBg, resolvedCardBg))
                     PostCallActionChip(
                         icon = Icons.AutoMirrored.Filled.Message,
                         label = stringResource(R.string.post_call_sms_chip),
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        containerColor = smsChipBg,
+                        contentColor = smsChipFg,
                         modifier = chipModifier,
                         testTag = "post_call_sms"
                     ) {
@@ -296,11 +307,13 @@ fun PostCallSheet(
 
                     // 4. Save Contact Action (if unsaved)
                     if (data.isUnsaved) {
+                        val saveChipBg = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+                        val saveChipFg = checkContrast(MaterialTheme.colorScheme.onTertiaryContainer, compositeOver(saveChipBg, resolvedCardBg))
                         PostCallActionChip(
                             icon = Icons.Default.PersonAdd,
                             label = stringResource(R.string.btn_save),
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            containerColor = saveChipBg,
+                            contentColor = saveChipFg,
                             modifier = chipModifier,
                             testTag = "post_call_save"
                         ) {

@@ -33,6 +33,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -368,8 +369,20 @@ object DynamicIslandOverlayManager {
                 }
             }
 
+            val systemNightModeState = mutableStateOf(
+                when (appCtx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
+                    Configuration.UI_MODE_NIGHT_YES -> true
+                    Configuration.UI_MODE_NIGHT_NO -> false
+                    else -> null
+                }
+            )
+
             val callbacks = object : ComponentCallbacks {
                 override fun onConfigurationChanged(newConfig: Configuration) {
+                    when (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
+                        Configuration.UI_MODE_NIGHT_YES -> systemNightModeState.value = true
+                        Configuration.UI_MODE_NIGHT_NO -> systemNightModeState.value = false
+                    }
                     refreshOverlayGeometry(overlayComposeView, null)
                 }
 
@@ -399,6 +412,7 @@ object DynamicIslandOverlayManager {
                         DirectBootPrefs.getPrefs(context.applicationContext, "dialer_prefs")
                     }
                     var themePrefs by remember(prefs) { mutableStateOf(readOverlayThemePrefs(prefs)) }
+                    val systemNightOverride by remember { systemNightModeState }
                     DisposableEffect(prefs) {
                         val listener = SharedPreferences.OnSharedPreferenceChangeListener { sp, _ ->
                             themePrefs = readOverlayThemePrefs(sp)
@@ -409,8 +423,15 @@ object DynamicIslandOverlayManager {
                         }
                     }
 
+                    val effectiveDark = when (themePrefs.themeMode) {
+                        io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
+                        io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
+                        io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> systemNightOverride ?: isSystemInDarkTheme()
+                    }
+
                     MyApplicationTheme(
                         themeMode = themePrefs.themeMode,
+                        darkTheme = effectiveDark,
                         dynamicColor = themePrefs.useDynamicColor,
                         themeColor = themePrefs.themeColor,
                         customColorHex = themePrefs.customColorHex,

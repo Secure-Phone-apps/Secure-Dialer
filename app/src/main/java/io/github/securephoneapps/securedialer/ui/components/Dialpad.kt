@@ -165,7 +165,7 @@ fun DialpadTabContent(
                             visualTransformation = phoneVisualTransformation,
                             viewModel = viewModel,
                             onValueChange = onValueChange,
-                            placeholderAlpha = 0.45f,
+                            placeholderAlpha = 0.68f,
                             baseFontSize = 36.sp,
                             mediumFontSize = 28.sp,
                             longFontSize = 24.sp,
@@ -235,7 +235,7 @@ fun DialpadTabContent(
                         },
                         shape = keyShape,
                         color = actionKeyColor,
-                        contentColor = if (hasClipboardText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        contentColor = if (hasClipboardText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f),
                         interactionSource = pasteInteractionSource,
                         modifier = Modifier
                             .weight(1f)
