@@ -73,13 +73,8 @@ class DialerSettingsCoordinator(
         updateSettingBoolean("is_dark_theme", dark)
     }
 
-    fun updateAmoledMode(amoled: Boolean, isDarkTheme: Boolean, onDarkThemeForceTrue: () -> Unit) {
+    fun updateAmoledMode(amoled: Boolean) {
         updateSettingBoolean("is_amoled_mode", amoled)
-        if (amoled && !isDarkTheme) {
-            onDarkThemeForceTrue()
-            updateSettingString("theme_mode", io.github.securephoneapps.securedialer.model.ThemeMode.DARK.name)
-            updateSettingBoolean("is_dark_theme", true)
-        }
     }
 
     fun updateCustomColorHex(hex: String) {

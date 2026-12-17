@@ -216,7 +216,7 @@ class InCallActivity : BaseDialerActivity() {
             val effectiveDark = when (uiPrefs.themeMode) {
                 io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
                 io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
-                io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> systemNightOverride ?: isDarkTheme
+                io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> systemNightOverride ?: androidx.compose.foundation.isSystemInDarkTheme()
             }
             LaunchedEffect(effectiveDark) {
                 val barStyle = if (effectiveDark) {

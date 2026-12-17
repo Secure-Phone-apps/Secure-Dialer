@@ -19,7 +19,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.edit
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.model.AppSetting
@@ -30,6 +32,7 @@ import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,12 +53,38 @@ class ThemeModeSystemThemingHardeningTest {
     val composeRule = createComposeRule()
 
     private lateinit var app: Application
+    private val viewModelStore = ViewModelStore()
+
+    private fun createManagedViewModel(key: String = "vm_${System.nanoTime()}"): DialerViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return DialerViewModel(app) as T
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)[key, DialerViewModel::class.java]
+    }
 
     @Before
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
         val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
         prefs.edit(commit = true) { clear() }
+        runBlocking(Dispatchers.IO) {
+            AppDatabase.getDatabase(app).clearAllTables()
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        DialerRepository.resetForTesting()
+        runBlocking(Dispatchers.IO) {
+            AppDatabase.getDatabase(app).clearAllTables()
+        }
+        AppDatabase.resetForTesting()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
 
     @Test
@@ -79,7 +108,7 @@ class ThemeModeSystemThemingHardeningTest {
             putBoolean("is_dark_theme", false)
             remove("theme_mode")
         }
-        val vmLight = DialerViewModel(app)
+        val vmLight = createManagedViewModel("vm_light")
         assertEquals(ThemeMode.LIGHT, vmLight.themeMode.value)
         assertFalse(vmLight.isDarkTheme.value)
 
@@ -88,19 +117,19 @@ class ThemeModeSystemThemingHardeningTest {
             putBoolean("is_dark_theme", true)
             remove("theme_mode")
         }
-        val vmDark = DialerViewModel(app)
+        val vmDark = createManagedViewModel("vm_dark")
         assertEquals(ThemeMode.DARK, vmDark.themeMode.value)
         assertTrue(vmDark.isDarkTheme.value)
 
         // 3. Fresh install without prior prefs defaults to SYSTEM
         prefs.edit(commit = true) { clear() }
-        val vmFresh = DialerViewModel(app)
+        val vmFresh = createManagedViewModel("vm_fresh")
         assertEquals(ThemeMode.SYSTEM, vmFresh.themeMode.value)
     }
 
     @Test
     fun updateThemeMode_dualWritesToLegacyPreferencesAndState() {
-        val viewModel = DialerViewModel(app)
+        val viewModel = createManagedViewModel()
         val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
 
         // Update to LIGHT
@@ -124,27 +153,27 @@ class ThemeModeSystemThemingHardeningTest {
     }
 
     @Test
-    fun amoledAutoActivation_preservesDarkThemeEngagement() {
-        val viewModel = DialerViewModel(app)
+    fun amoledMode_preservesThemeModeWithoutForcingDarkTheme() {
+        val viewModel = createManagedViewModel()
         val prefs = DirectBootPrefs.getPrefs(app, "dialer_prefs")
 
         // Force LIGHT mode
         viewModel.updateThemeMode(ThemeMode.LIGHT)
         assertFalse(viewModel.isDarkTheme.value)
 
-        // Enable AMOLED: must engage dark theme & set ThemeMode.DARK
+        // Enable AMOLED: must persist AMOLED preference without forcing ThemeMode.DARK
         viewModel.updateAmoledMode(true)
         assertTrue(viewModel.isAmoledMode.value)
-        assertTrue(viewModel.isDarkTheme.value)
-        assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
+        assertFalse(viewModel.isDarkTheme.value)
+        assertEquals(ThemeMode.LIGHT, viewModel.themeMode.value)
         assertTrue(prefs.getBoolean("is_amoled_mode", false))
-        assertTrue(prefs.getBoolean("is_dark_theme", false))
-        assertEquals("DARK", prefs.getString("theme_mode", null))
+        assertFalse(prefs.getBoolean("is_dark_theme", true))
+        assertEquals("LIGHT", prefs.getString("theme_mode", null))
     }
 
     @Test
     fun appearanceSettings_themeModeSegmentedButtons_interactive() {
-        val viewModel = DialerViewModel(app)
+        val viewModel = createManagedViewModel()
         viewModel.updateThemeMode(ThemeMode.SYSTEM, isSystemDark = false)
 
         val pureBlackEnabledDesc = app.getString(R.string.settings_pure_black_sub)
@@ -155,11 +184,6 @@ class ThemeModeSystemThemingHardeningTest {
             val amoled by viewModel.isAmoledMode
             MyApplicationTheme(
                 themeMode = mode,
-                darkTheme = when (mode) {
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                    ThemeMode.SYSTEM -> false
-                },
                 isAmoledMode = amoled
             ) {
                 AppearanceSettings(
@@ -196,7 +220,7 @@ class ThemeModeSystemThemingHardeningTest {
 
     @Test
     fun pureBlackDescription_reactsInstantlyWhenSystemNightModeTogglesInSystemMode() {
-        val viewModel = DialerViewModel(app)
+        val viewModel = createManagedViewModel()
         viewModel.updateThemeMode(ThemeMode.SYSTEM, isSystemDark = false)
 
         val pureBlackEnabledDesc = app.getString(R.string.settings_pure_black_sub)
@@ -238,7 +262,7 @@ class ThemeModeSystemThemingHardeningTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(pureBlackEnabledDesc).assertIsDisplayed()
 
-        // System flips back to Light -> tapping Pure Black toggle must auto-engage DARK mode cleanly
+        // System flips back to Light -> tapping Pure Black toggle persists AMOLED while preserving SYSTEM mode
         simulatedSystemNight = false
         composeRule.waitForIdle()
         composeRule.onNodeWithText(pureBlackDisabledDesc).assertIsDisplayed()
@@ -246,7 +270,12 @@ class ThemeModeSystemThemingHardeningTest {
         composeRule.onNodeWithText(app.getString(R.string.settings_pure_black)).performClick()
         composeRule.waitForIdle()
         assertTrue(viewModel.isAmoledMode.value)
-        assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
+        assertEquals(ThemeMode.SYSTEM, viewModel.themeMode.value)
+        composeRule.onNodeWithText(pureBlackDisabledDesc).assertIsDisplayed()
+
+        // Once system switches back to Dark, Pure Black activates automatically without re-toggling
+        simulatedSystemNight = true
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(pureBlackEnabledDesc).assertIsDisplayed()
     }
 
@@ -302,7 +331,7 @@ class ThemeModeSystemThemingHardeningTest {
                 dao.insertSetting(AppSetting("is_dark_theme", "true"))
             }
 
-            val vm = DialerViewModel(app)
+            val vm = createManagedViewModel()
             runBlocking {
                 vm.hydrateSettingsFromRoom()
             }

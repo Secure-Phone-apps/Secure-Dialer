@@ -170,7 +170,7 @@
     <string name="theme_apply">Zastosuj motyw</string>
     <string name="settings_pure_black">Głęboka czerń AMOLED</string>
     <string name="settings_pure_black_sub">Głęboka czerń dla oszczędzania baterii OLED i wysokiego kontrastu</string>
-    <string name="settings_pure_black_sub_disabled_dark">Czysta czerń #000000 dla maksymalnego oszczędzania baterii na ekranach OLED (aktywuje ciemny motyw)</string>
+    <string name="settings_pure_black_sub_disabled_dark">Czysta czerń #000000 dla maksymalnego oszczędzania baterii na ekranach OLED</string>
     <string name="settings_tab_layout">Własny układ kart (Lewa, Środkowa, Prawa)</string>
     <string name="settings_tab_layout_sub">Przypisz poszczególne ekrany do każdego miejsca nawigacji. Wybór automatycznie zamienia duplikaty miejscami.</string>
     <string name="settings_default_startup_tab">Domyślna karta startowa</string>

@@ -170,7 +170,7 @@
     <string name="theme_apply">Anwenden</string>
     <string name="settings_pure_black">Reines AMOLED-Tiefschwarz</string>
     <string name="settings_pure_black_sub">Tiefschwarze Oberflächen für echte OLED-Akkuersparnis und hohen Kontrast</string>
-    <string name="settings_pure_black_sub_disabled_dark">Echtes #000000 Schwarz für maximale OLED-Energieeinsparung (aktiviert Dunkles Design)</string>
+    <string name="settings_pure_black_sub_disabled_dark">Echtes #000000 Schwarz für maximale OLED-Energieeinsparung</string>
     <string name="settings_tab_layout">Benutzerdefiniertes Tab-Layout (Links, Mitte, Rechts)</string>
     <string name="settings_tab_layout_sub">Weise jedem Navigationsplatz einen eigenen Bereich zu. Doppelte werden automatisch getauscht.</string>
     <string name="settings_default_startup_tab">Standard-Start-Tab</string>

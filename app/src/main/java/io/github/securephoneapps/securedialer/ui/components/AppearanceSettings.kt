@@ -273,8 +273,8 @@ fun AppearanceSettings(
                     } else {
                         stringResource(R.string.settings_pure_black_sub)
                     },
-                    checked = isAmoledMode && isEffectiveDark,
-                    onCheckedChange = { checked -> viewModel.updateAmoledMode(checked, effectiveDark = isEffectiveDark) },
+                    checked = isAmoledMode,
+                    onCheckedChange = { checked -> viewModel.updateAmoledMode(checked) },
                     icon = Icons.Default.Contrast,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary

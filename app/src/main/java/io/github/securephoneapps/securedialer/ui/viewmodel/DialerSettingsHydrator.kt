@@ -97,16 +97,17 @@ internal object DialerSettingsHydrator {
                     }
                 }
 
-                if (savedThemeMode == io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM) {
-                    val uiMode = repository.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                    val systemIsDark = uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                    vm.isDarkTheme.value = systemIsDark
-                    stageBoolean("is_dark_theme", systemIsDark)
-                } else {
-                    settings["is_dark_theme"]?.toBooleanStrictOrNull()?.let {
-                        vm.isDarkTheme.value = it
-                        stageBoolean("is_dark_theme", it)
+                if (savedThemeMode != null || settings.containsKey("is_dark_theme")) {
+                    val effectiveDark = when (vm.themeMode.value) {
+                        io.github.securephoneapps.securedialer.model.ThemeMode.DARK -> true
+                        io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT -> false
+                        io.github.securephoneapps.securedialer.model.ThemeMode.SYSTEM -> {
+                            val uiMode = repository.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                            uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        }
                     }
+                    vm.isDarkTheme.value = effectiveDark
+                    stageBoolean("is_dark_theme", effectiveDark)
                 }
                 settings["is_amoled_mode"]?.toBooleanStrictOrNull()?.let {
                     vm.isAmoledMode.value = it

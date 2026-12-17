@@ -170,7 +170,7 @@
     <string name="theme_apply">थीम लागू करें</string>
     <string name="settings_pure_black">प्योर AMOLED डार्क मोड</string>
     <string name="settings_pure_black_sub">OLED बैटरी बचत और उच्च कंट्रास्ट के लिए गहरा काला बैकग्राउंड</string>
-    <string name="settings_pure_black_sub_disabled_dark">OLED बैटरी की अधिकतम बचत के लिए शुद्ध काला #000000 (डार्क थीम सक्षम करता है)</string>
+    <string name="settings_pure_black_sub_disabled_dark">OLED बैटरी की अधिकतम बचत के लिए शुद्ध काला #000000</string>
     <string name="settings_tab_layout">कस्टम टैब लेआउट (बाएं, मध्य, दाएं)</string>
     <string name="settings_tab_layout_sub">प्रत्येक नेविगेशन स्लॉट में स्क्रीन असाइन करें। चयन स्वचालित रूप से डुप्लिकेट बदलता है।</string>
     <string name="settings_default_startup_tab">डिफ़ॉल्ट स्टार्टअप टैब</string>

@@ -170,7 +170,7 @@
     <string name="theme_apply">تطبيق اللون</string>
     <string name="settings_pure_black">الأسود النقي (OLED)</string>
     <string name="settings_pure_black_sub">توفير أقصى قدر من طاقة شاشات OLED بخلفية سوداء بالكامل #000000</string>
-    <string name="settings_pure_black_sub_disabled_dark">خلفية سوداء بالكامل #000000 لتوفير طاقة شاشات OLED (يتطلب تفعيل المظهر الداكن)</string>
+    <string name="settings_pure_black_sub_disabled_dark">خلفية سوداء بالكامل #000000 لتوفير طاقة شاشات OLED</string>
     <string name="settings_tab_layout">تخطيط التبويبات (يسار، وسط، يمين)</string>
     <string name="settings_tab_layout_sub">تعيين شاشة مستقلة لكل علامة تبويب في شريط التنقل. يتم تبديل التكرارات تلقائياً.</string>
     <string name="settings_default_startup_tab">التبويب الافتراضي عند البدء</string>

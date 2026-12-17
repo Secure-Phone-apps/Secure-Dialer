@@ -170,7 +170,7 @@
     <string name="theme_apply">テーマを適用</string>
     <string name="settings_pure_black">ピュアAMOLED漆黒モード</string>
     <string name="settings_pure_black_sub">OLEDの省電力と高コントラストを実現する完全な黒背景</string>
-    <string name="settings_pure_black_sub_disabled_dark">OLEDバッテリー節約のための純黒 #000000（ダークテーマを有効化）</string>
+    <string name="settings_pure_black_sub_disabled_dark">OLEDバッテリー節約のための純黒 #000000</string>
     <string name="settings_tab_layout">カスタムタブ配置 (左・中央・右)</string>
     <string name="settings_tab_layout_sub">各スロットに画面を割り当てます。選択すると重複が自動的に入れ替わります。</string>
     <string name="settings_default_startup_tab">デフォルトの起動タブ</string>

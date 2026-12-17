@@ -247,6 +247,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isDialpadVisible = mutableStateOf(false)
     var dialpadInput = mutableStateOf("")
     var isSettingsVisible = mutableStateOf(false)
+    private fun isSystemNightActive(): Boolean {
+        val uiMode = getApplication<Application>().resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        return uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
     var themeMode: MutableState<ThemeMode> = run {
         val savedModeStr = prefs.getString("theme_mode", null)
         val initialMode = if (savedModeStr != null) {
@@ -258,7 +263,13 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         }
         mutableStateOf(initialMode)
     }
-    var isDarkTheme = boolPref("is_dark_theme", true)
+    var isDarkTheme = mutableStateOf(
+        when (themeMode.value) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> isSystemNightActive()
+        }
+    )
     var isAmoledMode = boolPref("is_amoled_mode", false)
     var customColorHex = strPref("custom_color_hex", "#68A500")
     var isM3Expressive = boolPref("is_m3_expressive", true)
@@ -412,10 +423,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateThemeMode(mode: ThemeMode, isSystemDark: Boolean? = null) {
         themeEditedByUser = true
         themeMode.value = mode
-        val resolvedSystemDark = isSystemDark ?: run {
-            val uiMode = getApplication<Application>().resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
-            uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        }
+        val resolvedSystemDark = isSystemDark ?: isSystemNightActive()
         val isDark = when (mode) {
             ThemeMode.DARK -> true
             ThemeMode.LIGHT -> false
@@ -432,13 +440,10 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         isDarkTheme.value = dark
         settingsCoordinator.updateDarkTheme(dark)
     }
-    fun updateAmoledMode(amoled: Boolean, effectiveDark: Boolean = isDarkTheme.value) {
+    fun updateAmoledMode(amoled: Boolean) {
         themeEditedByUser = true
         isAmoledMode.value = amoled
-        settingsCoordinator.updateAmoledMode(amoled, effectiveDark) {
-            themeMode.value = ThemeMode.DARK
-            isDarkTheme.value = true
-        }
+        settingsCoordinator.updateAmoledMode(amoled)
     }
     fun updateCustomColorHex(hex: String) { customColorHex.value = hex; settingsCoordinator.updateCustomColorHex(hex) }
     fun updateM3Expressive(expressive: Boolean) { isM3Expressive.value = expressive; settingsCoordinator.updateM3Expressive(expressive) }

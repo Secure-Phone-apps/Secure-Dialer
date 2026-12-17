@@ -309,10 +309,17 @@ class IncomingCallDisplayPolicyTest {
 
     @Test
     fun `fakeCallReceiver omits fullScreenIntent when screen-off notification only is selected`() {
-        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        Shadows.shadowOf(app).grantPermissions(
+            android.Manifest.permission.POST_NOTIFICATIONS,
+            android.Manifest.permission.USE_FULL_SCREEN_INTENT
+        )
         val pm = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         val km = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val shadowNm = Shadows.shadowOf(nm)
+        shadowNm::class.java.methods.firstOrNull {
+            it.name == "setCanUseFullScreenIntent" && it.parameterTypes.size == 1
+        }?.invoke(shadowNm, true)
 
         @Suppress("DEPRECATION")
         Shadows.shadowOf(pm).setIsInteractive(false)

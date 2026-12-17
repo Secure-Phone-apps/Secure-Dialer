@@ -170,7 +170,7 @@
     <string name="theme_apply">Aplicar tema</string>
     <string name="settings_pure_black">Preto puro para AMOLED</string>
     <string name="settings_pure_black_sub">Superfícies em preto profundo para economia de bateria OLED e alto contraste</string>
-    <string name="settings_pure_black_sub_disabled_dark">Preto puro #000000 para economia de bateria OLED (ativa o Tema Escuro)</string>
+    <string name="settings_pure_black_sub_disabled_dark">Preto puro #000000 para economia de bateria OLED</string>
     <string name="settings_tab_layout">Layout de abas personalizado (Esquerda, Centro, Direita)</string>
     <string name="settings_tab_layout_sub">Atribua telas individuais a cada aba. A seleção altera duplicatas automaticamente.</string>
     <string name="settings_default_startup_tab">Aba de início padrão</string>

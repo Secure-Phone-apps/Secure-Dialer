@@ -202,7 +202,7 @@
     <string name="theme_apply">Apply Theme</string>
     <string name="settings_pure_black">Pure AMOLED Pitch Black</string>
     <string name="settings_pure_black_sub">Deep black surfaces for true OLED battery savings and high contrast</string>
-    <string name="settings_pure_black_sub_disabled_dark">True #000000 pitch black for maximum OLED battery savings (activates Dark Theme)</string>
+    <string name="settings_pure_black_sub_disabled_dark">True #000000 pitch black for maximum OLED battery savings</string>
     <string name="settings_tab_layout">Custom Tab Layout (Left, Middle, Right)</string>
     <string name="settings_tab_layout_sub">Assign individual screens to each navigation slot. Selection automatically swaps duplicates.</string>
     <string name="settings_default_startup_tab">Default Startup Tab</string>

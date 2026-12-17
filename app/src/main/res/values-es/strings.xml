@@ -170,7 +170,7 @@
     <string name="theme_apply">Aplicar tema</string>
     <string name="settings_pure_black">Negro puro para AMOLED</string>
     <string name="settings_pure_black_sub">Superficies en negro profundo para ahorro de batería OLED y alto contraste</string>
-    <string name="settings_pure_black_sub_disabled_dark">Negro puro #000000 para ahorro máximo en pantallas OLED (activa el tema oscuro)</string>
+    <string name="settings_pure_black_sub_disabled_dark">Negro puro #000000 para ahorro máximo en pantallas OLED</string>
     <string name="settings_tab_layout">Diseño de pestañas personalizado (Izquierda, Centro, Derecha)</string>
     <string name="settings_tab_layout_sub">Asigna pantallas individuales a cada pestaña. La selección intercambia duplicados automáticamente.</string>
     <string name="settings_default_startup_tab">Pestaña de inicio predeterminada</string>

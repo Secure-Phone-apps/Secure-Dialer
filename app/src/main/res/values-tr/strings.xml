@@ -170,7 +170,7 @@
     <string name="theme_apply">Temayı Uygula</string>
     <string name="settings_pure_black">Saf AMOLED Zifiri Siyah</string>
     <string name="settings_pure_black_sub">Gerçek OLED pil tasarrufu ve yüksek kontrast için derin siyah yüzeyler</string>
-    <string name="settings_pure_black_sub_disabled_dark">Maksimum OLED pil tasarrufu için gerçek #000000 zifiri siyah (Karanlık Temayı etkinleştirir)</string>
+    <string name="settings_pure_black_sub_disabled_dark">Maksimum OLED pil tasarrufu için gerçek #000000 zifiri siyah</string>
     <string name="settings_tab_layout">Özel Sekme Düzeni (Sol, Orta, Sağ)</string>
     <string name="settings_tab_layout_sub">Her gezinme yuvasına ayrı ekranlar atayın. Seçim, yinelenenleri otomatik olarak değiştirir.</string>
     <string name="settings_default_startup_tab">Varsayılan Başlangıç Sekmesi</string>
