@@ -21,7 +21,6 @@ import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.saveCallNote
 import io.github.securephoneapps.securedialer.util.WhatsAppHelper
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -72,7 +71,7 @@ internal object DialerPreferenceActionHelper {
             putString(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode)
             putLong(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs)
         }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
                 repository.dao.insertSetting(AppSetting(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode))
                 repository.dao.insertSetting(
@@ -89,7 +88,7 @@ internal object DialerPreferenceActionHelper {
         accountName: String
     ) {
         prefs.edit { putString("selected_account_filter", accountName) }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
                 repository.awaitDao().insertSetting(AppSetting("selected_account_filter", accountName))
             } catch (_: Exception) {}
@@ -107,7 +106,7 @@ internal object DialerPreferenceActionHelper {
             putString("default_contact_account_name", accountName)
             putString("default_contact_account_type", accountType)
         }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
                 val dao = repository.awaitDao()
                 dao.insertSetting(AppSetting("default_contact_account_name", accountName))
@@ -122,9 +121,11 @@ internal object DialerPreferenceActionHelper {
         scope: CoroutineScope,
         format: ContactNameFormat
     ) {
-        scope.launch(Dispatchers.IO) {
-            prefs.edit { putString("contact_name_format", format.name) }
-            repository.dao.insertSetting(AppSetting("contact_name_format", format.name))
+        prefs.edit { putString("contact_name_format", format.name) }
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
+            try {
+                repository.awaitDao().insertSetting(AppSetting("contact_name_format", format.name))
+            } catch (_: Exception) {}
         }
     }
 

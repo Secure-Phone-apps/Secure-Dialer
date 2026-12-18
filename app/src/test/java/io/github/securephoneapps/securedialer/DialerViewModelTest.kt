@@ -101,10 +101,16 @@ class DialerViewModelTest {
         // Verify toggling back to ON persists across another restart
         newViewModel.updatePostCallActionsEnabled(true)
         newViewModel.updatePostCallDismissDurationSeconds(0)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue(newViewModel.isPostCallActionsEnabled.value)
         assertEquals(0, newViewModel.postCallDismissDurationSeconds.intValue)
 
         val rebootViewModel = DialerViewModel(context)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        androidx.test.internal.runner.junit4.statement.UiThreadStatement.runOnUiThread {
+            // idle looper / coroutines
+        }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertTrue(rebootViewModel.isPostCallActionsEnabled.value)
         assertEquals(0, rebootViewModel.postCallDismissDurationSeconds.intValue)
     }

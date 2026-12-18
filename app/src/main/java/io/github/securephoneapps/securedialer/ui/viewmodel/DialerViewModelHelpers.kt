@@ -128,7 +128,7 @@ internal object DialerViewModelHelpers {
         customSimLabels: SnapshotStateMap<Int, String>,
         scope: CoroutineScope
     ) {
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             val labels = DialerPreferenceActionHelper.readCustomSimLabels(prefs)
             if (labels.isNotEmpty()) {
                 kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {

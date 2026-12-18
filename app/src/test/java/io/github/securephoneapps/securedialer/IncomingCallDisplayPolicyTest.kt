@@ -35,6 +35,7 @@ import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.ui.components.SoundAndGesturesSettings
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper
 import io.github.securephoneapps.securedialer.util.FakeCallReceiver
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
@@ -91,6 +92,7 @@ class IncomingCallDisplayPolicyTest {
 
     @After
     fun tearDown() {
+        CallScreenPermissionHelper.canUseFullScreenIntentOverrideForTesting = null
         viewModelStore.clear()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
@@ -316,36 +318,36 @@ class IncomingCallDisplayPolicyTest {
         val pm = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         val km = app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val shadowNm = Shadows.shadowOf(nm)
-        shadowNm::class.java.methods.firstOrNull {
-            it.name == "setCanUseFullScreenIntent" && it.parameterTypes.size == 1
-        }?.invoke(shadowNm, true)
+        CallScreenPermissionHelper.canUseFullScreenIntentOverrideForTesting = true
+        try {
+            @Suppress("DEPRECATION")
+            Shadows.shadowOf(pm).setIsInteractive(false)
+            Shadows.shadowOf(km).setKeyguardLocked(true)
 
-        @Suppress("DEPRECATION")
-        Shadows.shadowOf(pm).setIsInteractive(false)
-        Shadows.shadowOf(km).setKeyguardLocked(true)
+            val receiver = FakeCallReceiver()
+            val intent = android.content.Intent("io.github.securephoneapps.securedialer.ACTION_TRIGGER_FAKE").apply {
+                putExtra("caller_name", "Test Caller")
+                putExtra("caller_number", "+15550101")
+            }
 
-        val receiver = FakeCallReceiver()
-        val intent = android.content.Intent("io.github.securephoneapps.securedialer.ACTION_TRIGGER_FAKE").apply {
-            putExtra("caller_name", "Test Caller")
-            putExtra("caller_number", "+15550101")
+            // Case 1: Screen-off Notification Only -> fullScreenIntent must be null
+            LockScreenCallPolicy.setIncomingDisplayModeScreenOff(app, IncomingCallDisplayMode.NOTIFICATION)
+            nm.cancelAll()
+            receiver.onReceive(app, intent)
+            val notifyOnlyNotif = Shadows.shadowOf(nm).getNotification(FakeCallReceiver.NOTIFICATION_ID)
+            assertNotNull(notifyOnlyNotif)
+            assertNull(notifyOnlyNotif.fullScreenIntent)
+
+            // Case 2: Screen-off Full Screen -> fullScreenIntent must be attached
+            LockScreenCallPolicy.setIncomingDisplayModeScreenOff(app, IncomingCallDisplayMode.FULL_SCREEN)
+            nm.cancelAll()
+            receiver.onReceive(app, intent)
+            val fullScreenNotif = Shadows.shadowOf(nm).getNotification(FakeCallReceiver.NOTIFICATION_ID)
+            assertNotNull(fullScreenNotif)
+            assertNotNull(fullScreenNotif.fullScreenIntent)
+        } finally {
+            CallScreenPermissionHelper.canUseFullScreenIntentOverrideForTesting = null
         }
-
-        // Case 1: Screen-off Notification Only -> fullScreenIntent must be null
-        LockScreenCallPolicy.setIncomingDisplayModeScreenOff(app, IncomingCallDisplayMode.NOTIFICATION)
-        nm.cancelAll()
-        receiver.onReceive(app, intent)
-        val notifyOnlyNotif = Shadows.shadowOf(nm).getNotification(FakeCallReceiver.NOTIFICATION_ID)
-        assertNotNull(notifyOnlyNotif)
-        assertNull(notifyOnlyNotif.fullScreenIntent)
-
-        // Case 2: Screen-off Full Screen -> fullScreenIntent must be attached
-        LockScreenCallPolicy.setIncomingDisplayModeScreenOff(app, IncomingCallDisplayMode.FULL_SCREEN)
-        nm.cancelAll()
-        receiver.onReceive(app, intent)
-        val fullScreenNotif = Shadows.shadowOf(nm).getNotification(FakeCallReceiver.NOTIFICATION_ID)
-        assertNotNull(fullScreenNotif)
-        assertNotNull(fullScreenNotif.fullScreenIntent)
     }
 
     @Test

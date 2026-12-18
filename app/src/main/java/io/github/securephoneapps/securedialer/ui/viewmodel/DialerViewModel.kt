@@ -107,7 +107,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun setBatteryWarningPreference(mode: String, snoozeUntilMs: Long) {
         batteryWarningEditedByUser = true
-        userEditedSettings.add(BATTERY_WARNING_MODE)
         userEditedSettings.add(PREF_BATTERY_WARNING_MODE)
         userEditedSettings.add(PREF_BATTERY_WARNING_SNOOZE_UNTIL)
         batteryWarningMode.value = mode
@@ -435,6 +434,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun syncSystemNightMode(isSystemDark: Boolean) {
         if (themeMode.value == ThemeMode.SYSTEM && isDarkTheme.value != isSystemDark) {
             themeEditedByUser = true
+            userEditedSettings.add("is_dark_theme")
             isDarkTheme.value = isSystemDark
             settingsCoordinator.updateSettingBoolean("is_dark_theme", isSystemDark)
         }
@@ -442,6 +442,8 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateThemeMode(mode: ThemeMode, isSystemDark: Boolean? = null) {
         themeEditedByUser = true
+        userEditedSettings.add("theme_mode")
+        userEditedSettings.add("is_dark_theme")
         themeMode.value = mode
         val resolvedSystemDark = isSystemDark ?: isSystemNightActive()
         val isDark = when (mode) {
@@ -456,20 +458,43 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
     fun updateDarkTheme(dark: Boolean) {
         themeEditedByUser = true
+        userEditedSettings.add("theme_mode")
+        userEditedSettings.add("is_dark_theme")
         themeMode.value = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
         isDarkTheme.value = dark
         settingsCoordinator.updateDarkTheme(dark)
     }
     fun updateAmoledMode(amoled: Boolean) {
         themeEditedByUser = true
+        userEditedSettings.add("is_amoled_mode")
         isAmoledMode.value = amoled
         settingsCoordinator.updateAmoledMode(amoled)
     }
-    fun updateCustomColorHex(hex: String) { customColorHex.value = hex; settingsCoordinator.updateCustomColorHex(hex) }
-    fun updateM3Expressive(expressive: Boolean) { isM3Expressive.value = expressive; settingsCoordinator.updateM3Expressive(expressive) }
-    fun updateAvatarShapeType(shapeType: String) { avatarShapeType.value = shapeType; settingsCoordinator.updateAvatarShapeType(shapeType) }
-    fun updateUseDynamicColor(dynamic: Boolean) { useDynamicColor.value = dynamic; settingsCoordinator.updateUseDynamicColor(dynamic) }
-    fun updateThemeColor(color: String) { themeColor.value = color; settingsCoordinator.updateThemeColor(color) }
+    fun updateCustomColorHex(hex: String) {
+        userEditedSettings.add("custom_color_hex")
+        customColorHex.value = hex
+        settingsCoordinator.updateCustomColorHex(hex)
+    }
+    fun updateM3Expressive(expressive: Boolean) {
+        userEditedSettings.add("is_m3_expressive")
+        isM3Expressive.value = expressive
+        settingsCoordinator.updateM3Expressive(expressive)
+    }
+    fun updateAvatarShapeType(shapeType: String) {
+        userEditedSettings.add("avatar_shape_type")
+        avatarShapeType.value = shapeType
+        settingsCoordinator.updateAvatarShapeType(shapeType)
+    }
+    fun updateUseDynamicColor(dynamic: Boolean) {
+        userEditedSettings.add("use_dynamic_color")
+        useDynamicColor.value = dynamic
+        settingsCoordinator.updateUseDynamicColor(dynamic)
+    }
+    fun updateThemeColor(color: String) {
+        userEditedSettings.add("theme_color")
+        themeColor.value = color
+        settingsCoordinator.updateThemeColor(color)
+    }
 
     fun updateDefaultTab(tab: Int) = updateDefaultStartupTabKey(listOf("RECENTS", "CONTACTS", "DIALPAD").getOrElse(tab) { "RECENTS" })
 
@@ -484,7 +509,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updateDialpadTonesEnabled(enabled: Boolean) = setBool(dialpadTonesEnabled, "dialpad_tones_enabled", enabled)
-    fun updateVibrateOnClickEnabled(enabled: Boolean) { vibrateOnClickEnabled.value = enabled; settingsCoordinator.updateVibrateOnClickEnabled(enabled) }
+    fun updateVibrateOnClickEnabled(enabled: Boolean) {
+        userEditedSettings.add("vibrate_on_click_enabled")
+        vibrateOnClickEnabled.value = enabled
+        settingsCoordinator.updateVibrateOnClickEnabled(enabled)
+    }
     fun updateFlipToSilenceEnabled(enabled: Boolean) = setBool(flipToSilenceEnabled, "flip_to_silence_enabled", enabled)
 
     fun updateSimRingtone(simSlot: Int, uriValue: String, title: String) {
@@ -588,14 +617,21 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         settingsCoordinator.updateSettingInt("post_call_dismiss_duration_seconds", seconds)
     }
 
-    fun updatePreferredWhatsAppPackage(pkgKey: String) =
+    fun updatePreferredWhatsAppPackage(pkgKey: String) {
+        userEditedSettings.add("preferred_whatsapp_package")
         DialerPreferenceActionHelper.updatePreferredWhatsAppPackage(getApplication<Application>(), preferredWhatsAppPackage, settingsCoordinator, pkgKey)
+    }
 
     fun updateDashboardMode(mode: String) = setStr(dashboardMode, "dashboard_mode", mode)
     fun updateCallLogDashboardEnabled(enabled: Boolean) = setBool(isCallLogDashboardEnabled, "is_call_log_dashboard_enabled", enabled)
     fun updateCallLogFiltersEnabled(enabled: Boolean) = setBool(isCallLogFiltersEnabled, "is_call_log_filters_enabled", enabled)
 
-    private fun swapTabSlot(slotIndex: Int, screen: String) = DialerPreferenceActionHelper.swapTabSlot(this, settingsCoordinator, slotIndex, screen)
+    private fun swapTabSlot(slotIndex: Int, screen: String) {
+        userEditedSettings.add("tab_slot_left")
+        userEditedSettings.add("tab_slot_middle")
+        userEditedSettings.add("tab_slot_right")
+        DialerPreferenceActionHelper.swapTabSlot(this, settingsCoordinator, slotIndex, screen)
+    }
     fun updateTabSlotLeft(screen: String) = swapTabSlot(0, screen)
     fun updateTabSlotMiddle(screen: String) = swapTabSlot(1, screen)
     fun updateTabSlotRight(screen: String) = swapTabSlot(2, screen)
@@ -613,7 +649,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun getLastOutgoingNumber(): String =
         DialerPreferenceActionHelper.resolveLastOutgoingNumber(lastDialedNumber.value, allCallHistoryFlow.value)
 
-    fun updateVoicemailNumber(num: String) { voicemailNumber.value = num; settingsCoordinator.updateVoicemailNumber(num) }
+    fun updateVoicemailNumber(num: String) {
+        userEditedSettings.add("voicemail_number")
+        voicemailNumber.value = num
+        settingsCoordinator.updateVoicemailNumber(num)
+    }
     fun addBlockedNumber(num: String) = spamAndBackupCoordinator.addBlockedNumber(num)
     fun removeBlockedNumber(num: String) = spamAndBackupCoordinator.removeBlockedNumber(num)
     fun writeTextToUri(uri: Uri, content: String, onResult: (Boolean) -> Unit) = spamAndBackupCoordinator.writeTextToUri(uri, content, onResult)

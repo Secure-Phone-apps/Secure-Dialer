@@ -11,7 +11,6 @@ import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class DialerSettingsCoordinator(
@@ -22,7 +21,7 @@ class DialerSettingsCoordinator(
 
     fun updateSettingString(key: String, value: String) {
         prefs.edit { putString(key, value) }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
                 repository.awaitDao().insertSetting(AppSetting(key, value))
             } catch (_: Exception) {}
@@ -31,7 +30,7 @@ class DialerSettingsCoordinator(
 
     fun updateSettingBoolean(key: String, value: Boolean) {
         prefs.edit { putBoolean(key, value) }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
                 repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
             } catch (_: Exception) {}
@@ -40,7 +39,7 @@ class DialerSettingsCoordinator(
 
     fun updateSettingInt(key: String, value: Int) {
         prefs.edit { putInt(key, value) }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
                 repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
             } catch (_: Exception) {}
@@ -108,10 +107,10 @@ class DialerSettingsCoordinator(
 
     fun updatePreferredSim(sim: String) {
         prefs.edit { putString("preferred_sim", sim) }
-        scope.launch(Dispatchers.IO) { repository.savePreferredSim(sim) }
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) { repository.savePreferredSim(sim) }
     }
 
     fun updateVoicemailNumber(num: String) {
-        scope.launch(Dispatchers.IO) { repository.saveVoicemailNumber(num) }
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) { repository.saveVoicemailNumber(num) }
     }
 }
