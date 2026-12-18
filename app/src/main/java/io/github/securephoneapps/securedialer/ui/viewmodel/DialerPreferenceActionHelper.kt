@@ -153,15 +153,17 @@ internal object DialerPreferenceActionHelper {
     }
 
     suspend fun ensureDefaultQuickResponses(repository: DialerRepository) {
-        val currentResponses = repository.getQuickResponses().first()
-        if (currentResponses.isEmpty()) {
-            listOf(
-                "Can't talk right now. I'll call you later.",
-                "I'm in a meeting. What's up?",
-                "I'm driving. I'll get back to you shortly.",
-                "Sorry, I'm busy. Can I call you back?"
-            ).forEach { repository.addQuickResponse(it) }
-        }
+        try {
+            val currentResponses = repository.getQuickResponses().first()
+            if (currentResponses.isEmpty()) {
+                listOf(
+                    "Can't talk right now. I'll call you later.",
+                    "I'm in a meeting. What's up?",
+                    "I'm driving. I'll get back to you shortly.",
+                    "Sorry, I'm busy. Can I call you back?"
+                ).forEach { repository.addQuickResponse(it) }
+            }
+        } catch (_: Exception) {}
     }
 
     fun shouldShowBatteryWarning(mode: String, snoozeUntilMs: Long, nowMs: Long): Boolean = when (mode) {

@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationManager
 import android.app.role.RoleManager
+import androidx.annotation.VisibleForTesting
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -99,7 +100,11 @@ object CallScreenPermissionHelper {
         return Settings.canDrawOverlays(context)
     }
 
+    @VisibleForTesting
+    var canUseFullScreenIntentOverrideForTesting: Boolean? = null
+
     fun canUseFullScreenIntent(context: Context): Boolean {
+        canUseFullScreenIntentOverrideForTesting?.let { return it }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             nm?.canUseFullScreenIntent() ?: true

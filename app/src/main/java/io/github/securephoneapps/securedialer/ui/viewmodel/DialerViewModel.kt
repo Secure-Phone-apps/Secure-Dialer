@@ -100,8 +100,16 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     @Volatile
     private var themeEditedByUser = false
 
+    private val userEditedSettings = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun isSettingEditedByUser(key: String): Boolean = userEditedSettings.contains(key)
+    fun markSettingEditedByUser(key: String) { userEditedSettings.add(key) }
+
     private fun setBatteryWarningPreference(mode: String, snoozeUntilMs: Long) {
         batteryWarningEditedByUser = true
+        userEditedSettings.add(BATTERY_WARNING_MODE)
+        userEditedSettings.add(PREF_BATTERY_WARNING_MODE)
+        userEditedSettings.add(PREF_BATTERY_WARNING_SNOOZE_UNTIL)
         batteryWarningMode.value = mode
         batteryWarningSnoozeUntilMs.longValue = snoozeUntilMs
         DialerPreferenceActionHelper.persistBatteryWarningPreference(repository, prefs, viewModelScope, mode, snoozeUntilMs)
@@ -115,6 +123,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         onBackupRestored = {
             themeEditedByUser = false
             batteryWarningEditedByUser = false
+            userEditedSettings.clear()
             viewModelScope.launch { hydrateSettingsFromRoom() }
         }
     )
@@ -155,12 +164,15 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onAccountFilterChange(accountName: String) {
+        userEditedSettings.add("selected_account_filter")
         selectedAccountFilter.value = accountName
         _selectedAccountFilterFlow.value = accountName
         DialerPreferenceActionHelper.persistAccountFilter(repository, prefs, viewModelScope, accountName)
     }
 
     fun updateDefaultContactAccount(accountName: String, accountType: String) {
+        userEditedSettings.add("default_contact_account_name")
+        userEditedSettings.add("default_contact_account_type")
         defaultContactAccountName.value = accountName
         defaultContactAccountType.value = accountType
         DialerPreferenceActionHelper.persistDefaultContactAccount(repository, prefs, viewModelScope, accountName, accountType)
@@ -206,6 +218,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     private val _contactNameFormatFlow = MutableStateFlow(contactNameFormat.value)
 
     fun setContactNameFormat(format: ContactNameFormat) {
+        userEditedSettings.add("contact_name_format")
         contactNameFormat.value = format
         _contactNameFormatFlow.value = format
         DialerPreferenceActionHelper.persistContactNameFormat(repository, prefs, viewModelScope, format)
@@ -396,22 +409,29 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
             vm = this, repository = repository, prefs = prefs,
             batteryWarningEditedByUser = { batteryWarningEditedByUser },
             themeEditedByUser = { themeEditedByUser },
+            isSettingEditedByUser = { isSettingEditedByUser(it) },
             onContactNameFormatHydrated = { _contactNameFormatFlow.value = it },
             onAccountFilterHydrated = { _selectedAccountFilterFlow.value = it }
         )
     }
 
     private fun setBool(state: MutableState<Boolean>, key: String, value: Boolean) {
+        userEditedSettings.add(key)
         state.value = value
         settingsCoordinator.updateSettingBoolean(key, value)
     }
 
     private fun setStr(state: MutableState<String>, key: String, value: String) {
+        userEditedSettings.add(key)
         state.value = value
         settingsCoordinator.updateSettingString(key, value)
     }
 
-    fun updatePreferredSim(sim: String) { preferredSim.value = sim; settingsCoordinator.updatePreferredSim(sim) }
+    fun updatePreferredSim(sim: String) {
+        userEditedSettings.add("preferred_sim")
+        preferredSim.value = sim
+        settingsCoordinator.updatePreferredSim(sim)
+    }
     fun syncSystemNightMode(isSystemDark: Boolean) {
         if (themeMode.value == ThemeMode.SYSTEM && isDarkTheme.value != isSystemDark) {
             themeEditedByUser = true
@@ -563,6 +583,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updatePostCallActionsEnabled(enabled: Boolean) = setBool(isPostCallActionsEnabled, "is_post_call_actions_enabled", enabled)
 
     fun updatePostCallDismissDurationSeconds(seconds: Int) {
+        userEditedSettings.add("post_call_dismiss_duration_seconds")
         postCallDismissDurationSeconds.intValue = seconds
         settingsCoordinator.updateSettingInt("post_call_dismiss_duration_seconds", seconds)
     }
@@ -578,7 +599,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun updateTabSlotLeft(screen: String) = swapTabSlot(0, screen)
     fun updateTabSlotMiddle(screen: String) = swapTabSlot(1, screen)
     fun updateTabSlotRight(screen: String) = swapTabSlot(2, screen)
-    fun updateRowSwipeEnabled(enabled: Boolean) { isRowSwipeEnabled.value = enabled; settingsCoordinator.updateRowSwipeEnabled(enabled) }
+    fun updateRowSwipeEnabled(enabled: Boolean) {
+        userEditedSettings.add("is_row_swipe_enabled")
+        isRowSwipeEnabled.value = enabled
+        settingsCoordinator.updateRowSwipeEnabled(enabled)
+    }
     fun updateFlashAlertsEnabled(enabled: Boolean) = setBool(flashAlertsEnabled, "flash_alerts_enabled", enabled)
     fun updateBlockUnknownPrivateEnabled(enabled: Boolean) = setBool(isBlockUnknownPrivateEnabled, BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, enabled)
 
