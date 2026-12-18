@@ -44,11 +44,8 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK & Run Unit Tests
-        run: gradle --init-script .github/central-mirror.gradle :app:assembleDebug :app:testDebugUnitTest
-
-      - name: Run Android Lint Safety Checks
-        run: gradle --init-script .github/central-mirror.gradle :app:lintDebug
+      - name: Build Debug APK, Run Unit Tests & Lint
+        run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon
 
       - name: Verify 16 KB ELF Page Alignment
         run: |
@@ -56,10 +53,19 @@ jobs:
           find app/build -name "*.so" | while read -r lib; do
             if command -v readelf &> /dev/null; then
               echo "Checking ELF alignment for $lib"
-              readelf -l "$lib" | grep LOAD || true
+              readelf -lW "$lib" | grep LOAD || true
             fi
           done
           echo "16 KB ELF page alignment inspection complete."
+
+      - name: Upload Test & Lint Reports on Failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-and-lint-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.html
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v6

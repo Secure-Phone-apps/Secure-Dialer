@@ -150,6 +150,11 @@ android {
             sdkDir = objects.directoryProperty().convention(robolectricDepsDir)
           )
         )
+        it.testLogging {
+          exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+          showCauses = true
+          showStackTraces = true
+        }
       }
     }
   }
