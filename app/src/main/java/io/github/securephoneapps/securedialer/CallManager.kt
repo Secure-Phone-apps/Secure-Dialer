@@ -261,20 +261,31 @@ object CallManager {
         onValidateWaitingCallState = ::validateWaitingCallState
     )
 
+    private val callsLock = Any()
+
     private fun notifyCallsChanged() {
-        val currentList = ArrayList(_calls.value)
-        _calls.value = currentList
-        val liveCalls = currentList.filter { it.compatState() != Call.STATE_DISCONNECTED && !disconnectCoordinator.isPreCancelled(it) }
-        val snapshot = CallManagerHelper.evaluateCallsSnapshot(liveCalls, _currentCall.value)
-        _heldCall.value = snapshot.heldCall
-        _canMergeCalls.value = snapshot.canMergeCalls
-        _isConferenceActive.value = snapshot.isConferenceActive
-        _callsRevision.value++
+        synchronized(callsLock) {
+            val currentList = ArrayList(_calls.value)
+            _calls.value = currentList
+            val liveCalls = currentList.filter { it.compatState() != Call.STATE_DISCONNECTED && !disconnectCoordinator.isPreCancelled(it) }
+            val snapshot = CallManagerHelper.evaluateCallsSnapshot(liveCalls, _currentCall.value)
+            _heldCall.value = snapshot.heldCall
+            _canMergeCalls.value = snapshot.canMergeCalls
+            _isConferenceActive.value = snapshot.isConferenceActive
+            _callsRevision.value = _callsRevision.value + 1L
+        }
     }
 
     fun addCall(call: Call) {
-        if (_calls.value.none { it === call }) {
-            _calls.value = _calls.value + call
+        val added = synchronized(callsLock) {
+            if (_calls.value.none { it === call }) {
+                _calls.value = _calls.value + call
+                true
+            } else {
+                false
+            }
+        }
+        if (added) {
             call.registerCallback(callCallback)
         }
 
@@ -318,8 +329,15 @@ object CallManager {
             disconnectWatchdogJob?.cancel()
             disconnectWatchdogJob = null
         }
-        if (_calls.value.any { it === call }) {
-            _calls.value = _calls.value.filterNot { it === call }
+        val removed = synchronized(callsLock) {
+            if (_calls.value.any { it === call }) {
+                _calls.value = _calls.value.filterNot { it === call }
+                true
+            } else {
+                false
+            }
+        }
+        if (removed) {
             try { call.unregisterCallback(callCallback) } catch (_: Exception) {}
         }
         notifyCallsChanged()
@@ -347,13 +365,10 @@ object CallManager {
     fun updateCall(call: Call?) {
         _currentCall.value = call
         if (call != null) {
-            if (_waitingCall.value == call) _waitingCall.value = null
+            if (_waitingCall.value === call) _waitingCall.value = null
             _callState.value = call.compatState()
             _isConferenceActive.value = _calls.value.any { it.compatState() != Call.STATE_DISCONNECTED && isConference(it) } || isConference(call)
             _activeStartTimestamp.value = CallManagerHelper.resolveActiveStartTimestamp(call, _activeStartTimestamp.value)
-            if (call.compatState() == Call.STATE_HOLDING) {
-                try { call.unhold() } catch (_: Exception) {}
-            }
 
             val ctx = appContext ?: inCallService?.applicationContext
             CallManagerCallbackHelper.applySelectedCallMetadata(
@@ -372,8 +387,13 @@ object CallManager {
             _callState.value = Call.STATE_DISCONNECTED
             _callerNumber.value = ""; _callerName.value = ""; _callerCnapName.value = ""
             _callerPhotoUri.value = ""; _callerLabel.value = ""
-            _activeStartTimestamp.value = 0L; _isConferenceActive.value = false
-            _heldCall.value = null; _canMergeCalls.value = false; _callsRevision.value++
+            _activeStartTimestamp.value = 0L
+            synchronized(callsLock) {
+                _isConferenceActive.value = false
+                _heldCall.value = null
+                _canMergeCalls.value = false
+                _callsRevision.value = _callsRevision.value + 1L
+            }
         }
     }
 
@@ -524,8 +544,15 @@ object CallManager {
         },
         onClearCurrentCall = { updateCall(null) },
         onRegisterStrayCall = { call ->
-            if (_calls.value.none { it === call }) {
-                _calls.value = _calls.value + call
+            val added = synchronized(callsLock) {
+                if (_calls.value.none { it === call }) {
+                    _calls.value = _calls.value + call
+                    true
+                } else {
+                    false
+                }
+            }
+            if (added) {
                 try { call.registerCallback(callCallback) } catch (_: Exception) {}
             }
         },

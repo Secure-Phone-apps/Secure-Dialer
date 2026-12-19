@@ -18,6 +18,7 @@
 package io.github.securephoneapps.securedialer.data
 
 import android.content.Context
+import android.database.SQLException
 import android.os.Build
 import android.os.SystemClock
 import android.os.UserManager
@@ -25,12 +26,20 @@ import androidx.annotation.VisibleForTesting
 import androidx.room.*
 import androidx.room.migration.Migration
 import io.github.securephoneapps.securedialer.model.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
+import java.util.Arrays
 
 @Database(
     entities = [
@@ -46,7 +55,7 @@ import java.io.File
         CallReminder::class
     ],
     version = 13,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -71,6 +80,8 @@ abstract class AppDatabase : RoomDatabase() {
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         private val _readyDatabase = MutableStateFlow<AppDatabase?>(null)
 
@@ -109,14 +120,14 @@ abstract class AppDatabase : RoomDatabase() {
          * Emits the active [AppDatabase] instance without blocking the caller thread.
          * Triggers asynchronous warm-up on [Dispatchers.IO] when the database is not yet initialized.
          */
-        fun readyDatabaseFlow(context: Context): kotlinx.coroutines.flow.Flow<AppDatabase> {
+        fun readyDatabaseFlow(context: Context): Flow<AppDatabase> {
             val appContext = context.applicationContext ?: context
             if (isRobolectricEnvironment()) {
                 val db = getDatabase(appContext)
                 if (_readyDatabase.value !== db) {
                     _readyDatabase.value = db
                 }
-                return kotlinx.coroutines.flow.flow {
+                return flow {
                     emit(db)
                     _readyDatabase.collect { next ->
                         if (next != null && next !== db) {
@@ -130,7 +141,7 @@ abstract class AppDatabase : RoomDatabase() {
                 if (_integrityStatus.value is DatabaseIntegrityStatus.TransientKeystoreError &&
                     isDeviceUserUnlocked(appContext)
                 ) {
-                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    dbScope.launch {
                         retryOpenOnTransientRecoveryIfUnlocked(appContext)
                     }
                 } else if (_readyDatabase.value !== current) {
@@ -139,7 +150,7 @@ abstract class AppDatabase : RoomDatabase() {
             } else {
                 warmUpAsync(appContext)
             }
-            return kotlinx.coroutines.flow.flow {
+            return flow {
                 var lastEmitted: AppDatabase? = null
                 _readyDatabase.collect { next ->
                     if (next != null && next !== lastEmitted) {
@@ -244,7 +255,13 @@ abstract class AppDatabase : RoomDatabase() {
             lastRecoveryAttemptAtMs = now
 
             val prevInstance = INSTANCE
-            val reopened = buildDatabase(context.applicationContext ?: context, validateCipherBeforeOpen = true)
+            val reopened = try {
+                buildDatabase(context.applicationContext ?: context, validateCipherBeforeOpen = true)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                return false
+            }
             val newStatus = _integrityStatus.value
             return if (newStatus == DatabaseIntegrityStatus.Healthy ||
                 newStatus is DatabaseIntegrityStatus.CorruptedQuarantined ||
@@ -277,8 +294,8 @@ abstract class AppDatabase : RoomDatabase() {
         private var warmUpStarted = false
         private val warmUpLock = Any()
         @Volatile
-        private var warmUpCompleted: kotlinx.coroutines.CompletableDeferred<Unit> =
-            kotlinx.coroutines.CompletableDeferred<Unit>().apply { complete(Unit) }
+        private var warmUpCompleted: CompletableDeferred<Unit> =
+            CompletableDeferred<Unit>().apply { complete(Unit) }
 
         suspend fun awaitWarmUp() {
             try {
@@ -287,15 +304,15 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         fun warmUpAsync(context: Context) {
-            val deferredToRun: kotlinx.coroutines.CompletableDeferred<Unit>
+            val deferredToRun: CompletableDeferred<Unit>
             synchronized(warmUpLock) {
                 if (warmUpStarted || INSTANCE != null) return
                 warmUpStarted = true
-                deferredToRun = kotlinx.coroutines.CompletableDeferred()
+                deferredToRun = CompletableDeferred()
                 warmUpCompleted = deferredToRun
             }
             val appContext = context.applicationContext ?: context
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            dbScope.launch {
                 try {
                     if (!isRobolectricEnvironment()) {
                         try {
@@ -305,60 +322,19 @@ abstract class AppDatabase : RoomDatabase() {
                         }
                     }
                     // Build without redundant pre-open canOpenDatabase() so SQLCipher runs PBKDF2 only ONCE.
-                    val db = getDatabaseInternal(appContext, validateCipherBeforeOpen = false)
-                    try {
-                        db.dialerDao().getContactsCount()
-                    } catch (openError: Throwable) {
-                        if (!isRobolectricEnvironment() && isDeviceUserUnlocked(appContext)) {
-                            recoverFailedWarmUpDatabase(appContext, db, openError)
+                    // buildDatabase validates the opened database before INSTANCE is published.
+                    getDatabaseInternal(appContext, validateCipherBeforeOpen = false)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Throwable) {
+                    synchronized(warmUpLock) {
+                        if (INSTANCE == null) {
+                            warmUpStarted = false
                         }
                     }
-                } catch (_: Throwable) {
                 } finally {
                     deferredToRun.complete(Unit)
                 }
-            }
-        }
-
-        private fun recoverFailedWarmUpDatabase(
-            appContext: Context,
-            failedDb: AppDatabase,
-            openError: Throwable
-        ) {
-            synchronized(this) {
-                val dbFile = appContext.getDatabasePath(DATABASE_NAME)
-                try { failedDb.close() } catch (_: Throwable) {}
-                val rebuilt = try {
-                    val dbKey = DatabaseKeyManager.getDatabaseKey(appContext)
-                    if (dbFile.exists()) {
-                        ensureDatabaseIntegrity(appContext, dbKey)
-                    }
-                    val factory = SupportOpenHelperFactory(dbKey.copyOf())
-                    Room.databaseBuilder(
-                        appContext,
-                        AppDatabase::class.java,
-                        DATABASE_NAME
-                    )
-                        .openHelperFactory(factory)
-                        .addMigrations(*ALL_MIGRATIONS)
-                        .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                        .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
-                        .build()
-                } catch (e: TransientKeystoreException) {
-                    _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
-                        e.message ?: "Android Keystore temporarily unavailable"
-                    )
-                    Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
-                } catch (_: Throwable) {
-                    if (dbFile.exists() && openError !is UnsatisfiedLinkError) {
-                        val backupName = quarantineDatabaseFiles(dbFile)
-                        _integrityStatus.value = DatabaseIntegrityStatus.CorruptedQuarantined(backupName)
-                    }
-                    Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
-                }
-                INSTANCE = rebuilt
-                _readyDatabase.value = rebuilt
-                bumpGeneration()
             }
         }
 
@@ -380,8 +356,32 @@ abstract class AppDatabase : RoomDatabase() {
             }
             synchronized(warmUpLock) {
                 warmUpStarted = false
-                warmUpCompleted = kotlinx.coroutines.CompletableDeferred<Unit>().apply { complete(Unit) }
+                warmUpCompleted = CompletableDeferred<Unit>().apply { complete(Unit) }
             }
+        }
+
+        private fun openEncryptedRoomDatabase(appContext: Context, dbKey: ByteArray): AppDatabase {
+            val factory = SupportOpenHelperFactory(dbKey.copyOf())
+            return Room.databaseBuilder(
+                appContext,
+                AppDatabase::class.java,
+                DATABASE_NAME
+            )
+                .openHelperFactory(factory)
+                .addMigrations(*ALL_MIGRATIONS)
+                .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+                .build()
+        }
+
+        private fun isRecoverableSqlCipherOpenFailure(error: Throwable): Boolean {
+            if (error is IllegalStateException || error is SecurityException || error is OutOfMemoryError) {
+                return false
+            }
+            if (error.javaClass.simpleName == "SQLiteFullException") {
+                return false
+            }
+            return error is SQLException
         }
 
         private fun buildDatabase(
@@ -410,45 +410,53 @@ abstract class AppDatabase : RoomDatabase() {
                     .build()
             }
 
-            return try {
-                val dbKey = DatabaseKeyManager.getDatabaseKey(appContext)
+            val dbKey = try {
+                DatabaseKeyManager.getDatabaseKey(appContext)
+            } catch (e: TransientKeystoreException) {
+                // Keep wrapped key & on-disk encrypted DB intact; expose recovery state
+                _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
+                    e.message ?: "Android Keystore temporarily unavailable"
+                )
+                return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
+                    .build()
+            }
+
+            try {
                 val dbFile = appContext.getDatabasePath(DATABASE_NAME)
                 if (validateCipherBeforeOpen || isPlaintextDatabase(dbFile)) {
                     ensureDatabaseIntegrity(appContext, dbKey)
                 } else {
                     _integrityStatus.value = DatabaseIntegrityStatus.Healthy
                 }
-                val factory = SupportOpenHelperFactory(dbKey.copyOf())
 
-                Room.databaseBuilder(
-                    appContext,
-                    AppDatabase::class.java,
-                    DATABASE_NAME
-                )
-                    .openHelperFactory(factory)
-                    .addMigrations(*ALL_MIGRATIONS)
-                    .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                    .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
-                    .build()
-            } catch (e: TransientKeystoreException) {
-                // Keep wrapped key & on-disk encrypted DB intact; expose recovery state
-                _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
-                    e.message ?: "Android Keystore temporarily unavailable"
-                )
-                Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
-                    .build()
-            } catch (e: Throwable) {
-                val dbFile = appContext.getDatabasePath(DATABASE_NAME)
-                if (isDeviceUserUnlocked(appContext) && e !is UnsatisfiedLinkError && dbFile.exists()) {
-                    val backupName = quarantineDatabaseFiles(dbFile)
-                    _integrityStatus.value = DatabaseIntegrityStatus.CorruptedQuarantined(backupName)
-                } else {
-                    _integrityStatus.value = DatabaseIntegrityStatus.TransientKeystoreError(
-                        e.message ?: "Encrypted database open interrupted"
-                    )
+                val db = openEncryptedRoomDatabase(appContext, dbKey)
+                return try {
+                    db.openHelper.writableDatabase.query("SELECT 1").use { it.moveToFirst() }
+                    db
+                } catch (openError: Throwable) {
+                    try { db.close() } catch (_: Throwable) {}
+                    if (openError is CancellationException) throw openError
+                    if (openError is UnsatisfiedLinkError) {
+                        _integrityStatus.value = DatabaseIntegrityStatus.NativeCryptoLoadError(
+                            openError.message ?: "Native SQLCipher library failed to load"
+                        )
+                        return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
+                    }
+                    if (!validateCipherBeforeOpen && dbFile.exists() && isRecoverableSqlCipherOpenFailure(openError)) {
+                        ensureDatabaseIntegrity(appContext, dbKey)
+                        val retried = openEncryptedRoomDatabase(appContext, dbKey)
+                        try {
+                            retried.openHelper.writableDatabase.query("SELECT 1").use { it.moveToFirst() }
+                            return retried
+                        } catch (retryError: Throwable) {
+                            try { retried.close() } catch (_: Throwable) {}
+                            throw retryError
+                        }
+                    }
+                    throw openError
                 }
-                Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
-                    .build()
+            } finally {
+                Arrays.fill(dbKey, 0.toByte())
             }
         }
 

@@ -101,9 +101,15 @@ class P0FixesRobolectricTest {
                 keyExistsInStore = true
             )
         )
-        assertTrue(
+        assertFalse(
             DatabaseKeyManager.isPermanentKeyInvalidation(
-                ProviderException("Alias gone"),
+                ProviderException("Alias transiently missing"),
+                keyExistsInStore = false
+            )
+        )
+        assertFalse(
+            DatabaseKeyManager.isPermanentKeyInvalidation(
+                IllegalStateException("Keystore entry missing"),
                 keyExistsInStore = false
             )
         )

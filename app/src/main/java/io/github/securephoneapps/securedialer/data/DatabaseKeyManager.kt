@@ -8,7 +8,6 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
-import java.io.File
 import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.ProviderException
@@ -44,12 +43,11 @@ object DatabaseKeyManager {
     }
 
     internal fun isPermanentKeyInvalidation(error: Throwable, keyExistsInStore: Boolean): Boolean {
-        if (!keyExistsInStore) return true
         return when (error) {
-            is AEADBadTagException -> true
+            is KeyPermanentlyInvalidatedException -> true
+            is AEADBadTagException -> keyExistsInStore
             is IllegalArgumentException -> true
             is ProviderException -> false
-            is KeyPermanentlyInvalidatedException -> true
             else -> false
         }
     }
@@ -69,7 +67,14 @@ object DatabaseKeyManager {
         val encryptedKeyBase64 = prefs.getString(ENCRYPTED_DB_KEY, null)
         val ivBase64 = prefs.getString(GCM_IV, null)
 
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val keyStore = try {
+            KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        } catch (e: Exception) {
+            throw TransientKeystoreException(
+                "Android Keystore temporarily unavailable (${e.javaClass.simpleName})",
+                e
+            )
+        }
 
         // 3. Decrypt existing key (with bounded retries on transient Keystore IPC hiccups)
         if (encryptedKeyBase64 != null && ivBase64 != null) {
@@ -80,9 +85,13 @@ object DatabaseKeyManager {
                 try {
                     val encryptedKey = Base64.decode(encryptedKeyBase64, Base64.NO_WRAP)
                     val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
+                    if (attempt > 0) {
+                        keyStore.load(null)
+                    }
                     keyPresent = keyStore.containsAlias(KEY_ALIAS)
                     val secretKey = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
                     if (secretKey != null) {
+                        keyPresent = true
                         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                         val spec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
                         cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
@@ -91,9 +100,16 @@ object DatabaseKeyManager {
                         cachedKey = decrypted.copyOf()
                         return decrypted.copyOf()
                     } else {
-                        keyPresent = false
-                        lastError = IllegalStateException("Keystore entry missing for $KEY_ALIAS")
-                        break
+                        lastError = IllegalStateException(
+                            "Keystore entry missing for $KEY_ALIAS (containsAlias=$keyPresent)"
+                        )
+                        if (attempt < 2) {
+                            try {
+                                Thread.sleep(50L * (attempt + 1))
+                            } catch (_: InterruptedException) {
+                                Thread.currentThread().interrupt()
+                            }
+                        }
                     }
                 } catch (e: Exception) {
                     lastError = e
@@ -101,22 +117,26 @@ object DatabaseKeyManager {
                         break
                     }
                     if (attempt < 2) {
-                        try { Thread.sleep(50L * (attempt + 1)) } catch (_: InterruptedException) {}
+                        try {
+                            Thread.sleep(50L * (attempt + 1))
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                        }
                     }
                 }
             }
 
             val err = lastError
-            if (err != null && !isPermanentKeyInvalidation(err, keyPresent)) {
-                // Transient failure (TEE busy, lock transition, Direct Boot not yet ready):
+            if (err == null || !isPermanentKeyInvalidation(err, keyPresent)) {
+                // Transient failure (TEE busy, lock transition, Direct Boot not yet ready, transient alias miss):
                 // DO NOT delete wrapped key or reset master key! Preserve stored key for recovery.
                 throw TransientKeystoreException(
-                    "Android Keystore temporarily unavailable (${err.javaClass.simpleName})",
+                    "Android Keystore temporarily unavailable (${err?.javaClass?.simpleName ?: "Unknown"})",
                     err
                 )
             }
 
-            // Only clear wrapped key and orphaned/invalidated Keystore entry when permanently invalidated
+            // Only clear wrapped key and invalidated Keystore entry when permanently invalidated
             prefs.edit(commit = true) { remove(ENCRYPTED_DB_KEY).remove(GCM_IV) }
             try {
                 if (keyStore.containsAlias(KEY_ALIAS)) {

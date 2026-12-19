@@ -39,9 +39,12 @@ internal object OutgoingCallPlacementCoordinator {
     fun isEmergencyNumber(number: String, context: Context? = null): Boolean {
         val trimmed = number.trim()
         if (trimmed.isBlank()) return false
-        val digits = trimmed.filter { it.isDigit() }
-        val standardEmergency = setOf("911", "112", "999", "000", "108", "110", "119", "995", "100", "101", "102")
-        if (digits in standardEmergency) return true
+        if (UssdManager.isMmiOrUssdCode(trimmed)) return false
+        if (!trimmed.contains('*') && !trimmed.contains('#')) {
+            val digits = trimmed.filter { it.isDigit() }
+            val standardEmergency = setOf("911", "112", "999", "000", "108", "110", "119", "995", "100", "101", "102")
+            if (digits in standardEmergency) return true
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && context != null) {
             try {

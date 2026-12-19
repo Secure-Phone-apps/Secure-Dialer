@@ -59,11 +59,27 @@ internal object SqlCipherIntegrityHelper {
         val parent = dbFile.parentFile
         val backupName = "${dbFile.name}.corrupt.$timestamp.bak"
         if (parent != null) {
-            // Prune older quarantine backups beyond 2 copies to prevent storage bloat
+            // Prune older quarantine backups beyond 2 copies (including WAL/SHM/journal sidecars)
+            val sidecarSuffixes = listOf("-wal", "-shm", "-journal")
             parent.listFiles { f ->
                 f.name.startsWith("${dbFile.name}.corrupt.") && f.name.endsWith(".bak")
             }?.sortedByDescending { it.lastModified() }?.drop(1)?.forEach { old ->
                 try { old.delete() } catch (_: Throwable) {}
+                sidecarSuffixes.forEach { suffix ->
+                    try { File("${old.absolutePath}$suffix").delete() } catch (_: Throwable) {}
+                }
+            }
+            parent.listFiles { f ->
+                f.name.startsWith("${dbFile.name}.corrupt.") &&
+                    sidecarSuffixes.any { suffix -> f.name.endsWith(".bak$suffix") }
+            }?.forEach { sidecar ->
+                val bakIdx = sidecar.name.lastIndexOf(".bak")
+                if (bakIdx != -1) {
+                    val baseFile = File(parent, sidecar.name.substring(0, bakIdx + 4))
+                    if (!baseFile.exists()) {
+                        try { sidecar.delete() } catch (_: Throwable) {}
+                    }
+                }
             }
 
             val backupFile = File(parent, backupName)
@@ -125,9 +141,12 @@ internal object SqlCipherIntegrityHelper {
 
     private fun migratePlaintextDatabase(dbFile: File, dbKey: ByteArray): Boolean {
         val tempEncryptedFile = File(dbFile.parentFile, "${dbFile.name}_encrypted_temp.db")
+        val plaintextBackup = File(dbFile.parentFile, "${dbFile.name}_plaintext_backup.db")
         if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
+        if (plaintextBackup.exists()) deleteDatabaseFiles(plaintextBackup)
 
         var plaintextDb: SQLiteDatabase? = null
+        val movedSidecars = mutableListOf<Pair<File, File>>()
         return try {
             plaintextDb = SQLiteDatabase.openDatabase(
                 dbFile.absolutePath,
@@ -137,20 +156,63 @@ internal object SqlCipherIntegrityHelper {
                 null,
                 null
             )
-            val keyHex = dbKey.joinToString("") { "%02x".format(it) }
+            val keyHex = dbKey.joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
             val escapedPath = tempEncryptedFile.absolutePath.replace("'", "''")
             plaintextDb.execSQL("ATTACH DATABASE '$escapedPath' AS encrypted KEY \"x'$keyHex'\";")
-            val cursor = plaintextDb.rawQuery("SELECT sqlcipher_export('encrypted');", null)
-            cursor?.moveToFirst()
-            cursor?.close()
+            plaintextDb.rawQuery("SELECT sqlcipher_export('encrypted');", null)?.use { cursor ->
+                cursor.moveToFirst()
+            }
             plaintextDb.execSQL("DETACH DATABASE encrypted;")
             plaintextDb.close()
             plaintextDb = null
 
-            deleteDatabaseFiles(dbFile)
-            tempEncryptedFile.renameTo(dbFile)
+            if (!tempEncryptedFile.exists() || tempEncryptedFile.length() == 0L || !canOpenDatabase(tempEncryptedFile, dbKey)) {
+                if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
+                return false
+            }
+
+            // Stage plaintext DB aside before replacing so a failed renameTo never loses user data
+            if (dbFile.exists() && !dbFile.renameTo(plaintextBackup)) {
+                if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
+                return false
+            }
+            val sidecarSuffixes = listOf("-wal", "-shm", "-journal")
+            sidecarSuffixes.forEach { suffix ->
+                val sidecar = File("${dbFile.absolutePath}$suffix")
+                if (sidecar.exists()) {
+                    val staged = File("${plaintextBackup.absolutePath}$suffix")
+                    if (sidecar.renameTo(staged)) {
+                        movedSidecars.add(sidecar to staged)
+                    }
+                }
+            }
+
+            if (tempEncryptedFile.renameTo(dbFile)) {
+                deleteDatabaseFiles(plaintextBackup)
+                true
+            } else {
+                // Roll back staged plaintext DB and sidecars intact on rename failure
+                if (plaintextBackup.exists()) {
+                    plaintextBackup.renameTo(dbFile)
+                }
+                movedSidecars.forEach { (original, staged) ->
+                    if (staged.exists()) {
+                        staged.renameTo(original)
+                    }
+                }
+                if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
+                false
+            }
         } catch (_: Exception) {
             try { plaintextDb?.close() } catch (_: Exception) {}
+            if (!dbFile.exists() && plaintextBackup.exists()) {
+                try { plaintextBackup.renameTo(dbFile) } catch (_: Exception) {}
+            }
+            movedSidecars.forEach { (original, staged) ->
+                if (staged.exists() && !original.exists()) {
+                    try { staged.renameTo(original) } catch (_: Exception) {}
+                }
+            }
             if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
             false
         }

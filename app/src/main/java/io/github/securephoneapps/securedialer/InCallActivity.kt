@@ -163,9 +163,28 @@ class InCallActivity : BaseDialerActivity() {
 
             var resolvedName by remember { mutableStateOf("") }
             LaunchedEffect(callerNumber, callerName, callerCnapName) {
-                if (callerName.isNotBlank() && callerName != callerNumber && callerName != "Unknown") {
+                val trimmedNumber = callerNumber.trim()
+                val isUnknownOrPrivateNumber = trimmedNumber.isEmpty() ||
+                    trimmedNumber.equals("Private", ignoreCase = true) ||
+                    trimmedNumber.equals("Unknown", ignoreCase = true) ||
+                    trimmedNumber.equals("Private Number", ignoreCase = true) ||
+                    trimmedNumber.equals("Anonymous", ignoreCase = true) ||
+                    trimmedNumber.equals("Restricted", ignoreCase = true)
+                val trimmedName = callerName.trim()
+                val isUnknownOrPrivateName = trimmedName.isEmpty() ||
+                    trimmedName == callerNumber ||
+                    trimmedName.equals("Unknown", ignoreCase = true) ||
+                    trimmedName.equals("Private", ignoreCase = true) ||
+                    trimmedName.equals("Private Number", ignoreCase = true) ||
+                    trimmedName.equals("Anonymous", ignoreCase = true) ||
+                    trimmedName.equals("Restricted", ignoreCase = true)
+
+                if (isUnknownOrPrivateNumber) {
+                    resolvedName = if (!isUnknownOrPrivateName) callerName else ""
+                } else if (!isUnknownOrPrivateName) {
                     resolvedName = callerName
-                } else if (callerNumber.isNotBlank()) {
+                } else {
+                    resolvedName = ""
                     val contactMatch = getContactNameFromNumberAsync(applicationContext, callerNumber)
                     resolvedName = when {
                         !contactMatch.isNullOrBlank() -> contactMatch
@@ -382,16 +401,19 @@ class InCallActivity : BaseDialerActivity() {
     }
 
     private fun answerWithLockPolicy() {
-        (getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
-            ?.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
-        (CallManager.inCallService as? MyInCallService)?.silence()
+        val completeAnswer = {
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
+                ?.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+            (CallManager.inCallService as? MyInCallService)?.silence()
+            CallManager.answer()
+        }
         if (LockScreenCallPolicy.shouldPromptUnlockBeforeAnswering(this)) {
             LockScreenCallPolicy.requestUnlockThen(this) {
                 refreshLockState()
-                CallManager.answer()
+                completeAnswer()
             }
         } else {
-            CallManager.answer()
+            completeAnswer()
         }
     }
 
