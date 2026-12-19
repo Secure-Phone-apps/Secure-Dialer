@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
@@ -19,8 +20,10 @@ import android.telecom.CallEndpoint
 import android.telecom.DisconnectCause
 import android.telecom.InCallService
 import android.telecom.TelecomManager
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import io.github.securephoneapps.securedialer.util.CallAudioRouteCoordinator
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager
 import io.github.securephoneapps.securedialer.util.FlashLightManager
@@ -43,7 +46,8 @@ class MyInCallService : InCallService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val nm by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
     private var isScreenOffReceiverRegistered = false
-    private val serviceCallbacks = IdentityHashMap<Call, Call.Callback>()
+    private val serviceCallbacks: MutableMap<Call, Call.Callback> =
+        Collections.synchronizedMap(IdentityHashMap())
     private val blockedRejectedCalls: MutableSet<Call> =
         Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap()))
     private val ringingPresentedCalls: MutableSet<Call> =
@@ -92,7 +96,9 @@ class MyInCallService : InCallService() {
                     ContextCompat.RECEIVER_NOT_EXPORTED
                 )
                 isScreenOffReceiverRegistered = true
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to register screen-off receiver", e)
+            }
         }
     }
 
@@ -100,7 +106,9 @@ class MyInCallService : InCallService() {
         if (isScreenOffReceiverRegistered) {
             try {
                 unregisterReceiver(screenOffReceiver)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to unregister screen-off receiver", e)
+            }
             isScreenOffReceiverRegistered = false
         }
     }
@@ -166,7 +174,9 @@ class MyInCallService : InCallService() {
         InCallNotificationCoordinator.initNotificationChannels(this, nm)
         try {
             io.github.securephoneapps.securedialer.data.AppDatabase.warmUpAsync(applicationContext)
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            DebugLog.w(TAG, "AppDatabase warmUpAsync failed", t)
+        }
     }
 
     override fun onDestroy() {
@@ -185,6 +195,16 @@ class MyInCallService : InCallService() {
 
     private fun tearDownServiceBindings() {
         unregisterScreenOffReceiver()
+        val callbacksToUnregister = synchronized(serviceCallbacks) {
+            serviceCallbacks.entries.map { it.key to it.value }.also { serviceCallbacks.clear() }
+        }
+        for ((trackedCall, callback) in callbacksToUnregister) {
+            try {
+                trackedCall.unregisterCallback(callback)
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to unregister call callback during teardown", e)
+            }
+        }
         audioCoordinator.unregisterActiveCallAudioMonitors()
         audioCoordinator.stopRinging()
         audioCoordinator.stopCallWaitingTone()
@@ -207,10 +227,12 @@ class MyInCallService : InCallService() {
     private fun isIncomingInitializingCall(call: Call): Boolean {
         val state = call.compatState()
         if (state != Call.STATE_NEW && state != Call.STATE_SELECT_PHONE_ACCOUNT) return false
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 if (call.details?.callDirection == Call.Details.DIRECTION_INCOMING) return true
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to read callDirection", e)
+            }
         }
         return false
     }
@@ -322,11 +344,17 @@ class MyInCallService : InCallService() {
                                 CallManager.updateWaitingCall(null)
                             }
                             serviceCallbacks.remove(c)
-                            try { c.unregisterCallback(this) } catch (_: Exception) {}
+                            try {
+                                c.unregisterCallback(this)
+                            } catch (e: Exception) {
+                                DebugLog.w(TAG, "Failed to unregister callback on disconnect", e)
+                            }
                         }
 
                         if (state == Call.STATE_ACTIVE) wasRinging = false
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        DebugLog.w(TAG, "Error handling onStateChanged", e)
+                    }
                 }
 
                 override fun onDetailsChanged(c: Call, details: Call.Details) {
@@ -338,10 +366,19 @@ class MyInCallService : InCallService() {
                         ) {
                             audioCoordinator.refreshRingingForCallDetailsIfNeeded(c)
                         }
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) {
+                        DebugLog.w(TAG, "Error handling onDetailsChanged", e)
+                    }
                 }
             }
-            serviceCallbacks[call] = callback
+            val previousCallback = serviceCallbacks.put(call, callback)
+            if (previousCallback != null) {
+                try {
+                    call.unregisterCallback(previousCallback)
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to unregister previous callback on call re-add", e)
+                }
+            }
             call.registerCallback(callback)
 
             if (wasAutoCancelled) return
@@ -352,7 +389,9 @@ class MyInCallService : InCallService() {
             } else if (!isIncomingInitializingCall(call)) {
                 presentAllowedCall(call, num)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Error handling onCallAdded", e)
+        }
     }
 
     private fun presentAllowedCall(call: Call, num: String) {
@@ -367,7 +406,9 @@ class MyInCallService : InCallService() {
             DynamicIslandOverlayManager.startCallMonitoring(this)
             InCallNotificationCoordinator.persistCnapIfPresent(applicationContext, serviceScope, call)
             handleCallState(call)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Error in presentAllowedCall", e)
+        }
     }
 
     override fun onCallRemoved(call: Call) {
@@ -377,7 +418,11 @@ class MyInCallService : InCallService() {
             ringingPresentedCalls.remove(call)
             audioCoordinator.stopRinging()
             serviceCallbacks.remove(call)?.let { cb ->
-                try { call.unregisterCallback(cb) } catch (_: Exception) {}
+                try {
+                    call.unregisterCallback(cb)
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to unregister callback on call removed", e)
+                }
             }
             CallManager.removeCall(call)
             FlashLightManager.stopFlashing(this)
@@ -401,15 +446,21 @@ class MyInCallService : InCallService() {
                     nm.cancel(NOTIFICATION_ID_ACTIVE)
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Error handling onCallRemoved", e)
+        }
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onAvailableCallEndpointsChanged(availableEndpoints: MutableList<CallEndpoint>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
         super.onAvailableCallEndpointsChanged(availableEndpoints)
         audioCoordinator.onAvailableCallEndpointsChanged(availableEndpoints)
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onCallEndpointChanged(callEndpoint: CallEndpoint) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
         super.onCallEndpointChanged(callEndpoint)
         audioCoordinator.onCallEndpointChanged(
             callEndpoint = callEndpoint,
@@ -418,7 +469,9 @@ class MyInCallService : InCallService() {
         )
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onMuteStateChanged(isMuted: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
         super.onMuteStateChanged(isMuted)
         audioCoordinator.onMuteStateChanged(
             isMuted = isMuted,
@@ -501,7 +554,7 @@ class MyInCallService : InCallService() {
     }
 
     private fun showActiveCallNotification(call: Call) {
-        if (call.compatState() == Call.STATE_DISCONNECTED || CallManager.calls.value.none { it == call && it.compatState() != Call.STATE_DISCONNECTED }) {
+        if (call.compatState() == Call.STATE_DISCONNECTED || CallManager.calls.value.none { it === call && it.compatState() != Call.STATE_DISCONNECTED }) {
             nm.cancel(NOTIFICATION_ID_ACTIVE)
             return
         }
@@ -510,6 +563,7 @@ class MyInCallService : InCallService() {
     }
 
     companion object {
+        private const val TAG = "MyInCallService"
         const val CHANNEL_INCOMING = "incoming_call_channel_v4"
         const val CHANNEL_INCOMING_SHADE = "incoming_call_shade_channel_v2"
         const val CHANNEL_ACTIVE = "active_call_channel"

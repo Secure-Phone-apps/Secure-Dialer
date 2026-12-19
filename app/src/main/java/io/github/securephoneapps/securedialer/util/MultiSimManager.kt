@@ -160,7 +160,7 @@ object MultiSimManager {
                     val subId = if (meta.resolvedSubscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && meta.resolvedSubscriptionId > 0) {
                         meta.resolvedSubscriptionId
                     } else {
-                        index + 1
+                        SubscriptionManager.INVALID_SUBSCRIPTION_ID
                     }
                     simList.add(
                         SimAccountInfo(
@@ -173,45 +173,6 @@ object MultiSimManager {
                             isEmbedded = false
                         )
                     )
-                }
-            }
-
-            // GUARANTEE: If hardware has multi-SIM capabilities or telephony phoneCount > 1, provide distinct slots
-            val phoneCount = try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    telephonyManager?.activeModemCount ?: 1
-                } else {
-                    @Suppress("DEPRECATION")
-                    telephonyManager?.phoneCount ?: 1
-                }
-            } catch (_: SecurityException) {
-                1
-            } catch (_: Exception) {
-                1
-            }
-
-            if (simList.size < 2 && phoneCount >= 2) {
-                val claimedHandles = simList.mapNotNull { it.accountHandle }.toHashSet()
-                val existingSlots = simList.map { it.slotIndex }.toHashSet()
-                var nextSlot = 0
-                while (simList.size < 2) {
-                    while (nextSlot in existingSlots) nextSlot++
-                    val spareHandle = handles.firstOrNull { it !in claimedHandles }
-                    if (spareHandle != null) claimedHandles.add(spareHandle)
-                    val slotLabel = context.getString(R.string.label_sim_slot, nextSlot + 1)
-                    simList.add(
-                        SimAccountInfo(
-                            slotIndex = nextSlot,
-                            subscriptionId = nextSlot + 1,
-                            displayName = slotLabel,
-                            carrierName = slotLabel,
-                            number = "",
-                            accountHandle = spareHandle,
-                            isEmbedded = false
-                        )
-                    )
-                    existingSlots.add(nextSlot)
-                    nextSlot++
                 }
             }
         } catch (_: Exception) {}
@@ -361,7 +322,9 @@ object MultiSimManager {
             simAccounts.find { it.subscriptionId == resolvedSubId }?.let { return it.slotIndex + 1 }
         }
 
-        val subMap = simAccounts.associate { it.subscriptionId.toString() to (it.slotIndex + 1) }
+        val subMap = simAccounts
+            .filter { it.subscriptionId > 0 }
+            .associate { it.subscriptionId.toString() to (it.slotIndex + 1) }
         if (handle.id.isNotBlank()) {
             return resolveCallLogSimSlot(
                 trackedSimSlot = null,

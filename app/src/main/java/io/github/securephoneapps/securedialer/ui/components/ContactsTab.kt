@@ -28,8 +28,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,10 +46,16 @@ import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.ContactIndexEntry
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.LocaleHelper
 import io.github.securephoneapps.securedialer.util.launchWithReLockBypass
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -65,6 +73,9 @@ fun ContactsTabContent(
     onDeleteContact: (Contact) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(context, configuration) { LocaleHelper.getActiveLocale(context) }
+    val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
     val contactIndexEntries by viewModel.contactIndexEntriesFlow.collectAsStateWithLifecycle()
@@ -94,7 +105,7 @@ fun ContactsTabContent(
     var selectedContactIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var selectedContactsCache by remember { mutableStateOf<Map<Long, Contact>>(emptyMap()) }
     var pendingDeleteContacts by remember { mutableStateOf<List<Contact>?>(null) }
-    var pendingExportVcfData by remember { mutableStateOf<String?>(null) }
+    var pendingExportVcfPath by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = isSelectionMode) {
         isSelectionMode = false
@@ -105,15 +116,36 @@ fun ContactsTabContent(
     val saveSelectedVcfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/x-vcard")
     ) { uri: Uri? ->
-        val payload = pendingExportVcfData
-        if (uri != null && payload != null) {
-            viewModel.writeTextToUri(uri, payload) { success ->
+        val tempPath = pendingExportVcfPath
+        pendingExportVcfPath = null
+        if (uri != null && tempPath != null) {
+            coroutineScope.launch {
+                val success = withContext(Dispatchers.IO) {
+                    val tempFile = File(tempPath)
+                    try {
+                        if (!tempFile.exists()) return@withContext false
+                        val outStream = context.contentResolver.openOutputStream(uri)
+                            ?: return@withContext false
+                        outStream.use { os ->
+                            tempFile.inputStream().use { input ->
+                                input.copyTo(os)
+                            }
+                            os.flush()
+                        }
+                        true
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        false
+                    } finally {
+                        runCatching { tempFile.delete() }
+                    }
+                }
                 Toast.makeText(
                     context,
                     context.getString(if (success) R.string.file_saved_success else R.string.file_save_failed),
                     Toast.LENGTH_LONG
                 ).show()
-                pendingExportVcfData = null
                 if (success) {
                     isSelectionMode = false
                     selectedContactIds = emptySet()
@@ -121,7 +153,18 @@ fun ContactsTabContent(
                 }
             }
         } else {
-            pendingExportVcfData = null
+            if (tempPath != null) {
+                coroutineScope.launch(Dispatchers.IO) {
+                    runCatching { File(tempPath).delete() }
+                }
+            }
+            if (uri != null) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.file_save_failed),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
@@ -194,7 +237,8 @@ fun ContactsTabContent(
         filteredFavorites,
         activeIndexEntries,
         pagedCountForIndex,
-        nameFormat
+        nameFormat,
+        activeLocale
     ) {
         val indexNames: List<String> = when {
             showOnlyFavorites -> {
@@ -214,7 +258,7 @@ fun ContactsTabContent(
         var hasNonLetter = false
         for (i in indexNames.indices) {
             val formatted = io.github.securephoneapps.securedialer.formatContactName(indexNames[i], nameFormat).trim()
-            val firstChar = formatted.firstOrNull()?.uppercaseChar()
+            val firstChar = formatted.take(1).uppercase(activeLocale).firstOrNull()
             if (firstChar != null) {
                 if (firstChar.isLetter()) {
                     uniqueLetters.add(firstChar)
@@ -239,7 +283,7 @@ fun ContactsTabContent(
         finalAlphabet to indexMap
     }
 
-    val activeLetter = remember(listState, alphabet, showOnlyFavorites, filteredFavorites, contactsPaged, nameFormat) {
+    val activeLetter = remember(listState, alphabet, showOnlyFavorites, filteredFavorites, contactsPaged, nameFormat, activeLocale) {
         derivedStateOf {
             val firstVisibleIndex = listState.firstVisibleItemIndex
             val contact = if (showOnlyFavorites) {
@@ -248,7 +292,7 @@ fun ContactsTabContent(
                 if (firstVisibleIndex < contactsPaged.itemCount) contactsPaged.peek(firstVisibleIndex) else null
             }
             val formatted = if (contact != null) io.github.securephoneapps.securedialer.formatContactName(contact.name, nameFormat).trim() else ""
-            val firstChar = formatted.firstOrNull()?.uppercaseChar() ?: '#'
+            val firstChar = formatted.take(1).uppercase(activeLocale).firstOrNull() ?: '#'
             if (alphabet.contains(firstChar)) firstChar else if (!firstChar.isLetter() && alphabet.contains('#')) '#' else alphabet.firstOrNull() ?: '#'
         }
     }
@@ -310,10 +354,40 @@ fun ContactsTabContent(
                         onUpdateSelection = { selectedContactIds = it },
                         onDeleteSelected = { pendingDeleteContacts = selectedContactsList },
                         onExportSelectedVcf = {
-                            viewModel.exportContactsVcf(selectedContactsList) { vcfData ->
-                                pendingExportVcfData = vcfData
-                                val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                                saveSelectedVcfLauncher.launchWithReLockBypass("selected_contacts_$stamp.vcf")
+                            val contactsToExport = selectedContactsList
+                            viewModel.exportContactsVcf(contactsToExport) { vcfData ->
+                                coroutineScope.launch {
+                                    val previousPath = pendingExportVcfPath
+                                    val stagedPath = withContext(Dispatchers.IO) {
+                                        if (previousPath != null) {
+                                            runCatching { File(previousPath).delete() }
+                                        }
+                                        try {
+                                            val exportFile = File.createTempFile("selected_contacts_", ".vcf", context.cacheDir)
+                                            exportFile.outputStream().use { os ->
+                                                os.write(vcfData.toByteArray(Charsets.UTF_8))
+                                                os.flush()
+                                            }
+                                            exportFile.absolutePath
+                                        } catch (ce: CancellationException) {
+                                            throw ce
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                    }
+                                    if (stagedPath != null) {
+                                        pendingExportVcfPath = stagedPath
+                                        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                                        saveSelectedVcfLauncher.launchWithReLockBypass("selected_contacts_$stamp.vcf")
+                                    } else {
+                                        pendingExportVcfPath = null
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.file_save_failed),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
                             }
                         },
                         onMoveSelectedToVault = { toMove ->
@@ -449,7 +523,10 @@ fun ContactsTabContent(
                     }
 
                     if (!showOnlyFavorites && contactsPaged.loadState.append is LoadState.Loading) {
-                        item {
+                        item(
+                            key = "append_loading_footer",
+                            contentType = "loading_footer"
+                        ) {
                             Box(modifier = Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
                             }

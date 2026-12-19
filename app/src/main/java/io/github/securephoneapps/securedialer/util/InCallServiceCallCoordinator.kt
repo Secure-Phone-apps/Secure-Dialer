@@ -5,24 +5,30 @@
 
 package io.github.securephoneapps.securedialer.util
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.PowerManager
 import android.telecom.Call
 import android.telecom.CallAudioState
+import androidx.core.content.ContextCompat
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.InCallActivity
 import io.github.securephoneapps.securedialer.MyInCallService
 import io.github.securephoneapps.securedialer.data.AppDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -35,6 +41,10 @@ internal class InCallServiceCallCoordinator(
 ) {
     private var isForegroundServiceRunning = false
     private var activeForegroundNotificationId: Int? = null
+    @Volatile
+    private var missedCallFallbackJob: Job? = null
+    @Volatile
+    private var incomingUiFallbackJob: Job? = null
 
     @Synchronized
     private fun startForegroundInternal(
@@ -54,10 +64,13 @@ internal class InCallServiceCallCoordinator(
             isForegroundServiceRunning = true
             activeForegroundNotificationId = notificationId
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "startForeground failed for notificationId=$notificationId", e)
             try {
                 nm.notify(notificationId, notification)
-            } catch (_: Throwable) {}
+            } catch (notifyEx: Exception) {
+                DebugLog.w(TAG, "Fallback nm.notify failed for notificationId=$notificationId", notifyEx)
+            }
             false
         }
     }
@@ -65,7 +78,11 @@ internal class InCallServiceCallCoordinator(
     @Synchronized
     fun startIncomingForeground(notification: Notification): Boolean {
         if (activeForegroundNotificationId == MyInCallService.NOTIFICATION_ID_ACTIVE) {
-            try { nm.cancel(MyInCallService.NOTIFICATION_ID_ACTIVE) } catch (_: Exception) {}
+            try {
+                nm.cancel(MyInCallService.NOTIFICATION_ID_ACTIVE)
+            } catch (e: Exception) {
+                DebugLog.d(TAG, "Failed canceling active notification", e)
+            }
         }
         return startForegroundInternal(
             notificationId = MyInCallService.NOTIFICATION_ID_INCOMING,
@@ -76,7 +93,11 @@ internal class InCallServiceCallCoordinator(
     @Synchronized
     fun startInCallForeground(notification: Notification) {
         if (activeForegroundNotificationId == MyInCallService.NOTIFICATION_ID_INCOMING) {
-            try { nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING) } catch (_: Exception) {}
+            try {
+                nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
+            } catch (e: Exception) {
+                DebugLog.d(TAG, "Failed canceling incoming notification", e)
+            }
         }
         startForegroundInternal(
             notificationId = MyInCallService.NOTIFICATION_ID_ACTIVE,
@@ -92,7 +113,9 @@ internal class InCallServiceCallCoordinator(
                 isForegroundServiceRunning = false
                 activeForegroundNotificationId = null
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "stopForeground failed", e)
+        }
     }
 
     fun launchCallScreen(
@@ -116,7 +139,8 @@ internal class InCallServiceCallCoordinator(
             }
             service.startActivity(intent)
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed launching InCallActivity", e)
             false
         }
     }
@@ -135,7 +159,8 @@ internal class InCallServiceCallCoordinator(
                 val hasPendingTelecomCalls = try {
                     service.calls.any { it.compatState() != Call.STATE_DISCONNECTED } ||
                         CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    DebugLog.d(TAG, "Failed inspecting service.calls on hangup", e)
                     CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
                 }
 
@@ -148,7 +173,8 @@ internal class InCallServiceCallCoordinator(
                         delay(6000)
                         val stillAlive = try {
                             service.calls.any { it.compatState() != Call.STATE_DISCONNECTED }
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            DebugLog.d(TAG, "Delayed hangup call inspection failed", e)
                             false
                         }
                         if (!stillAlive) {
@@ -208,22 +234,100 @@ internal class InCallServiceCallCoordinator(
 
     fun scheduleMissedCallFallbackIfNeeded(call: Call, callerNum: String, resolvedName: String) {
         val disconnectedAtMs = System.currentTimeMillis()
-        serviceScope.launch {
-            delay(450L)
-            val prefs = DirectBootPrefs.getPrefs(service.applicationContext, "dialer_prefs")
-            val lastTelecomBroadcastMs = prefs.getLong(
-                MissedCallNotificationReceiver.PREF_LAST_TELECOM_MISSED_BROADCAST_MS,
-                0L
-            )
-            if (lastTelecomBroadcastMs < disconnectedAtMs - 500L) {
-                MissedCallNotificationReceiver.postMissedCallNotification(
-                    context = service.applicationContext,
-                    nm = nm,
-                    count = 1,
-                    rawNumber = callerNum,
-                    displayName = resolvedName
+        val appContext = service.applicationContext
+        missedCallFallbackJob?.cancel()
+        missedCallFallbackJob = serviceScope.launch {
+            try {
+                delay(MISSED_CALL_FALLBACK_DELAY_MS)
+                val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
+                val lastTelecomBroadcastMs = prefs.getLong(
+                    MissedCallNotificationReceiver.PREF_LAST_TELECOM_MISSED_BROADCAST_MS,
+                    0L
+                )
+                if (lastTelecomBroadcastMs < disconnectedAtMs - 500L) {
+                    val canPostNotifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                        ContextCompat.checkSelfPermission(
+                            appContext,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) == PackageManager.PERMISSION_GRANTED
+                    if (canPostNotifications) {
+                        MissedCallNotificationReceiver.postMissedCallNotification(
+                            context = appContext,
+                            nm = nm,
+                            count = 1,
+                            rawNumber = callerNum,
+                            displayName = resolvedName
+                        )
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Missed-call fallback notification failed", e)
+            }
+        }
+    }
+
+    private suspend fun evaluateIncomingCallBlock(num: String, presentation: Int): Boolean {
+        val appContext = service.applicationContext
+        var checkedWithoutDao = false
+
+        // On cold start, check system BlockedNumberContract & private/unknown prefs immediately
+        // before waiting for SQLCipher key unwrap and Room initialization.
+        if (AppDatabase.peekDatabaseOrNull() == null) {
+            checkedWithoutDao = true
+            val blockedBySystemOrPref = try {
+                BlockedNumberContractManager.shouldBlockIncomingCall(
+                    context = appContext,
+                    number = num,
+                    dao = null,
+                    presentation = presentation
+                )
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Pre-DB call screening check failed", e)
+                false
+            }
+            if (blockedBySystemOrPref) return true
+        }
+
+        val dbScreeningResult = try {
+            withTimeoutOrNull(BLOCKLIST_LOOKUP_TIMEOUT_MS) {
+                AppDatabase.awaitWarmUp()
+                AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(appContext)
+                val dao = AppDatabase.getDatabase(appContext).dialerDao()
+                BlockedNumberContractManager.shouldBlockIncomingCall(
+                    context = appContext,
+                    number = num,
+                    dao = dao,
+                    presentation = presentation
                 )
             }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Cold-start DB blocklist screening failed", e)
+            null
+        }
+
+        if (dbScreeningResult != null) return dbScreeningResult
+
+        DebugLog.w(TAG, "Blocklist screening timed out or fell back without DB")
+        if (checkedWithoutDao) return false
+
+        return try {
+            BlockedNumberContractManager.shouldBlockIncomingCall(
+                context = appContext,
+                number = num,
+                dao = null,
+                presentation = presentation
+            )
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Fallback non-DB blocklist screening failed", e)
+            false
         }
     }
 
@@ -236,31 +340,19 @@ internal class InCallServiceCallCoordinator(
     ) {
         serviceScope.launch {
             val shouldBlock = try {
-                withTimeoutOrNull(250L) {
-                    AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(service.applicationContext)
-                    val dao = AppDatabase.getDatabase(service.applicationContext).dialerDao()
-                    BlockedNumberContractManager.shouldBlockIncomingCall(
-                        context = service.applicationContext,
-                        number = num,
-                        dao = dao,
-                        presentation = presentation
-                    )
-                } ?: false
-            } catch (_: Exception) {
-                try {
-                    BlockedNumberContractManager.shouldBlockIncomingCall(
-                        context = service.applicationContext,
-                        number = num,
-                        dao = null,
-                        presentation = presentation
-                    )
-                } catch (_: Exception) {
-                    false
-                }
+                evaluateIncomingCallBlock(num = num, presentation = presentation)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Incoming call screening crashed unexpectedly", e)
+                false
             }
 
             withContext(Dispatchers.Main) {
-                if (call.compatState() == Call.STATE_DISCONNECTED || CallManager.isPreCancelledCall(call)) {
+                if (call.compatState() == Call.STATE_DISCONNECTED ||
+                    CallManager.isPreCancelledCall(call) ||
+                    CallManager.isDisconnectRequested(call)
+                ) {
                     return@withContext
                 }
                 if (shouldBlock) {
@@ -270,8 +362,13 @@ internal class InCallServiceCallCoordinator(
                     nm.cancel(MyInCallService.NOTIFICATION_ID_INCOMING)
                     try {
                         call.reject(false, null)
-                    } catch (_: Exception) {
-                        try { call.disconnect() } catch (_: Exception) {}
+                    } catch (rejectEx: Exception) {
+                        DebugLog.w(TAG, "call.reject failed for blocked call; disconnecting", rejectEx)
+                        try {
+                            call.disconnect()
+                        } catch (discEx: Exception) {
+                            DebugLog.w(TAG, "call.disconnect fallback failed for blocked call", discEx)
+                        }
                     }
                     return@withContext
                 }
@@ -311,8 +408,13 @@ internal class InCallServiceCallCoordinator(
                     blockedRejectedCalls.add(call)
                     try {
                         call.reject(false, null)
-                    } catch (_: Exception) {
-                        try { call.disconnect() } catch (_: Exception) {}
+                    } catch (rejectEx: Exception) {
+                        DebugLog.w(TAG, "Waiting-disabled call.reject failed; disconnecting", rejectEx)
+                        try {
+                            call.disconnect()
+                        } catch (discEx: Exception) {
+                            DebugLog.w(TAG, "Waiting-disabled call.disconnect failed", discEx)
+                        }
                     }
                 }
             } else {
@@ -355,7 +457,8 @@ internal class InCallServiceCallCoordinator(
 
         val notificationsEnabled = try {
             androidx.core.app.NotificationManagerCompat.from(service).areNotificationsEnabled()
-        } catch (_: Throwable) {
+        } catch (e: Exception) {
+            DebugLog.d(TAG, "Failed querying areNotificationsEnabled", e)
             true
         }
         val canUseFsi = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
@@ -380,27 +483,37 @@ internal class InCallServiceCallCoordinator(
                 )
             } else if (decision.launchFullScreenUi && !CallManager.isInCallUiVisible.value) {
                 // Xiaomi HyperOS/MIUI, OPPO ColorOS, and Vivo FuntouchOS often drop background startActivity()
-                // silently without throwing. Verify UI visibility shortly after launch and promote heads-up fallback.
-                serviceScope.launch {
-                    delay(350L)
-                    withContext(Dispatchers.Main) {
-                        val stillRinging = call.compatState() == Call.STATE_RINGING &&
-                            !CallManager.isDisconnectRequested(call) &&
-                            !blockedRejectedCalls.contains(call) &&
-                            !CallManager.isPreCancelledCall(call)
-                        if (stillRinging && !CallManager.isInCallUiVisible.value) {
-                            showIncomingNotification(
-                                call,
-                                false,
-                                IncomingCallPresentationDecision(
-                                    launchFullScreenUi = true,
-                                    wakeScreen = decision.wakeScreen,
-                                    attachFullScreenIntent = canUseFsi,
-                                    useSilentShadeNotification = false
-                                )
-                            )
-                            launchCallScreen(answerOnLaunch = false)
+                // silently without throwing. Wait briefly for InCallActivity visibility before promoting fallback.
+                incomingUiFallbackJob?.cancel()
+                incomingUiFallbackJob = serviceScope.launch {
+                    try {
+                        val becameVisible = withTimeoutOrNull(INCOMING_UI_VISIBILITY_TIMEOUT_MS) {
+                            CallManager.isInCallUiVisible.first { it }
                         }
+                        if (becameVisible == true) return@launch
+                        withContext(Dispatchers.Main) {
+                            val stillRinging = call.compatState() == Call.STATE_RINGING &&
+                                !CallManager.isDisconnectRequested(call) &&
+                                !blockedRejectedCalls.contains(call) &&
+                                !CallManager.isPreCancelledCall(call)
+                            if (stillRinging && !CallManager.isInCallUiVisible.value) {
+                                showIncomingNotification(
+                                    call,
+                                    false,
+                                    IncomingCallPresentationDecision(
+                                        launchFullScreenUi = true,
+                                        wakeScreen = decision.wakeScreen,
+                                        attachFullScreenIntent = canUseFsi,
+                                        useSilentShadeNotification = false
+                                    )
+                                )
+                                launchCallScreen(answerOnLaunch = false)
+                            }
+                        }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        DebugLog.w(TAG, "Incoming UI visibility fallback check failed", e)
                     }
                 }
             }
@@ -411,5 +524,12 @@ internal class InCallServiceCallCoordinator(
 
         audioCoordinator.startRinging(call)
         FlashLightManager.startFlashing(service)
+    }
+
+    companion object {
+        private const val TAG = "InCallServiceCallCoordinator"
+        private const val BLOCKLIST_LOOKUP_TIMEOUT_MS = 1_500L
+        private const val MISSED_CALL_FALLBACK_DELAY_MS = 1_200L
+        private const val INCOMING_UI_VISIBILITY_TIMEOUT_MS = 750L
     }
 }

@@ -11,8 +11,6 @@ import android.telecom.Connection
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -24,27 +22,30 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
+import io.github.securephoneapps.securedialer.ui.theme.SquircleShape
 import io.github.securephoneapps.securedialer.util.LocaleHelper
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.delay
-import io.github.securephoneapps.securedialer.ui.theme.SquircleShape
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CallDurationText(
@@ -124,12 +125,17 @@ fun InCallHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(top = 8.dp)
     ) {
+        val unknownLabel = stringResource(R.string.unknown)
+        val conferenceLabel = stringResource(R.string.call_status_conference)
         val simDisplay = when {
             preferredSim.equals("Ask", ignoreCase = true) -> stringResource(R.string.sim_ask)
             preferredSim.equals("System Default", ignoreCase = true) ||
                 preferredSim.equals("Default", ignoreCase = true) -> stringResource(R.string.language_system_default)
-            else -> preferredSim
+            preferredSim.equals("SIM 1", ignoreCase = true) -> stringResource(R.string.sim_1)
+            preferredSim.equals("SIM 2", ignoreCase = true) -> stringResource(R.string.sim_2)
+            else -> preferredSim.trim()
         }
+        val simSuffix = if (simDisplay.isNotBlank()) " • $simDisplay" else ""
 
         val displayHeader = when {
             CallManager.isInPreAttachPlacementWindow() -> stringResource(R.string.call_status_dialing)
@@ -141,8 +147,8 @@ fun InCallHeader(
             callState == Call.STATE_CONNECTING ||
                 callState == Call.STATE_NEW ||
                 callState == Call.STATE_SELECT_PHONE_ACCOUNT -> stringResource(R.string.call_status_connecting)
-            isConference || participants.size > 1 -> "${stringResource(R.string.call_status_conference)} • $simDisplay"
-            else -> "${stringResource(R.string.call_status_ongoing)} • $simDisplay"
+            isConference || participants.size > 1 -> "$conferenceLabel$simSuffix"
+            else -> "${stringResource(R.string.call_status_ongoing)}$simSuffix"
         }
 
         val context = LocalContext.current
@@ -150,36 +156,46 @@ fun InCallHeader(
 
         if (isConference || participants.size > 1) {
             Surface(
+                onClick = {
+                    RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
+                    onManageConference?.invoke() ?: run { isParticipantSheetOpen = true }
+                },
                 shape = SquircleShape(16.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 shadowElevation = 2.dp,
                 modifier = Modifier
-                    .padding(bottom = 6.dp)
-                    .clickable {
-                        RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
-                        onManageConference?.invoke() ?: run { isParticipantSheetOpen = true }
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = conferenceLabel
+                        role = Role.Button
                     }
                     .testTag("incall_conference_pill")
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                Box(
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Groups,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.call_status_conference),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Groups,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = conferenceLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 }
             }
+            Spacer(modifier = Modifier.height(6.dp))
 
             if (isParticipantSheetOpen) {
                 ConferenceParticipantManagementSheet(
@@ -188,13 +204,7 @@ fun InCallHeader(
                     isFake = isFake,
                     contacts = contacts,
                     avatarShapeType = "circular",
-                    onDismiss = { isParticipantSheetOpen = false },
-                    onSimulatedDropParticipant = { num ->
-                        // handled externally if needed
-                    },
-                    onSimulatedSplitParticipant = { num ->
-                        // handled externally if needed
-                    }
+                    onDismiss = { isParticipantSheetOpen = false }
                 )
             }
         }
@@ -262,8 +272,15 @@ fun InCallHeader(
                 stringResource(R.string.call_status_conference)
             }
         } else {
-            val rawName = contactName.ifEmpty { contactNumber }
-            if (rawName == "Unknown") stringResource(R.string.unknown) else rawName
+            val rawName = contactName.ifEmpty { contactNumber }.trim()
+            if (rawName.isEmpty() ||
+                rawName.equals("Unknown", ignoreCase = true) ||
+                rawName.equals(unknownLabel, ignoreCase = true)
+            ) {
+                unknownLabel
+            } else {
+                rawName
+            }
         }
 
         Text(
@@ -357,9 +374,21 @@ fun InCallHeader(
         if (hasHeld) {
             Spacer(modifier = Modifier.height(16.dp))
             val heldNumber = heldCall?.details?.handle?.schemeSpecificPart ?: (simulatedHeldNumber ?: "")
-            val heldName = simulatedHeldName ?: (ContactCache.getContact(heldNumber)?.name
-                ?: contacts.find { it.number == heldNumber }?.name
-                ?: heldNumber)
+            val rawHeldName = simulatedHeldName?.takeIf { it.isNotBlank() }
+                ?: heldNumber.takeIf { it.isNotBlank() }?.let { num ->
+                    ContactCache.getContact(num)?.name
+                        ?: contacts.firstOrNull { PhoneFormatHelper.isSameCaller(it.number, num, context) }?.name
+                        ?: num
+                }
+                ?: ""
+            val heldName = if (rawHeldName.isBlank() ||
+                rawHeldName.equals("Unknown", ignoreCase = true) ||
+                rawHeldName.equals(unknownLabel, ignoreCase = true)
+            ) {
+                unknownLabel
+            } else {
+                rawHeldName
+            }
 
             Card(
                 modifier = Modifier

@@ -36,6 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -104,22 +108,34 @@ fun DialpadOverlay(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = horizontalPadding, vertical = 12.dp),
+                    .padding(start = horizontalPadding, end = horizontalPadding, top = 0.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val collapseDescription = stringResource(R.string.desc_collapse)
                 Box(
                     modifier = Modifier
-                        .width(40.dp)
-                        .height(4.dp)
+                        .minimumInteractiveComponentSize()
+                        .size(width = 56.dp, height = 48.dp)
                         .clip(AppShapes.Chip)
-                        .background(if (isAmoled) AmoledDragHandle else MaterialTheme.colorScheme.outlineVariant)
-                        .clickable {
+                        .clickable(onClickLabel = collapseDescription) {
                             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                             onClose()
                         }
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = collapseDescription
+                            role = Role.Button
+                        }
+                        .testTag("dialpad_overlay_drag_handle"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(4.dp)
+                            .clip(AppShapes.Chip)
+                            .background(if (isAmoled) AmoledDragHandle else MaterialTheme.colorScheme.outlineVariant)
+                    )
+                }
 
                 AnimatedVisibility(
                     visible = inputValue.isNotEmpty() && effectiveMatches.isNotEmpty(),
@@ -198,7 +214,7 @@ fun DialpadOverlay(
                         .fillMaxWidth()
                         .heightIn(
                             min = if (adaptive.maxHeight < 420.dp) 52.dp else 60.dp,
-                            max = 88.dp
+                            max = 88.dp * fontScale.coerceAtLeast(1f)
                         ),
                     shape = AppShapes.Keypad,
                     color = Color.Transparent,

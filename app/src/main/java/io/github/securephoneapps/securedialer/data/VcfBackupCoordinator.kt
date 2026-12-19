@@ -19,12 +19,15 @@ package io.github.securephoneapps.securedialer.data
 
 import android.content.Context
 import io.github.securephoneapps.securedialer.DialerRepository
+import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledAddress
 import io.github.securephoneapps.securedialer.model.LabeledEmail
 import io.github.securephoneapps.securedialer.model.LabeledNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.BufferedReader
+import java.io.StringReader
 import java.util.Locale
 
 /**
@@ -41,32 +44,40 @@ object VcfBackupCoordinator {
             val contacts = contactsOverride ?: AppDatabase.getDatabase(context).dialerDao()
                 .getAllContactsList()
                 .filterNot { it.isPrivateVault }
+            val workLabel = context.getString(R.string.label_work).lowercase(Locale.ROOT)
+            val homeLabel = context.getString(R.string.label_home).lowercase(Locale.ROOT)
+            val mainLabel = context.getString(R.string.label_main).lowercase(Locale.ROOT)
+            val mobileLabel = context.getString(R.string.label_mobile).lowercase(Locale.ROOT)
+            val otherLabel = context.getString(R.string.label_other).lowercase(Locale.ROOT)
             buildString {
                 contacts.forEach { contact ->
                     append("BEGIN:VCARD\r\nVERSION:3.0\r\n")
                     append("FN:").append(VcfEncodingUtils.escapeVcfValue(contact.name)).append("\r\n")
                     contact.getAllNumbers().forEach { num ->
-                        val type = when (num.label.lowercase(Locale.ROOT)) {
-                            "work" -> "WORK"
-                            "home" -> "HOME"
-                            "main" -> "PREF"
-                            "mobile" -> "CELL"
-                            else -> "VOICE"
+                        val sanitizedNumber = num.number.replace("\r", "").replace("\n", "")
+                        if (sanitizedNumber.isNotBlank()) {
+                            val type = when (num.label.trim().lowercase(Locale.ROOT)) {
+                                "work", workLabel -> "WORK"
+                                "home", homeLabel -> "HOME"
+                                "main", mainLabel -> "PREF"
+                                "mobile", mobileLabel -> "CELL"
+                                else -> "VOICE"
+                            }
+                            append("TEL;TYPE=").append(type).append(":").append(sanitizedNumber).append("\r\n")
                         }
-                        append("TEL;TYPE=").append(type).append(":").append(num.number).append("\r\n")
                     }
                     contact.getAllEmails().forEach { eml ->
-                        val type = when (eml.label.lowercase(Locale.ROOT)) {
-                            "work" -> "WORK"
-                            "other" -> "OTHER"
+                        val type = when (eml.label.trim().lowercase(Locale.ROOT)) {
+                            "work", workLabel -> "WORK"
+                            "other", otherLabel -> "OTHER"
                             else -> "HOME"
                         }
                         append("EMAIL;TYPE=").append(type).append(":").append(VcfEncodingUtils.escapeVcfValue(eml.email)).append("\r\n")
                     }
                     contact.getAllAddresses().forEach { adr ->
-                        val type = when (adr.label.lowercase(Locale.ROOT)) {
-                            "work" -> "WORK"
-                            "other" -> "OTHER"
+                        val type = when (adr.label.trim().lowercase(Locale.ROOT)) {
+                            "work", workLabel -> "WORK"
+                            "other", otherLabel -> "OTHER"
                             else -> "HOME"
                         }
                         append("ADR;TYPE=").append(type).append(":;;").append(VcfEncodingUtils.escapeVcfValue(adr.address.replace(";", " "))).append(";;;;\r\n")
@@ -110,7 +121,7 @@ object VcfBackupCoordinator {
         accountType: String = ""
     ): BackupRestoreManager.VcfImportResult = withContext(Dispatchers.IO) {
         try {
-            val parsed = parseVcfRecords(vcfContent)
+            val parsed = parseVcfRecords(vcfContent, context)
             if (parsed.isEmpty()) {
                 return@withContext BackupRestoreManager.VcfImportResult(0, 0, saveToPrivateVault)
             }
@@ -149,23 +160,16 @@ object VcfBackupCoordinator {
         }
     }
 
-    internal fun parseVcfRecords(vcfContent: String): List<BackupRestoreManager.ParsedVcfContact> {
-        val sanitized = vcfContent.removePrefix("\uFEFF")
-        val rawLines = sanitized.split(Regex("\\r?\\n"))
-        val logicalLines = mutableListOf<String>()
-
-        for (rawLine in rawLines) {
-            val prev = logicalLines.lastOrNull()
-            if (prev != null && VcfEncodingUtils.isInsideQuotedPrintableLine(prev) && prev.endsWith("=")) {
-                val withoutSoftBreak = prev.dropLast(1)
-                val nextPart = if (rawLine.startsWith(" ") || rawLine.startsWith("\t")) rawLine.drop(1) else rawLine
-                logicalLines[logicalLines.lastIndex] = withoutSoftBreak + nextPart
-            } else if (prev != null && (rawLine.startsWith(" ") || rawLine.startsWith("\t"))) {
-                logicalLines[logicalLines.lastIndex] = prev + rawLine.drop(1)
-            } else {
-                logicalLines.add(rawLine)
-            }
-        }
+    internal fun parseVcfRecords(
+        vcfContent: String,
+        context: Context? = null
+    ): List<BackupRestoreManager.ParsedVcfContact> {
+        val companyPrefix = context?.getString(R.string.company_colon_prefix) ?: "Company: "
+        val titlePrefix = context?.getString(R.string.title_colon_prefix) ?: "Title: "
+        val birthdayPrefix = context?.getString(R.string.birthday_colon_prefix) ?: "Birthday: "
+        val websitePrefix = context?.getString(R.string.website_colon_prefix) ?: "Website: "
+        val nicknamePrefix = context?.getString(R.string.nickname_colon_prefix) ?: "Nickname: "
+        val unknownName = context?.getString(R.string.unknown) ?: "Unknown"
 
         val results = mutableListOf<BackupRestoreManager.ParsedVcfContact>()
         var inCard = false
@@ -201,13 +205,13 @@ object VcfBackupCoordinator {
             groupToAddressIndex.clear()
         }
 
-        for (line in logicalLines) {
+        fun processLogicalLine(line: String) {
             val trimmed = line.trim()
-            if (trimmed.isEmpty()) continue
+            if (trimmed.isEmpty()) return
             if (trimmed.equals("BEGIN:VCARD", ignoreCase = true)) {
                 inCard = true
                 resetCard()
-                continue
+                return
             }
             if (trimmed.equals("END:VCARD", ignoreCase = true)) {
                 if (inCard) {
@@ -232,11 +236,11 @@ object VcfBackupCoordinator {
                         val combinedNote = buildString {
                             if (currentNotes.isNotEmpty()) append(currentNotes.joinToString("\n"))
                             val structuredExtras = buildList {
-                                if (currentOrg.isNotBlank()) add("Company: $currentOrg")
-                                if (currentTitle.isNotBlank()) add("Title: $currentTitle")
-                                if (currentBirthday.isNotBlank()) add("Birthday: $currentBirthday")
-                                if (currentUrls.isNotEmpty()) add("Website: ${currentUrls.joinToString(", ")}")
-                                if (currentNickname.isNotBlank()) add("Nickname: $currentNickname")
+                                if (currentOrg.isNotBlank()) add("$companyPrefix$currentOrg")
+                                if (currentTitle.isNotBlank()) add("$titlePrefix$currentTitle")
+                                if (currentBirthday.isNotBlank()) add("$birthdayPrefix$currentBirthday")
+                                if (currentUrls.isNotEmpty()) add("$websitePrefix${currentUrls.joinToString(", ")}")
+                                if (currentNickname.isNotBlank()) add("$nicknamePrefix$currentNickname")
                                 addAll(extraFields)
                             }
                             if (structuredExtras.isNotEmpty()) {
@@ -246,7 +250,7 @@ object VcfBackupCoordinator {
                         }
                         results.add(
                             BackupRestoreManager.ParsedVcfContact(
-                                name = resolvedName.ifBlank { "Unknown" },
+                                name = resolvedName.ifBlank { unknownName },
                                 numbers = currentNumbers.toList(),
                                 emails = currentEmails.toList(),
                                 addresses = currentAddresses.toList(),
@@ -261,12 +265,12 @@ object VcfBackupCoordinator {
                     }
                 }
                 inCard = false
-                continue
+                return
             }
-            if (!inCard) continue
+            if (!inCard) return
 
             val colonIndex = VcfEncodingUtils.findUnquotedColonIndex(trimmed)
-            if (colonIndex == -1) continue
+            if (colonIndex == -1) return
 
             val header = trimmed.substring(0, colonIndex)
             val rawValue = trimmed.substring(colonIndex + 1)
@@ -423,6 +427,52 @@ object VcfBackupCoordinator {
                     if (catVal.isNotBlank()) extraFields.add("Categories: $catVal")
                 }
             }
+        }
+
+        val pendingLine = StringBuilder()
+        var hasPendingLine = false
+        var pendingIsQuotedPrintable = false
+        var isFirstLine = true
+
+        BufferedReader(StringReader(vcfContent)).use { reader ->
+            while (true) {
+                val rawRead = reader.readLine() ?: break
+                val rawLine = if (isFirstLine) {
+                    isFirstLine = false
+                    rawRead.removePrefix("\uFEFF")
+                } else {
+                    rawRead
+                }
+
+                if (hasPendingLine &&
+                    pendingIsQuotedPrintable &&
+                    pendingLine.isNotEmpty() &&
+                    pendingLine[pendingLine.length - 1] == '='
+                ) {
+                    pendingLine.setLength(pendingLine.length - 1)
+                    if (rawLine.startsWith(" ") || rawLine.startsWith("\t")) {
+                        pendingLine.append(rawLine, 1, rawLine.length)
+                    } else {
+                        pendingLine.append(rawLine)
+                    }
+                } else if (hasPendingLine && (rawLine.startsWith(" ") || rawLine.startsWith("\t"))) {
+                    pendingLine.append(rawLine, 1, rawLine.length)
+                    if (!pendingIsQuotedPrintable) {
+                        pendingIsQuotedPrintable = VcfEncodingUtils.isInsideQuotedPrintableLine(pendingLine.toString())
+                    }
+                } else {
+                    if (hasPendingLine) {
+                        processLogicalLine(pendingLine.toString())
+                    }
+                    pendingLine.setLength(0)
+                    pendingLine.append(rawLine)
+                    hasPendingLine = true
+                    pendingIsQuotedPrintable = VcfEncodingUtils.isInsideQuotedPrintableLine(rawLine)
+                }
+            }
+        }
+        if (hasPendingLine) {
+            processLogicalLine(pendingLine.toString())
         }
         return results
     }

@@ -56,6 +56,9 @@ object BlockedNumberContractManager {
         } else null
     }
 
+    private const val MAX_WILDCARD_PATTERN_LENGTH = 64
+    private const val MAX_WILDCARD_SEGMENTS = 6
+
     private val regexCache: MutableMap<String, Regex> = Collections.synchronizedMap(
         object : LinkedHashMap<String, Regex>(64, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Regex>?): Boolean = size > 512
@@ -103,13 +106,33 @@ object BlockedNumberContractManager {
     }
 
     private fun compileWildcardRegex(wildcardPattern: String): Regex? {
-        regexCache[wildcardPattern]?.let { return it }
-        val regexString = wildcardPattern
-            .split('*')
-            .joinToString(".*") { Regex.escape(it) }
+        if (wildcardPattern.isEmpty() || wildcardPattern.length > MAX_WILDCARD_PATTERN_LENGTH * 4) {
+            return null
+        }
+        val collapsed = buildString(minOf(wildcardPattern.length, MAX_WILDCARD_PATTERN_LENGTH)) {
+            var prevStar = false
+            for (i in 0 until wildcardPattern.length) {
+                val c = wildcardPattern[i]
+                if (c == '*') {
+                    if (!prevStar) {
+                        append(c)
+                        prevStar = true
+                    }
+                } else {
+                    append(c)
+                    prevStar = false
+                }
+                if (length > MAX_WILDCARD_PATTERN_LENGTH) return null
+            }
+        }
+        if (collapsed.isEmpty()) return null
+        regexCache[collapsed]?.let { return it }
+        val segments = collapsed.split('*')
+        if (segments.size > MAX_WILDCARD_SEGMENTS) return null
+        val regexString = segments.joinToString(".*") { Regex.escape(it) }
         return try {
             val compiled = Regex("^$regexString$", RegexOption.IGNORE_CASE)
-            regexCache[wildcardPattern] = compiled
+            regexCache[collapsed] = compiled
             compiled
         } catch (_: Exception) {
             null

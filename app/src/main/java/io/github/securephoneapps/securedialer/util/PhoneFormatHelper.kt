@@ -166,7 +166,9 @@ object PhoneFormatHelper {
             val suffix1 = digits1.takeLast(10)
             val suffix2 = digits2.takeLast(10)
             if (suffix1 == suffix2) {
-                if (clean1.startsWith("+") && clean2.startsWith("+")) {
+                val hasIntl1 = clean1.startsWith("+") || digits1.startsWith("00")
+                val hasIntl2 = clean2.startsWith("+") || digits2.startsWith("00")
+                if (hasIntl1 && hasIntl2) {
                     val cc1 = digits1.dropLast(10).trimStart('0')
                     val cc2 = digits2.dropLast(10).trimStart('0')
                     if (cc1.isNotEmpty() && cc2.isNotEmpty() && cc1 != cc2) {

@@ -29,11 +29,16 @@ import org.json.JSONObject
 
 object FakeCallManager {
 
+    private const val TAG = "FakeCallManager"
+    private const val PREFS_FILE = "dialer_prefs"
     private const val PREFS_KEY = "scheduled_fake_calls_json"
+    private const val REQUEST_CODES_KEY = "scheduled_fake_call_request_codes_json"
+    private const val NEXT_REQUEST_CODE_KEY = "scheduled_fake_call_next_request_code"
+    private const val MIN_REQUEST_CODE = 20_000
     private const val NOTIFICATION_BASE_ID = 9999
 
     fun getScheduledCalls(context: Context): List<ScheduledFakeCall> {
-        val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_FILE)
         val jsonStr = prefs.getString(PREFS_KEY, "[]") ?: "[]"
         val list = mutableListOf<ScheduledFakeCall>()
         try {
@@ -47,12 +52,14 @@ object FakeCallManager {
                     list.add(item)
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to parse scheduled fake calls", e)
+        }
         return list.sortedBy { it.triggerTimeMillis }
     }
 
     fun saveScheduledCalls(context: Context, calls: List<ScheduledFakeCall>) {
-        val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_FILE)
         val arr = JSONArray()
         calls.forEach { arr.put(it.toJson()) }
         prefs.edit { putString(PREFS_KEY, arr.toString()) }
@@ -66,22 +73,16 @@ object FakeCallManager {
     }
 
     fun scheduleCall(context: Context, call: ScheduledFakeCall) {
-        val currentList = getScheduledCalls(context).toMutableList()
-        currentList.removeAll { it.id == call.id }
-        currentList.add(call)
-        saveScheduledCalls(context, currentList)
-
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(context, FakeCallReceiver::class.java).apply {
-            setPackage(context.packageName)
-            putExtra("call_id", call.id)
-            putExtra("caller_name", call.name)
-            putExtra("caller_number", call.number)
-            putExtra("audio_uri", call.audioUri)
-            putExtra("audio_voice_type", call.audioVoiceType)
+        val requestCode = synchronized(this) {
+            val currentList = getScheduledCalls(context).toMutableList()
+            currentList.removeAll { it.id == call.id }
+            currentList.add(call)
+            saveScheduledCalls(context, currentList)
+            getOrCreateRequestCodeLocked(context, call.id)
         }
 
-        val requestCode = (call.id.hashCode() and 0x7FFFFFFF)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = buildAlarmIntent(context, call)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
@@ -101,21 +102,82 @@ object FakeCallManager {
             } else {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, call.triggerTimeMillis, pendingIntent)
             }
-        } catch (_: SecurityException) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, call.triggerTimeMillis, pendingIntent)
-        } catch (_: Exception) {}
+        } catch (se: SecurityException) {
+            DebugLog.w(TAG, "Exact fake call alarm denied, falling back to setAndAllowWhileIdle", se)
+            try {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, call.triggerTimeMillis, pendingIntent)
+            } catch (fallbackEx: Exception) {
+                DebugLog.w(TAG, "Fallback setAndAllowWhileIdle failed", fallbackEx)
+            }
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to schedule fake call alarm", e)
+        }
     }
 
     fun cancelCall(context: Context, callId: String) {
-        val currentList = getScheduledCalls(context).toMutableList()
-        currentList.removeAll { it.id == callId }
-        saveScheduledCalls(context, currentList)
+        val requestCodeToCancel = synchronized(this) {
+            val currentList = getScheduledCalls(context).toMutableList()
+            currentList.removeAll { it.id == callId }
+            saveScheduledCalls(context, currentList)
+            removeRequestCodeLocked(context, callId) ?: legacyRequestCode(callId)
+        }
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(context, FakeCallReceiver::class.java).apply {
-            setPackage(context.packageName)
+        cancelPendingAlarm(context, alarmManager, requestCodeToCancel)
+    }
+
+    fun cancelAll(context: Context) {
+        val requestCodesToCancel = LinkedHashSet<Int>()
+        synchronized(this) {
+            val currentList = getScheduledCalls(context)
+            val storedMap = loadRequestCodeMapLocked(context)
+            val keys = storedMap.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val storedCode = storedMap.optInt(key, -1)
+                if (storedCode > 0) requestCodesToCancel.add(storedCode)
+            }
+            currentList.forEach { call ->
+                requestCodesToCancel.add(legacyRequestCode(call.id))
+            }
+            for (i in 0..15) {
+                requestCodesToCancel.add(NOTIFICATION_BASE_ID + i)
+            }
+            clearRequestCodeMapLocked(context)
+            saveScheduledCalls(context, emptyList())
         }
-        val requestCode = (callId.hashCode() and 0x7FFFFFFF)
+
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        for (code in requestCodesToCancel) {
+            cancelPendingAlarm(context, alarmManager, code)
+        }
+    }
+
+    fun onCallTriggered(context: Context, callId: String?) {
+        if (callId.isNullOrEmpty()) return
+        synchronized(this) {
+            val currentList = getScheduledCalls(context).toMutableList()
+            currentList.removeAll { it.id == callId }
+            saveScheduledCalls(context, currentList)
+            removeRequestCodeLocked(context, callId)
+        }
+    }
+
+    private fun buildAlarmIntent(context: Context, call: ScheduledFakeCall? = null): Intent {
+        return Intent(context, FakeCallReceiver::class.java).apply {
+            setPackage(context.packageName)
+            if (call != null) {
+                putExtra("call_id", call.id)
+                putExtra("caller_name", call.name)
+                putExtra("caller_number", call.number)
+                putExtra("audio_uri", call.audioUri)
+                putExtra("audio_voice_type", call.audioVoiceType)
+            }
+        }
+    }
+
+    private fun cancelPendingAlarm(context: Context, alarmManager: AlarmManager, requestCode: Int) {
+        val intent = buildAlarmIntent(context)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,
@@ -126,58 +188,67 @@ object FakeCallManager {
             try {
                 alarmManager.cancel(pendingIntent)
                 pendingIntent.cancel()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to cancel pending fake call alarm", e)
+            }
         }
     }
 
-    fun cancelAll(context: Context) {
-        val currentList = getScheduledCalls(context)
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-        val intent = Intent(context, FakeCallReceiver::class.java).apply {
-            setPackage(context.packageName)
-        }
+    private fun legacyRequestCode(callId: String): Int = callId.hashCode() and 0x7FFFFFFF
 
-        currentList.forEach { call ->
-            val requestCode = (call.id.hashCode() and 0x7FFFFFFF)
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                requestCode,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
-            )
-            if (pendingIntent != null && alarmManager != null) {
-                try {
-                    alarmManager.cancel(pendingIntent)
-                    pendingIntent.cancel()
-                } catch (_: Exception) {}
-            }
+    private fun loadRequestCodeMapLocked(context: Context): JSONObject {
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_FILE)
+        val raw = prefs.getString(REQUEST_CODES_KEY, "{}") ?: "{}"
+        return try {
+            JSONObject(raw)
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to parse stored fake call request codes", e)
+            JSONObject()
         }
-
-        // Also clean up legacy base notification IDs
-        if (alarmManager != null) {
-            for (i in 0..15) {
-                val pendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    NOTIFICATION_BASE_ID + i,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
-                )
-                if (pendingIntent != null) {
-                    try {
-                        alarmManager.cancel(pendingIntent)
-                        pendingIntent.cancel()
-                    } catch (_: Exception) {}
-                }
-            }
-        }
-
-        saveScheduledCalls(context, emptyList())
     }
 
-    fun onCallTriggered(context: Context, callId: String?) {
-        if (callId.isNullOrEmpty()) return
-        val currentList = getScheduledCalls(context).toMutableList()
-        currentList.removeAll { it.id == callId }
-        saveScheduledCalls(context, currentList)
+    private fun getOrCreateRequestCodeLocked(context: Context, callId: String): Int {
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_FILE)
+        val map = loadRequestCodeMapLocked(context)
+        val existing = map.optInt(callId, -1)
+        if (existing >= MIN_REQUEST_CODE) {
+            return existing
+        }
+
+        val inUse = HashSet<Int>()
+        val keys = map.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val value = map.optInt(key, -1)
+            if (value > 0) inUse.add(value)
+        }
+
+        var candidate = prefs.getInt(NEXT_REQUEST_CODE_KEY, MIN_REQUEST_CODE).coerceAtLeast(MIN_REQUEST_CODE)
+        while (candidate in inUse || candidate in NOTIFICATION_BASE_ID..(NOTIFICATION_BASE_ID + 15)) {
+            candidate = if (candidate >= Int.MAX_VALUE - 1) MIN_REQUEST_CODE else candidate + 1
+        }
+        val nextSeed = if (candidate >= Int.MAX_VALUE - 1) MIN_REQUEST_CODE else candidate + 1
+
+        map.put(callId, candidate)
+        prefs.edit {
+            putString(REQUEST_CODES_KEY, map.toString())
+            putInt(NEXT_REQUEST_CODE_KEY, nextSeed)
+        }
+        return candidate
+    }
+
+    private fun removeRequestCodeLocked(context: Context, callId: String): Int? {
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_FILE)
+        val map = loadRequestCodeMapLocked(context)
+        if (!map.has(callId)) return null
+        val removedCode = map.optInt(callId, -1).takeIf { it > 0 }
+        map.remove(callId)
+        prefs.edit { putString(REQUEST_CODES_KEY, map.toString()) }
+        return removedCode
+    }
+
+    private fun clearRequestCodeMapLocked(context: Context) {
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_FILE)
+        prefs.edit { remove(REQUEST_CODES_KEY) }
     }
 }

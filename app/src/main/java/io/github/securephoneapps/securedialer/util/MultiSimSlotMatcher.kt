@@ -212,8 +212,7 @@ internal object MultiSimSlotMatcher {
         // 4. Standardized OEM slot patterns
         if (OEM_SLOT2_REGEX.containsMatchIn(rawId) ||
             rawId.contains(", 2,") ||
-            rawId.endsWith("_1") ||
-            (rawId == "1" && !subIdToSlotMap.containsKey("1"))
+            rawId.endsWith("_1")
         ) {
             return 2
         }
@@ -221,6 +220,7 @@ internal object MultiSimSlotMatcher {
         if (OEM_SLOT1_REGEX.containsMatchIn(rawId) ||
             rawId.contains(", 1,") ||
             rawId == "0" ||
+            rawId == "1" ||
             rawId.endsWith("_0")
         ) {
             return 1

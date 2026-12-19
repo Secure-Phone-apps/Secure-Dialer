@@ -25,6 +25,8 @@ import io.github.securephoneapps.securedialer.DialerRepository
 import io.github.securephoneapps.securedialer.model.*
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
+import io.github.securephoneapps.securedialer.util.RingtoneResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -67,6 +69,60 @@ object BackupRestoreManager {
         "call_reminders",
         "private_contacts",
         "version"
+    )
+
+    private const val MAX_TEXT_READ_CHARS = 16 * 1024 * 1024
+
+    private val RESTORABLE_APP_SETTING_KEYS = setOf(
+        "preferred_sim",
+        "voicemail_number",
+        "theme_mode",
+        "theme_preference",
+        "is_dark_theme",
+        "is_amoled_mode",
+        "custom_color_hex",
+        "is_m3_expressive",
+        "avatar_shape_type",
+        "theme_color",
+        "use_dynamic_color",
+        "tab_slot_left",
+        "tab_slot_middle",
+        "tab_slot_right",
+        "default_startup_tab_key",
+        "default_tab",
+        "contact_name_format",
+        "dashboard_mode",
+        "preferred_whatsapp_package",
+        "dialpad_tones_enabled",
+        "vibrate_on_click_enabled",
+        "flip_to_silence_enabled",
+        RingtoneResolver.PREF_SIM1_RINGTONE_URI,
+        RingtoneResolver.PREF_SIM2_RINGTONE_URI,
+        RingtoneResolver.PREF_SIM1_RINGTONE_TITLE,
+        RingtoneResolver.PREF_SIM2_RINGTONE_TITLE,
+        "call_waiting_enabled",
+        "is_dynamic_island_enabled",
+        "is_dynamic_island_speaker_only",
+        LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_ON,
+        LockScreenCallPolicy.PREF_INCOMING_DISPLAY_SCREEN_OFF,
+        "is_pocket_protection_enabled",
+        "is_callback_reminders_enabled",
+        "is_call_notes_enabled",
+        "is_fake_call_simulator_enabled",
+        "is_post_call_actions_enabled",
+        "post_call_dismiss_duration_seconds",
+        "flash_alerts_enabled",
+        "is_hide_caller_id_enabled",
+        BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE,
+        "clir_prefix",
+        "is_call_log_dashboard_enabled",
+        "is_call_log_filters_enabled",
+        "is_row_swipe_enabled",
+        "selected_account_filter",
+        "default_contact_account_name",
+        "default_contact_account_type",
+        "battery_warning_mode",
+        "battery_warning_snooze_until_ms"
     )
 
     private fun isBase64Char(ch: Char): Boolean {
@@ -135,8 +191,24 @@ object BackupRestoreManager {
     suspend fun readTextFromUri(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
         try {
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
+                BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { reader ->
+                    val sb = StringBuilder()
+                    val buffer = CharArray(8192)
+                    var totalChars = 0
+                    while (true) {
+                        val read = reader.read(buffer)
+                        if (read == -1) break
+                        totalChars += read
+                        if (totalChars > MAX_TEXT_READ_CHARS) {
+                            return@withContext null
+                        }
+                        sb.append(buffer, 0, read)
+                    }
+                    sb.toString()
+                }
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {
             null
         }
@@ -393,7 +465,10 @@ object BackupRestoreManager {
                 json.optJSONArray("app_settings")?.let { arr ->
                     for (i in 0 until arr.length()) {
                         val obj = arr.getJSONObject(i)
-                        dao.insertSetting(AppSetting(obj.getString("key"), obj.getString("value")))
+                        val key = obj.optString("key", "").trim()
+                        if (key in RESTORABLE_APP_SETTING_KEYS && !obj.isNull("value")) {
+                            dao.insertSetting(AppSetting(key, obj.getString("value")))
+                        }
                     }
                 }
 
@@ -541,8 +616,10 @@ object BackupRestoreManager {
         accountType = accountType
     )
 
-    internal fun parseVcfRecords(vcfContent: String): List<ParsedVcfContact> =
-        VcfBackupCoordinator.parseVcfRecords(vcfContent)
+    internal fun parseVcfRecords(
+        vcfContent: String,
+        context: Context? = null
+    ): List<ParsedVcfContact> = VcfBackupCoordinator.parseVcfRecords(vcfContent, context)
 
     private fun deriveKey(passwordChars: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
         val spec = PBEKeySpec(passwordChars, salt, iterations, 256)

@@ -92,10 +92,20 @@ android {
         keyAlias = alias
         keyPassword = keyPass
       } else {
-        storeFile = file("${rootDir}/debug.keystore")
-        storePassword = "android"
-        keyAlias = "androiddebugkey"
-        keyPassword = "android"
+        val isReleaseTask = gradle.startParameter.taskNames.any { taskName ->
+          taskName.contains("Release", ignoreCase = true) ||
+            taskName.equals("build", ignoreCase = true) ||
+            taskName.endsWith(":build", ignoreCase = true) ||
+            taskName.equals("assemble", ignoreCase = true) ||
+            taskName.endsWith(":assemble", ignoreCase = true) ||
+            taskName.equals("bundle", ignoreCase = true) ||
+            taskName.endsWith(":bundle", ignoreCase = true)
+        }
+        if (isReleaseTask) {
+          throw org.gradle.api.GradleException(
+            "Release signing credentials missing: provide KEYSTORE_PATH (or my-upload-key.jks), KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
+          )
+        }
       }
     }
     create("debugConfig") {
