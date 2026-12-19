@@ -77,22 +77,22 @@ class InCallAudioAndProximityTest {
 
         controller.create()
         assertEquals(
-            "volumeControlStream should be STREAM_VOICE_CALL on create",
-            AudioManager.STREAM_VOICE_CALL,
+            "Idle MainActivity volumeControlStream should be USE_DEFAULT_STREAM_TYPE on create",
+            AudioManager.USE_DEFAULT_STREAM_TYPE,
             activity.volumeControlStream
         )
 
         controller.start()
         assertEquals(
-            "volumeControlStream should be STREAM_VOICE_CALL on start",
-            AudioManager.STREAM_VOICE_CALL,
+            "Idle MainActivity volumeControlStream should be USE_DEFAULT_STREAM_TYPE on start",
+            AudioManager.USE_DEFAULT_STREAM_TYPE,
             activity.volumeControlStream
         )
 
         controller.resume()
         assertEquals(
-            "volumeControlStream should be STREAM_VOICE_CALL on resume",
-            AudioManager.STREAM_VOICE_CALL,
+            "Idle MainActivity volumeControlStream should be USE_DEFAULT_STREAM_TYPE on resume",
+            AudioManager.USE_DEFAULT_STREAM_TYPE,
             activity.volumeControlStream
         )
 
@@ -227,8 +227,8 @@ class InCallAudioAndProximityTest {
         assertNotNull(volUpEvent)
         assertNotNull(volDownEvent)
         assertEquals(
-            "volumeControlStream remains STREAM_VOICE_CALL throughout key dispatch",
-            AudioManager.STREAM_VOICE_CALL,
+            "Idle MainActivity volumeControlStream remains USE_DEFAULT_STREAM_TYPE throughout key dispatch",
+            AudioManager.USE_DEFAULT_STREAM_TYPE,
             activity.volumeControlStream
         )
 
