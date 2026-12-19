@@ -129,23 +129,19 @@ fun RingtoneSettingsSection(
 
     var sim1DisplaySubtitle by remember {
         mutableStateOf(
-            RingtoneResolver.getDisplayTitleForSlot(
+            RingtoneResolver.getFastDisplayTitleForSlot(
                 context = context,
-                simSlot = 1,
                 configuredValue = sim1Uri,
-                cachedTitle = sim1Title,
-                subscriptionId = sim1Info?.subscriptionId
+                cachedTitle = sim1Title
             )
         )
     }
     var sim2DisplaySubtitle by remember {
         mutableStateOf(
-            RingtoneResolver.getDisplayTitleForSlot(
+            RingtoneResolver.getFastDisplayTitleForSlot(
                 context = context,
-                simSlot = 2,
                 configuredValue = sim2Uri,
-                cachedTitle = sim2Title,
-                subscriptionId = sim2Info?.subscriptionId
+                cachedTitle = sim2Title
             )
         )
     }
@@ -264,13 +260,16 @@ fun RingtoneSettingsSection(
         val slotSubId = if (slot == 2) sim2Info?.subscriptionId else sim1Info?.subscriptionId
         val slotConfiguredUri = if (slot == 2) sim2Uri else sim1Uri
         var systemSlotName by remember(slot, slotSubId) { mutableStateOf("") }
+        var systemSlotUri by remember(slot, slotSubId) { mutableStateOf<Uri?>(null) }
 
         LaunchedEffect(slot, slotSubId) {
-            systemSlotName = withContext(Dispatchers.IO) {
+            val (resolvedUri, resolvedName) = withContext(Dispatchers.IO) {
                 val sysUri = RingtoneResolver.resolveSystemRingtoneUriForSlot(context, slot, slotSubId)
                 val title = sysUri?.let { RingtoneResolver.resolveUriTitle(context, it) }.orEmpty()
-                title.ifBlank { context.getString(R.string.ringtone_system_default) }
+                sysUri to title.ifBlank { context.getString(R.string.ringtone_system_default) }
             }
+            systemSlotUri = resolvedUri
+            systemSlotName = resolvedName
         }
 
         RingtoneSelectionDialog(
@@ -287,7 +286,7 @@ fun RingtoneSettingsSection(
                     slotConfiguredUri == RingtoneResolver.RINGTONE_SILENT_SENTINEL -> null
                     slotConfiguredUri.startsWith(RingtoneResolver.RINGTONE_LOCAL_FILE_PREFIX) -> null
                     slotConfiguredUri.isNotBlank() -> RingtoneResolver.parseValidRingtoneUri(slotConfiguredUri)
-                    else -> RingtoneResolver.resolveSystemRingtoneUriForSlot(context, slot, slotSubId)
+                    else -> systemSlotUri
                 }
                 val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                     putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)

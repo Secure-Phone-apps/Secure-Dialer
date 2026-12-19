@@ -16,6 +16,9 @@ import io.github.securephoneapps.securedialer.util.LocaleHelper
 
 abstract class BaseDialerActivity : ComponentActivity() {
 
+    protected open val shouldBindVoiceCallVolumeStream: Boolean
+        get() = this is InCallActivity || CallManager.hasLiveSystemCall() || CallManager.fakeCallOverlayState.value.isActive
+
     private var activeLocaleTag: String = ""
     private var activeLayoutDirection: Int = View.LAYOUT_DIRECTION_LTR
 
@@ -33,7 +36,7 @@ abstract class BaseDialerActivity : ComponentActivity() {
         } else {
             View.LAYOUT_DIRECTION_LTR
         }
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        updateVolumeControlStream()
         if (!BuildConfig.DEBUG) {
             window.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,
@@ -44,13 +47,21 @@ abstract class BaseDialerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        updateVolumeControlStream()
     }
 
     override fun onResume() {
         super.onResume()
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        updateVolumeControlStream()
         recreateIfLocaleChanged(resources.configuration)
+    }
+
+    private fun updateVolumeControlStream() {
+        volumeControlStream = if (shouldBindVoiceCallVolumeStream) {
+            AudioManager.STREAM_VOICE_CALL
+        } else {
+            AudioManager.USE_DEFAULT_STREAM_TYPE
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

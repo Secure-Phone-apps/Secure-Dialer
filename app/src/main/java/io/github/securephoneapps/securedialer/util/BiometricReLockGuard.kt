@@ -5,6 +5,7 @@
 
 package io.github.securephoneapps.securedialer.util
 
+import android.os.SystemClock
 import androidx.activity.result.ActivityResultLauncher
 
 /**
@@ -27,7 +28,7 @@ object BiometricReLockGuard {
     @Volatile
     private var externalFlowStartedAtMs = 0L
 
-    fun beginExternalFlow(nowMs: Long = System.currentTimeMillis()) {
+    fun beginExternalFlow(nowMs: Long = SystemClock.elapsedRealtime()) {
         externalFlowPending = true
         pausedWhileExternalFlowPending = false
         externalFlowStartedAtMs = nowMs
@@ -49,7 +50,7 @@ object BiometricReLockGuard {
 
     fun consumeBypassIfEligibleOnStart(
         isKeyguardLocked: Boolean,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = SystemClock.elapsedRealtime()
     ): Boolean {
         val wasPending = externalFlowPending
         val elapsed = nowMs - externalFlowStartedAtMs
@@ -63,7 +64,7 @@ object BiometricReLockGuard {
         isFakeCallActive: Boolean,
         wasAppStopped: Boolean,
         isKeyguardLocked: Boolean,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = SystemClock.elapsedRealtime()
     ): Boolean {
         if (isFakeCallActive) {
             clear()

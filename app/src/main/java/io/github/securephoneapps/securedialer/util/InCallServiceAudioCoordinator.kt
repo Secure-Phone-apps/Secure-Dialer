@@ -12,6 +12,7 @@ import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.Ringtone
@@ -41,7 +42,12 @@ class InCallServiceAudioCoordinator(
     private val mainHandler: Handler,
     private val scope: CoroutineScope
 ) {
+    companion object {
+        private const val TAG = "InCallServiceAudioCoordinator"
+    }
+
     private val context: Context get() = inCallService
+    private var ringtoneAudioFocusRequest: AudioFocusRequest? = null
     private var ringtone: Ringtone? = null
     private var mediaPlayer: MediaPlayer? = null
     private var activeRingingCall: Call? = null
@@ -157,7 +163,11 @@ class InCallServiceAudioCoordinator(
         val supportedMask = audioState?.supportedRouteMask ?: 0
 
         if (lastAudioRoute == CallAudioState.ROUTE_BLUETOOTH && currentRoute != CallAudioState.ROUTE_BLUETOOTH) {
-            CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+            try {
+                CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed clearing stale Bluetooth HAL on route transition", e)
+            }
         }
 
         val recoveryRoute = CallAudioRouteCoordinator.selectRecoveryRoute(
@@ -191,7 +201,9 @@ class InCallServiceAudioCoordinator(
                             )
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed applying recovery audio route", e)
+                }
             }
         }
         lastAudioRoute = currentRoute
@@ -209,7 +221,11 @@ class InCallServiceAudioCoordinator(
     private fun handleHardwareAudioDisconnect(isBluetooth: Boolean) {
         if (CallManager.calls.value.none { it.compatState() != Call.STATE_DISCONNECTED }) return
         if (isBluetooth) {
-            CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+            try {
+                CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed clearing stale Bluetooth HAL on hardware disconnect", e)
+            }
         }
         val state = CallManager.audioState.value ?: return
         val expectedRoute = if (isBluetooth) CallAudioState.ROUTE_BLUETOOTH else CallAudioState.ROUTE_WIRED_HEADSET
@@ -237,6 +253,66 @@ class InCallServiceAudioCoordinator(
         }
     }
 
+    private fun triggerVibrationIfNeeded(ringerMode: Int) {
+        if (ringerMode != AudioManager.RINGER_MODE_NORMAL && ringerMode != AudioManager.RINGER_MODE_VIBRATE) return
+        try {
+            if (vibrator == null) {
+                vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                }
+            }
+            val pattern = longArrayOf(0, 1000, 1000, 1000)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val effect = VibrationEffect.createWaveform(pattern, 0)
+                val vibAttrs = android.os.VibrationAttributes.Builder()
+                    .setUsage(android.os.VibrationAttributes.USAGE_RINGTONE)
+                    .build()
+                vibrator?.vibrate(effect, vibAttrs)
+            } else {
+                val effect = VibrationEffect.createWaveform(pattern, 0)
+                val audioAttrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setLegacyStreamType(AudioManager.STREAM_RING)
+                    .build()
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(effect, audioAttrs)
+            }
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed triggering ring vibration", e)
+        }
+    }
+
+    private fun requestRingtoneAudioFocus(audioManager: AudioManager?) {
+        if (audioManager == null || ringtoneAudioFocusRequest != null) return
+        try {
+            val audioAttrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(audioAttrs)
+                .build()
+            ringtoneAudioFocusRequest = req
+            audioManager.requestAudioFocus(req)
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed requesting ringtone audio focus", e)
+        }
+    }
+
+    private fun abandonRingtoneAudioFocus(audioManager: AudioManager?) {
+        val req = ringtoneAudioFocusRequest ?: return
+        try {
+            audioManager?.abandonAudioFocusRequest(req)
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed abandoning ringtone audio focus", e)
+        }
+        ringtoneAudioFocusRequest = null
+    }
+
     fun registerActiveCallAudioMonitors() {
         if (isAudioMonitorsRegistered) return
         try {
@@ -249,7 +325,9 @@ class InCallServiceAudioCoordinator(
                 context.registerReceiver(scoStateReceiver, filter)
             }
             isAudioMonitorsRegistered = true
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed registering audio monitors", e)
+        }
     }
 
     fun unregisterActiveCallAudioMonitors() {
@@ -257,10 +335,14 @@ class InCallServiceAudioCoordinator(
         try {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             am?.unregisterAudioDeviceCallback(audioDeviceCallback)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed unregistering audio device callback", e)
+        }
         try {
             context.unregisterReceiver(scoStateReceiver)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed unregistering SCO receiver", e)
+        }
         isAudioMonitorsRegistered = false
     }
 
@@ -272,7 +354,9 @@ class InCallServiceAudioCoordinator(
             }
             callWaitingToneGenerator?.startTone(ToneGenerator.TONE_SUP_CALL_WAITING, 400)
             RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.DOUBLE_TICK)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed playing call waiting tone", e)
+        }
     }
 
     @Synchronized
@@ -281,7 +365,9 @@ class InCallServiceAudioCoordinator(
             callWaitingToneGenerator?.stopTone()
             callWaitingToneGenerator?.release()
             callWaitingToneGenerator = null
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed stopping call waiting tone", e)
+        }
     }
 
     @Synchronized
@@ -291,35 +377,20 @@ class InCallServiceAudioCoordinator(
             val ringerMode = audioManager?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
             if (ringerMode == AudioManager.RINGER_MODE_SILENT) return
 
-            if (ringerMode == AudioManager.RINGER_MODE_NORMAL || ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-                if (vibrator == null) {
-                    vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-                    } else {
-                        @Suppress("DEPRECATION")
-                        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-                    }
-                }
-                val pattern = longArrayOf(0, 1000, 1000, 1000)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val effect = VibrationEffect.createWaveform(pattern, 0)
-                    val vibAttrs = android.os.VibrationAttributes.Builder()
-                        .setUsage(android.os.VibrationAttributes.USAGE_RINGTONE)
-                        .build()
-                    vibrator?.vibrate(effect, vibAttrs)
-                } else {
-                    val effect = VibrationEffect.createWaveform(pattern, 0)
-                    val audioAttrs = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .setLegacyStreamType(AudioManager.STREAM_RING)
-                        .build()
-                    @Suppress("DEPRECATION")
-                    vibrator?.vibrate(effect, audioAttrs)
-                }
+            // If the connected Bluetooth device supports and is playing an in-band ringtone,
+            // avoid double-ringing through the speaker while routing to BT
+            val hasInBandRingtone = call?.details?.hasProperty(Call.Details.PROPERTY_IN_BAND_RINGTONE) == true
+            val isBtRouted = CallManager.audioState.value?.route == CallAudioState.ROUTE_BLUETOOTH
+            if (hasInBandRingtone && isBtRouted) {
+                DebugLog.d(TAG, "Skipping audible ringtone because Bluetooth in-band ringtone is active")
+                triggerVibrationIfNeeded(ringerMode)
+                return
             }
 
+            triggerVibrationIfNeeded(ringerMode)
+
             if (ringerMode == AudioManager.RINGER_MODE_NORMAL) {
+                requestRingtoneAudioFocus(audioManager)
                 if (activeRingingCall != null && activeRingingCall !== call) {
                     stopRingtoneAudioOnlyLocked()
                 }
@@ -345,7 +416,9 @@ class InCallServiceAudioCoordinator(
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to start ringing", e)
+        }
     }
 
     @Synchronized
@@ -380,9 +453,13 @@ class InCallServiceAudioCoordinator(
                         }
                         startResolvedRingtoneOnWorker(newResolved, call, restartGen)
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed refreshing ringing in background", e)
+                }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed launching refresh ringing scope", e)
+        }
     }
 
     private fun prepareAndStartRingtoneAsync(call: Call?, generation: Long) {
@@ -400,7 +477,9 @@ class InCallServiceAudioCoordinator(
             }
             if (!canStart) return
             startResolvedRingtoneOnWorker(resolved, call, generation)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed preparing ringtone async", e)
+        }
     }
 
     private fun startResolvedRingtoneOnWorker(resolved: ResolvedRingtone, call: Call?, generation: Long) {
@@ -517,7 +596,8 @@ class InCallServiceAudioCoordinator(
                 ringtone?.stop()
             }
             ringtone = null
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed stopping ringtone", e)
             ringtone = null
         }
 
@@ -528,7 +608,8 @@ class InCallServiceAudioCoordinator(
                 mp.release()
             }
             mediaPlayer = null
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed stopping mediaPlayer", e)
             mediaPlayer = null
         }
     }
@@ -543,9 +624,13 @@ class InCallServiceAudioCoordinator(
         try {
             vibrator?.cancel()
             vibrator = null
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed cancelling vibrator", e)
+        }
 
         stopCallWaitingTone()
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        abandonRingtoneAudioFocus(audioManager)
     }
 
     @Synchronized
@@ -562,7 +647,9 @@ class InCallServiceAudioCoordinator(
                 }
             }
             screenWakeLock?.acquire(30_000L)
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed acquiring screen wake lock", e)
+        }
     }
 
     @Synchronized
@@ -577,7 +664,9 @@ class InCallServiceAudioCoordinator(
             if (cpuWakeLock?.isHeld != true) {
                 cpuWakeLock?.acquire(6 * 60 * 60 * 1000L)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed acquiring CPU wake lock", e)
+        }
     }
 
     @Synchronized
@@ -586,11 +675,15 @@ class InCallServiceAudioCoordinator(
             if (screenWakeLock?.isHeld == true) {
                 screenWakeLock?.release()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed releasing screen wake lock", e)
+        }
         try {
             if (cpuWakeLock?.isHeld == true) {
                 cpuWakeLock?.release()
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed releasing CPU wake lock", e)
+        }
     }
 }

@@ -22,6 +22,7 @@ import android.text.format.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
 
 object DateTimeFormatHelper {
@@ -44,21 +45,35 @@ object DateTimeFormatHelper {
     }
 
     fun getThreadFormatter(locale: Locale, skeleton: String): SimpleDateFormat {
+        val tz = TimeZone.getDefault()
         val map = threadLocalFormatters.get()
             ?: HashMap<String, SimpleDateFormat>().also { threadLocalFormatters.set(it) }
-        val key = "skel|${locale.toLanguageTag()}|$skeleton"
-        return map.getOrPut(key) {
-            SimpleDateFormat(getCachedPattern(locale, skeleton), locale)
+        val key = "skel|${tz.id}|${tz.rawOffset}|${locale.toLanguageTag()}|$skeleton"
+        val formatter = map.getOrPut(key) {
+            SimpleDateFormat(getCachedPattern(locale, skeleton), locale).apply {
+                timeZone = tz
+            }
         }
+        if (formatter.timeZone != tz) {
+            formatter.timeZone = tz
+        }
+        return formatter
     }
 
     fun getThreadFormatterForPattern(locale: Locale, pattern: String): SimpleDateFormat {
+        val tz = TimeZone.getDefault()
         val map = threadLocalFormatters.get()
             ?: HashMap<String, SimpleDateFormat>().also { threadLocalFormatters.set(it) }
-        val key = "pat|${locale.toLanguageTag()}|$pattern"
-        return map.getOrPut(key) {
-            SimpleDateFormat(pattern, locale)
+        val key = "pat|${tz.id}|${tz.rawOffset}|${locale.toLanguageTag()}|$pattern"
+        val formatter = map.getOrPut(key) {
+            SimpleDateFormat(pattern, locale).apply {
+                timeZone = tz
+            }
         }
+        if (formatter.timeZone != tz) {
+            formatter.timeZone = tz
+        }
+        return formatter
     }
 
     fun formatShortDateTime(context: Context, timeMs: Long): String {

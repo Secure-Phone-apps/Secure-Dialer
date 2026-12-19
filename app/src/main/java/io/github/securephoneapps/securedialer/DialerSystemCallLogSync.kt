@@ -157,15 +157,36 @@ suspend fun DialerRepository.fetchSystemCallLogs(maxLogs: Int = MAX_SYNCED_CALL_
         add(minimalFallbackProjection)
     }
 
-    val cursor = context.contentResolver.queryFirstSupported(
-        uri = CallLog.Calls.CONTENT_URI,
-        projections = projections,
-        sortOrder = "${CallLog.Calls.DATE} DESC LIMIT $maxLogs"
-    ) ?: context.contentResolver.queryFirstSupported(
-        uri = CallLog.Calls.CONTENT_URI,
-        projections = projections,
-        sortOrder = "${CallLog.Calls.DATE} DESC"
-    )
+    val safeLimit = maxLogs.coerceAtLeast(1)
+    val limitedUri = CallLog.Calls.CONTENT_URI.buildUpon()
+        .appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, safeLimit.toString())
+        .build()
+
+    val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        context.contentResolver.queryFirstSupported(
+            uri = limitedUri,
+            projections = projections,
+            sortOrder = "${CallLog.Calls.DATE} DESC"
+        ) ?: context.contentResolver.queryFirstSupported(
+            uri = CallLog.Calls.CONTENT_URI,
+            projections = projections,
+            sortOrder = "${CallLog.Calls.DATE} DESC"
+        )
+    } else {
+        context.contentResolver.queryFirstSupported(
+            uri = limitedUri,
+            projections = projections,
+            sortOrder = "${CallLog.Calls.DATE} DESC"
+        ) ?: context.contentResolver.queryFirstSupported(
+            uri = CallLog.Calls.CONTENT_URI,
+            projections = projections,
+            sortOrder = "${CallLog.Calls.DATE} DESC LIMIT $safeLimit"
+        ) ?: context.contentResolver.queryFirstSupported(
+            uri = CallLog.Calls.CONTENT_URI,
+            projections = projections,
+            sortOrder = "${CallLog.Calls.DATE} DESC"
+        )
+    }
 
     try {
         cursor?.use { c ->

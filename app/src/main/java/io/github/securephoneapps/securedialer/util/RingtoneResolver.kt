@@ -6,10 +6,13 @@
 package io.github.securephoneapps.securedialer.util
 
 import android.annotation.SuppressLint
+import android.content.ContentUris
 import android.content.Context
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.BaseColumns
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.telecom.Call
@@ -17,6 +20,7 @@ import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
+import android.util.LruCache
 import androidx.annotation.VisibleForTesting
 import androidx.core.os.BundleCompat
 import io.github.securephoneapps.securedialer.R
@@ -58,6 +62,10 @@ object RingtoneResolver {
 
     private const val MAX_CUSTOM_RINGTONE_BYTES = 25L * 1024L * 1024L
     private const val RINGTONE_DIR_NAME = "ringtones"
+    private const val URI_TITLE_CACHE_MAX_ENTRIES = 256
+    private const val MEDIA_BATCH_CHUNK_SIZE = 100
+
+    private val uriTitleCache = LruCache<String, String>(URI_TITLE_CACHE_MAX_ENTRIES)
 
     private val OEM_SIM2_TYPE_SAMSUNG = intArrayOf(128, 64, 8, 32)
     private val OEM_SIM2_TYPE_OPLUS = intArrayOf(64, 8, 32, 128)
@@ -580,18 +588,88 @@ object RingtoneResolver {
         } catch (_: Throwable) {}
     }
 
+    private fun isValidRingtoneTitle(context: Context, title: String): Boolean {
+        if (title.isBlank()) return false
+        val localizedUnknown = context.getString(R.string.unknown)
+        return !title.equals("Unknown", ignoreCase = true) &&
+            !title.equals("Unknown ringtone", ignoreCase = true) &&
+            !title.equals(localizedUnknown, ignoreCase = true)
+    }
+
     fun resolveUriTitle(context: Context, uri: Uri): String {
-        return try {
-            val r = RingtoneManager.getRingtone(context, uri)
-            val title = r?.getTitle(context)?.trim().orEmpty()
-            if (title.isNotBlank() && !title.equals("Unknown", ignoreCase = true) && !title.equals("Unknown ringtone", ignoreCase = true)) {
-                title
-            } else {
-                ""
-            }
+        val uriKey = uri.toString()
+        uriTitleCache.get(uriKey)?.let { return it }
+
+        val queryParamTitle = try {
+            uri.getQueryParameter("title")?.trim().orEmpty()
         } catch (_: Throwable) {
             ""
         }
+        if (isValidRingtoneTitle(context, queryParamTitle)) {
+            uriTitleCache.put(uriKey, queryParamTitle)
+            return queryParamTitle
+        }
+
+        val resolved = resolveMediaTitleDirectly(context, uri).ifBlank {
+            try {
+                val r = RingtoneManager.getRingtone(context, uri)
+                val title = r?.getTitle(context)?.trim().orEmpty()
+                if (isValidRingtoneTitle(context, title)) title else ""
+            } catch (_: Throwable) {
+                ""
+            }
+        }
+
+        if (resolved.isNotBlank()) {
+            uriTitleCache.put(uriKey, resolved)
+        }
+        return resolved
+    }
+
+    private fun resolveMediaTitleDirectly(context: Context, uri: Uri): String {
+        if (!uri.scheme.equals("content", ignoreCase = true)) return ""
+        val authority = uri.authority.orEmpty()
+        if (authority != MediaStore.AUTHORITY) return ""
+        return try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(MediaStore.MediaColumns.TITLE, MediaStore.MediaColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use ""
+                val titleVal = cursor.getString(0)?.trim().orEmpty()
+                if (isValidRingtoneTitle(context, titleVal)) {
+                    titleVal
+                } else {
+                    val displayVal = cursor.getString(1)?.trim().orEmpty().substringBeforeLast('.')
+                    if (isValidRingtoneTitle(context, displayVal)) displayVal else ""
+                }
+            }.orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }
+    }
+
+    fun getFastDisplayTitleForSlot(
+        context: Context,
+        configuredValue: String,
+        cachedTitle: String
+    ): String {
+        val trimmed = configuredValue.trim()
+        if (trimmed == RINGTONE_SILENT_SENTINEL) {
+            return context.getString(R.string.ringtone_silent)
+        }
+        if (trimmed.startsWith(RINGTONE_LOCAL_FILE_PREFIX)) {
+            return cachedTitle.ifBlank { context.getString(R.string.ringtone_custom_audio) }
+        }
+        if (trimmed.isNotBlank()) {
+            if (cachedTitle.isNotBlank()) return cachedTitle
+            val cachedUriTitle = uriTitleCache.get(trimmed).orEmpty()
+            return cachedUriTitle.ifBlank { context.getString(R.string.ringtone_custom_selected) }
+        }
+        return context.getString(R.string.ringtone_system_default)
     }
 
     fun getDisplayTitleForSlot(
@@ -624,7 +702,7 @@ object RingtoneResolver {
     }
 
     fun loadAvailableSystemRingtones(context: Context): List<Pair<String, Uri>> {
-        val results = mutableListOf<Pair<String, Uri>>()
+        val entries = mutableListOf<Pair<Uri, String>>()
         try {
             val rm = RingtoneManager(context).apply {
                 setType(RingtoneManager.TYPE_RINGTONE)
@@ -633,20 +711,125 @@ object RingtoneResolver {
                 val seen = HashSet<String>()
                 for (pos in 0 until cursor.count) {
                     val uri = try { rm.getRingtoneUri(pos) } catch (_: Throwable) { null } ?: continue
-                    val title = try {
-                        cursor.moveToPosition(pos)
-                        cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX)?.trim().orEmpty()
+                    val uriKey = uri.toString()
+                    if (!seen.add(uriKey)) continue
+
+                    val rawTitle = try {
+                        if (cursor.position != pos && !cursor.moveToPosition(pos)) {
+                            ""
+                        } else {
+                            cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX)?.trim().orEmpty()
+                        }
                     } catch (_: Throwable) {
                         ""
-                    }.ifBlank { resolveUriTitle(context, uri) }
-                        .ifBlank { context.getString(R.string.ringtone_custom_selected) }
-
-                    if (seen.add(uri.toString())) {
-                        results.add(title to uri)
                     }
+                    val preResolved = if (isValidRingtoneTitle(context, rawTitle)) {
+                        rawTitle
+                    } else {
+                        uriTitleCache.get(uriKey).orEmpty()
+                    }
+                    entries.add(uri to preResolved)
                 }
             }
         } catch (_: Throwable) {}
-        return results
+
+        if (entries.isEmpty()) return emptyList()
+
+        val missingUris = entries.mapNotNull { (uri, title) -> if (title.isBlank()) uri else null }
+        val batchResolved = if (missingUris.isNotEmpty()) {
+            batchResolveMediaTitles(context, missingUris)
+        } else {
+            emptyMap()
+        }
+
+        val fallbackTitle = context.getString(R.string.ringtone_custom_selected)
+        return entries.map { (uri, cursorTitle) ->
+            val uriKey = uri.toString()
+            val resolved = cursorTitle.ifBlank {
+                batchResolved[uriKey].orEmpty()
+            }.ifBlank {
+                if (uri.isHierarchical) {
+                    try {
+                        uri.getQueryParameter("title")?.trim().orEmpty().takeIf { isValidRingtoneTitle(context, it) }.orEmpty()
+                    } catch (_: Throwable) {
+                        ""
+                    }
+                } else {
+                    ""
+                }
+            }.ifBlank {
+                uri.lastPathSegment?.takeIf { seg -> seg.any { it.isLetter() } && isValidRingtoneTitle(context, seg) }.orEmpty()
+            }
+            if (resolved.isNotBlank()) {
+                uriTitleCache.put(uriKey, resolved)
+                resolved to uri
+            } else {
+                fallbackTitle to uri
+            }
+        }
+    }
+
+    private fun batchResolveMediaTitles(context: Context, uris: List<Uri>): Map<String, String> {
+        val resolved = HashMap<String, String>(uris.size)
+        val groupedByBase = LinkedHashMap<String, MutableList<Pair<Long, String>>>()
+
+        for (uri in uris) {
+            if (!uri.scheme.equals("content", ignoreCase = true)) continue
+            val id = try { ContentUris.parseId(uri) } catch (_: Throwable) { -1L }
+            if (id <= 0L) continue
+            val uriStr = uri.toString()
+            val baseStr = uriStr.substringBefore('?').substringBeforeLast('/', "")
+            if (baseStr.isBlank()) continue
+            groupedByBase.getOrPut(baseStr) { mutableListOf() }.add(id to uriStr)
+        }
+
+        val projection = arrayOf(
+            BaseColumns._ID,
+            MediaStore.MediaColumns.TITLE,
+            MediaStore.MediaColumns.DISPLAY_NAME
+        )
+
+        for ((baseStr, items) in groupedByBase) {
+            val baseUri = runCatching { Uri.parse(baseStr) }.getOrNull() ?: continue
+            val idToOriginalUris = items.groupBy({ it.first }, { it.second })
+            items.map { it.first }.distinct().chunked(MEDIA_BATCH_CHUNK_SIZE).forEach { idChunk ->
+                val placeholders = idChunk.joinToString(",") { "?" }
+                val args = idChunk.map { it.toString() }.toTypedArray()
+                try {
+                    context.contentResolver.query(
+                        baseUri,
+                        projection,
+                        "${BaseColumns._ID} IN ($placeholders)",
+                        args,
+                        null
+                    )?.use { cursor ->
+                        val idIdx = cursor.getColumnIndex(BaseColumns._ID)
+                        val titleIdx = cursor.getColumnIndex(MediaStore.MediaColumns.TITLE)
+                        val displayIdx = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+                        while (cursor.moveToNext()) {
+                            if (idIdx == -1) continue
+                            val rowId = cursor.getLong(idIdx)
+                            val titleVal = if (titleIdx != -1) cursor.getString(titleIdx)?.trim().orEmpty() else ""
+                            val displayVal = if (displayIdx != -1) {
+                                cursor.getString(displayIdx)?.trim().orEmpty().substringBeforeLast('.')
+                            } else {
+                                ""
+                            }
+                            val best = when {
+                                isValidRingtoneTitle(context, titleVal) -> titleVal
+                                isValidRingtoneTitle(context, displayVal) -> displayVal
+                                else -> ""
+                            }
+                            if (best.isNotBlank()) {
+                                idToOriginalUris[rowId]?.forEach { origUri ->
+                                    resolved[origUri] = best
+                                }
+                            }
+                        }
+                    }
+                } catch (_: Throwable) {}
+            }
+        }
+        return resolved
     }
 }

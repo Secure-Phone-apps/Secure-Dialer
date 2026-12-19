@@ -816,6 +816,10 @@
     <string name="label_default_carrier">कैरियर</string>
     <string name="label_mobile_network">मोबाइल नेटवर्क</string>
     <string name="callback_reminders_stats_format">%1$s, %2$s</string>
+    <string name="account_source_google">Google • %1$s</string>
+    <string name="account_source_exchange">Exchange • %1$s</string>
+    <string name="account_source_whatsapp">WhatsApp • %1$s</string>
+    <string name="account_source_sim">सिम • %1$s</string>
 
     <!-- Quantity Plurals -->
     <plurals name="search_results_count">

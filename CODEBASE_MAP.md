@@ -319,7 +319,7 @@
   - *Key Symbols:* `RichHapticEngine`, `HapticStyle`, `setHapticsEnabled`, `isHapticsEnabled`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/RingtoneResolver.kt`: Resolves system, per-SIM slot, or custom ringtone audio URIs and manages playback previews.
-  - *Key Symbols:* `RingtoneResolver`, `IncomingCallSimInfo`, `ImportedRingtoneResult`, `resolveIncomingCallSimInfo`
+  - *Key Symbols:* `RingtoneResolver`, `IncomingCallSimInfo`, `ImportedRingtoneResult`, `resolveIncomingCallSimInfo`, `getFastDisplayTitleForSlot`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/SimCallTracker.kt`: Tracks outgoing call SIM usage in memory to automatically recommend the historically preferred SIM for each contact.
   - *Key Symbols:* `SimCallTracker`, `recordOutgoingCall`, `hashNumber`

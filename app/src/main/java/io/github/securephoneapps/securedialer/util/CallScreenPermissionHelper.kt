@@ -32,6 +32,7 @@ import android.provider.Settings
 import android.telecom.TelecomManager
 import androidx.activity.result.ActivityResultLauncher
 import androidx.core.net.toUri
+import io.github.securephoneapps.securedialer.MyInCallService
 import io.github.securephoneapps.securedialer.util.DebugLog
 
 object CallScreenPermissionHelper {
@@ -256,7 +257,7 @@ object CallScreenPermissionHelper {
         if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {
                 Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
                     putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    putExtra(Settings.EXTRA_CHANNEL_ID, "incoming_call_channel_v4")
+                    putExtra(Settings.EXTRA_CHANNEL_ID, MyInCallService.CHANNEL_INCOMING)
                 }
             }) return
         if (tryLaunchSettingsIntent(context, alwaysNewTask = true) {

@@ -22,6 +22,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -37,6 +38,10 @@ class CallGestureSensorManager(
     private val onFlipFaceDown: () -> Unit = {},
     private val onShake: () -> Unit = {}
 ) : SensorEventListener {
+
+    companion object {
+        private const val TAG = "CallGestureSensorManager"
+    }
 
     private val appContext = context.applicationContext
     private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -70,18 +75,26 @@ class CallGestureSensorManager(
 
         var registeredAny = false
         if (enableProximity) {
-            proximitySensor?.let {
-                if (sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)) {
-                    registeredAny = true
+            proximitySensor?.let { sensor ->
+                try {
+                    if (sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)) {
+                        registeredAny = true
+                    }
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to register proximity sensor listener", e)
                 }
             }
         }
 
         // Only register accelerometer when flip-to-silence or shake is actively requested
         if (isFlipEnabled || isShakeEnabled) {
-            accelerometer?.let {
-                if (sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)) {
-                    registeredAny = true
+            accelerometer?.let { sensor ->
+                try {
+                    if (sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)) {
+                        registeredAny = true
+                    }
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to register accelerometer sensor listener", e)
                 }
             }
         }
@@ -90,7 +103,11 @@ class CallGestureSensorManager(
 
     fun stopListening() {
         if (!isListening || sensorManager == null) return
-        sensorManager.unregisterListener(this)
+        try {
+            sensorManager.unregisterListener(this)
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to unregister sensor listener", e)
+        }
         isListening = false
         isFlipEnabled = false
         isShakeEnabled = false
@@ -119,7 +136,7 @@ class CallGestureSensorManager(
                         wasFaceUp = true
                         faceDownStartTime = 0L
                     } else if (wasFaceUp && z < -7.5f && abs(x) < 4.0f && abs(y) < 4.0f) {
-                        val now = System.currentTimeMillis()
+                        val now = SystemClock.elapsedRealtime()
                         if (faceDownStartTime == 0L) {
                             faceDownStartTime = now
                         } else if (now - faceDownStartTime >= 500L) {
@@ -136,7 +153,7 @@ class CallGestureSensorManager(
                 if (isShakeEnabled) {
                     val gForce = sqrt((x * x + y * y + z * z).toDouble()).toFloat() / SensorManager.GRAVITY_EARTH
                     if (gForce > 2.7f) {
-                        val now = System.currentTimeMillis()
+                        val now = SystemClock.elapsedRealtime()
                         if (now - lastShakeTime > 1500) {
                             lastShakeTime = now
                             onShake()

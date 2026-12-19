@@ -38,7 +38,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
 
-    <!-- Battery Optimization Exemption for Indefinite Ongoing Calls -->
+    <!--
+        PLAY POLICY & OEM SURVIVABILITY REVIEW NOTE:
+        REQUEST_IGNORE_BATTERY_OPTIMIZATIONS is declared strictly for the core Telephony/Default Dialer role:
+        1. Sustains active, ongoing, or on-hold calls without being killed by OEM aggressive task killers.
+        2. Ensures MyInCallService and SecureCallScreeningService can respond to incoming calls when device is in Doze.
+        3. Google Play Policy permits this for core phone/calling functionality with explicit user prompt.
+        DO NOT remove or disable without product team approval as it directly breaks incoming call reliability on aggressive OEM ROMs.
+    -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Allow installation on devices without native telephony (tablets, Chromebooks, Wi-Fi calling) -->
@@ -111,8 +118,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|uiMode|keyboardHidden"
-            android:windowSoftInputMode="adjustPan">
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|uiMode|keyboard|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -168,8 +175,8 @@
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:taskAffinity="${applicationId}.incall"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|uiMode|keyboardHidden"
-            android:windowSoftInputMode="adjustPan" />
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|uiMode|keyboard|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Telecom InCallService Binding -->
         <service
