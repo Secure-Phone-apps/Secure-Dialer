@@ -10,8 +10,10 @@ import androidx.core.content.edit
 import io.github.securephoneapps.securedialer.*
 import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 class DialerSettingsCoordinator(
     private val repository: DialerRepository,
@@ -23,7 +25,11 @@ class DialerSettingsCoordinator(
         prefs.edit { putString(key, value) }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                repository.awaitDao().insertSetting(AppSetting(key, value))
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    repository.awaitDao().insertSetting(AppSetting(key, value))
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }
@@ -32,7 +38,11 @@ class DialerSettingsCoordinator(
         prefs.edit { putBoolean(key, value) }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }
@@ -41,7 +51,11 @@ class DialerSettingsCoordinator(
         prefs.edit { putInt(key, value) }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    repository.awaitDao().insertSetting(AppSetting(key, value.toString()))
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }
@@ -107,10 +121,18 @@ class DialerSettingsCoordinator(
 
     fun updatePreferredSim(sim: String) {
         prefs.edit { putString("preferred_sim", sim) }
-        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) { repository.savePreferredSim(sim) }
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
+            DialerSettingsHydrator.settingsDbMutex.withLock {
+                repository.savePreferredSim(sim)
+            }
+        }
     }
 
     fun updateVoicemailNumber(num: String) {
-        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) { repository.saveVoicemailNumber(num) }
+        scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
+            DialerSettingsHydrator.settingsDbMutex.withLock {
+                repository.saveVoicemailNumber(num)
+            }
+        }
     }
 }

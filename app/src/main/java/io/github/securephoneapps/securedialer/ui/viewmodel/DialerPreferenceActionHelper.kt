@@ -20,9 +20,11 @@ import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.saveCallNote
 import io.github.securephoneapps.securedialer.util.WhatsAppHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 internal object DialerPreferenceActionHelper {
 
@@ -73,10 +75,15 @@ internal object DialerPreferenceActionHelper {
         }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                repository.dao.insertSetting(AppSetting(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode))
-                repository.dao.insertSetting(
-                    AppSetting(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs.toString())
-                )
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    val dao = repository.awaitDao()
+                    dao.insertSetting(AppSetting(DialerViewModel.PREF_BATTERY_WARNING_MODE, mode))
+                    dao.insertSetting(
+                        AppSetting(DialerViewModel.PREF_BATTERY_WARNING_SNOOZE_UNTIL, snoozeUntilMs.toString())
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }
@@ -90,7 +97,11 @@ internal object DialerPreferenceActionHelper {
         prefs.edit { putString("selected_account_filter", accountName) }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                repository.awaitDao().insertSetting(AppSetting("selected_account_filter", accountName))
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    repository.awaitDao().insertSetting(AppSetting("selected_account_filter", accountName))
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }
@@ -108,9 +119,13 @@ internal object DialerPreferenceActionHelper {
         }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                val dao = repository.awaitDao()
-                dao.insertSetting(AppSetting("default_contact_account_name", accountName))
-                dao.insertSetting(AppSetting("default_contact_account_type", accountType))
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    val dao = repository.awaitDao()
+                    dao.insertSetting(AppSetting("default_contact_account_name", accountName))
+                    dao.insertSetting(AppSetting("default_contact_account_type", accountType))
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }
@@ -124,7 +139,11 @@ internal object DialerPreferenceActionHelper {
         prefs.edit { putString("contact_name_format", format.name) }
         scope.launch(DialerSettingsHydrator.settingsDbDispatcher) {
             try {
-                repository.awaitDao().insertSetting(AppSetting("contact_name_format", format.name))
+                DialerSettingsHydrator.settingsDbMutex.withLock {
+                    repository.awaitDao().insertSetting(AppSetting("contact_name_format", format.name))
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Exception) {}
         }
     }

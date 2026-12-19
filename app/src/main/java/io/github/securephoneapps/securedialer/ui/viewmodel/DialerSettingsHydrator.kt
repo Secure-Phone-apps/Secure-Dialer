@@ -24,15 +24,19 @@ import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.util.RingtoneResolver
 import io.github.securephoneapps.securedialer.util.WhatsAppHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal object DialerSettingsHydrator {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val settingsDbDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+    val settingsDbMutex: Mutex = Mutex()
 
     suspend fun hydrateFromRoom(
         vm: DialerViewModel,
@@ -46,9 +50,11 @@ internal object DialerSettingsHydrator {
     ) {
         try {
             val (settings, existingPrefs) = withContext(settingsDbDispatcher) {
-                val loadedSettings = repository.awaitDao().getAllSettingsList().associate { it.key to it.value }
-                val loadedPrefs = prefs.all
-                loadedSettings to loadedPrefs
+                settingsDbMutex.withLock {
+                    val loadedSettings = repository.awaitDao().getAllSettingsList().associate { it.key to it.value }
+                    val loadedPrefs = prefs.all
+                    loadedSettings to loadedPrefs
+                }
             }
             val pendingStrings = ArrayList<Pair<String, String>>()
             val pendingBooleans = ArrayList<Pair<String, Boolean>>()
@@ -325,8 +331,10 @@ internal object DialerSettingsHydrator {
                     stageBoolean("is_post_call_actions_enabled", savedPostCallEnabled)
                 } else {
                     withContext(settingsDbDispatcher) {
-                        if (!isSettingEditedByUser("is_post_call_actions_enabled")) {
-                            repository.awaitDao().insertSetting(AppSetting("is_post_call_actions_enabled", vm.isPostCallActionsEnabled.value.toString()))
+                        settingsDbMutex.withLock {
+                            if (!isSettingEditedByUser("is_post_call_actions_enabled")) {
+                                repository.awaitDao().insertSetting(AppSetting("is_post_call_actions_enabled", vm.isPostCallActionsEnabled.value.toString()))
+                            }
                         }
                     }
                 }
@@ -339,8 +347,10 @@ internal object DialerSettingsHydrator {
                     stageInt("post_call_dismiss_duration_seconds", savedDismissDuration)
                 } else {
                     withContext(settingsDbDispatcher) {
-                        if (!isSettingEditedByUser("post_call_dismiss_duration_seconds")) {
-                            repository.awaitDao().insertSetting(AppSetting("post_call_dismiss_duration_seconds", vm.postCallDismissDurationSeconds.intValue.toString()))
+                        settingsDbMutex.withLock {
+                            if (!isSettingEditedByUser("post_call_dismiss_duration_seconds")) {
+                                repository.awaitDao().insertSetting(AppSetting("post_call_dismiss_duration_seconds", vm.postCallDismissDurationSeconds.intValue.toString()))
+                            }
                         }
                     }
                 }
@@ -423,22 +433,26 @@ internal object DialerSettingsHydrator {
 
             if (pendingStrings.isNotEmpty() || pendingBooleans.isNotEmpty() || pendingInts.isNotEmpty() || pendingLongs.isNotEmpty()) {
                 withContext(settingsDbDispatcher) {
-                    prefs.edit {
-                        for ((k, v) in pendingStrings) {
-                            if (!isSettingEditedByUser(k)) putString(k, v)
-                        }
-                        for ((k, v) in pendingBooleans) {
-                            if (!isSettingEditedByUser(k)) putBoolean(k, v)
-                        }
-                        for ((k, v) in pendingInts) {
-                            if (!isSettingEditedByUser(k)) putInt(k, v)
-                        }
-                        for ((k, v) in pendingLongs) {
-                            if (!isSettingEditedByUser(k)) putLong(k, v)
+                    settingsDbMutex.withLock {
+                        prefs.edit {
+                            for ((k, v) in pendingStrings) {
+                                if (!isSettingEditedByUser(k)) putString(k, v)
+                            }
+                            for ((k, v) in pendingBooleans) {
+                                if (!isSettingEditedByUser(k)) putBoolean(k, v)
+                            }
+                            for ((k, v) in pendingInts) {
+                                if (!isSettingEditedByUser(k)) putInt(k, v)
+                            }
+                            for ((k, v) in pendingLongs) {
+                                if (!isSettingEditedByUser(k)) putLong(k, v)
+                            }
                         }
                     }
                 }
             }
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (_: Exception) {}
     }
 
