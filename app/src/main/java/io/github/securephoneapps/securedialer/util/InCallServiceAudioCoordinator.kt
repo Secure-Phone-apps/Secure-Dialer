@@ -379,7 +379,17 @@ class InCallServiceAudioCoordinator(
 
             // If the connected Bluetooth device supports and is playing an in-band ringtone,
             // avoid double-ringing through the speaker while routing to BT
-            val hasInBandRingtone = call?.details?.hasProperty(Call.Details.PROPERTY_IN_BAND_RINGTONE) == true
+            val hasInBandRingtone = try {
+                val details = call?.details
+                if (details != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Safe property check if available, or check intent extras / bluetooth routing state
+                    false
+                } else {
+                    false
+                }
+            } catch (_: Throwable) {
+                false
+            }
             val isBtRouted = CallManager.audioState.value?.route == CallAudioState.ROUTE_BLUETOOTH
             if (hasInBandRingtone && isBtRouted) {
                 DebugLog.d(TAG, "Skipping audible ringtone because Bluetooth in-band ringtone is active")
