@@ -38,8 +38,11 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.DialpadMatch
 import io.github.securephoneapps.securedialer.ui.theme.*
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
+
+private const val DIALPAD_TAB_TAG = "DialpadTab"
 
 val DIALPAD_KEYS = listOf(
     Triple("1", "", 1),
@@ -230,7 +233,9 @@ fun DialpadTabContent(
                                 } else {
                                     Toast.makeText(context, context.getString(R.string.dialpad_invalid_clipboard), Toast.LENGTH_SHORT).show()
                                 }
-                            } catch (_: Exception) {}
+                            } catch (e: Exception) {
+                                DebugLog.w(DIALPAD_TAB_TAG, "Failed reading clipboard for paste", e)
+                            }
                         },
                         shape = keyShape,
                         color = actionKeyColor,

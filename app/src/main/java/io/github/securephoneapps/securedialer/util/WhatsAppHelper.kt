@@ -9,14 +9,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.telephony.PhoneNumberUtils
-import android.telephony.TelephonyManager
 import android.widget.Toast
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import io.github.securephoneapps.securedialer.R
-import java.util.Locale
 
 enum class WhatsAppFlavor(
     val key: String,
@@ -69,14 +67,10 @@ object WhatsAppHelper {
         }
 
         // Detect country code from SIM or system locale
-        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-        val countryIso = tm?.networkCountryIso?.takeIf { it.isNotBlank() }
-            ?: tm?.simCountryIso?.takeIf { it.isNotBlank() }
-            ?: Locale.getDefault().country.takeIf { it.isNotBlank() }
-            ?: "US"
+        val countryIso = PhoneFormatHelper.getCountryIso(context)
 
         val formattedE164 = try {
-            PhoneNumberUtils.formatNumberToE164(trimmed, countryIso.uppercase())
+            PhoneNumberUtils.formatNumberToE164(trimmed, countryIso)
         } catch (_: Exception) {
             null
         }

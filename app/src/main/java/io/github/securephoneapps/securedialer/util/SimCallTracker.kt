@@ -34,6 +34,7 @@ import kotlin.math.abs
  * minute-boundary bridging and storage pruning.
  */
 object SimCallTracker {
+    private const val TAG = "SimCallTracker"
     private const val PREFS_NAME = "dialer_sim_tracker_prefs"
     private const val MAX_RETENTION_MS = 48 * 60 * 60 * 1000L // 48-hour retention prevents unbounded XML disk growth
     private val HEX_CHARS = "0123456789abcdef".toCharArray()
@@ -41,7 +42,8 @@ object SimCallTracker {
     private val threadLocalSha256 = object : ThreadLocal<MessageDigest?>() {
         override fun initialValue(): MessageDigest? = try {
             MessageDigest.getInstance("SHA-256")
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "SHA-256 unavailable for ThreadLocal digest", e)
             null
         }
     }
@@ -58,7 +60,8 @@ object SimCallTracker {
                 hexChars[i * 2 + 1] = HEX_CHARS[v and 0x0F]
             }
             String(hexChars)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "SHA-256 hashing failed; falling back to hashCode", e)
             number.hashCode().toString()
         }
     }
@@ -101,7 +104,9 @@ object SimCallTracker {
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed persisting outgoing SIM slot mapping", e)
+        }
     }
 
     private fun primeSimTimeCacheIfNecessary(prefs: android.content.SharedPreferences) {
@@ -116,7 +121,9 @@ object SimCallTracker {
                         }
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed priming SIM timestamp cache", e)
+            }
             isSimTimeCachePrimed = true
         }
     }
@@ -174,7 +181,9 @@ object SimCallTracker {
                     return slot
                 }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed reading SIM slot mapping from prefs", e)
+        }
 
         return null
     }
@@ -187,7 +196,8 @@ object SimCallTracker {
             val subManager = context.applicationContext.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
             val count = (subManager?.activeSubscriptionInfoList ?: emptyList()).size
             count > 1
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed querying active SIM subscriptions", e)
             false
         }
     }

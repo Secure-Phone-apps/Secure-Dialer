@@ -46,6 +46,7 @@ import io.github.securephoneapps.securedialer.util.LocaleHelper
 import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun CallDurationText(
@@ -88,7 +89,7 @@ fun CallDurationText(
     } else {
         val mins = durationSeconds / 60
         val secs = durationSeconds % 60
-        "%02d:%02d".format(mins, secs)
+        "%02d:%02d".format(Locale.US, mins, secs)
     }
 
     Text(
@@ -121,6 +122,7 @@ fun InCallHeader(
     onSimulatedSwap: (() -> Unit)? = null,
     onManageConference: (() -> Unit)? = null
 ) {
+    val allCalls by CallManager.calls.collectAsStateWithLifecycle()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(top = 8.dp)
@@ -200,7 +202,7 @@ fun InCallHeader(
             if (isParticipantSheetOpen) {
                 ConferenceParticipantManagementSheet(
                     participants = participants,
-                    allCalls = CallManager.calls.collectAsStateWithLifecycle().value,
+                    allCalls = allCalls,
                     isFake = isFake,
                     contacts = contacts,
                     avatarShapeType = "circular",

@@ -116,8 +116,8 @@ fun SoundAndGesturesSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Incoming Call Display (Screen Active)", highlightedTitle) ||
-                        isMatchTitle("Incoming Call Display", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_incoming_screen_on), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_incoming_screen_on_title), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 IncomingDisplayModeSelectorCard(
@@ -154,8 +154,9 @@ fun SoundAndGesturesSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Incoming Call Display (Screen Off / Locked)", highlightedTitle) ||
-                        isMatchTitle("Full Screen Calls on Lock Screen", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_incoming_screen_off), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_incoming_screen_off_title), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_lockscreen_calling_title), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 IncomingDisplayModeSelectorCard(
@@ -292,8 +293,9 @@ fun SoundAndGesturesSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Dialpad Keypad Tones", highlightedTitle) ||
-                        isMatchTitle("Sound & Gestures Settings", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_keypad_tones), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.search_item_sound_gestures), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_dialpad_tones), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowToggle(
@@ -315,8 +317,8 @@ fun SoundAndGesturesSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Call Vibration & Haptics", highlightedTitle) ||
-                        isMatchTitle("Vibrate", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_call_vibration), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_vibrate), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowToggle(
@@ -338,8 +340,7 @@ fun SoundAndGesturesSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Flip to Silence", highlightedTitle) ||
-                        isMatchTitle("Flip", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.settings_flip_to_silence), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowToggle(
@@ -361,8 +362,8 @@ fun SoundAndGesturesSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Call Swipe Actions", highlightedTitle) ||
-                        isMatchTitle("Swipe", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_swipe_actions), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_swipe_actions), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowToggle(

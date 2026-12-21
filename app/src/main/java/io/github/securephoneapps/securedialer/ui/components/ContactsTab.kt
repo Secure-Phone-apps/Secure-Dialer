@@ -168,6 +168,13 @@ fun ContactsTabContent(
         }
     }
 
+    LaunchedEffect(Unit) {
+        val activePath = pendingExportVcfPath
+        withContext(Dispatchers.IO) {
+            cleanupStaleExportedVcfFiles(context.cacheDir, keepPath = activePath)
+        }
+    }
+
     var searchedIndexEntries by remember { mutableStateOf<List<ContactIndexEntry>>(emptyList()) }
     LaunchedEffect(searchQuery, selectedAccountFilter, nameFormat, showOnlyFavorites) {
         searchedIndexEntries = if (!showOnlyFavorites && searchQuery.isNotEmpty()) {
@@ -362,17 +369,27 @@ fun ContactsTabContent(
                                         if (previousPath != null) {
                                             runCatching { File(previousPath).delete() }
                                         }
+                                        cleanupStaleExportedVcfFiles(context.cacheDir)
+                                        var exportFile: File? = null
+                                        var vcfBytes: ByteArray? = null
                                         try {
-                                            val exportFile = File.createTempFile("selected_contacts_", ".vcf", context.cacheDir)
-                                            exportFile.outputStream().use { os ->
-                                                os.write(vcfData.toByteArray(Charsets.UTF_8))
+                                            val file = File.createTempFile("selected_contacts_", ".vcf", context.cacheDir)
+                                            exportFile = file
+                                            val bytes = vcfData.toByteArray(Charsets.UTF_8)
+                                            vcfBytes = bytes
+                                            file.outputStream().use { os ->
+                                                os.write(bytes)
                                                 os.flush()
                                             }
-                                            exportFile.absolutePath
+                                            file.absolutePath
                                         } catch (ce: CancellationException) {
+                                            exportFile?.let { runCatching { it.delete() } }
                                             throw ce
                                         } catch (_: Exception) {
+                                            exportFile?.let { runCatching { it.delete() } }
                                             null
+                                        } finally {
+                                            vcfBytes?.fill(0)
                                         }
                                     }
                                     if (stagedPath != null) {
@@ -573,5 +590,17 @@ fun ContactsTabContent(
                 selectedContactIds = emptySet()
             }
         )
+    }
+}
+
+private fun cleanupStaleExportedVcfFiles(cacheDir: File, keepPath: String? = null) {
+    val files = runCatching {
+        cacheDir.listFiles { file ->
+            file.isFile && file.name.startsWith("selected_contacts_") && file.name.endsWith(".vcf")
+        }
+    }.getOrNull() ?: return
+    for (file in files) {
+        if (keepPath != null && file.absolutePath == keepPath) continue
+        runCatching { file.delete() }
     }
 }

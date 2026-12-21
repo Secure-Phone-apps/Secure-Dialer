@@ -76,10 +76,9 @@ fun PrivacySecurityAboutSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Biometric App Lock", highlightedTitle) ||
-                        isMatchTitle("Privacy & Security Settings", highlightedTitle) ||
-                        isMatchTitle("App Biometric Lock", highlightedTitle) ||
-                        isMatchTitle("Biometric Lock", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_biometric_app_lock), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.search_item_privacy_security), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_biometric_lock), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -152,8 +151,8 @@ fun PrivacySecurityAboutSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Require Unlock to Answer Calls", highlightedTitle) ||
-                        isMatchTitle("Lock Screen Call Security", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_require_unlock_answer), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_require_unlock_answer), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowToggle(
@@ -178,9 +177,8 @@ fun PrivacySecurityAboutSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Pocket Protection Mode", highlightedTitle) ||
-                        isMatchTitle("Pocket Protection Guard", highlightedTitle) ||
-                        isMatchTitle("Pocket Protection", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_pocket_protection), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_pocket_protection), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowToggle(
@@ -211,9 +209,8 @@ fun PrivacySecurityAboutSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("App Version & Device Specifications", highlightedTitle) ||
-                        isMatchTitle("App Information & Changelog", highlightedTitle) ||
-                        isMatchTitle("About", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_app_version_specs), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_about), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowNav(
@@ -234,8 +231,7 @@ fun PrivacySecurityAboutSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Zero-Data Privacy Policy", highlightedTitle) ||
-                        isMatchTitle("Privacy", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.settings_privacy), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowNav(
@@ -262,9 +258,9 @@ fun PrivacySecurityAboutSettings(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 cardBgColor = cardBgColor,
-                isHighlighted = isMatchTitle("Help & Customer Support", highlightedTitle) ||
-                        isMatchTitle("Support Open Source Development", highlightedTitle) ||
-                        isMatchTitle("GitHub", highlightedTitle),
+                isHighlighted = isMatchTitle(stringResource(R.string.search_item_help_support), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_contribute_github), highlightedTitle) ||
+                        isMatchTitle(stringResource(R.string.settings_support_title), highlightedTitle),
                 shape = MaterialTheme.shapes.medium
             ) {
                 SettingsRowNav(

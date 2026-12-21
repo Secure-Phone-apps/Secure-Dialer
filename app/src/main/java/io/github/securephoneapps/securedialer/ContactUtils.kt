@@ -23,6 +23,7 @@ import android.os.Build
 import android.provider.ContactsContract
 import androidx.annotation.VisibleForTesting
 import io.github.securephoneapps.securedialer.data.AppDatabase
+import io.github.securephoneapps.securedialer.data.FastCacheCrypto
 import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledAddress
@@ -34,7 +35,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
@@ -76,7 +76,7 @@ object ContactCache {
     fun init(context: Context) {
         if (initialized.compareAndSet(false, true)) {
             awaitPendingDiskWrites()
-            val loaded = loadFromDisk(context.applicationContext)
+            val loaded = loadFromDisk(context.applicationContext ?: context)
             if (loaded.isNotEmpty()) {
                 indexContactsInternal(loaded, emptyList(), updateLists = true)
                 isDiskLoaded = true
@@ -101,7 +101,7 @@ object ContactCache {
     }
 
     private fun scheduleSaveToDisk(context: Context, contacts: List<Contact>) {
-        val appContext = context.applicationContext
+        val appContext = context.applicationContext ?: context
         synchronized(diskLock) {
             val future = diskExecutor.submit {
                 saveToDisk(appContext, contacts)
@@ -190,8 +190,17 @@ object ContactCache {
         val file = getCacheFile(context)
         if (!file.exists() || file.length() == 0L) return emptyList()
 
+        var plainBytes: ByteArray? = null
         return try {
-            val jsonStr = file.readText(Charsets.UTF_8)
+            val rawBytes = file.readBytes()
+            if (!FastCacheCrypto.isEncryptedEnvelope(rawBytes)) {
+                // Purge legacy plaintext cache file immediately; Room/sync will repopulate encrypted
+                runCatching { file.delete() }
+                return emptyList()
+            }
+            val decrypted = FastCacheCrypto.decrypt(context, rawBytes) ?: return emptyList()
+            plainBytes = decrypted
+            val jsonStr = String(decrypted, Charsets.UTF_8)
             val jsonArray = JSONArray(jsonStr)
             val list = ArrayList<Contact>(jsonArray.length())
             for (i in 0 until jsonArray.length()) {
@@ -202,27 +211,42 @@ object ContactCache {
         } catch (e: Throwable) {
             DebugLog.w("ContactCache", "Failed reading contacts fast disk cache", e)
             emptyList()
+        } finally {
+            plainBytes?.fill(0)
         }
     }
 
     private fun saveToDisk(context: Context, contacts: List<Contact>) {
+        var tempFile: File? = null
         try {
             val targetFile = getCacheFile(context)
             val parent = targetFile.parentFile
             if (parent != null && !parent.exists()) {
                 parent.mkdirs()
             }
-            val tempFile = File(parent, "$CACHE_FILE_NAME.tmp")
             val jsonArray = JSONArray()
             for (contact in contacts) {
                 jsonArray.put(contactToJson(contact))
             }
-            tempFile.writeText(jsonArray.toString(), Charsets.UTF_8)
-            if (!tempFile.renameTo(targetFile)) {
+            val plainBytes = jsonArray.toString().toByteArray(Charsets.UTF_8)
+            val encrypted = try {
+                FastCacheCrypto.encrypt(context, plainBytes)
+            } finally {
+                plainBytes.fill(0)
+            }
+            if (encrypted == null) return
+
+            val staging = File(parent, "$CACHE_FILE_NAME.tmp")
+            tempFile = staging
+            staging.writeBytes(encrypted)
+            if (!staging.renameTo(targetFile)) {
                 targetFile.delete()
-                tempFile.renameTo(targetFile)
+                if (!staging.renameTo(targetFile)) {
+                    runCatching { staging.delete() }
+                }
             }
         } catch (e: Throwable) {
+            tempFile?.let { runCatching { it.delete() } }
             DebugLog.w("ContactCache", "Failed writing contacts fast disk cache", e)
         }
     }

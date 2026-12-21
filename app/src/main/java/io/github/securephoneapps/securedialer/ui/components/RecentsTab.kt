@@ -52,8 +52,11 @@ import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.MultiSimManager
 import java.util.Calendar
+
+private const val RECENTS_TAB_TAG = "RecentsTab"
 
 @Composable
 fun RecentsTabContent(
@@ -198,7 +201,9 @@ fun RecentsTabContent(
                             lifecycleOwner.lifecycle.removeObserver(observer)
                             try {
                                 context.unregisterReceiver(timeReceiver)
-                            } catch (_: IllegalArgumentException) {}
+                            } catch (e: IllegalArgumentException) {
+                                DebugLog.w(RECENTS_TAB_TAG, "Time receiver already unregistered", e)
+                            }
                         }
                     }
                     LaunchedEffect(todayStartMs) {

@@ -553,7 +553,8 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
                 true
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                DebugLog.w(TAG, "Could not persist URI permission for selected ringtone", t)
                 false
             }
             val uriStr = pickedUri.toString()

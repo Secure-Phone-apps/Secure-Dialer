@@ -112,6 +112,7 @@ fun ActiveCallScreen(
     val allCalls by CallManager.calls.collectAsStateWithLifecycle()
     val currentCall by CallManager.currentCall.collectAsStateWithLifecycle()
     val isConferenceActiveFlow by CallManager.isConferenceActive.collectAsStateWithLifecycle()
+    val canMergeCalls by CallManager.canMergeCalls.collectAsStateWithLifecycle()
 
     var isMuted by remember { mutableStateOf(false) }
     var isSpeakerOn by remember { mutableStateOf(false) }
@@ -354,7 +355,7 @@ fun ActiveCallScreen(
                                     isAddCallDialogOpen = true
                                 }
                             },
-                            canMerge = isFake || !simulatedHeldName.isNullOrBlank() || CallManager.canMergeCalls.collectAsStateWithLifecycle().value,
+                            canMerge = isFake || !simulatedHeldName.isNullOrBlank() || canMergeCalls,
                             onMergeCalls = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.SUCCESS)
                                 if (isFake || !simulatedHeldName.isNullOrBlank()) {

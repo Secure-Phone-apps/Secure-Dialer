@@ -54,8 +54,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/BaseDialerActivity.kt`: Abstract base activity providing locale override injection, system bar edge-to-edge configuration, and theme lifecycle management.
   - *Key Symbols:* `BaseDialerActivity`, `attachBaseContext`, `onCreate`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/CallLogCache.kt`: Thread-safe in-memory cache for call log records providing instantaneous UI recents rendering without blocking the disk.
-  - *Key Symbols:* `CallLogCache`, `init`, `awaitDiskLoad`, `getSnapshot`, `updateSnapshot`
+- `app/src/main/java/io/github/securephoneapps/securedialer/CallLogCache.kt`: Thread-safe in-memory and AES-256-GCM encrypted direct-boot cache for call log records providing instantaneous UI recents rendering.
+  - *Key Symbols:* `CallLogCache`, `init`, `awaitDiskLoad`, `getSnapshot`, `update`, `clear`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/CallManager.kt`: Singleton telephony manager coordinating native Telecom calls, simulated fake calls, audio state, and conference sessions.
   - *Key Symbols:* `CallManager`, `FakeCallOverlayState`, `FakeCallOverlayAction`, `currentCalls`, `activeCallState`
@@ -63,7 +63,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/CallManagerCallbackHelper.kt`: Telecom Call.Callback listener dispatching native state transitions, hold updates, and conference hierarchy changes to CallManager.
   - *Key Symbols:* `CallManagerCallbackHelper`, `createCallCallback`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ContactUtils.kt`: Thread-safe in-memory contact index snapshot and name format cache providing sub-millisecond dialpad and search lookups.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ContactUtils.kt`: Thread-safe in-memory and AES-256-GCM encrypted direct-boot contact index snapshot and name format cache providing sub-millisecond dialpad and search lookups.
   - *Key Symbols:* `ContactCache`, `IndexSnapshot`, `ContactNameFormat`, `init`, `getSnapshotContacts`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/DialerApplication.kt`: Application entry point initializing SQLCipher encryption, direct-boot SharedPreferences, and system notification channels.
@@ -128,7 +128,10 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/data/DialerDao.kt`: Room Data Access Object defining indexed SQLite queries, Flow streams, and batch upserts for contacts, recents, and settings.
   - *Key Symbols:* `DialerDao`, `getContactsPaged`, `getCallRecordsPaged`, `getContactIndexEntries`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/data/SqlCipherIntegrityHelper.kt`: Validates SQLite database header integrity, verifies SQLCipher cipher keys, and executes database file quarantine on corruption.
+- `app/src/main/java/io/github/securephoneapps/securedialer/data/FastCacheCrypto.kt`: AES-256-GCM envelope helper encrypting direct-boot fast-load disk caches with Android Keystore-backed keys (and ephemeral test key in Robolectric).
+  - *Key Symbols:* `FastCacheCrypto`, `isEncryptedEnvelope`, `encrypt`, `decrypt`
+
+- `app/src/main/java/io/github/securephoneapps/securedialer/data/SqlCipherIntegrityHelper.kt`: Validates SQLite database header integrity, verifies SQLCipher cipher keys, migrates plaintext databases using wiped hex buffers, and executes database file quarantine on corruption.
   - *Key Symbols:* `SqlCipherIntegrityHelper`, `ensureDatabaseIntegrity`, `quarantineDatabaseFiles`, `canOpenDatabase`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/data/VcfBackupCoordinator.kt`: High-level coordinator handling contact vCard (.vcf) file import and export with batch processing and progress tracking.

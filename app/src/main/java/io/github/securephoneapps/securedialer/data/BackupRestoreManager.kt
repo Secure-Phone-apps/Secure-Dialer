@@ -25,6 +25,7 @@ import io.github.securephoneapps.securedialer.DialerRepository
 import io.github.securephoneapps.securedialer.model.*
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import io.github.securephoneapps.securedialer.util.RingtoneResolver
 import kotlinx.coroutines.CancellationException
@@ -179,11 +180,22 @@ object BackupRestoreManager {
 
     suspend fun writeTextToUri(context: Context, uri: Uri, content: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            context.contentResolver.openOutputStream(uri)?.use { os ->
-                OutputStreamWriter(os, Charsets.UTF_8).use { it.write(content); it.flush() }
+            val outputStream = context.contentResolver.openOutputStream(uri)
+            if (outputStream == null) {
+                DebugLog.w("BackupRestoreManager", "openOutputStream returned null for backup destination")
+                return@withContext false
+            }
+            outputStream.use { os ->
+                OutputStreamWriter(os, Charsets.UTF_8).use { writer ->
+                    writer.write(content)
+                    writer.flush()
+                }
             }
             true
-        } catch (_: Exception) {
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            DebugLog.w("BackupRestoreManager", "Failed writing text to backup URI", e)
             false
         }
     }

@@ -111,4 +111,35 @@ class CallLogCacheAndInstantRecentsTest {
         assertFalse("isLoadingPermissions must be false on startup when evaluated", vm.isLoadingPermissions.value)
         assertTrue("isCallLogInitialLoadComplete must be true when cache is populated", vm.isCallLogInitialLoadComplete.value)
     }
+
+    @Test
+    fun `CallLogCache update emptyList clears memory and disk cache`() {
+        val records = listOf(createTestRecord(701, name = "Stale One"), createTestRecord(702, name = "Stale Two"))
+        CallLogCache.update(records, context)
+        CallLogCache.awaitDiskPersistenceForTesting()
+        assertEquals(2, CallLogCache.getSnapshot().size)
+
+        CallLogCache.update(emptyList(), context)
+        assertTrue("In-memory cache must be cleared immediately", CallLogCache.getSnapshot().isEmpty())
+        CallLogCache.awaitDiskPersistenceForTesting()
+
+        CallLogCache.resetForTesting()
+        CallLogCache.init(context)
+        assertTrue("Disk cache must remain empty after re-init", CallLogCache.getSnapshot().isEmpty())
+    }
+
+    @Test
+    fun `CallLogCache clear removes memory and disk cache`() {
+        CallLogCache.update(listOf(createTestRecord(801, name = "Cleared Contact")), context)
+        CallLogCache.awaitDiskPersistenceForTesting()
+        assertEquals(1, CallLogCache.getSnapshot().size)
+
+        CallLogCache.clear(context)
+        assertTrue("In-memory cache must be empty after clear()", CallLogCache.getSnapshot().isEmpty())
+        CallLogCache.awaitDiskPersistenceForTesting()
+
+        CallLogCache.resetForTesting()
+        CallLogCache.init(context)
+        assertTrue("Disk cache must be empty after clear() and re-init", CallLogCache.getSnapshot().isEmpty())
+    }
 }

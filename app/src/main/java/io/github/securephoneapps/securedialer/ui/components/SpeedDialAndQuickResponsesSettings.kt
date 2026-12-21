@@ -44,6 +44,14 @@ fun SpeedDialAndQuickResponsesSettings(
     val speedDialEntities by viewModel.speedDialFlow.collectAsStateWithLifecycle()
     val quickResponsesEntities by viewModel.quickResponsesFlow.collectAsStateWithLifecycle()
 
+    val speedDialCategoryKey = stringResource(R.string.search_item_speed_dial_quick_reply)
+    val speedDialSearchKey = stringResource(R.string.search_item_speed_dial_shortcuts)
+    val speedDialTitle = stringResource(R.string.settings_speed_dial)
+    val quickReplySearchKey = stringResource(R.string.search_item_quick_decline_replies)
+    val quickReplyTitle = stringResource(R.string.settings_quick_responses)
+    val isSpeedDialSearchMatch = isMatchTitle(speedDialSearchKey, highlightedTitle)
+    val isQuickReplySearchMatch = isMatchTitle(quickReplySearchKey, highlightedTitle)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -57,19 +65,20 @@ fun SpeedDialAndQuickResponsesSettings(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             cardBgColor = cardBgColor,
-            isHighlighted = isMatchTitle("Speed Dial Shortcuts (Keys 1–9)", highlightedTitle) ||
-                    isMatchTitle("Speed Dial", highlightedTitle),
+            isHighlighted = isSpeedDialSearchMatch ||
+                    isMatchTitle(speedDialCategoryKey, highlightedTitle) ||
+                    isMatchTitle(speedDialTitle, highlightedTitle),
             shape = MaterialTheme.shapes.medium
         ) {
             ExpandableSettingsCard(
-                title = stringResource(R.string.settings_speed_dial),
+                title = speedDialTitle,
                 subtitle = stringResource(R.string.settings_speed_dial_sub),
                 icon = Icons.Default.TouchApp,
                 iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 cardBgColor = Color.Transparent,
                 badgeText = if (speedDialEntities.isNotEmpty()) "${speedDialEntities.size}" else null,
-                initiallyExpanded = isMatchTitle("Speed Dial Shortcuts (Keys 1–9)", highlightedTitle)
+                initiallyExpanded = isSpeedDialSearchMatch
             ) {
                 SpeedDialSettings(viewModel = viewModel, cardBgColor = cardBgColor)
             }
@@ -81,19 +90,19 @@ fun SpeedDialAndQuickResponsesSettings(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             cardBgColor = cardBgColor,
-            isHighlighted = isMatchTitle("Quick Decline Text Replies", highlightedTitle) ||
-                    isMatchTitle("Quick Reply", highlightedTitle),
+            isHighlighted = isQuickReplySearchMatch ||
+                    isMatchTitle(quickReplyTitle, highlightedTitle),
             shape = MaterialTheme.shapes.medium
         ) {
             ExpandableSettingsCard(
-                title = stringResource(R.string.settings_quick_responses),
+                title = quickReplyTitle,
                 subtitle = stringResource(R.string.quick_decline_messages),
                 icon = Icons.Default.Quickreply,
                 iconBgColor = MaterialTheme.colorScheme.secondaryContainer,
                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                 cardBgColor = Color.Transparent,
                 badgeText = if (quickResponsesEntities.isNotEmpty()) "${quickResponsesEntities.size}" else null,
-                initiallyExpanded = isMatchTitle("Quick Decline Text Replies", highlightedTitle)
+                initiallyExpanded = isQuickReplySearchMatch
             ) {
                 QuickResponsesSettings(viewModel = viewModel, cardBgColor = cardBgColor)
             }

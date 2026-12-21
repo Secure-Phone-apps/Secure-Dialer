@@ -571,7 +571,7 @@ class DialerRepository private constructor(rawContext: Context) {
     }
 
     suspend fun clearAllCallLogs() {
-        CallLogCache.update(emptyList(), context)
+        CallLogCache.clear(context)
         dao.clearCallLogs()
         try {
             context.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null)

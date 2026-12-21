@@ -73,6 +73,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.MultiSimManager
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.util.RingtoneResolver
@@ -80,6 +81,8 @@ import io.github.securephoneapps.securedialer.util.SimAccountInfo
 import io.github.securephoneapps.securedialer.util.launchWithReLockBypass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private const val RINGTONE_SECTION_TAG = "RingtoneSettings"
 
 @Composable
 fun RingtoneSettingsSection(
@@ -214,10 +217,8 @@ fun RingtoneSettingsSection(
         isHighlighted = isMatchTitle(stringResource(R.string.search_item_ringtones), highlightedTitle) ||
             isMatchTitle(sim1RowTitle, highlightedTitle) ||
             isMatchTitle(sim2RowTitle, highlightedTitle) ||
-            isMatchTitle("Ringtone", highlightedTitle) ||
-            isMatchTitle("SIM 1 Ringtone", highlightedTitle) ||
-            isMatchTitle("SIM 2 Ringtone", highlightedTitle) ||
-            isMatchTitle("Ringtones (SIM 1 & SIM 2)", highlightedTitle),
+            isMatchTitle(stringResource(R.string.settings_phone_ringtone), highlightedTitle) ||
+            isMatchTitle(stringResource(R.string.settings_sim_ringtones_nav), highlightedTitle),
         shape = MaterialTheme.shapes.medium
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -297,13 +298,15 @@ fun RingtoneSettingsSection(
                 }
                 val canLaunchSystemPicker = try {
                     pickerIntent.resolveActivity(context.packageManager) != null
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    DebugLog.w(RINGTONE_SECTION_TAG, "Failed resolving system ringtone picker activity", t)
                     false
                 }
                 if (canLaunchSystemPicker) {
                     try {
                         systemPickerLauncher.launchWithReLockBypass(pickerIntent)
-                    } catch (_: Throwable) {
+                    } catch (t: Throwable) {
+                        DebugLog.w(RINGTONE_SECTION_TAG, "Failed launching system ringtone picker", t)
                         fallbackListSlot = slot
                     }
                 } else {
@@ -315,7 +318,8 @@ fun RingtoneSettingsSection(
                 dialogSlot = null
                 try {
                     audioFileLauncher.launchWithReLockBypass(arrayOf("audio/*"))
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    DebugLog.w(RINGTONE_SECTION_TAG, "Failed launching custom audio document picker", t)
                     Toast.makeText(
                         context,
                         context.getString(R.string.ringtone_custom_import_failed),
@@ -603,7 +607,9 @@ private fun BuiltInRingtoneListDialog(
         onDispose {
             try {
                 previewRingtone?.stop()
-            } catch (_: Throwable) {}
+            } catch (t: Throwable) {
+                DebugLog.w(RINGTONE_SECTION_TAG, "Failed stopping ringtone preview on dispose", t)
+            }
             previewRingtone = null
         }
     }
@@ -672,7 +678,9 @@ private fun BuiltInRingtoneListDialog(
                                                     .build()
                                                 play()
                                             }
-                                        } catch (_: Throwable) {}
+                                        } catch (t: Throwable) {
+                                            DebugLog.w(RINGTONE_SECTION_TAG, "Failed playing selected ringtone preview", t)
+                                        }
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,

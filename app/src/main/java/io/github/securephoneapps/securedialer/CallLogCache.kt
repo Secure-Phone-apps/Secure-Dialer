@@ -7,6 +7,7 @@ package io.github.securephoneapps.securedialer
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
+import io.github.securephoneapps.securedialer.data.FastCacheCrypto
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.util.DebugLog
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
@@ -81,16 +81,26 @@ object CallLogCache {
 
     fun getSnapshot(): List<CallRecord> = _snapshotFlow.value
 
+    fun clear(context: Context? = null) {
+        _snapshotFlow.value = emptyList()
+        isDiskLoaded = true
+        _diskLoadFinishedFlow.value = true
+        diskLoadDeferred.complete(Unit)
+        if (context != null) {
+            scheduleDeleteFromDisk(context)
+        }
+    }
+
     fun update(records: List<CallRecord>, context: Context? = null) {
-        if (records.isEmpty() && _snapshotFlow.value.isNotEmpty()) {
-            // Defensive: do not overwrite an active primed cache with an accidental empty emission
+        if (records.isEmpty()) {
+            clear(context)
             return
         }
         _snapshotFlow.value = records
         isDiskLoaded = true
         _diskLoadFinishedFlow.value = true
         diskLoadDeferred.complete(Unit)
-        if (context != null && records.isNotEmpty()) {
+        if (context != null) {
             val toSave = if (records.size > MAX_PERSISTED_RECORDS) records.take(MAX_PERSISTED_RECORDS) else records
             scheduleSaveToDisk(context, toSave)
         }
@@ -124,10 +134,20 @@ object CallLogCache {
     }
 
     private fun scheduleSaveToDisk(context: Context, records: List<CallRecord>) {
-        val appContext = context.applicationContext
+        val appContext = context.applicationContext ?: context
         synchronized(diskLock) {
             val future = diskExecutor.submit {
                 saveToDisk(appContext, records)
+            }
+            pendingSaveFuture.set(future)
+        }
+    }
+
+    private fun scheduleDeleteFromDisk(context: Context) {
+        val appContext = context.applicationContext ?: context
+        synchronized(diskLock) {
+            val future = diskExecutor.submit {
+                deleteFromDisk(appContext)
             }
             pendingSaveFuture.set(future)
         }
@@ -154,8 +174,17 @@ object CallLogCache {
         val file = getCacheFile(context)
         if (!file.exists() || file.length() == 0L) return emptyList()
 
+        var plainBytes: ByteArray? = null
         return try {
-            val jsonStr = file.readText(Charsets.UTF_8)
+            val rawBytes = file.readBytes()
+            if (!FastCacheCrypto.isEncryptedEnvelope(rawBytes)) {
+                // Purge legacy plaintext cache file immediately; Room will repopulate encrypted
+                runCatching { file.delete() }
+                return emptyList()
+            }
+            val decrypted = FastCacheCrypto.decrypt(context, rawBytes) ?: return emptyList()
+            plainBytes = decrypted
+            val jsonStr = String(decrypted, Charsets.UTF_8)
             val jsonArray = JSONArray(jsonStr)
             val list = ArrayList<CallRecord>(jsonArray.length())
             for (i in 0 until jsonArray.length()) {
@@ -166,28 +195,58 @@ object CallLogCache {
         } catch (e: Throwable) {
             DebugLog.w("CallLogCache", "Failed reading fast disk cache", e)
             emptyList()
+        } finally {
+            plainBytes?.fill(0)
         }
     }
 
     private fun saveToDisk(context: Context, records: List<CallRecord>) {
+        var tempFile: File? = null
         try {
             val targetFile = getCacheFile(context)
             val parent = targetFile.parentFile
             if (parent != null && !parent.exists()) {
                 parent.mkdirs()
             }
-            val tempFile = File(parent, "$CACHE_FILE_NAME.tmp")
             val jsonArray = JSONArray()
             for (record in records) {
                 jsonArray.put(callRecordToJson(record))
             }
-            tempFile.writeText(jsonArray.toString(), Charsets.UTF_8)
-            if (!tempFile.renameTo(targetFile)) {
+            val plainBytes = jsonArray.toString().toByteArray(Charsets.UTF_8)
+            val encrypted = try {
+                FastCacheCrypto.encrypt(context, plainBytes)
+            } finally {
+                plainBytes.fill(0)
+            }
+            if (encrypted == null) return
+
+            val staging = File(parent, "$CACHE_FILE_NAME.tmp")
+            tempFile = staging
+            staging.writeBytes(encrypted)
+            if (!staging.renameTo(targetFile)) {
                 targetFile.delete()
-                tempFile.renameTo(targetFile)
+                if (!staging.renameTo(targetFile)) {
+                    runCatching { staging.delete() }
+                }
             }
         } catch (e: Throwable) {
+            tempFile?.let { runCatching { it.delete() } }
             DebugLog.w("CallLogCache", "Failed writing fast disk cache", e)
+        }
+    }
+
+    private fun deleteFromDisk(context: Context) {
+        try {
+            val targetFile = getCacheFile(context)
+            val tempFile = File(targetFile.parentFile, "$CACHE_FILE_NAME.tmp")
+            if (tempFile.exists()) {
+                tempFile.delete()
+            }
+            if (targetFile.exists()) {
+                targetFile.delete()
+            }
+        } catch (e: Throwable) {
+            DebugLog.w("CallLogCache", "Failed deleting fast disk cache", e)
         }
     }
 

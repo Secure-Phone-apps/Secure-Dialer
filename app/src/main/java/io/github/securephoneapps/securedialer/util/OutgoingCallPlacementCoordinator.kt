@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import io.github.securephoneapps.securedialer.R
 
 internal object OutgoingCallPlacementCoordinator {
+    private const val TAG = "OutgoingCallPlacement"
 
     fun formatOutgoingNumberWithClir(
         number: String,
@@ -50,13 +51,16 @@ internal object OutgoingCallPlacementCoordinator {
             try {
                 val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
                 if (tm?.isEmergencyNumber(trimmed) == true) return true
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed checking emergency number via TelephonyManager", e)
+            }
         }
 
         @Suppress("DEPRECATION")
         return try {
             PhoneNumberUtils.isEmergencyNumber(trimmed)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed checking emergency number via PhoneNumberUtils", e)
             false
         }
     }
@@ -125,7 +129,8 @@ internal object OutgoingCallPlacementCoordinator {
             try {
                 activeCallToHold.hold()
                 didHoldActiveCall = true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed holding active call before placing outgoing call", e)
                 didHoldActiveCall = false
             }
         }
@@ -139,7 +144,8 @@ internal object OutgoingCallPlacementCoordinator {
             try {
                 tm.placeCall(uri, extras)
                 placedSuccessfully = true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "TelecomManager.placeCall failed", e)
                 placedSuccessfully = false
             }
         }
@@ -152,7 +158,8 @@ internal object OutgoingCallPlacementCoordinator {
                 }
                 context.startActivity(callIntent)
                 placedSuccessfully = true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "ACTION_CALL fallback failed", e)
                 placedSuccessfully = false
             }
         }
@@ -162,14 +169,18 @@ internal object OutgoingCallPlacementCoordinator {
             if (didHoldActiveCall) {
                 try {
                     activeCallToHold?.unhold()
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed unholding active call after placement failure", e)
+                }
             }
             try {
                 val dialIntent = Intent(Intent.ACTION_DIAL, uri).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 context.startActivity(dialIntent)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "ACTION_DIAL fallback failed", e)
+            }
         }
     }
 
@@ -184,7 +195,9 @@ internal object OutgoingCallPlacementCoordinator {
                 currentCall.reject(true, textMessage)
                 Toast.makeText(context, context.getString(R.string.sms_sent), Toast.LENGTH_SHORT).show()
                 return
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Call.reject with message failed", e)
+            }
         }
 
         currentCall?.disconnect()
@@ -194,7 +207,8 @@ internal object OutgoingCallPlacementCoordinator {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(intent)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "SMS fallback intent failed", e)
             Toast.makeText(context, context.getString(R.string.sms_failed), Toast.LENGTH_SHORT).show()
         }
     }

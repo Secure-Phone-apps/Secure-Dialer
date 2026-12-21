@@ -391,25 +391,7 @@ internal fun CallerIdClirCard(
     }
 }
 
-internal fun openSystemPhoneAccountSettings(context: Context) {
-    val intents = listOf(
-        Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS),
-        Intent("android.telecom.action.SHOW_CALL_SETTINGS"),
-        Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS),
-        Intent(Settings.ACTION_WIRELESS_SETTINGS),
-        Intent(Settings.ACTION_SETTINGS)
-    )
-    for (intent in intents) {
-        try {
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            BiometricReLockGuard.beginExternalFlow()
-            context.startActivity(intent)
-            return
-        } catch (_: Exception) {
-            BiometricReLockGuard.clear()
-        }
-    }
-}
+internal fun openSystemPhoneAccountSettings(context: Context) = openSystemCallerIdSettings(context)
 
 fun openSystemCallerIdSettings(context: Context) {
     val intents = listOf(

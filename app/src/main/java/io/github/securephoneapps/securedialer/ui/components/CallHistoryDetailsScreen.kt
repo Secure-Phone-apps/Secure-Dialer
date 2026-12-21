@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -56,7 +57,6 @@ fun CallHistoryDetailsScreen(
     BackHandler(enabled = enableBackHandler, onBack = onBack)
 
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
     val primaryRecord = logs.firstOrNull() ?: return
     val hasValidNumber = number.isNotBlank()
 
@@ -73,8 +73,9 @@ fun CallHistoryDetailsScreen(
 
     fun deleteAllLogsWithNumber() {
         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
-        coroutineScope.launch(Dispatchers.IO) {
-            logs.forEach { log -> viewModel.deleteCallLog(log.id) }
+        val logIds = logs.map { it.id }
+        viewModel.viewModelScope.launch(Dispatchers.IO) {
+            logIds.forEach { id -> viewModel.deleteCallLog(id) }
         }
         onBack()
     }

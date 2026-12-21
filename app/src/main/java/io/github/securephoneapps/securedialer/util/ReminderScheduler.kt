@@ -23,8 +23,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import io.github.securephoneapps.securedialer.data.AppDatabase
+import kotlinx.coroutines.CancellationException
 
 object ReminderScheduler {
+    private const val TAG = "ReminderScheduler"
 
     fun schedule(
         context: Context,
@@ -63,7 +65,8 @@ object ReminderScheduler {
                 // Fires reliably during Doze mode without needing exact alarm permission
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
             }
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            DebugLog.w(TAG, "Exact alarm permission revoked; falling back to inexact alarm", e)
             // Safe fallback if revoked mid-execution
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeMillis, pendingIntent)
         }
@@ -85,7 +88,9 @@ object ReminderScheduler {
             try {
                 alarmManager.cancel(pendingIntent)
                 pendingIntent.cancel()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed cancelling scheduled reminder alarm", e)
+            }
         }
     }
 
@@ -99,6 +104,10 @@ object ReminderScheduler {
                     schedule(context, reminder.id, reminder.reminderTime, reminder.number, reminder.name)
                 }
             }
-        } catch (_: Throwable) {}
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            DebugLog.w(TAG, "Failed rescheduling pending reminders", t)
+        }
     }
 }

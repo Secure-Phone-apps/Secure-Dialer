@@ -46,6 +46,7 @@ import io.github.securephoneapps.securedialer.ui.theme.getCallGreenColor
 import io.github.securephoneapps.securedialer.ui.theme.getDeclineRedColor
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun MinimizedCallBanner(
@@ -80,7 +81,7 @@ fun MinimizedCallBanner(
     val formattedTime = remember(callDuration) {
         val mins = callDuration / 60
         val secs = callDuration % 60
-        "%02d:%02d".format(mins, secs)
+        "%02d:%02d".format(Locale.US, mins, secs)
     }
 
     // FIXED: Fully localized telephony status strings
@@ -151,7 +152,7 @@ fun MinimizedCallBanner(
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
-                        contentDescription = stringResource(R.string.btn_answer),
+                        contentDescription = stringResource(R.string.desc_expand_full_screen),
                         modifier = Modifier.size(24.dp)
                     )
                 }

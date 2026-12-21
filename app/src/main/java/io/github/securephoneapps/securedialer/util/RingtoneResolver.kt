@@ -74,8 +74,7 @@ object RingtoneResolver {
     private val TOKEN_SPLIT_REGEX = Regex("[^A-Za-z0-9]+")
     private val ZERO_BASED_HANDLE_REGEX = Regex("(?:^|[\\W_])(?:sim|slot|sub)?[_-]?0(?:$|[\\W_])", RegexOption.IGNORE_CASE)
     private val ONE_BASED_SLOT2_REGEX = Regex("(?:^|[\\W_])(?:sim|slot|sub)[_-]?2(?:$|[\\W_])", RegexOption.IGNORE_CASE)
-    private val ONE_BASED_SLOT1_REGEX = Regex("(?:^|[\\W_])(?:sim|slot|sub)[_-]?1(?:$|[\\W_])", RegexOption.IGNORE_CASE)
-    private val ZERO_BASED_SLOT1_REGEX = Regex("(?:^|[\\W_])(?:sim|slot|sub)[_-]?1(?:$|[\\W_])", RegexOption.IGNORE_CASE)
+    private val SLOT1_TOKEN_REGEX = Regex("(?:^|[\\W_])(?:sim|slot|sub)[_-]?1(?:$|[\\W_])", RegexOption.IGNORE_CASE)
     private val ZERO_BASED_SLOT0_REGEX = Regex("(?:^|[\\W_])(?:sim|slot|sub)[_-]?0(?:$|[\\W_])", RegexOption.IGNORE_CASE)
 
     fun prefKeyForSlot(simSlot: Int): String =
@@ -253,11 +252,11 @@ object RingtoneResolver {
         } || rawId == "0" || rawId.endsWith("_0") || ZERO_BASED_SLOT0_REGEX.containsMatchIn(rawId)
 
         if (usesZeroBased) {
-            if (rawId == "1" || rawId.endsWith("_1") || ZERO_BASED_SLOT1_REGEX.containsMatchIn(rawId)) return 2
+            if (rawId == "1" || rawId.endsWith("_1") || SLOT1_TOKEN_REGEX.containsMatchIn(rawId)) return 2
             if (rawId == "0" || rawId.endsWith("_0") || ZERO_BASED_SLOT0_REGEX.containsMatchIn(rawId)) return 1
         } else {
             if (ONE_BASED_SLOT2_REGEX.containsMatchIn(rawId) || rawId.endsWith("_2") || rawId == "2") return 2
-            if (ONE_BASED_SLOT1_REGEX.containsMatchIn(rawId) || rawId.endsWith("_1") || rawId == "1") return 1
+            if (SLOT1_TOKEN_REGEX.containsMatchIn(rawId) || rawId.endsWith("_1") || rawId == "1") return 1
         }
 
         return null

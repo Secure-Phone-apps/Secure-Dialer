@@ -153,22 +153,13 @@ object RichHapticEngine {
                 } catch (_: Exception) {
                     // Fallback to calibrated multi-pulse waveform / OneShot for ERM motors
                     val fallbackEffect = buildFallbackEffect(style)
-                    vibrateWithTouchAttributesOrLegacy(vibrator, fallbackEffect)
+                    vibrateWithTouchAttributes(vibrator, fallbackEffect)
                 }
             } else {
                 val effect = buildFallbackEffect(style)
-                vibrateWithTouchAttributesOrLegacy(vibrator, effect)
+                vibrateWithTouchAttributes(vibrator, effect)
             }
         } catch (_: Exception) {}
-    }
-
-    private fun vibrateWithTouchAttributesOrLegacy(vibrator: Vibrator, effect: VibrationEffect) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val attrs = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
-            vibrator.vibrate(effect, attrs)
-        } else {
-            vibrator.vibrate(effect)
-        }
     }
 
     private fun buildFallbackEffect(style: HapticStyle): VibrationEffect {

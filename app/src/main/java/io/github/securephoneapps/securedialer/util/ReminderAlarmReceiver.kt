@@ -28,6 +28,7 @@ import androidx.core.app.NotificationCompat
 import io.github.securephoneapps.securedialer.MainActivity
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.data.AppDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,11 +47,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         val reminderId = intent.getIntExtra("reminder_id", -1)
         if (reminderId == -1) return
 
-        val pendingResult = goAsync()
+        val pendingResult: PendingResult? = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 // ANR GUARD: Ensure DB operations never exceed the OS BroadcastReceiver execution budget
-                withTimeoutOrNull(8000L) {
+                val completed = withTimeoutOrNull(8000L) {
                     val unlocked = DirectBootPrefs.isUserUnlocked(appContext)
                     var targetNumber = intent.getStringExtra("reminder_number").orEmpty()
                     var targetName = intent.getStringExtra("reminder_name").orEmpty()
@@ -123,10 +124,24 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
                     nm.notify(reminderId, notification)
                 }
-            } catch (_: Exception) {
+                if (completed == null) {
+                    DebugLog.w(TAG, "Reminder alarm handling timed out")
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed handling reminder alarm broadcast", e)
             } finally {
-                pendingResult.finish()
+                try {
+                    pendingResult?.finish()
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed finishing reminder alarm PendingResult", e)
+                }
             }
         }
+    }
+
+    companion object {
+        private const val TAG = "ReminderAlarmReceiver"
     }
 }

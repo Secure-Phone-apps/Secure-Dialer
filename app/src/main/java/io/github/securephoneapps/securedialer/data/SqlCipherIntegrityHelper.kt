@@ -23,6 +23,8 @@ import java.io.File
 
 internal object SqlCipherIntegrityHelper {
 
+    private val HEX_CHARS = "0123456789abcdef".toCharArray()
+
     fun ensureDatabaseIntegrity(
         appContext: Context,
         dbKey: ByteArray,
@@ -156,9 +158,28 @@ internal object SqlCipherIntegrityHelper {
                 null,
                 null
             )
-            val keyHex = dbKey.joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
             val escapedPath = tempEncryptedFile.absolutePath.replace("'", "''")
-            plaintextDb.execSQL("ATTACH DATABASE '$escapedPath' AS encrypted KEY \"x'$keyHex'\";")
+            val hexChars = CharArray(dbKey.size * 2)
+            val sqlPrefix = "ATTACH DATABASE '$escapedPath' AS encrypted KEY \"x'"
+            val sqlSuffix = "'\";"
+            val sqlBuilder = StringBuilder(sqlPrefix.length + hexChars.size + sqlSuffix.length)
+            try {
+                for (i in dbKey.indices) {
+                    val v = dbKey[i].toInt() and 0xFF
+                    hexChars[i * 2] = HEX_CHARS[v ushr 4]
+                    hexChars[i * 2 + 1] = HEX_CHARS[v and 0x0F]
+                }
+                sqlBuilder.append(sqlPrefix)
+                sqlBuilder.append(hexChars)
+                sqlBuilder.append(sqlSuffix)
+                plaintextDb.execSQL(sqlBuilder.toString())
+            } finally {
+                hexChars.fill('\u0000')
+                for (i in 0 until sqlBuilder.length) {
+                    sqlBuilder.setCharAt(i, '\u0000')
+                }
+                sqlBuilder.setLength(0)
+            }
             plaintextDb.rawQuery("SELECT sqlcipher_export('encrypted');", null)?.use { cursor ->
                 cursor.moveToFirst()
             }

@@ -25,6 +25,7 @@ import androidx.core.content.edit
 import io.github.securephoneapps.securedialer.MainActivity
 import io.github.securephoneapps.securedialer.MyInCallService
 import io.github.securephoneapps.securedialer.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,25 +63,35 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
             return
         }
 
-        val pendingResult = goAsync()
+        val pendingResult: PendingResult? = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val displayName = withTimeoutOrNull(1200L) {
-                    resolveDisplayName(appContext, rawNumber)
-                } ?: rawNumber.orEmpty().ifBlank { appContext.getString(R.string.unknown) }
+                val completed = withTimeoutOrNull(8000L) {
+                    val displayName = withTimeoutOrNull(1200L) {
+                        resolveDisplayName(appContext, rawNumber)
+                    } ?: rawNumber.orEmpty().ifBlank { appContext.getString(R.string.unknown) }
 
-                postMissedCallNotification(
-                    context = appContext,
-                    nm = nm,
-                    count = count,
-                    rawNumber = rawNumber,
-                    displayName = displayName
-                )
-            } catch (_: Exception) {
+                    postMissedCallNotification(
+                        context = appContext,
+                        nm = nm,
+                        count = count,
+                        rawNumber = rawNumber,
+                        displayName = displayName
+                    )
+                }
+                if (completed == null) {
+                    DebugLog.w(TAG, "Missed call notification handling timed out")
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed handling missed call notification broadcast", e)
             } finally {
                 try {
-                    pendingResult.finish()
-                } catch (_: Exception) {}
+                    pendingResult?.finish()
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed finishing missed call broadcast PendingResult", e)
+                }
             }
         }
     }
@@ -105,12 +116,15 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
                         if (!name.isNullOrBlank()) return name
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed querying contact display name for missed call", e)
+            }
         }
         return cleaned
     }
 
     companion object {
+        private const val TAG = "MissedCallNotifReceiver"
         const val PREF_LAST_TELECOM_MISSED_BROADCAST_MS = "last_telecom_missed_broadcast_ms"
 
         fun ensureMissedCallChannel(context: Context, nm: NotificationManager) {
