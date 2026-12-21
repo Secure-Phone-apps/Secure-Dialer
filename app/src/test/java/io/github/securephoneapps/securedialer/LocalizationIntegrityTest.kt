@@ -44,7 +44,7 @@ class LocalizationIntegrityTest {
         return map
     }
 
-    private val supportedLocales = listOf("ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "tr", "zh")
+    private val supportedLocales = listOf("ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "ru", "tr", "zh")
 
     private fun loadOrderedKeys(file: File): List<String> {
         val factory = DocumentBuilderFactory.newInstance()
@@ -137,7 +137,7 @@ class LocalizationIntegrityTest {
 
     private fun requiredPluralQuantitiesForLocale(locale: String): Set<String> = when (locale) {
         "ar" -> setOf("zero", "one", "two", "few", "many", "other")
-        "pl" -> setOf("one", "few", "many", "other")
+        "pl", "ru" -> setOf("one", "few", "many", "other")
         "fr" -> setOf("one", "many", "other")
         "ja", "zh" -> setOf("other")
         else -> setOf("one", "other")

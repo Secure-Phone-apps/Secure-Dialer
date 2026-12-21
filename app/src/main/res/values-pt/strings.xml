@@ -101,7 +101,7 @@
     <string name="hold">Reter</string>
     <string name="keypad">Teclado</string>
     <string name="in_call_keypad">Teclado em chamada</string>
-    <string name="action_call">Chamar</string>
+    <string name="action_call">Ligar</string>
     <string name="action_message">Mensagem</string>
     <string name="action_swipe_call">Ligar</string>
     <string name="action_swipe_message">Mensagem</string>
@@ -181,7 +181,7 @@
     <string name="settings_flip_to_silence">Virar para silenciar</string>
     <string name="settings_flip_to_silence_sub">Silencie o toque de chamada virando o telefone com a tela para baixo</string>
     <string name="settings_swipe_actions">Deslizar para Ligar / Enviar mensagem</string>
-    <string name="settings_swipe_actions_sub">Deslize para a direita para ligar e para a esquerda para enviar mensagem no histórico.</string>
+    <string name="settings_swipe_actions_sub">Deslize para a direita para ligar e para a esquerda para enviar mensagem no histórico. Desativa o arrasto de abas para evitar conflito de gestos.</string>
     <string name="settings_flash_alerts">Alertas de Flash na Chamada</string>
     <string name="settings_flash_alerts_sub">Pisca o flash da câmera ao receber chamadas</string>
     <string name="header_theme_styling">TEMA E ESTILO</string>
@@ -197,7 +197,7 @@
     <string name="choose_sim_card">Escolha qual cartão SIM usar para ligar para %1$s:</string>
     <string name="header_caller_id_privacy">Identificador de chamadas e privacidade (CLIR)</string>
     <string name="settings_hide_caller_id">Ocultar número de chamada</string>
-    <string name="settings_hide_caller_id_sub">Adiciona o prefixo da operadora para ocultar seu número nas chamadas saintes</string>
+    <string name="settings_hide_caller_id_sub">Adiciona o prefixo da operadora para ocultar seu número nas chamadas efetuadas</string>
     <string name="settings_clir_prefix">Prefixo da operadora</string>
     <string name="settings_clir_prefix_sub">Código ativo: %1$s</string>
     <string name="settings_clir_warning_title">Aviso da operadora e regulatório</string>
@@ -267,7 +267,7 @@
     <string name="settings_dynamic_island_speaker_only">Mostrar apenas no viva-voz</string>
     <string name="settings_dynamic_island_speaker_only_sub">Exibe a Dynamic Island exclusivamente quando o viva-voz estiver ativo</string>
     <string name="settings_dynamic_island_floating_permission">Permissão de sobreposição flutuante</string>
-    <string name="settings_dynamic_island_floating_permission_sub">Permite que a cápsula flutue sobre outros aplicativos (OnePlus, Xiaomi, Samsung, etc.)</string>
+    <string name="settings_dynamic_island_floating_permission_sub">Permite que a cápsula flutue sobre outros aplicativos (OnePlus, Xiaomi, Vivo, Samsung, etc.)</string>
     <string name="dynamic_island_muted">Mudo</string>
     <string name="settings_contacts_to_display">Contatos a serem exibidos</string>
     <string name="settings_default_account_for_new">Conta padrão para novos contatos</string>
@@ -313,7 +313,7 @@
     <string name="history_timeline">Linha do tempo do histórico</string>
     <string name="call_details">Detalhes da chamada</string>
     <string name="delete_all_history">Excluir todo o histórico</string>
-    <string name="no_matching_calls_for">Nenhuma chamada correspondente para \&quot;%1$s\&quot;</string>
+    <string name="no_matching_calls_for">Nenhuma chamada correspondente para \"%1$s\"</string>
     <string name="summary_range_today">Hoje</string>
     <string name="total_talk_time">Tempo total de conversação</string>
     <string name="summary_range_week_tab">Semana</string>
@@ -468,7 +468,7 @@
     <string name="btn_dismiss">Dispensar</string>
     <string name="btn_learn_more">Saiba mais</string>
     <string name="battery_warning_short_banner">Opcional: desative a otimização de bateria em ROMs rígidas ou para alertas confiáveis em segundo plano.</string>
-    <string name="toast_battery_warning_dismissed">Aviso de bateria oculto. Gerencie a qualquer momento em Ajustes.</string>
+    <string name="toast_battery_warning_dismissed">Aviso de bateria oculto. Gerencie a qualquer momento em Configurações.</string>
     <string name="cat_background_survivability">Segundo plano e bateria</string>
     <string name="battery_guide_status_header">STATUS DO DISPOSITIVO E PROTEÇÃO</string>
     <string name="battery_guide_controls_header">CONTROLES DO AVISO</string>
@@ -479,7 +479,7 @@
     <string name="battery_guide_mode_optimized">Modo de bateria: Otimizado / Restrito</string>
     <string name="battery_guide_dialer_role_active">App de telefone padrão: Ativo (protegido em chamadas)</string>
     <string name="battery_guide_dialer_role_inactive">App de telefone padrão: Não definido</string>
-    <string name="battery_guide_android_lock_note">No Android 12–16+, ao conceder bateria Sem restrições enquanto o Secure Dialer é o discador padrão, os ajustes do sistema podem travar a opção. Se você reverter trocando o app padrão temporariamente, mantenha este aviso desativado abaixo.</string>
+    <string name="battery_guide_android_lock_note">No Android 12–16+, ao conceder bateria Sem restrições enquanto o Secure Dialer é o discador padrão, as configurações do sistema podem travar a opção. Se você reverter trocando o app padrão temporariamente, mantenha este aviso desativado abaixo.</string>
     <string name="battery_warning_toggle_title">Mostrar aviso de otimização de bateria</string>
     <string name="battery_warning_toggle_active">O aviso só aparece quando a bateria está restrita</string>
     <string name="battery_warning_toggle_snoozed">Adiado até %1$s</string>
@@ -492,7 +492,7 @@
     <string name="battery_why_aosp_desc">Como app de telefone padrão, o Android protege chamadas ativas e recebidas. Manter o modo Otimizado é seguro em Pixel, Motorola, Nothing e AOSP.</string>
     <string name="battery_why_oem_title">ROMs OEM rígidas (Xiaomi, Oppo, Vivo, Huawei)</string>
     <string name="battery_why_oem_desc">Alguns sistemas encerram processos em segundo plano ou atrasam a tela de chamada bloqueada sem Inicialização automática e bateria Sem restrições.</string>
-    <string name="btn_open_oem_battery_settings">Abrir ajustes de bateria e início</string>
+    <string name="btn_open_oem_battery_settings">Abrir configurações de bateria e início</string>
     <string name="btn_open_app_details_settings">Abrir info do app no sistema</string>
     <string name="settings_rename_sims">Renomear cartões SIM</string>
     <string name="settings_rename_sims_sub">Personalize os rótulos dos SIMs para Trabalho, Pessoal, etc.</string>
@@ -552,7 +552,7 @@
     <string name="search_item_clir_prefix">Prefixos e códigos CLIR</string>
     <string name="search_desc_clir_prefix">Escolher prefixo da operadora: #31#, *67, 141, 184 ou personalizado</string>
     <string name="search_item_carrier_hardware_clir">ID de chamada de rede por SIM</string>
-    <string name="search_desc_carrier_hardware_clir">Atalho direto para ajustes de rede do identificador por SIM</string>
+    <string name="search_desc_carrier_hardware_clir">Atalho direto para configurações de rede do identificador por SIM</string>
     <string name="search_item_battery_survivability">Segundo plano e bateria</string>
     <string name="search_desc_battery_survivability">Gerenciar alerta de bateria, soneca e início automático OEM</string>
     <string name="search_item_disable_battery_warning">Desativar aviso de otimização de bateria</string>
@@ -584,7 +584,7 @@
     <string name="search_item_import_contacts">Importar contatos</string>
     <string name="search_desc_import_contacts">Restaurar contatos de um arquivo .vcf salvo</string>
     <string name="search_item_db_backup_restore">Backup e restauração do banco</string>
-    <string name="search_desc_db_backup_restore">Fazer backup ou restaurar registros, ajustes e dados locais</string>
+    <string name="search_desc_db_backup_restore">Fazer backup ou restaurar registros, configurações e dados locais</string>
     <string name="search_item_advanced_tools">Ferramentas avançadas</string>
     <string name="search_desc_advanced_tools">Lembretes de retorno, notas e simulador de chamada falsa</string>
     <string name="search_item_callback_reminders">Painel de lembretes de retorno</string>

@@ -269,7 +269,7 @@
     <string name="no_responses_saved_title">No Responses Saved</string>
     <string name="no_responses_saved_desc">Add custom message templates to quickly send when rejecting incoming calls.</string>
     <string name="delete_response">Delete response</string>
-    <string name="send_quick_response">💬 Send Quick Response</string>
+    <string name="send_quick_response">Send Quick Response</string>
 
     <!-- Settings - Carrier Voicemail & Preferences -->
     <string name="settings_voicemail_num">Voicemail Number</string>
@@ -293,7 +293,7 @@
     <string name="btn_export_csv">Export CSV</string>
     <string name="btn_import_csv">Import CSV</string>
     <string name="add_number_manually_header">Add Number Manually</string>
-    <string name="call_blocked_toast">🚫 Call Blocked</string>
+    <string name="call_blocked_toast">Call Blocked</string>
     <string name="settings_spam_protection">Offline Spam Protection</string>
     <string name="local_offline_protection">Local Offline Protection</string>
     <string name="spam_entries_label">Spam Entries</string>
@@ -542,7 +542,7 @@
     <string name="battery_guide_mode_optimized">Battery Mode: Optimized / Restricted</string>
     <string name="battery_guide_dialer_role_active">Default Phone App: Active (protected during active &amp; incoming calls)</string>
     <string name="battery_guide_dialer_role_inactive">Default Phone App: Not set</string>
-    <string name="battery_guide_android_lock_note">On Android 12–16+, once Unrestricted Battery is granted while Secure Dialer is the Default Phone App, System Settings may lock the toggle to Unrestricted. If you revert it by temporarily changing your Default Phone App, keep the warning off below so it does not prompt again.</string>
+    <string name="battery_guide_android_lock_note">On Android 12–17, once Unrestricted Battery is granted while Secure Dialer is the Default Phone App, System Settings may lock the toggle to Unrestricted. If you revert it by temporarily changing your Default Phone App, keep the warning off below so it does not prompt again.</string>
     <string name="battery_warning_toggle_title">Show Battery Optimization Warning</string>
     <string name="battery_warning_toggle_active">Banner appears only when battery is restricted</string>
     <string name="battery_warning_toggle_snoozed">Snoozed until %1$s</string>

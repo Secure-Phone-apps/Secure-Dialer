@@ -53,7 +53,7 @@
     <string name="whatsapp_business">WhatsApp Business</string>
     <string name="whatsapp_business_desc">İş / ticari mesajlaşma</string>
     <string name="choose_whatsapp_account">WhatsApp Hesabı Seç</string>
-    <string name="choose_whatsapp_account_desc">%1$s kişisine mesaj göndermek için hangi WhatsApp uygulamasını seçin</string>
+    <string name="choose_whatsapp_account_desc">%1$s kişisine mesaj göndermek için kullanılacak WhatsApp uygulamasını seçin</string>
     <string name="remember_whatsapp_choice">Gelecekteki sohbetler için seçimi hatırla</string>
     <string name="cannot_open_whatsapp">WhatsApp açılamadı</string>
     <string name="settings_whatsapp_pref_title">Varsayılan WhatsApp Hesabı</string>
@@ -272,8 +272,8 @@
     <string name="settings_contacts_to_display">Görüntülenecek Kişiler</string>
     <string name="settings_default_account_for_new">Yeni Kişiler için Varsayılan Hesap</string>
     <string name="settings_name_format_title">Ad biçimi ve sıralama düzeni</string>
-    <string name="name_format_first_name_first">Önce ad (John Smith)</string>
-    <string name="name_format_last_name_first">Önce soyad (Smith, John)</string>
+    <string name="name_format_first_name_first">Önce ad (Ahmet Yılmaz)</string>
+    <string name="name_format_last_name_first">Önce soyad (Yılmaz, Ahmet)</string>
     <string name="btn_add_merge">Ekle ve Birleştir</string>
     <string name="settings_backup_restore_sub">Şifreli JSON dosyasından arama kayıtlarını ve ayarları geri yükle</string>
     <string name="service_health_header">Arama Engelleyici Hizmet Durumu</string>
@@ -313,7 +313,7 @@
     <string name="history_timeline">Geçmiş Zaman Çizelgesi</string>
     <string name="call_details">Arama Ayrıntıları</string>
     <string name="delete_all_history">Tüm geçmişi sil</string>
-    <string name="no_matching_calls_for">\&quot;%1$s\&quot; için eşleşen arama yok</string>
+    <string name="no_matching_calls_for">\"%1$s\" için eşleşen arama yok</string>
     <string name="summary_range_today">Bugün</string>
     <string name="total_talk_time">Toplam Görüşme Süresi</string>
     <string name="summary_range_week_tab">Hafta</string>
@@ -412,7 +412,7 @@
     <string name="privacy_section_3_desc">Verilerinizi hiçbir üçüncü tarafla paylaşmıyoruz.</string>
     <string name="up_to_date_result">Secure Dialer güncel!\nSürüm v%1$s (Kararlı Sürüm)</string>
     <string name="settings_support_title">Secure Dialer\'ı Destekleyin</string>
-    <string name="settings_support_desc">Secure Dialer %100 ücretsiz, açık kaynaklı, reklamsız ve gizlilik önceliklidir. Bu uygulamayı faydalı bulursanız, kod katkısında bulunmayı, çeviri göndermeyi veya ücretsiz ve güvenli araçların geliştirilmesini desteklemeyi düşünün.</string>
+    <string name="settings_support_desc" formatted="false">Secure Dialer %100 ücretsiz, açık kaynaklı, reklamsız ve gizlilik önceliklidir. Bu uygulamayı faydalı bulursanız, kod katkısında bulunmayı, çeviri göndermeyi veya ücretsiz ve güvenli araçların geliştirilmesini desteklemeyi düşünün.</string>
     <string name="settings_contribute_github">GitHub\'da Katkıda Bulun</string>
     <string name="btn_cancel">İptal</string>
     <string name="btn_save">Kaydet</string>
@@ -431,7 +431,7 @@
     <string name="error_open_messages">Mesajlaşma uygulaması açılamadı</string>
     <string name="history">Geçmiş</string>
     <string name="permissions_dialog_title">İzinler ve Yerel Veri Gizliliği</string>
-    <string name="permissions_dialog_desc">Secure Dialer\'ın arama geçmişini görüntülemek, gelen arayanları tanımlamak ve arama yapmaya izin vermek için Kişilerinize ve Arama Kayıtlarınıza erişmesi gerekir. Tüm veriler cihazınızda %100 yerel olarak işlenir ve asla yüklenmez veya paylaşılmaz.</string>
+    <string name="permissions_dialog_desc" formatted="false">Secure Dialer\'ın arama geçmişini görüntülemek, gelen arayanları tanımlamak ve arama yapmaya izin vermek için Kişilerinize ve Arama Kayıtlarınıza erişmesi gerekir. Tüm veriler cihazınızda %100 yerel olarak işlenir ve asla yüklenmez veya paylaşılmaz.</string>
     <string name="btn_continue">Devam Et</string>
     <string name="btn_not_now">Şimdi Değil</string>
     <string name="about_version_label">Secure Dialer v%1$s</string>
@@ -534,7 +534,7 @@
     <string name="search_item_startup_tab">Varsayılan Başlangıç Sekmesi</string>
     <string name="search_desc_startup_tab">Uygulamanın Son Aramalar, Kişiler veya Tuş Takımı ile açılmasını seçin</string>
     <string name="search_item_swipe_actions">Arama Kaydırma Eylemleri ve Hareketler</string>
-    <string name="search_desc_swipe_actions">Yanıtlamak/reddetmek için kaydırmayı ve çağrı içi hareketleri ayarlayın</string>
+    <string name="search_desc_swipe_actions">Yanıtlamak/reddetmek için kaydırmayı ve arama içi hareketleri ayarlayın</string>
     <string name="search_item_call_log_summary">Arama Özeti Panosu ve Analizler</string>
     <string name="search_desc_call_log_summary">Toplam arama süresi, sayıları ve istatistikleri gösteren pano</string>
     <string name="search_item_sim_calling">SIM ve Arama Hesapları</string>
@@ -618,8 +618,8 @@
     <string name="privacy_tab_security">Gizlilik ve Güvenlik</string>
     <string name="privacy_tab_contacts_source">Kişi Kaynağı</string>
     <string name="backup_encrypted_prompt">Bu yedek dosyası şifreli. Verilerinizi geri yüklemek için şifre çözme parolasını girin:</string>
-    <string name="post_call_ended_min_sec">Arama sona erdi • %1$dd %2$ds</string>
-    <string name="post_call_ended_sec">Arama sona erdi • %1$ds</string>
+    <string name="post_call_ended_min_sec">Arama sona erdi • %1$ddk %2$dsn</string>
+    <string name="post_call_ended_sec">Arama sona erdi • %1$dsn</string>
     <string name="post_call_sms_chip">SMS</string>
     <string name="ussd_device_info_title">Cihaz Bilgileri</string>
     <string name="ussd_imei_line">IMEI %1$d: %2$s</string>
@@ -653,11 +653,11 @@
     <string name="toast_call_merged">Arama birleştirildi</string>
     <string name="toast_reminder_cancelled">Geri arama hatırlatıcısı iptal edildi</string>
     <string name="fake_call_all_cancelled">Planlanan sahte aramalar iptal edildi</string>
-    <string name="fake_call_waiting_test_title">Çağrı Bekletme ve Çoklu Arama Testi</string>
-    <string name="fake_call_waiting_test_desc">Çağrı Bekletme uyarılarını veya aynı arayanı engellemeyi test etmek için aktif arama sırasında ikinci bir aramayı simüle edin.</string>
+    <string name="fake_call_waiting_test_title">Arama Bekletme ve Çoklu Arama Testi</string>
+    <string name="fake_call_waiting_test_desc">Arama Bekletme uyarılarını veya aynı arayanı engellemeyi test etmek için aktif arama sırasında ikinci bir aramayı simüle edin.</string>
     <string name="fake_call_waiting_diff_caller">Farklı Arayan (Uyarı)</string>
     <string name="fake_call_waiting_same_caller">Aynı Arayan (Gizle)</string>
-    <string name="toast_fake_call_waiting_scheduled">%1$s (%2$s) için Çağrı Bekletme simüle edildi</string>
+    <string name="toast_fake_call_waiting_scheduled">%1$s (%2$s) için Arama Bekletme simüle edildi</string>
     <string name="fake_call_default_waiting_caller">Alice Cooper</string>
     <string name="sim_system_slot_info">Sistem: %1$s (Yuva %2$d)</string>
     <string name="toast_sim_label_reset">Varsayılan SIM etiketine sıfırlandı</string>
@@ -688,7 +688,7 @@
     <string name="inline_notifications_disabled_note">Bildirimler devre dışı. İzin verilene kadar planlanmış uyarılar görünmez.</string>
     <string name="btn_allow_in_settings">İzin Ver</string>
     <string name="label_potential_spoofed_number">Olası Sahte Numara</string>
-    <string name="desc_restore_call_pill">Arama Hapını Geri Yükle</string>
+    <string name="desc_restore_call_pill">Arama kapsülünü geri yükle</string>
     <string name="desc_minimize_camera_dot">Kamera noktasına küçült</string>
     <string name="label_sim_slot">SIM %1$d</string>
     <string name="whatsapp_web_link_suffix"> (wa.me web bağlantısı)</string>
@@ -774,8 +774,8 @@
     <string name="date_bucket_yesterday">Dün</string>
     <string name="date_bucket_earlier">Daha Eski</string>
     <string name="empty_missed_title">Cevapsız arama yok</string>
-    <string name="empty_dialed_title">Aranan çağrı yok</string>
-    <string name="empty_received_title">Gelen çağrı yok</string>
+    <string name="empty_dialed_title">Giden arama yok</string>
+    <string name="empty_received_title">Gelen arama yok</string>
     <string name="empty_blocked_title">Engellenen arama yok</string>
     <string name="empty_rejected_title">Reddedilen arama yok</string>
     <string name="empty_filtered_subtitle">Bu filtreye uyan aramalar burada görünecek</string>
@@ -864,12 +864,12 @@
         <item quantity="other">%1$d sn</item>
     </plurals>
     <plurals name="schedule_sequential_calls">
-        <item quantity="one">%1$d Arama Planla</item>
-        <item quantity="other">%1$d Arama Planla</item>
+        <item quantity="one">%1$d Ardışık Arama Planla</item>
+        <item quantity="other">%1$d Ardışık Arama Planla</item>
     </plurals>
     <plurals name="schedule_escape_call">
-        <item quantity="one">Arama Planla (%1$d sn)</item>
-        <item quantity="other">Arama Planla (%1$d sn)</item>
+        <item quantity="one">Sahte Arama Planla (%1$d sn)</item>
+        <item quantity="other">Sahte Arama Planla (%1$d sn)</item>
     </plurals>
     <plurals name="callback_reminders_active">
         <item quantity="one">%1$d etkin</item>

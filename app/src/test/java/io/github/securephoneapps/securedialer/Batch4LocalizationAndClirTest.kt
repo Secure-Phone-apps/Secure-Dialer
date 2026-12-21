@@ -27,7 +27,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 @Config(sdk = [34])
 class Batch4LocalizationAndClirTest {
 
-    private val supportedLocales = listOf("ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "tr", "zh")
+    private val supportedLocales = listOf("ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "ru", "tr", "zh")
 
     private fun parseStrings(file: File): Map<String, String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)

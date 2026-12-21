@@ -22,8 +22,8 @@
     <string name="btn_unrestricted">制限なし</string>
     <string name="enable_contacts_perm">連絡先の権限を許可</string>
     <string name="enable_call_log_perm">通話履歴の権限を許可</string>
-    <string name="contacts_perm_desc">電話帳の連絡先を表示・編集・発信するのには、連絡先へのアクセス権限を許可してください。</string>
-    <string name="call_log_perm_desc">通話履歴を表示・発信するのには、通話履歴へのアクセス権限を許可してください。</string>
+    <string name="contacts_perm_desc">電話帳の連絡先を表示・編集・発信するには、連絡先へのアクセス権限を許可してください。</string>
+    <string name="call_log_perm_desc">通話履歴を表示・発信するには、通話履歴へのアクセス権限を許可してください。</string>
     <string name="no_contacts_title">連絡先が見つかりません</string>
     <string name="no_contacts_subtitle">「新規追加」をタップして作成します</string>
     <string name="action_add_contact">連絡先を追加</string>
@@ -62,7 +62,7 @@
     <string name="no_call_log_title">通話履歴はありません</string>
     <string name="no_call_log_subtitle">最近の通話がここに表示されます</string>
     <string name="clear_call_log_confirm_title">通話履歴を消去しますか？</string>
-    <string name="clear_call_log_confirm_desc">これにより、このデバイスおよび他のダイヤラーからすべての通話記録が完全に削除されます。この操作は取り消せません।</string>
+    <string name="clear_call_log_confirm_desc">これにより、このデバイスおよび他のダイヤラーからすべての通話記録が完全に削除されます。この操作は取り消せません。</string>
     <string name="clear_history_with_number">この番号との履歴を消去</string>
     <string name="call_type_incoming">着信</string>
     <string name="call_type_outgoing">発信</string>
@@ -181,7 +181,7 @@
     <string name="settings_flip_to_silence">伏せて消音</string>
     <string name="settings_flip_to_silence_sub">電話画面を下に伏せることで着信音を消音します</string>
     <string name="settings_swipe_actions">スワイプで発信・メッセージ送信</string>
-    <string name="settings_swipe_actions_sub">履歴上で右スワイプで発信、左スワイプでメッセージ作成。</string>
+    <string name="settings_swipe_actions_sub">履歴上で右スワイプで発信、左スワイプでメッセージ作成。ジェスチャー競合を防ぐため、タブのスワイプ切り替えは無効になります。</string>
     <string name="settings_flash_alerts">着信時のフラッシュ通知</string>
     <string name="settings_flash_alerts_sub">着信時にカメラのフラッシュを点滅させます</string>
     <string name="header_theme_styling">テーマとスタイル</string>
@@ -301,7 +301,7 @@
     <string name="settings_require_unlock_answer">応答時にロック解除を要求</string>
     <string name="settings_require_unlock_answer_sub">ロック画面から着信に応答する前に PIN、パターン、または生体認証を要求します</string>
     <string name="lockscreen_unlock_for_action">この機能を使用するには端末のロックを解除してください</string>
-    <string name="settings_pocket_protection">ポケット誤作動防止</string>
+    <string name="settings_pocket_protection">ポケット誤動作防止</string>
     <string name="settings_pocket_protection_sub">ポケット内での誤タッチを近接センサーで防止</string>
     <string name="pocket_lock_active">ポケット誤動作防止アクティブ</string>
     <string name="pocket_lock_desc">解除するには近接センサーを覆わないでください</string>
@@ -322,7 +322,7 @@
     <string name="summary_range_all_tab">すべて</string>
     <string name="settings_call_log_dashboard">通話履歴概要ダッシュボード</string>
     <string name="settings_call_log_dashboard_sub">最近の通話の統計と通話時間を表示</string>
-    <string name="settings_call_log_filters">通话履歴クイックフィルター</string>
+    <string name="settings_call_log_filters">通話履歴クイックフィルター</string>
     <string name="settings_call_log_filters_sub">通話履歴の上にクイックフィルターチップを表示</string>
     <string name="settings_all_call_notes">通話メモ</string>
     <string name="settings_all_call_notes_sub">保存された通話メモの表示と管理</string>

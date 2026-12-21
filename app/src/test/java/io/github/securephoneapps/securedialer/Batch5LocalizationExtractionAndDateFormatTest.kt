@@ -42,7 +42,7 @@ class Batch5LocalizationExtractionAndDateFormatTest {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val enCtx = localizedContext(base, "en")
 
-        val testLocales = listOf("de", "ar", "ja", "tr", "fr", "es", "hi", "pl", "pt", "zh")
+        val testLocales = listOf("de", "ar", "ja", "tr", "fr", "es", "hi", "pl", "pt", "ru", "zh")
         for (lang in testLocales) {
             val ctx = localizedContext(base, lang)
 
@@ -134,7 +134,7 @@ class Batch5LocalizationExtractionAndDateFormatTest {
     @Test
     fun tier3ExtractedStringsResolveAcrossAll11Locales() {
         val base = ApplicationProvider.getApplicationContext<Context>()
-        val locales = listOf("en", "ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "tr", "zh")
+        val locales = listOf("en", "ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "ru", "tr", "zh")
 
         for (lang in locales) {
             val ctx = localizedContext(base, lang)

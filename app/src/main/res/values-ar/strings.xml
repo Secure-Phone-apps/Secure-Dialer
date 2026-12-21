@@ -62,7 +62,7 @@
     <string name="no_call_log_title">سجل المكالمات فارغ</string>
     <string name="no_call_log_subtitle">ستظهر المكالمات الأخيرة هنا</string>
     <string name="clear_call_log_confirm_title">مسح سجل المكالمات؟</string>
-    <string name="clear_call_log_confirm_desc">سيؤدي هذا إلى حذف جميع سجلات المكالمات نهائيًا من هذا الجهاز والمكالمات الأخرى. لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="clear_call_log_confirm_desc">سيؤدي هذا إلى حذف جميع سجلات المكالمات نهائيًا من هذا الجهاز وتطبيقات الاتصال الأخرى. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="clear_history_with_number">مسح السجل الخاص بهذا الرقم</string>
     <string name="call_type_incoming">مكالمة واردة</string>
     <string name="call_type_outgoing">مكالمة صادرة</string>
@@ -91,7 +91,7 @@
     <string name="call_status_ongoing">مكالمة جارية</string>
     <string name="call_status_dialing">جاري الاتصال...</string>
     <string name="call_status_ringing">مكالمة واردة...</string>
-    <string name="call_status_connecting">جاري الاتصال...</string>
+    <string name="call_status_connecting">جاري التوصيل...</string>
     <string name="call_status_hold">المكالمة قيد الانتظار</string>
     <string name="call_status_ended">انتهت المكالمة</string>
     <string name="call_status_conference">مكالمة جماعية</string>
@@ -181,7 +181,7 @@
     <string name="settings_flip_to_silence">القلب لكتم الصوت</string>
     <string name="settings_flip_to_silence_sub">كتم رنين المكالمة الواردة عن طريق قلب الهاتف وجهه لأسفل</string>
     <string name="settings_swipe_actions">السحب للاتصال / إرسال رسالة</string>
-    <string name="settings_swipe_actions_sub">اسحب لليمين للاتصال، ولليسار لإرسال رسالة في سجل المكالمات.</string>
+    <string name="settings_swipe_actions_sub">اسحب لليمين للاتصال، ولليسار لإرسال رسالة في سجل المكالمات. يعطّل سحب التبويبات لمنع تعارض الإيماءات.</string>
     <string name="settings_flash_alerts">تنبيهات الفلاش عند الاتصال</string>
     <string name="settings_flash_alerts_sub">وميض فلاش الكاميرا أثناء المكالمات الواردة</string>
     <string name="header_theme_styling">المظهر والتصميم</string>
@@ -258,7 +258,7 @@
     <string name="btn_add_to_offline_db">إضافة إلى قاعدة البيانات المحلية</string>
     <string name="blocklist_empty_title">قائمة الحظر فارغة</string>
     <string name="blocklist_empty_desc">قم باستيراد قائمة حظر CSV أو أضف الأرقام يدوياً لحظر المتطفلين محلياً.</string>
-    <string name="blocked_offline_numbers_title">الأرقಂ المحظورة دون اتصال</string>
+    <string name="blocked_offline_numbers_title">الأرقام المحظورة دون اتصال</string>
     <string name="btn_clear_all">مسح الكل</string>
     <string name="btn_export_blocklist">تصدير قائمة الحظر</string>
     <string name="btn_import_blocklist">استيراد قائمة الحظر</string>
@@ -267,7 +267,7 @@
     <string name="settings_dynamic_island_speaker_only">إظهار عند تشغيل مكبر الصوت فقط</string>
     <string name="settings_dynamic_island_speaker_only_sub">عرض الجزيرة التفاعلية حصرياً عندما يكون وضع مكبر الصوت نشطاً</string>
     <string name="settings_dynamic_island_floating_permission">إذن العرض فوق التطبيقات</string>
-    <string name="settings_dynamic_island_floating_permission_sub">السماح للكبسولة بالطفو فوق التطبيقات الأخرى (يدعم سامسونج وشاومي وون بلس)</string>
+    <string name="settings_dynamic_island_floating_permission_sub">السماح للكبسولة بالطفو فوق التطبيقات الأخرى (يدعم سامسونج وشاومي وفيفو وون بلس)</string>
     <string name="dynamic_island_muted">صامت</string>
     <string name="settings_contacts_to_display">جهات الاتصال للعرض</string>
     <string name="settings_default_account_for_new">الحساب الافتراضي لجهات الاتصال الجديدة</string>
@@ -313,7 +313,7 @@
     <string name="history_timeline">مخطط السجل الزمني</string>
     <string name="call_details">تفاصيل المكالمة</string>
     <string name="delete_all_history">حذف السجل بالكامل</string>
-    <string name="no_matching_calls_for">لا توجد مكالمات مطابقة لـ \&quot;%1$s\&quot;</string>
+    <string name="no_matching_calls_for">لا توجد مكالمات مطابقة لـ \"%1$s\"</string>
     <string name="summary_range_today">اليوم</string>
     <string name="total_talk_time">إجمالي وقت التحدث</string>
     <string name="summary_range_week_tab">أسبوع</string>
@@ -342,7 +342,7 @@
     <string name="settings_post_call_timer_sub">إغلاق ورقة الإجراءات تلقائياً بعد انتهاء العد التنازلي</string>
     <string name="timer_never">أبداً</string>
     <string name="settings_fake_call_sim">محاكي المكالمة الوهمية</string>
-    <string name="settings_fake_call_sim_sub">جدولة مكالمة واردة وهمية للخروج من المواقف المخرجة</string>
+    <string name="settings_fake_call_sim_sub">جدولة مكالمة واردة وهمية للخروج من المواقف المحرجة</string>
     <string name="caller_identity">هوية المتصل</string>
     <string name="caller_name_label">اسم المتصل</string>
     <string name="trigger_delay_timer">مؤقت التأخير</string>
@@ -407,9 +407,9 @@
     <string name="about_app_desc">Secure Dialer هو أداة اتصال تركز على الخصوصية. جميع الوظائف تعمل محلياً على جهازك فقط.</string>
     <string name="privacy_policy_title">سياسة الخصوصية</string>
     <string name="privacy_intro">في Secure Dialer، نضع خصوصيتك في مقدمة أولوياتنا.</string>
-    <string name="privacy_section_1_desc">يعمل التطبيق بدون أي اتصال بالإنترنت، ولا يرسل أي بيانات إلى خوادم خارجية.</string>
+    <string name="privacy_section_1_desc">لا يتم إرسال جهات اتصالك وسجلات مكالماتك وسجلك الشخصي إلى خوادمنا مطلقاً.</string>
     <string name="privacy_section_2_desc">تُستخدم المعلومات فقط لوظائف تطبيق الهاتف الأساسية: مطابقة جهات الاتصال وعرض سجل المكالمات.</string>
-    <string name="privacy_section_3_desc">يطلب Secure Dialer الأذونات الأساسية اللازمة فقط لوظائف الهاتف والمكالمات.</string>
+    <string name="privacy_section_3_desc">نحن لا نشارك بياناتك مع أي أطراف ثالثة.</string>
     <string name="up_to_date_result">تطبيق Secure Dialer محدّث!\nالإصدار v%1$s (إصدار مستقر)</string>
     <string name="settings_support_title">دعم Secure Dialer</string>
     <string name="settings_support_desc">Secure Dialer مجاني 100%، مفتوح المصدر، بدون إعلانات ويهتم بالخصوصية. إذا وجدت التطبيق مفيداً، فكّر في المساهمة بالكود أو إرسال الترجمات أو دعم تطوير أدوات مجانية وآمنة.</string>
@@ -760,7 +760,7 @@
     <string name="palette_electric_indigo">نيلي كهربائي</string>
     <string name="palette_teal_breeze">نسيم التركواز</string>
     <string name="palette_sunset_gold">ذهب الغروب</string>
-    <string name="palette_burgundy_plum">برقوقي خمرى</string>
+    <string name="palette_burgundy_plum">برقوقي خمري</string>
     <string name="palette_oceanic_sapphire">ياقوت محيطي</string>
     <string name="palette_burnt_terracotta">فخار محروق</string>
     <string name="palette_sleek_slate">إردواز أنيق</string>

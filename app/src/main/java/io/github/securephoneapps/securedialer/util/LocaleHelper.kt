@@ -51,6 +51,7 @@ object LocaleHelper {
         SupportedLanguage("ja", "日本語", "Japanese"),
         SupportedLanguage("pl", "Polski", "Polish"),
         SupportedLanguage("pt", "Português", "Portuguese"),
+        SupportedLanguage("ru", "Русский", "Russian"),
         SupportedLanguage("tr", "Türkçe", "Turkish"),
         SupportedLanguage("zh", "中文", "Chinese")
     )

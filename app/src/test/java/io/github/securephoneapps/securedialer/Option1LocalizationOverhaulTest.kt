@@ -34,7 +34,7 @@ class Option1LocalizationOverhaulTest {
 
     private lateinit var app: Application
 
-    private val allLocales = listOf("en", "ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "tr", "zh")
+    private val allLocales = listOf("en", "ar", "de", "es", "fr", "hi", "ja", "pl", "pt", "ru", "tr", "zh")
 
     private class TrackingDialerActivity : BaseDialerActivity() {
         var recreateCount: Int = 0
@@ -143,6 +143,12 @@ class Option1LocalizationOverhaulTest {
         assertEquals("1 połączenie", pl.resources.getQuantityString(R.plurals.calls_count, 1, 1))
         assertEquals("2 połączenia", pl.resources.getQuantityString(R.plurals.calls_count, 2, 2))
         assertEquals("5 połączeń", pl.resources.getQuantityString(R.plurals.calls_count, 5, 5))
+
+        // Verify distinct Russian CLDR forms at runtime
+        val ru = localizedContext("ru")
+        assertEquals("1 вызов", ru.resources.getQuantityString(R.plurals.calls_count, 1, 1))
+        assertEquals("2 вызова", ru.resources.getQuantityString(R.plurals.calls_count, 2, 2))
+        assertEquals("5 вызовов", ru.resources.getQuantityString(R.plurals.calls_count, 5, 5))
 
         // Verify Arabic CLDR forms at runtime
         val ar = localizedContext("ar")

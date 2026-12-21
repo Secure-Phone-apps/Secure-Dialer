@@ -65,7 +65,7 @@ class MultiLanguageOverflowAuditTest {
 
     private lateinit var app: Application
 
-    private val allLocales = listOf("tr", "de", "fr", "es", "pt", "pl", "ar", "hi", "ja", "zh", "en")
+    private val allLocales = listOf("tr", "de", "fr", "es", "pt", "ru", "pl", "ar", "hi", "ja", "zh", "en")
 
     @Before
     fun setup() {

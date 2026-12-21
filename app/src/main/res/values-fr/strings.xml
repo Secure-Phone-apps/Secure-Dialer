@@ -181,7 +181,7 @@
     <string name="settings_flip_to_silence">Retourner pour couper le son</string>
     <string name="settings_flip_to_silence_sub">Couper la sonnerie d’un appel entrant en posant le téléphone écran vers le bas</string>
     <string name="settings_swipe_actions">Glisser pour Appeler / Envoyer un message</string>
-    <string name="settings_swipe_actions_sub">Glissez vers la droite pour appeler, vers la gauche pour envoyer un message sur l\'historique.</string>
+    <string name="settings_swipe_actions_sub">Glissez vers la droite pour appeler, vers la gauche pour envoyer un message sur l\'historique. Désactive le balayage d\'onglets pour éviter tout conflit de geste.</string>
     <string name="settings_flash_alerts">Flash lors des appels</string>
     <string name="settings_flash_alerts_sub">Fait clignoter le flash lors des appels entrants</string>
     <string name="header_theme_styling">THÈME ET STYLE</string>
@@ -290,8 +290,8 @@
     <string name="header_contacts_import_export">IMPORTATION ET EXPORTATION DE CONTACTS</string>
     <string name="settings_export_contacts_vcard">Exporter les contacts (vCard)</string>
     <string name="settings_import_contacts_vcard">Importer des contacts (vCard)</string>
-    <string name="settings_import_contacts_vcard_sub">Raurer les contacts à partir d\'un fichier .vcf standard</string>
-    <string name="btn_restore_backup_file">Raurer à partir d\'un fichier</string>
+    <string name="settings_import_contacts_vcard_sub">Restaurer les contacts à partir d\'un fichier .vcf standard</string>
+    <string name="btn_restore_backup_file">Restaurer à partir d\'un fichier</string>
     <string name="file_saved_success">Fichier enregistré avec succès !</string>
     <string name="file_save_failed">Échec de l\'enregistrement du fichier</string>
     <string name="file_read_failed">Échec de la lecture du fichier sélectionné</string>
@@ -313,7 +313,7 @@
     <string name="history_timeline">Chronologie de l\'historique</string>
     <string name="call_details">Détails de l\'appel</string>
     <string name="delete_all_history">Supprimer tout l\'historique</string>
-    <string name="no_matching_calls_for">Aucun appel correspondant pour \&quot;%1$s\&quot;</string>
+    <string name="no_matching_calls_for">Aucun appel correspondant pour \"%1$s\"</string>
     <string name="summary_range_today">Aujourd\'hui</string>
     <string name="total_talk_time">Temps de parole total</string>
     <string name="summary_range_week_tab">Semaine</string>
@@ -651,7 +651,7 @@
     <string name="desc_minimize_call">Réduire l\'appel</string>
     <string name="dynamic_island_full_screen">Plein écran</string>
     <string name="toast_call_merged">Appel fusionné</string>
-    <string name="toast_reminder_cancelled">Rappel de rappel annulé</string>
+    <string name="toast_reminder_cancelled">Rappel annulé</string>
     <string name="fake_call_all_cancelled">Appels factices planifiés annulés</string>
     <string name="fake_call_waiting_test_title">Test de double appel et multi-appels</string>
     <string name="fake_call_waiting_test_desc">Simulez un second appel entrant pendant un appel actif pour tester les alertes de double appel ou la suppression du même appelant.</string>

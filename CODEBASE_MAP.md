@@ -34,6 +34,12 @@
 - `app/src/main/res/values/strings.xml`: Core string resources providing user-facing text, accessibility labels, and default English translations.
   - *Key Symbols:* `app_name`, call status labels, settings categories, dialog titles
 
+- `app/src/main/res/values-ru/strings.xml`: Full Russian (`ru`) localization with idiomatic UX copy, exact English key/specifier parity, and Slavic CLDR plurals (`one`/`few`/`many`/`other`).
+  - *Key Symbols:* Full `<string>` & 22 `<plurals>` parity with `values/strings.xml`
+
+- `app/src/main/res/xml/locales_config.xml`: Android 13+ per-app locale configuration registering all 12 supported BCP-47 locales (`en`, `ar`, `de`, `es`, `fr`, `hi`, `ja`, `pl`, `pt`, `ru`, `tr`, `zh`).
+  - *Key Symbols:* `<locale-config>`, `<locale>`
+
 - `app/src/main/res/values/themes.xml`: Platform XML styles declaring edge-to-edge system window flags, splash screen styles, and light/dark theme roots.
   - *Key Symbols:* `Theme.SecureDialer`
 

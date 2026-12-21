@@ -229,7 +229,7 @@
     <string name="no_responses_saved_title">暂无已保存的回复</string>
     <string name="no_responses_saved_desc">添加自定义短信模板，以便在拒接来电时快速发送。</string>
     <string name="delete_response">删除回复</string>
-    <string name="send_quick_response">💬 发送快捷回复</string>
+    <string name="send_quick_response">发送快捷回复</string>
     <string name="settings_voicemail_num">语音信箱号码</string>
     <string name="settings_voicemail_num_sub">配置快速拨号 1 的目标号码</string>
     <string name="save_voicemail_number">保存语音信箱号码</string>
@@ -244,12 +244,12 @@
     <string name="unblock">取消拦截</string>
     <string name="block_number">拦截该号码</string>
     <string name="unblock_number">取消拦截该号码</string>
-    <string name="number_unblocked">号码已取消阻止</string>
-    <string name="btn_unblock">取消阻止</string>
+    <string name="number_unblocked">号码已取消拦截</string>
+    <string name="btn_unblock">取消拦截</string>
     <string name="btn_export_csv">导出 CSV</string>
     <string name="btn_import_csv">导入 CSV</string>
     <string name="add_number_manually_header">手动添加号码</string>
-    <string name="call_blocked_toast">🚫 已拦截来电</string>
+    <string name="call_blocked_toast">已拦截来电</string>
     <string name="settings_spam_protection">离线骚扰防护</string>
     <string name="local_offline_protection">本地离线防护</string>
     <string name="spam_entries_label">骚扰条目</string>
@@ -272,7 +272,7 @@
     <string name="settings_contacts_to_display">显示的联系人</string>
     <string name="settings_default_account_for_new">新联系人的默认账户</string>
     <string name="settings_name_format_title">姓名格式与排序方式</string>
-    <string name="name_format_first_name_first">名在前 (三 张)</string>
+    <string name="name_format_first_name_first">名在前 (John Smith)</string>
     <string name="name_format_last_name_first">姓在前 (张三)</string>
     <string name="btn_add_merge">添加并合并</string>
     <string name="settings_backup_restore_sub">从加密的 JSON 文件恢复通话记录和设置</string>
@@ -350,7 +350,7 @@
     <string name="sequential_multi_call_title">连续多次来电选项</string>
     <string name="sequential_multi_call_desc">触发连续的来电</string>
     <string name="repeat_interval_label">重复间隔</string>
-    <string name="schedule_call_btn">预定来电</string>
+    <string name="schedule_call_btn">预约来电</string>
     <string name="btn_cancel_scheduled_escape_calls">取消已预约的来电</string>
     <string name="fake_call_mode_timer">倒计时延迟</string>
     <string name="fake_call_mode_datetime">日期与时间</string>
@@ -365,10 +365,10 @@
     <string name="fake_call_voice_choose_file">选择音频文件 (.mp3, .wav, .m4a)</string>
     <string name="fake_call_voice_preview">试听语音</string>
     <string name="fake_call_voice_stop">停止播放</string>
-    <string name="fake_call_upcoming_title">即将来电预定</string>
-    <string name="fake_call_no_upcoming">暂无预定的模拟来电</string>
+    <string name="fake_call_upcoming_title">即将到来的预约来电</string>
+    <string name="fake_call_no_upcoming">暂无预约的模拟来电</string>
     <string name="fake_call_cancel_all">全部取消</string>
-    <string name="fake_call_scheduled_success">已成功预定来电</string>
+    <string name="fake_call_scheduled_success">已成功预约来电</string>
     <string name="notification_incoming_call_title">来电</string>
     <string name="unit_sec">秒</string>
     <string name="unit_min">分钟</string>
@@ -479,7 +479,7 @@
     <string name="battery_guide_mode_optimized">电池模式：已优化 / 受限</string>
     <string name="battery_guide_dialer_role_active">默认电话应用：已启用（来电和通话期间受系统保护）</string>
     <string name="battery_guide_dialer_role_inactive">默认电话应用：未设置</string>
-    <string name="battery_guide_android_lock_note">在 Android 12–16+ 上，当 Secure Dialer 作为默认电话应用且设为“无限制”后，系统设置可能会锁定该选项。若您通过临时切换默认应用改回“已优化”，请在下方保持关闭此提醒。</string>
+    <string name="battery_guide_android_lock_note">在 Android 12–17 上，当 Secure Dialer 作为默认电话应用且设为“无限制”后，系统设置可能会锁定该选项。若您通过临时切换默认应用改回“已优化”，请在下方保持关闭此提醒。</string>
     <string name="battery_warning_toggle_title">显示电池优化提醒</string>
     <string name="battery_warning_toggle_active">仅在电池受限时显示横幅</string>
     <string name="battery_warning_toggle_snoozed">已暂停提醒至 %1$s</string>
@@ -519,8 +519,8 @@
     <string name="search_desc_dark_mode">在深色、浅色或跟随系统主题间切换</string>
     <string name="search_item_true_black_oled">纯黑 OLED 模式</string>
     <string name="search_desc_true_black_oled">纯黑 #000000 主题，最大化节省 AMOLED 屏幕电量</string>
-    <string name="search_item_expressive_m3">Expressive Material 3 布局</string>
-    <string name="search_desc_expressive_m3">启用灵动的 Material 3 Expressive 圆角卡片与容器样式</string>
+    <string name="search_item_expressive_m3">Material 3 表现力布局</string>
+    <string name="search_desc_expressive_m3">启用灵动的 Material 3 表现力圆角卡片与容器布局</string>
     <string name="search_item_dynamic_colors">动态取色 (Monet)</string>
     <string name="search_desc_dynamic_colors">使用系统壁纸颜色作为应用强调色和背景容器</string>
     <string name="search_item_accent_palette">强调色调色板</string>
