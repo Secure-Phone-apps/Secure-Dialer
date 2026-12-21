@@ -658,6 +658,7 @@
     <string name="fake_call_waiting_diff_caller">Otro contacto (Alerta)</string>
     <string name="fake_call_waiting_same_caller">Mismo contacto (Suprimir)</string>
     <string name="toast_fake_call_waiting_scheduled">Llamada en espera simulada de %1$s (%2$s)</string>
+    <string name="fake_call_default_waiting_caller">Alice Cooper</string>
     <string name="sim_system_slot_info">Sistema: %1$s (Ranura %2$d)</string>
     <string name="toast_sim_label_reset">Restablecido a la etiqueta SIM predeterminada</string>
     <string name="btn_reset">Restablecer</string>

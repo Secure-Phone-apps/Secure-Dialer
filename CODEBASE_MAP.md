@@ -211,8 +211,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerSpamAndBackupCoordinator.kt`: Coordinates spam database CSV/JSON imports, blocked number rule compilation, and encrypted backup file exports.
   - *Key Symbols:* `DialerSpamAndBackupCoordinator`, `exportBlockedNumbers`, `importBlockedNumbers`, `writeTextToUri`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel.kt`: Central MVI ViewModel exposing unified UI state Flow, processing user intents, and emitting one-shot UI side effects.
-  - *Key Symbols:* `DialerViewModel`, `uiState`, `uiEffect`, `processIntent`, `updateSimCustomLabel`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel.kt`: Central ViewModel exposing Compose UI/preference state, reactive Room StateFlows, Paging streams, and settings/call coordinator actions.
+  - *Key Symbols:* `DialerViewModel`, `contactsPaged`, `callHistoryPaged`, `allCallHistoryFlow`, `blockedNumbersFlow`, `speedDialFlow`, `openSettingsToTab`, `updateSimCustomLabel`, `hydrateSettingsFromRoom`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModelHelpers.kt`: Reactive Flow combiners and Paging data stream factories powering recents, contacts, and alphabet index scrollers.
   - *Key Symbols:* `DialerViewModelHelpers`, `createContactsPagedFlow`, `createFavoriteContactsFlow`, `createContactIndexEntriesFlow`

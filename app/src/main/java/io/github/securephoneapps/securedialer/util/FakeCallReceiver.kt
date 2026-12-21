@@ -80,7 +80,9 @@ class FakeCallReceiver : BroadcastReceiver() {
             // Delete obsolete legacy channel name to eradicate any traces of "Fake Call Simulation"
             try {
                 nm.deleteNotificationChannel("fake_call_simulation_channel")
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to delete legacy incoming notification channel", e)
+            }
 
             val channel = NotificationChannel(
                 channelId,
@@ -120,7 +122,9 @@ class FakeCallReceiver : BroadcastReceiver() {
             if (decision.useSilentShadeNotification) {
                 try {
                     nm.deleteNotificationChannel("${channelId}_shade")
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to delete legacy shade notification channel", e)
+                }
                 // Android 10-16 silently drops fullScreenIntent on channels below IMPORTANCE_HIGH.
                 val shadeChannel = NotificationChannel(
                     shadeChannelId,
@@ -176,18 +180,25 @@ class FakeCallReceiver : BroadcastReceiver() {
             if (canNotify) {
                 try {
                     nm.cancel(NOTIFICATION_ID)
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to cancel previous incoming notification", e)
+                }
                 nm.notify(NOTIFICATION_ID, notification)
             }
             if (decision.launchFullScreenUi && (!canNotify || !attachFsi)) {
                 try {
                     appContext.startActivity(mainIntent)
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed to launch full-screen incoming call activity", e)
+                }
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to dispatch incoming call notification", e)
+        }
     }
 
     companion object {
+        private const val TAG = "FakeCallReceiver"
         const val NOTIFICATION_ID = 9999
 
         fun scheduleFakeCall(

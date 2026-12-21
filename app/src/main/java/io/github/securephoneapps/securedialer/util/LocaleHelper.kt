@@ -41,7 +41,7 @@ object LocaleHelper {
     private val INITIAL_SYSTEM_LOCALE: Locale = readSystemConfigurationLocale()
 
     val SUPPORTED_LANGUAGES = listOf(
-        SupportedLanguage("", "System Default", "System Default"),
+        SupportedLanguage("", "", ""),
         SupportedLanguage("en", "English", "English"),
         SupportedLanguage("ar", "العربية", "Arabic"),
         SupportedLanguage("de", "Deutsch", "German"),
@@ -77,6 +77,20 @@ object LocaleHelper {
     internal fun normalizeToSupportedTag(rawTag: String): String {
         val cleaned = rawTag.trim()
         if (cleaned.isEmpty()) return ""
+        val bcp47Candidate = cleaned.replace('_', '-')
+        val parsed = Locale.forLanguageTag(bcp47Candidate)
+        if (parsed.language.equals("zh", ignoreCase = true)) {
+            return when {
+                parsed.script.equals("Hans", ignoreCase = true) -> "zh-Hans"
+                parsed.script.equals("Hant", ignoreCase = true) -> "zh-Hant"
+                parsed.country.equals("TW", ignoreCase = true) ||
+                    parsed.country.equals("HK", ignoreCase = true) ||
+                    parsed.country.equals("MO", ignoreCase = true) -> "zh-Hant"
+                parsed.country.equals("CN", ignoreCase = true) ||
+                    parsed.country.equals("SG", ignoreCase = true) -> "zh-Hans"
+                else -> "zh"
+            }
+        }
         val exact = SUPPORTED_LANGUAGES.firstOrNull { it.tag.equals(cleaned, ignoreCase = true) }
         if (exact != null) return exact.tag
         val langPart = cleaned.substringBefore('-').substringBefore('_')
@@ -85,10 +99,6 @@ object LocaleHelper {
     }
 
     fun getPersistedLanguageTag(context: Context): String {
-        val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
-        val prefsTagRaw = prefs.getString(KEY_LANG, null)
-        val prefsTag = prefsTagRaw?.let { normalizeToSupportedTag(it) }
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 val lm = context.getSystemService(LocaleManager::class.java)
@@ -99,28 +109,26 @@ object LocaleHelper {
                     } else {
                         normalizeToSupportedTag(appLocales.get(0)?.toLanguageTag().orEmpty())
                     }
-                    val wasLmSynced = prefs.getBoolean(KEY_LM_SYNCED, false)
-                    if (!wasLmSynced && !prefsTag.isNullOrBlank() && osTag.isEmpty()) {
-                        lm.applicationLocales = LocaleList.forLanguageTags(prefsTag)
-                        prefs.edit { putBoolean(KEY_LM_SYNCED, true) }
-                        return prefsTag
-                    }
-                    if (prefsTag == null || osTag != prefsTag) {
-                        prefs.edit {
-                            putString(KEY_LANG, osTag)
-                            putBoolean(KEY_LM_SYNCED, true)
-                        }
+                    if (osTag.isNotEmpty()) {
                         return osTag
                     }
+                    val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
+                    val wasLmSynced = prefs.getBoolean(KEY_LM_SYNCED, false)
                     if (!wasLmSynced) {
-                        prefs.edit { putBoolean(KEY_LM_SYNCED, true) }
+                        val prefsTag = prefs.getString(KEY_LANG, null)
+                            ?.let { normalizeToSupportedTag(it) }
+                        if (!prefsTag.isNullOrBlank()) {
+                            return prefsTag
+                        }
                     }
-                    return osTag
+                    return ""
                 }
             } catch (_: Throwable) {}
         }
 
-        return prefsTag ?: ""
+        val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
+        val prefsTagRaw = prefs.getString(KEY_LANG, null)
+        return prefsTagRaw?.let { normalizeToSupportedTag(it) } ?: ""
     }
 
     fun setPersistedLanguageTag(context: Context, languageTag: String) {

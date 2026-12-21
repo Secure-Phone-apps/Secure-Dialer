@@ -160,14 +160,26 @@ class MissedCallNotificationReceiver : BroadcastReceiver() {
                 context.getString(R.string.call_type_missed)
             }
 
+            val activeLocale = context.resources.configuration.locales.let { locales ->
+                if (!locales.isEmpty) locales[0] else java.util.Locale.getDefault()
+            }
+            val isRtl = LocaleHelper.isRtlLocale(activeLocale)
+            val isCallerNumber = (!rawNumber.isNullOrBlank() && displayName == rawNumber.trim()) ||
+                (displayName.any { it.isDigit() } && displayName.none { it.isLetter() })
+            val formattedCaller = if (isCallerNumber) {
+                LocaleHelper.formatLtrIsolate(displayName, forceIsolate = isRtl)
+            } else {
+                displayName
+            }
+
             val text = if (safeCount > 1) {
                 if (!rawNumber.isNullOrBlank() && displayName != context.getString(R.string.unknown)) {
-                    "$displayName • ${context.getString(R.string.tap_to_view_call_log)}"
+                    "$formattedCaller • ${context.getString(R.string.tap_to_view_call_log)}"
                 } else {
                     context.getString(R.string.tap_to_view_call_log)
                 }
             } else {
-                "${context.getString(R.string.call_type_missed)}: $displayName"
+                "${context.getString(R.string.call_type_missed)}: $formattedCaller"
             }
 
             val builder = NotificationCompat.Builder(context, MyInCallService.CHANNEL_MISSED)

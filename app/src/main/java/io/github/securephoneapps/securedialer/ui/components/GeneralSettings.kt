@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.ui.theme.LocalM3Expressive
@@ -231,9 +230,15 @@ fun GeneralSettings(
         if (searchQuery.isBlank()) {
             emptyList()
         } else {
-            val queryWords = searchQuery.trim().lowercase(Locale.ROOT).split("\\s+".toRegex()).filter { it.isNotBlank() }
+            val queryWords = searchQuery.trim()
+                .lowercase(Locale.ROOT)
+                .replace("\u0307", "")
+                .split("\\s+".toRegex())
+                .filter { it.isNotBlank() }
             settingsIndex.filter { item ->
-                val fullSearchBlob = "${item.title} ${item.description} ${item.categoryName}".lowercase(Locale.ROOT)
+                val fullSearchBlob = "${item.title} ${item.description} ${item.categoryName}"
+                    .lowercase(Locale.ROOT)
+                    .replace("\u0307", "")
                 queryWords.all { word -> fullSearchBlob.contains(word) }
             }
         }
@@ -251,7 +256,7 @@ fun GeneralSettings(
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-        item {
+        item(key = "settings_search_bar", contentType = "search_bar") {
             SettingsSearchBar(
                 searchQuery = searchQuery,
                 onQueryChange = { searchQuery = it }
@@ -259,7 +264,7 @@ fun GeneralSettings(
         }
 
         if (searchQuery.isNotBlank()) {
-            item {
+            item(key = "search_results_header", contentType = "results_header") {
                 Text(
                     text = pluralStringResource(R.plurals.search_results_count, searchResults.size, searchResults.size).uppercase(Locale.ROOT),
                     style = MaterialTheme.typography.labelSmall,
@@ -270,7 +275,7 @@ fun GeneralSettings(
             }
 
             if (searchResults.isEmpty()) {
-                item {
+                item(key = "search_empty_state", contentType = "empty_state") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -286,7 +291,11 @@ fun GeneralSettings(
                     }
                 }
             } else {
-                items(searchResults) { resultItem ->
+                items(
+                    items = searchResults,
+                    key = { "${it.categoryTab}:${it.highlightKey}:${it.description}" },
+                    contentType = { "search_result" }
+                ) { resultItem ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -330,9 +339,7 @@ fun GeneralSettings(
                                 Text(
                                     text = "${resultItem.categoryName} • ${resultItem.description}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Icon(
@@ -348,7 +355,7 @@ fun GeneralSettings(
         } else {
             // Standard category cards
             // System & Calling permissions
-            item {
+            item(key = "system_permissions_card", contentType = "permissions_card") {
                 CallSystemPermissionsCard(
                     viewModel = viewModel,
                     onLearnMoreBattery = { onNavigateToTab(9, null) }
@@ -356,7 +363,7 @@ fun GeneralSettings(
             }
 
             // 1. Appearance
-            item {
+            item(key = "cat_appearance", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -376,7 +383,7 @@ fun GeneralSettings(
             }
 
             // 2. Sound & Gestures
-            item {
+            item(key = "cat_sound_gestures", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -396,7 +403,7 @@ fun GeneralSettings(
             }
 
             // 3. SIM & Calling
-            item {
+            item(key = "cat_sim_calling", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -416,7 +423,7 @@ fun GeneralSettings(
             }
 
             // 4. Speed Dial & Quick Reply
-            item {
+            item(key = "cat_speed_dial_quick_reply", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -436,7 +443,7 @@ fun GeneralSettings(
             }
 
             // 5. Spam & Call Block
-            item {
+            item(key = "cat_spam_call_block", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -456,7 +463,7 @@ fun GeneralSettings(
             }
 
             // 6. Contacts & Data
-            item {
+            item(key = "cat_contacts_data", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -476,7 +483,7 @@ fun GeneralSettings(
             }
 
             // 7. Advanced Tools
-            item {
+            item(key = "cat_advanced_tools", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -496,7 +503,7 @@ fun GeneralSettings(
             }
 
             // 8. Privacy & About
-            item {
+            item(key = "cat_privacy_about", contentType = "category_card") {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()

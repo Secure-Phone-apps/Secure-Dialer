@@ -40,10 +40,12 @@ import io.github.securephoneapps.securedialer.data.BackupRestoreManager
 import io.github.securephoneapps.securedialer.model.*
 import io.github.securephoneapps.securedialer.ui.components.RecentsFilter
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import io.github.securephoneapps.securedialer.util.RingtoneResolver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +57,7 @@ import kotlinx.coroutines.withContext
 
 class DialerViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
+        private const val TAG = "DialerViewModel"
         const val PREF_BATTERY_WARNING_MODE = "battery_warning_mode"
         const val PREF_BATTERY_WARNING_SNOOZE_UNTIL = "battery_warning_snooze_until_ms"
         const val BATTERY_WARNING_ENABLED = "ENABLED"
@@ -288,7 +291,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var avatarShapeType = strPref("avatar_shape_type", "squircle")
     var themeColor = strPref("theme_color", "expressive_lime")
     var useDynamicColor = boolPref("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    var defaultTab = mutableIntStateOf(prefs.getInt("default_tab", 0).coerceIn(0, 2))
     var callWaitingEnabled = boolPref("call_waiting_enabled", true)
     var isDynamicIslandEnabled = boolPref("is_dynamic_island_enabled", true)
     var isDynamicIslandSpeakerOnly = boolPref("is_dynamic_island_speaker_only", false)
@@ -370,9 +372,10 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var isLoadingPermissions = mutableStateOf(false)
     var isCallLogInitialLoadComplete = mutableStateOf(CallLogCache.getSnapshot().isNotEmpty())
 
-    val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    // Kept Lazily because MainScreen.initiateCall reads speedDialFlow.value synchronously outside Dialpad composition.
     val speedDialFlow: StateFlow<List<SpeedDial>> = repository.getSpeedDial().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-    val quickResponsesFlow: StateFlow<List<QuickResponse>> = repository.getQuickResponses().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val quickResponsesFlow: StateFlow<List<QuickResponse>> = repository.getQuickResponses().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val notesFlow: StateFlow<List<CallNote>> = repository.getAllCallNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val spamFlow: StateFlow<List<SpamNumber>> = repository.getAllSpamNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val remindersFlow: StateFlow<List<CallReminder>> = repository.getAllReminders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -393,7 +396,10 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
                     if (CallLogCache.getSnapshot().isEmpty() && initialCallLogPerm) {
                         repository.fastFetchRecentCallLogs(limit = 50)
                     }
-                } catch (_: Throwable) {
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    DebugLog.w(TAG, "Initial call log preload failed", e)
                 } finally {
                     withContext(Dispatchers.Main.immediate) {
                         isCallLogInitialLoadComplete.value = true
@@ -495,8 +501,6 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         themeColor.value = color
         settingsCoordinator.updateThemeColor(color)
     }
-
-    fun updateDefaultTab(tab: Int) = updateDefaultStartupTabKey(listOf("RECENTS", "CONTACTS", "DIALPAD").getOrElse(tab) { "RECENTS" })
 
     fun updateDefaultStartupTabKey(key: String) {
         setStr(defaultStartupTabKey, "default_startup_tab_key", key)
@@ -753,8 +757,15 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun logFakeCall(name: String, number: String, type: CallType, durationSeconds: Long, simSlot: Int = 1) =
         logCall(name, number, type, durationSeconds, simSlot)
 
-    fun triggerSimulatedCallWaiting(name: String = "Alice Cooper", number: String = "+1 (555) 987-6543", delayMillis: Long = 3000L, context: Context) =
-        simulationCoordinator.triggerSimulatedCallWaiting(name, number, delayMillis, context)
+    fun triggerSimulatedCallWaiting(
+        name: String = "",
+        number: String = "+1 (555) 987-6543",
+        delayMillis: Long = 3000L,
+        context: Context
+    ) {
+        val resolvedName = name.ifBlank { context.getString(R.string.fake_call_default_waiting_caller) }
+        simulationCoordinator.triggerSimulatedCallWaiting(resolvedName, number, delayMillis, context)
+    }
 
     fun answerSimulatedWaitingCall(holdCurrent: Boolean) = simulationCoordinator.answerSimulatedWaitingCall(holdCurrent)
     fun rejectSimulatedWaitingCall() = simulationCoordinator.rejectSimulatedWaitingCall()

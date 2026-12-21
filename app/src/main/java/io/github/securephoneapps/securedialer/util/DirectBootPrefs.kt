@@ -23,10 +23,15 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object DirectBootPrefs {
 
+    private const val TAG = "DirectBootPrefs"
     private val syncedPrefsNames = ConcurrentHashMap.newKeySet<String>()
+    private val prefsSyncLocks = ConcurrentHashMap<String, Any>()
     private val backgroundMirrorExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "DirectBootPrefs-Sync").apply { isDaemon = true }
     }
+
+    private fun lockFor(name: String): Any =
+        prefsSyncLocks.computeIfAbsent(name) { Any() }
 
     fun isUserUnlocked(context: Context): Boolean {
         return try {
@@ -73,13 +78,16 @@ object DirectBootPrefs {
             null
         } ?: return cePrefs
 
+        val syncLock = lockFor(name)
         if (syncedPrefsNames.add(name)) {
             backgroundMirrorExecutor.execute {
-                copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
+                synchronized(syncLock) {
+                    copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
+                }
             }
         }
 
-        return DualSyncSharedPreferences(primary = cePrefs, mirror = dePrefs)
+        return DualSyncSharedPreferences(primary = cePrefs, mirror = dePrefs, syncLock = syncLock)
     }
 
     fun syncAllToDeviceProtectedStorage(context: Context) {
@@ -93,9 +101,14 @@ object DirectBootPrefs {
             try {
                 val cePrefs = appCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
                 val dePrefs = deCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
-                copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
-                syncedPrefsNames.add(name)
-            } catch (_: Throwable) {}
+                val syncLock = lockFor(name)
+                synchronized(syncLock) {
+                    copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
+                    syncedPrefsNames.add(name)
+                }
+            } catch (t: Throwable) {
+                DebugLog.w(TAG, "Failed syncing prefs to device-protected storage", t)
+            }
         }
     }
 
@@ -105,10 +118,16 @@ object DirectBootPrefs {
     ) {
         try {
             val allSource = source.all
-            if (allSource.isEmpty()) return
             val allTarget = target.all
+            if (allSource.isEmpty() && allTarget.isEmpty()) return
             var hasChanges = false
             val editor = target.edit()
+            for (targetKey in allTarget.keys) {
+                if (!allSource.containsKey(targetKey)) {
+                    editor.remove(targetKey)
+                    hasChanges = true
+                }
+            }
             for ((key, value) in allSource) {
                 if (allTarget[key] != value) {
                     putAny(editor, key, value)
@@ -118,7 +137,9 @@ object DirectBootPrefs {
             if (hasChanges) {
                 editor.apply()
             }
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            DebugLog.w(TAG, "Failed copying prefs entries to device-protected storage", t)
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -136,7 +157,8 @@ object DirectBootPrefs {
 
     private class DualSyncSharedPreferences(
         private val primary: SharedPreferences,
-        private val mirror: SharedPreferences
+        private val mirror: SharedPreferences,
+        private val syncLock: Any
     ) : SharedPreferences {
 
         override fun getAll(): MutableMap<String, *> = primary.all
@@ -162,12 +184,13 @@ object DirectBootPrefs {
         }
 
         override fun edit(): SharedPreferences.Editor =
-            DualSyncEditor(primary.edit(), mirror.edit())
+            DualSyncEditor(primary.edit(), mirror.edit(), syncLock)
     }
 
     private class DualSyncEditor(
         private val primary: SharedPreferences.Editor,
-        private val mirror: SharedPreferences.Editor
+        private val mirror: SharedPreferences.Editor,
+        private val syncLock: Any
     ) : SharedPreferences.Editor {
 
         override fun putString(key: String?, value: String?): SharedPreferences.Editor = apply {
@@ -214,18 +237,28 @@ object DirectBootPrefs {
         }
 
         override fun commit(): Boolean {
-            val ok = primary.commit()
-            try {
-                mirror.apply()
-            } catch (_: Throwable) {}
-            return ok
+            return synchronized(syncLock) {
+                val ok = primary.commit()
+                try {
+                    if (!mirror.commit()) {
+                        DebugLog.w(TAG, "DualSyncEditor mirror commit returned false")
+                    }
+                } catch (t: Throwable) {
+                    DebugLog.w(TAG, "DualSyncEditor mirror commit failed", t)
+                }
+                ok
+            }
         }
 
         override fun apply() {
-            primary.apply()
-            try {
-                mirror.apply()
-            } catch (_: Throwable) {}
+            synchronized(syncLock) {
+                primary.apply()
+                try {
+                    mirror.apply()
+                } catch (t: Throwable) {
+                    DebugLog.w(TAG, "DualSyncEditor mirror apply failed", t)
+                }
+            }
         }
     }
 }

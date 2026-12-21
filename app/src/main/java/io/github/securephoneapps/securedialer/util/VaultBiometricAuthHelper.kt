@@ -33,18 +33,25 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import io.github.securephoneapps.securedialer.R
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Native Biometric & Device Credential helper for the Private Contacts Vault and App Lock.
- * - API 30+ (Android 11-17+): BiometricPrompt with BIOMETRIC_WEAK or DEVICE_CREDENTIAL.
+ * - API 30+ (Android 11-17+): BiometricPrompt with BIOMETRIC_WEAK or DEVICE_CREDENTIAL,
+ *   verified via BiometricManager.canAuthenticate before prompting.
  * - API 29 (Android 10): BiometricPrompt with setDeviceCredentialAllowed(true).
  * - API 24-28 (Android 7-9): KeyguardManager.createConfirmDeviceCredentialIntent with real
  *   ActivityResult confirmation (prevents API 28 NoSuchMethodError and API 24-28 instant bypass).
  */
 object VaultBiometricAuthHelper {
 
-    private val requestCounter = AtomicInteger(0)
+    private const val TAG = "VaultBiometricAuth"
+    private const val KEYGUARD_CONFIRM_REGISTRY_KEY = "vault_device_credential_confirm"
+
+    @Volatile
+    private var activeCancellationSignal: CancellationSignal? = null
+
+    @Volatile
+    private var activeKeyguardLauncher: ActivityResultLauncher<Intent>? = null
 
     internal enum class AuthPath {
         BIOMETRIC_PROMPT_R_PLUS,
@@ -87,13 +94,16 @@ object VaultBiometricAuthHelper {
         }
 
         val completed = AtomicBoolean(false)
+        var cleanupPromptCancellation: () -> Unit = {}
         val finishSuccess = {
             if (completed.compareAndSet(false, true)) {
+                cleanupPromptCancellation()
                 onSuccess()
             }
         }
         val finishError: (String) -> Unit = { message ->
             if (completed.compareAndSet(false, true)) {
+                cleanupPromptCancellation()
                 onError(message)
             }
         }
@@ -101,25 +111,34 @@ object VaultBiometricAuthHelper {
         when (selectAuthPath()) {
             AuthPath.BIOMETRIC_PROMPT_R_PLUS -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    try {
-                        val executor = ContextCompat.getMainExecutor(activity)
+                    val authenticators = resolveApi30Authenticators(activity)
+                    if (authenticators != null) {
                         val cancellationSignal = CancellationSignal()
-                        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                        val prompt = BiometricPrompt.Builder(activity)
-                            .setTitle(resolvedTitle)
-                            .setSubtitle(resolvedSubtitle)
-                            .setAllowedAuthenticators(authenticators)
-                            .build()
-
-                        prompt.authenticate(
-                            cancellationSignal,
-                            executor,
-                            createBiometricCallback(activity, finishSuccess, finishError)
+                        cleanupPromptCancellation = bindCancellationSignal(
+                            activity = activity,
+                            cancellationSignal = cancellationSignal,
+                            onDestroyed = { finishError(activity.getString(R.string.vault_auth_no_activity)) }
                         )
-                        return
-                    } catch (_: Throwable) {
-                        // Fall through to real Keyguard confirmation on stripped OEM ROMs
+                        try {
+                            val executor = ContextCompat.getMainExecutor(activity)
+                            val prompt = BiometricPrompt.Builder(activity)
+                                .setTitle(resolvedTitle)
+                                .setSubtitle(resolvedSubtitle)
+                                .setAllowedAuthenticators(authenticators)
+                                .build()
+
+                            prompt.authenticate(
+                                cancellationSignal,
+                                executor,
+                                createBiometricCallback(activity, finishSuccess, finishError)
+                            )
+                            return
+                        } catch (t: Throwable) {
+                            DebugLog.w(TAG, "BiometricPrompt R+ failed; falling back to Keyguard", t)
+                            cancelSignalQuietly(cancellationSignal)
+                            cleanupPromptCancellation()
+                            cleanupPromptCancellation = {}
+                        }
                     }
                 }
                 confirmDeviceCredentialViaKeyguard(
@@ -134,9 +153,14 @@ object VaultBiometricAuthHelper {
 
             AuthPath.BIOMETRIC_PROMPT_Q -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val cancellationSignal = CancellationSignal()
+                    cleanupPromptCancellation = bindCancellationSignal(
+                        activity = activity,
+                        cancellationSignal = cancellationSignal,
+                        onDestroyed = { finishError(activity.getString(R.string.vault_auth_no_activity)) }
+                    )
                     try {
                         val executor = ContextCompat.getMainExecutor(activity)
-                        val cancellationSignal = CancellationSignal()
                         @Suppress("DEPRECATION")
                         val prompt = BiometricPrompt.Builder(activity)
                             .setTitle(resolvedTitle)
@@ -150,8 +174,11 @@ object VaultBiometricAuthHelper {
                             createBiometricCallback(activity, finishSuccess, finishError)
                         )
                         return
-                    } catch (_: Throwable) {
-                        // Fall through to real Keyguard confirmation on buggy Android 10 OEM ROMs
+                    } catch (t: Throwable) {
+                        DebugLog.w(TAG, "BiometricPrompt Q failed; falling back to Keyguard", t)
+                        cancelSignalQuietly(cancellationSignal)
+                        cleanupPromptCancellation()
+                        cleanupPromptCancellation = {}
                     }
                 }
                 confirmDeviceCredentialViaKeyguard(
@@ -178,6 +205,77 @@ object VaultBiometricAuthHelper {
         }
     }
 
+    private fun resolveApi30Authenticators(context: Context): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return try {
+            val biometricManager = context.getSystemService(BiometricManager::class.java) ?: return null
+            val weakOrCredential = BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            when {
+                biometricManager.canAuthenticate(weakOrCredential) == BiometricManager.BIOMETRIC_SUCCESS ->
+                    weakOrCredential
+                biometricManager.canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL) ==
+                    BiometricManager.BIOMETRIC_SUCCESS ->
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                else -> null
+            }
+        } catch (t: Throwable) {
+            DebugLog.w(TAG, "BiometricManager.canAuthenticate failed", t)
+            null
+        }
+    }
+
+    private fun bindCancellationSignal(
+        activity: Activity,
+        cancellationSignal: CancellationSignal,
+        onDestroyed: () -> Unit
+    ): () -> Unit {
+        val previous = activeCancellationSignal
+        if (previous != null && previous !== cancellationSignal) {
+            cancelSignalQuietly(previous)
+        }
+        activeCancellationSignal = cancellationSignal
+
+        if (activity !is ComponentActivity) {
+            return {
+                if (activeCancellationSignal === cancellationSignal) {
+                    activeCancellationSignal = null
+                }
+            }
+        }
+
+        var observer: LifecycleEventObserver? = null
+        val removeObserver = {
+            observer?.let { obs ->
+                try {
+                    activity.lifecycle.removeObserver(obs)
+                } catch (_: Throwable) {}
+            }
+            observer = null
+            if (activeCancellationSignal === cancellationSignal) {
+                activeCancellationSignal = null
+            }
+        }
+
+        observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_DESTROY) {
+                cancelSignalQuietly(cancellationSignal)
+                removeObserver()
+                onDestroyed()
+            }
+        }
+        observer?.let { activity.lifecycle.addObserver(it) }
+        return removeObserver
+    }
+
+    private fun cancelSignalQuietly(signal: CancellationSignal) {
+        try {
+            if (!signal.isCanceled) {
+                signal.cancel()
+            }
+        } catch (_: Throwable) {}
+    }
+
     private fun createBiometricCallback(
         context: Context,
         onSuccess: () -> Unit,
@@ -191,7 +289,9 @@ object VaultBiometricAuthHelper {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
                 super.onAuthenticationError(errorCode, errString)
-                onError(errString?.toString() ?: context.getString(R.string.vault_auth_cancelled))
+                val message = errString?.toString()?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.vault_auth_cancelled)
+                onError(message)
             }
 
             override fun onAuthenticationFailed() {
@@ -234,9 +334,17 @@ object VaultBiometricAuthHelper {
             return
         }
 
-        val registryKey = "vault_device_credential_${requestCounter.incrementAndGet()}"
         var launcher: ActivityResultLauncher<Intent>? = null
         var destroyObserver: LifecycleEventObserver? = null
+
+        val unregisterLauncher = {
+            try {
+                launcher?.unregister()
+            } catch (_: Throwable) {}
+            if (activeKeyguardLauncher === launcher) {
+                activeKeyguardLauncher = null
+            }
+        }
 
         val cleanupObserver = {
             destroyObserver?.let { obs ->
@@ -248,11 +356,16 @@ object VaultBiometricAuthHelper {
         }
 
         try {
+            activeKeyguardLauncher?.let { previous ->
+                try {
+                    previous.unregister()
+                } catch (_: Throwable) {}
+                activeKeyguardLauncher = null
+            }
+
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_DESTROY) {
-                    try {
-                        launcher?.unregister()
-                    } catch (_: Throwable) {}
+                    unregisterLauncher()
                     cleanupObserver()
                 }
             }
@@ -260,12 +373,10 @@ object VaultBiometricAuthHelper {
             activity.lifecycle.addObserver(observer)
 
             launcher = activity.activityResultRegistry.register(
-                registryKey,
+                KEYGUARD_CONFIRM_REGISTRY_KEY,
                 ActivityResultContracts.StartActivityForResult()
             ) { result ->
-                try {
-                    launcher?.unregister()
-                } catch (_: Throwable) {}
+                unregisterLauncher()
                 cleanupObserver()
                 if (activity.isDestroyed) {
                     onError(activity.getString(R.string.vault_auth_no_activity))
@@ -275,12 +386,11 @@ object VaultBiometricAuthHelper {
                     onError(activity.getString(R.string.vault_auth_cancelled))
                 }
             }
+            activeKeyguardLauncher = launcher
             launcher.launchWithReLockBypass(intent)
         } catch (t: Throwable) {
             BiometricReLockGuard.clear()
-            try {
-                launcher?.unregister()
-            } catch (_: Throwable) {}
+            unregisterLauncher()
             cleanupObserver()
             onError(t.localizedMessage ?: activity.getString(R.string.vault_auth_failed))
         }

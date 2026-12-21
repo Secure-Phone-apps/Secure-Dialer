@@ -658,6 +658,7 @@
     <string name="fake_call_waiting_diff_caller">不同来电者 (提醒)</string>
     <string name="fake_call_waiting_same_caller">相同来电者 (抑制)</string>
     <string name="toast_fake_call_waiting_scheduled">正在模拟来自 %1$s (%2$s) 的呼叫等待</string>
+    <string name="fake_call_default_waiting_caller">Alice Cooper</string>
     <string name="sim_system_slot_info">系统：%1$s（卡槽 %2$d）</string>
     <string name="toast_sim_label_reset">已重置为默认 SIM 卡标签</string>
     <string name="btn_reset">重置</string>

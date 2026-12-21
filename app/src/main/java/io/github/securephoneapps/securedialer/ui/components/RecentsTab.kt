@@ -17,6 +17,10 @@
 
 package io.github.securephoneapps.securedialer.ui.components
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -34,15 +38,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemContentType
+import androidx.paging.compose.itemKey
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.MultiSimManager
+import java.util.Calendar
 
 @Composable
 fun RecentsTabContent(
@@ -88,6 +99,7 @@ fun RecentsTabContent(
             val targetRecordId = if (isSingleUnknownRecord) {
                 activeHistoryNumber.removePrefix(RECORD_HISTORY_PREFIX).toIntOrNull()
             } else null
+            val pagedCountSnapshot = callHistoryPaged?.itemCount ?: 0
             val detailLogs by produceState<List<CallRecord>>(
                 initialValue = if (callRecords.isNotEmpty()) {
                     if (targetRecordId != null) callRecords.filter { it.id == targetRecordId }
@@ -95,16 +107,18 @@ fun RecentsTabContent(
                 } else emptyList(),
                 activeHistoryNumber,
                 targetRecordId,
-                callRecords.size
+                callRecords.size,
+                pagedCountSnapshot
             ) {
-                if (targetRecordId != null) {
-                    val single = viewModel.getCallRecordById(targetRecordId)
-                    if (single != null) value = listOf(single)
+                val resolved = if (targetRecordId != null) {
+                    listOfNotNull(viewModel.getCallRecordById(targetRecordId))
                 } else {
-                    val history = viewModel.getCallHistoryByNumber(activeHistoryNumber)
-                    if (history.isNotEmpty() || callRecords.isEmpty()) {
-                        value = history
-                    }
+                    viewModel.getCallHistoryByNumber(activeHistoryNumber)
+                }
+                value = resolved
+                if (resolved.isEmpty() && selectedHistoryNumber == activeHistoryNumber) {
+                    selectedHistoryNumber = null
+                    viewModel.isCallHistoryDetailsOpen.value = false
                 }
             }
             Box(modifier = paneModifier) {
@@ -147,6 +161,56 @@ fun RecentsTabContent(
                     val query by viewModel.searchQuery
                     val effectiveFilter = if (callHistoryPaged != null) viewModel.recentsFilter.value else currentFilter
 
+                    var dayBoundaryVersion by remember { mutableIntStateOf(0) }
+                    val (todayStartMs, yesterdayStartMs) = remember(dayBoundaryVersion) {
+                        getTodayAndYesterdayStartMs()
+                    }
+                    val currentTodayStartMs by rememberUpdatedState(todayStartMs)
+                    val lifecycleOwner = LocalLifecycleOwner.current
+                    DisposableEffect(context, lifecycleOwner) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_RESUME &&
+                                getTodayAndYesterdayStartMs().first != currentTodayStartMs
+                            ) {
+                                dayBoundaryVersion++
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        val timeReceiver = object : BroadcastReceiver() {
+                            override fun onReceive(ctx: Context?, intent: Intent?) {
+                                if (getTodayAndYesterdayStartMs().first != currentTodayStartMs) {
+                                    dayBoundaryVersion++
+                                }
+                            }
+                        }
+                        val filter = IntentFilter().apply {
+                            addAction(Intent.ACTION_DATE_CHANGED)
+                            addAction(Intent.ACTION_TIME_CHANGED)
+                            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+                        }
+                        ContextCompat.registerReceiver(
+                            context,
+                            timeReceiver,
+                            filter,
+                            ContextCompat.RECEIVER_NOT_EXPORTED
+                        )
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            try {
+                                context.unregisterReceiver(timeReceiver)
+                            } catch (_: IllegalArgumentException) {}
+                        }
+                    }
+                    LaunchedEffect(todayStartMs) {
+                        val nextMidnightCal = Calendar.getInstance().apply {
+                            timeInMillis = todayStartMs
+                            add(Calendar.DAY_OF_YEAR, 1)
+                        }
+                        val waitMs = (nextMidnightCal.timeInMillis - System.currentTimeMillis()).coerceAtLeast(1000L)
+                        kotlinx.coroutines.delay(waitMs)
+                        dayBoundaryVersion++
+                    }
+
                     val firstId = callRecords.firstOrNull()?.id
                     val firstTs = callRecords.firstOrNull()?.timestampMs
                     val lastId = callRecords.lastOrNull()?.id
@@ -159,7 +223,8 @@ fun RecentsTabContent(
                         firstTs,
                         lastId,
                         effectiveFilter,
-                        query
+                        query,
+                        todayStartMs
                     ) {
                         if (callHistoryPaged == null && !isLargeCallLog) {
                             groupCallRecordsByDate(callRecords, effectiveFilter, query)
@@ -176,7 +241,8 @@ fun RecentsTabContent(
                         firstTs,
                         lastId,
                         effectiveFilter,
-                        query
+                        query,
+                        todayStartMs
                     ) {
                         if (callHistoryPaged == null && isLargeCallLog) {
                             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -187,7 +253,7 @@ fun RecentsTabContent(
                     val dateSections = syncDateSections ?: asyncDateSections.orEmpty()
                     val listState = rememberLazyListState()
                     val latestCallId = if (callHistoryPaged != null) {
-                        callHistoryPaged.itemSnapshotList.getOrNull(0)?.id
+                        if (callHistoryPaged.itemCount > 0) callHistoryPaged.peek(0)?.id else null
                     } else {
                         dateSections.firstOrNull()?.groups?.firstOrNull()?.primary?.id
                     }
@@ -214,16 +280,15 @@ fun RecentsTabContent(
                     }
 
                     var showInitialSkeleton by remember { mutableStateOf(false) }
-                    LaunchedEffect(callRecords.isEmpty(), isInitialLoadComplete, hasPermission) {
-                        if (callRecords.isEmpty() && !isInitialLoadComplete && hasPermission) {
+                    val isListCurrentlyEmpty = (callHistoryPaged?.itemCount ?: callRecords.size) == 0
+                    LaunchedEffect(isListCurrentlyEmpty, isInitialLoadComplete, hasPermission) {
+                        if (isListCurrentlyEmpty && !isInitialLoadComplete && hasPermission) {
                             kotlinx.coroutines.delay(150)
                             showInitialSkeleton = true
                         } else {
                             showInitialSkeleton = false
                         }
                     }
-
-                    val (todayStartMs, yesterdayStartMs) = remember { getTodayAndYesterdayStartMs() }
 
                     LazyColumn(
                         state = listState,
@@ -266,59 +331,56 @@ fun RecentsTabContent(
 
                         if (callHistoryPaged != null && callHistoryPaged.itemCount > 0) {
                             val pagedCount = callHistoryPaged.itemCount
-                            val isPagedLoading = callHistoryPaged.loadState.refresh is LoadState.Loading
+                            items(
+                                count = pagedCount,
+                                key = callHistoryPaged.itemKey { it.id },
+                                contentType = callHistoryPaged.itemContentType { "recent_call_paged_row" }
+                            ) { index ->
+                                val record = callHistoryPaged[index]
+                                if (record != null) {
+                                    val currentBucket = getCallDateBucket(record.timestampMs, todayStartMs, yesterdayStartMs)
+                                    val prevRecord = if (index > 0) callHistoryPaged.peek(index - 1) else null
+                                    val prevBucket = prevRecord?.let { getCallDateBucket(it.timestampMs, todayStartMs, yesterdayStartMs) }
 
-                            if (isPagedLoading && pagedCount == 0) {
-                                item(key = "recents_paged_loading_skeleton", contentType = "skeleton") {
-                                    RecentsSkeleton()
-                                }
-                            } else {
-                                items(
-                                    count = pagedCount,
-                                    key = { index ->
-                                        val record = callHistoryPaged.itemSnapshotList.getOrNull(index)
-                                        record?.id ?: "paged_call_$index"
-                                    },
-                                    contentType = { "recent_call_paged_row" }
-                                ) { index ->
-                                    val record = callHistoryPaged[index]
-                                    if (record != null) {
-                                        val currentBucket = getCallDateBucket(record.timestampMs, todayStartMs, yesterdayStartMs)
-                                        val prevRecord = if (index > 0) callHistoryPaged.itemSnapshotList.getOrNull(index - 1) else null
-                                        val prevBucket = prevRecord?.let { getCallDateBucket(it.timestampMs, todayStartMs, yesterdayStartMs) }
-
-                                        if (prevBucket != currentBucket) {
-                                            RecentsDateSectionHeader(bucket = currentBucket)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                        }
-
-                                        RecentCallRow(
-                                            group = CallGroup(record, listOf(record)),
-                                            onCallClick = { onCallClick(record) },
-                                            onDeleteRecord = { id -> onDeleteRecord(id) },
-                                            getHistory = { viewModel.getCallHistoryByNumber(it) },
-                                            viewModel = viewModel,
-                                            onHistoryClick = { selectedHistoryNumber = it },
-                                            onCallRecord = onCallClick,
-                                            blockedNumbers = blockedNumbers,
-                                            physicalSimCount = physicalSimCount
-                                        )
+                                    if (prevBucket != currentBucket) {
+                                        RecentsDateSectionHeader(bucket = currentBucket)
+                                        Spacer(modifier = Modifier.height(4.dp))
                                     }
+
+                                    RecentCallRow(
+                                        group = CallGroup(record, listOf(record)),
+                                        onCallClick = { onCallClick(record) },
+                                        onDeleteRecord = { id -> onDeleteRecord(id) },
+                                        getHistory = { viewModel.getCallHistoryByNumber(it) },
+                                        viewModel = viewModel,
+                                        onHistoryClick = { selectedHistoryNumber = it },
+                                        onCallRecord = onCallClick,
+                                        blockedNumbers = blockedNumbers,
+                                        physicalSimCount = physicalSimCount
+                                    )
                                 }
-                                if (callHistoryPaged.loadState.append is LoadState.Loading) {
-                                    item(key = "recents_paged_append_loading") {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                                        }
+                            }
+                            if (callHistoryPaged.loadState.append is LoadState.Loading) {
+                                item(key = "recents_paged_append_loading") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                                     }
                                 }
                             }
-                        } else if (callRecords.isEmpty()) {
+                        } else if (callHistoryPaged != null && callHistoryPaged.loadState.refresh is LoadState.Loading) {
+                            if (hasPermission && (isInitialLoadComplete || showInitialSkeleton)) {
+                                item(key = "recents_paged_loading_skeleton", contentType = "skeleton") {
+                                    RecentsSkeleton()
+                                }
+                            }
+                        } else if ((callHistoryPaged == null && callRecords.isEmpty()) ||
+                            (callHistoryPaged != null && effectiveFilter == RecentsFilter.ALL && query.isEmpty())
+                        ) {
                             if (!isInitialLoadComplete && hasPermission) {
                                 if (showInitialSkeleton) {
                                     item(key = "recents_initial_loading_skeleton", contentType = "skeleton") {
@@ -340,7 +402,7 @@ fun RecentsTabContent(
                                     }
                                 }
                             }
-                        } else if (dateSections.isEmpty() && query.isNotEmpty()) {
+                        } else if (query.isNotEmpty() && (callHistoryPaged != null || dateSections.isEmpty())) {
                             item(key = "recents_empty_search", contentType = "empty_state") {
                                 Box(
                                     modifier = Modifier
@@ -354,9 +416,9 @@ fun RecentsTabContent(
                                     )
                                 }
                             }
-                        } else if (dateSections.isEmpty()) {
-                            item(key = "recents_empty_filter_${currentFilter.name}", contentType = "empty_state") {
-                                val emptyTitleRes = when (currentFilter) {
+                        } else if (callHistoryPaged != null || dateSections.isEmpty()) {
+                            item(key = "recents_empty_filter_${effectiveFilter.name}", contentType = "empty_state") {
+                                val emptyTitleRes = when (effectiveFilter) {
                                     RecentsFilter.ALL -> R.string.no_call_log_title
                                     RecentsFilter.MISSED -> R.string.empty_missed_title
                                     RecentsFilter.DIALED -> R.string.empty_dialed_title

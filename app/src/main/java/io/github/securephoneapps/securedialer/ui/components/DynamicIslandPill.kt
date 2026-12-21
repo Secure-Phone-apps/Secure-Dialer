@@ -106,6 +106,15 @@ fun DynamicIslandPill(
 
     val animOffsetX = remember { Animatable(0f) }
     val animOffsetY = remember { Animatable(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isExpanded, isMinimized) {
+        isDragging = false
+        dragOffsetX = 0f
+        dragOffsetY = 0f
+    }
 
     val activeStartTimestamp by CallManager.activeStartTimestamp.collectAsStateWithLifecycle()
     val effectiveStartTimestamp = startTimestampOverrideMs ?: activeStartTimestamp
@@ -168,7 +177,12 @@ fun DynamicIslandPill(
             AnimatedContent(
                 targetState = isExpanded,
                 modifier = Modifier
-                    .offset { IntOffset(animOffsetX.value.roundToInt(), animOffsetY.value.roundToInt()) }
+                    .offset {
+                        IntOffset(
+                            (if (isDragging) dragOffsetX else animOffsetX.value).roundToInt(),
+                            (if (isDragging) dragOffsetY else animOffsetY.value).roundToInt()
+                        )
+                    }
                     .pointerInput(isExpanded) {
                         if (!isExpanded) {
                             val velocityTracker = VelocityTracker()
@@ -176,12 +190,19 @@ fun DynamicIslandPill(
                                 onDragStart = {
                                     velocityTracker.resetTracking()
                                     hasCrossedMinimizeThreshold = false
+                                    dragOffsetX = animOffsetX.value
+                                    dragOffsetY = animOffsetY.value
+                                    isDragging = true
+                                    coroutineScope.launch {
+                                        animOffsetX.stop()
+                                        animOffsetY.stop()
+                                    }
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
                                     velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                    val nextY = (animOffsetY.value + dragAmount.y).coerceIn(minDragYPx, maxDragYPx)
+                                    val nextY = (dragOffsetY + dragAmount.y).coerceIn(minDragYPx, maxDragYPx)
                                     val crossed = nextY < -minimizeThresholdPx
                                     if (crossed && !hasCrossedMinimizeThreshold) {
                                         hasCrossedMinimizeThreshold = true
@@ -189,17 +210,20 @@ fun DynamicIslandPill(
                                     } else if (!crossed && hasCrossedMinimizeThreshold) {
                                         hasCrossedMinimizeThreshold = false
                                     }
-                                    coroutineScope.launch {
-                                        animOffsetX.snapTo(animOffsetX.value + dragAmount.x * 0.35f)
-                                        animOffsetY.snapTo(nextY)
-                                    }
+                                    dragOffsetX += dragAmount.x * 0.35f
+                                    dragOffsetY = nextY
                                 },
                                 onDragEnd = {
                                     val velocityY = velocityTracker.calculateVelocity().y
                                     val isFlickUp = velocityY < -750f
-                                    if (animOffsetY.value < -minimizeThresholdPx || isFlickUp) {
+                                    val finalX = dragOffsetX
+                                    val finalY = dragOffsetY
+                                    if (finalY < -minimizeThresholdPx || isFlickUp) {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                         coroutineScope.launch {
+                                            animOffsetX.snapTo(finalX)
+                                            animOffsetY.snapTo(finalY)
+                                            isDragging = false
                                             animOffsetY.animateTo(minimizeSnapPx, MotionTokens.fastSnapSpring())
                                             isMinimized = true
                                             onMinimizedChange?.invoke(true)
@@ -207,14 +231,24 @@ fun DynamicIslandPill(
                                             animOffsetY.snapTo(0f)
                                         }
                                     } else {
-                                        coroutineScope.launch { animOffsetX.animateTo(0f, MotionTokens.expressivePopSpring()) }
-                                        coroutineScope.launch { animOffsetY.animateTo(0f, MotionTokens.expressivePopSpring()) }
+                                        coroutineScope.launch {
+                                            animOffsetX.snapTo(finalX)
+                                            animOffsetY.snapTo(finalY)
+                                            isDragging = false
+                                            launch { animOffsetX.animateTo(0f, MotionTokens.expressivePopSpring()) }
+                                            animOffsetY.animateTo(0f, MotionTokens.expressivePopSpring())
+                                        }
                                     }
                                 },
                                 onDragCancel = {
                                     hasCrossedMinimizeThreshold = false
+                                    val finalX = dragOffsetX
+                                    val finalY = dragOffsetY
                                     coroutineScope.launch {
-                                        animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring())
+                                        animOffsetX.snapTo(finalX)
+                                        animOffsetY.snapTo(finalY)
+                                        isDragging = false
+                                        launch { animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring()) }
                                         animOffsetY.animateTo(0f, MotionTokens.modalScaleSpring())
                                     }
                                 }
@@ -225,13 +259,20 @@ fun DynamicIslandPill(
                                 onDragStart = {
                                     velocityTracker.resetTracking()
                                     hasCrossedCollapseThreshold = false
+                                    dragOffsetX = animOffsetX.value
+                                    dragOffsetY = animOffsetY.value
+                                    isDragging = true
+                                    coroutineScope.launch {
+                                        animOffsetX.stop()
+                                        animOffsetY.stop()
+                                    }
                                     RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                                 },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
                                     velocityTracker.addPosition(change.uptimeMillis, change.position)
                                     val effectiveDragY = if (dragAmount.y > 0) dragAmount.y * 0.28f else dragAmount.y
-                                    val nextY = (animOffsetY.value + effectiveDragY).coerceIn(minExpandedDragYPx, maxExpandedDragYPx)
+                                    val nextY = (dragOffsetY + effectiveDragY).coerceIn(minExpandedDragYPx, maxExpandedDragYPx)
                                     val crossed = nextY < -collapseThresholdPx
                                     if (crossed && !hasCrossedCollapseThreshold) {
                                         hasCrossedCollapseThreshold = true
@@ -239,17 +280,20 @@ fun DynamicIslandPill(
                                     } else if (!crossed && hasCrossedCollapseThreshold) {
                                         hasCrossedCollapseThreshold = false
                                     }
-                                    coroutineScope.launch {
-                                        animOffsetX.snapTo(animOffsetX.value + dragAmount.x * 0.2f)
-                                        animOffsetY.snapTo(nextY)
-                                    }
+                                    dragOffsetX += dragAmount.x * 0.2f
+                                    dragOffsetY = nextY
                                 },
                                 onDragEnd = {
                                     val velocityY = velocityTracker.calculateVelocity().y
                                     val isFlickUp = velocityY < -700f
-                                    if (animOffsetY.value < -collapseThresholdPx || isFlickUp) {
+                                    val finalX = dragOffsetX
+                                    val finalY = dragOffsetY
+                                    if (finalY < -collapseThresholdPx || isFlickUp) {
                                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
                                         coroutineScope.launch {
+                                            animOffsetX.snapTo(finalX)
+                                            animOffsetY.snapTo(finalY)
+                                            isDragging = false
                                             animOffsetY.animateTo(minExpandedDragYPx, MotionTokens.fastSnapSpring())
                                             isExpanded = false
                                             onExpandedChange?.invoke(false)
@@ -257,14 +301,24 @@ fun DynamicIslandPill(
                                             animOffsetY.snapTo(0f)
                                         }
                                     } else {
-                                        coroutineScope.launch { animOffsetX.animateTo(0f, MotionTokens.expressivePopSpring()) }
-                                        coroutineScope.launch { animOffsetY.animateTo(0f, MotionTokens.expressivePopSpring()) }
+                                        coroutineScope.launch {
+                                            animOffsetX.snapTo(finalX)
+                                            animOffsetY.snapTo(finalY)
+                                            isDragging = false
+                                            launch { animOffsetX.animateTo(0f, MotionTokens.expressivePopSpring()) }
+                                            animOffsetY.animateTo(0f, MotionTokens.expressivePopSpring())
+                                        }
                                     }
                                 },
                                 onDragCancel = {
                                     hasCrossedCollapseThreshold = false
+                                    val finalX = dragOffsetX
+                                    val finalY = dragOffsetY
                                     coroutineScope.launch {
-                                        animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring())
+                                        animOffsetX.snapTo(finalX)
+                                        animOffsetY.snapTo(finalY)
+                                        isDragging = false
+                                        launch { animOffsetX.animateTo(0f, MotionTokens.modalScaleSpring()) }
                                         animOffsetY.animateTo(0f, MotionTokens.modalScaleSpring())
                                     }
                                 }
@@ -276,6 +330,7 @@ fun DynamicIslandPill(
             ) { expanded ->
                 if (!expanded) {
                     val isRinging = callState == Call.STATE_RINGING
+                    val pillWidthScale = density.fontScale.coerceAtLeast(1f)
                     // Compact Dynamic Island Squircle Capsule
                     Surface(
                         shape = AppShapes.Pill,
@@ -288,7 +343,10 @@ fun DynamicIslandPill(
                         shadowElevation = 8.dp,
                         modifier = Modifier
                             .wrapContentWidth()
-                            .widthIn(min = if (isRinging) 180.dp else 150.dp, max = if (isRinging) 270.dp else 210.dp)
+                            .widthIn(
+                                min = if (isRinging) 180.dp else 150.dp,
+                                max = (if (isRinging) 270.dp else 210.dp) * pillWidthScale
+                            )
                             .heightIn(min = 48.dp)
                             .clip(AppShapes.Pill)
                             .clickable {
@@ -359,7 +417,7 @@ fun DynamicIslandPill(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = Color.White,
-                                    modifier = Modifier.widthIn(max = if (isRinging) 72.dp else 80.dp)
+                                    modifier = Modifier.widthIn(max = (if (isRinging) 72.dp else 80.dp) * pillWidthScale)
                                 )
                             }
 

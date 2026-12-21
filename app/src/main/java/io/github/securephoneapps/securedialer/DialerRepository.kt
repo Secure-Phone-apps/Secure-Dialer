@@ -32,6 +32,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.model.*
+import io.github.securephoneapps.securedialer.util.DebugLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,8 +44,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +66,7 @@ class DialerRepository private constructor(rawContext: Context) {
         @SuppressLint("StaticFieldLeak") // Holds applicationContext only, never an Activity or View context
         @Volatile
         private var INSTANCE: DialerRepository? = null
+        private const val TAG = "DialerRepository"
         private const val DELETED_TOMBSTONE_TTL_MS = 1500L
 
         fun getInstance(context: Context): DialerRepository {
@@ -102,28 +104,35 @@ class DialerRepository private constructor(rawContext: Context) {
         repositoryScope.launch {
             AppDatabase.readyDatabaseFlow(context)
                 .flatMapLatest { database ->
-                    val cachedSettings = try {
-                        database.dialerDao().getAllSettingsList()
-                    } catch (_: Exception) {
-                        emptyList()
-                    }
-                    val flow = database.dialerDao().getAllContactsFlow()
-                    kotlinx.coroutines.flow.flow {
-                        flow.collect { contacts -> emit(contacts to cachedSettings) }
+                    database.dialerDao().getAllContactsFlow().map { contacts ->
+                        database to contacts
                     }
                 }
                 .retryWhen { cause, attempt ->
                     if (cause is CancellationException) {
                         false
                     } else {
+                        DebugLog.w(TAG, "observeContactsForCache stream failed; retrying", cause)
                         delay((1000L * (attempt + 1)).coerceAtMost(10_000L))
                         true
                     }
                 }
-                .collectLatest { (contacts, cachedSettings) ->
+                .collectLatest { (database, contacts) ->
+                    val freshSettings = try {
+                        database.dialerDao().getAllSettingsList()
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        DebugLog.w(TAG, "Failed loading settings while refreshing ContactCache", e)
+                        emptyList()
+                    }
                     try {
-                        ContactCache.updateContacts(contacts, context, cachedSettings)
-                    } catch (_: Exception) {}
+                        ContactCache.updateContacts(contacts, context, freshSettings)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        DebugLog.w(TAG, "Failed updating ContactCache from contacts flow", e)
+                    }
                 }
         }
     }
@@ -297,7 +306,16 @@ class DialerRepository private constructor(rawContext: Context) {
             contentObserver = observer
             context.contentResolver.registerContentObserver(ContactsContract.Contacts.CONTENT_URI, true, observer)
             context.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, observer)
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            DebugLog.w(TAG, "Missing permission to register ContentObserver", e)
+            contentObserver?.let { observer ->
+                try {
+                    context.contentResolver.unregisterContentObserver(observer)
+                } catch (unregEx: Exception) {
+                    DebugLog.w(TAG, "Failed cleaning up partial ContentObserver", unregEx)
+                }
+            }
+            contentObserver = null
             throttleController?.cancelAll()
             throttleController = null
         }
@@ -307,7 +325,11 @@ class DialerRepository private constructor(rawContext: Context) {
         throttleController?.cancelAll()
         throttleController = null
         contentObserver?.let { observer ->
-            try { context.contentResolver.unregisterContentObserver(observer) } catch (_: Exception) {}
+            try {
+                context.contentResolver.unregisterContentObserver(observer)
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to unregister ContentObserver", e)
+            }
             contentObserver = null
         }
     }
@@ -539,7 +561,13 @@ class DialerRepository private constructor(rawContext: Context) {
                 "${CallLog.Calls._ID} = ?",
                 arrayOf(id.toString())
             )
-        } catch (_: Exception) {}
+        } catch (e: SecurityException) {
+            DebugLog.w(TAG, "Missing permission to delete call log from system provider", e)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to delete call log from system provider", e)
+        }
     }
 
     suspend fun clearAllCallLogs() {
@@ -547,7 +575,13 @@ class DialerRepository private constructor(rawContext: Context) {
         dao.clearCallLogs()
         try {
             context.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null)
-        } catch (_: Exception) {}
+        } catch (e: SecurityException) {
+            DebugLog.w(TAG, "Missing permission to clear system call logs", e)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to clear system call logs", e)
+        }
     }
 
     suspend fun getCallHistoryByNumber(number: String): List<CallRecord> = dao.getCallHistoryByNumber(number)

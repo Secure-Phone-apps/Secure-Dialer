@@ -138,7 +138,7 @@ fun DialpadTabContent(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp, max = 96.dp)
+                        .heightIn(min = 64.dp, max = 96.dp * fontScale.coerceAtLeast(1f))
                         .padding(horizontal = 8.dp),
                     shape = keyShape,
                     color = Color.Transparent,
@@ -207,7 +207,6 @@ fun DialpadTabContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val hasClipboardText = clipboardManager?.hasPrimaryClip() == true
                     val pasteInteractionSource = remember { MutableInteractionSource() }
                     val pasteScale by MotionTokens.rememberTactilePressScale(
                         interactionSource = pasteInteractionSource,
@@ -235,7 +234,7 @@ fun DialpadTabContent(
                         },
                         shape = keyShape,
                         color = actionKeyColor,
-                        contentColor = if (hasClipboardText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f),
+                        contentColor = MaterialTheme.colorScheme.primary,
                         interactionSource = pasteInteractionSource,
                         modifier = Modifier
                             .weight(1f)

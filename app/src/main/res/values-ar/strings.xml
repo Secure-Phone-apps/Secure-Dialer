@@ -658,6 +658,7 @@
     <string name="fake_call_waiting_diff_caller">متصل مختلف (تنبيه)</string>
     <string name="fake_call_waiting_same_caller">نفس المتصل (كتم)</string>
     <string name="toast_fake_call_waiting_scheduled">تمت محاكاة انتظار المكالمة من %1$s (%2$s)</string>
+    <string name="fake_call_default_waiting_caller">Alice Cooper</string>
     <string name="sim_system_slot_info">النظام: %1$s (الشريحة %2$d)</string>
     <string name="toast_sim_label_reset">تمت استعادة تسمية SIM الافتراضية</string>
     <string name="btn_reset">إعادة تعيين</string>

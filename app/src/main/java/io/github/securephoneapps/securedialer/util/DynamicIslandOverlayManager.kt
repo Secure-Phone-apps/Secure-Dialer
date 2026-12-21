@@ -63,6 +63,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 object DynamicIslandOverlayManager {
+    private const val TAG = "DynamicIslandOverlay"
     private var overlayComposeViewRef: WeakReference<ComposeView>? = null
     private var overlayComposeView: ComposeView?
         get() = overlayComposeViewRef?.get()
@@ -102,7 +103,9 @@ object DynamicIslandOverlayManager {
                         statusBarHeight = cutoutBottom
                     }
                 }
-            } catch (_: Throwable) {}
+            } catch (t: Throwable) {
+                DebugLog.w(TAG, "Failed reading windowInsets displayCutout", t)
+            }
         }
 
         if (windowManager == null) return statusBarHeight
@@ -123,7 +126,9 @@ object DynamicIslandOverlayManager {
                         statusBarHeight = cutoutBottom
                     }
                 }
-            } catch (_: Throwable) {}
+            } catch (t: Throwable) {
+                DebugLog.w(TAG, "Failed reading WindowMetrics safe insets", t)
+            }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // Display.getCutout() was introduced in Android 10 (API 29), not API 28
             try {
@@ -135,7 +140,9 @@ object DynamicIslandOverlayManager {
                         statusBarHeight = cutoutBottom
                     }
                 }
-            } catch (_: Throwable) {}
+            } catch (t: Throwable) {
+                DebugLog.w(TAG, "Failed reading legacy display cutout", t)
+            }
         }
         return statusBarHeight
     }
@@ -364,7 +371,9 @@ object DynamicIslandOverlayManager {
                         currentY = updatedY
                         try {
                             activeWm.updateViewLayout(activeView, layoutParams)
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) {
+                            DebugLog.w(TAG, "Failed updating Dynamic Island overlay layout", e)
+                        }
                     }
                 }
             }
@@ -391,7 +400,9 @@ object DynamicIslandOverlayManager {
             overlayComponentCallbacks?.let { prev ->
                 try {
                     overlayCallbackContext?.unregisterComponentCallbacks(prev)
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed unregistering previous overlay component callbacks", e)
+                }
             }
             appCtx.registerComponentCallbacks(callbacks)
             overlayComponentCallbacks = callbacks
@@ -512,16 +523,20 @@ object DynamicIslandOverlayManager {
 
             overlayComposeView = composeView
             wm.addView(composeView, layoutParams)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to show Dynamic Island overlay", e)
             overlayComponentCallbacks?.let { cb ->
                 try {
                     overlayCallbackContext?.unregisterComponentCallbacks(cb)
-                } catch (_: Exception) {}
+                } catch (unregEx: Exception) {
+                    DebugLog.w(TAG, "Failed unregistering overlay callbacks after show failure", unregEx)
+                }
             }
             overlayComponentCallbacks = null
             overlayCallbackContext = null
-            overlayComposeView = null
+            overlayLifecycleOwner?.onDestroy()
             overlayLifecycleOwner = null
+            overlayComposeView = null
         }
     }
 
@@ -532,12 +547,15 @@ object DynamicIslandOverlayManager {
                     ?: view.context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
                 wm?.removeView(view)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed removing Dynamic Island overlay view", e)
         } finally {
             overlayComponentCallbacks?.let { cb ->
                 try {
                     overlayCallbackContext?.unregisterComponentCallbacks(cb)
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    DebugLog.w(TAG, "Failed unregistering overlay callbacks on hide", e)
+                }
             }
             overlayComponentCallbacks = null
             overlayCallbackContext = null

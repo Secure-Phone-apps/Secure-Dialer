@@ -162,7 +162,7 @@ object T9HighlightHelper {
             'Χ', 'Ψ', 'Ω', 'Ώ' -> return '9'
         }
 
-        // 6. Arabic
+        // 6. Arabic (harakat U+064B..U+065F are stripped in nameToT9/highlightName)
         when (c) {
             'ا', 'أ', 'إ', 'آ', 'ب', 'ت', 'ث', 'ة', 'ى' -> return '2'
             'ج', 'ح', 'خ' -> return '3'
@@ -174,7 +174,7 @@ object T9HighlightHelper {
             'ه', 'و', 'ي', 'ء', 'ؤ', 'ئ' -> return '9'
         }
 
-        // 7. Devanagari (Hindi)
+        // 7. Devanagari (Hindi; virama '्' and anusvara 'ं' are stripped in nameToT9/highlightName)
         when (c) {
             'अ', 'आ', 'इ', 'ई', 'क', 'ख', 'ग', 'घ', 'ङ', 'ा', 'ि', 'ी' -> return '2'
             'उ', 'ऊ', 'ऋ', 'च', 'छ', 'ज', 'झ', 'ञ', 'ु', 'ू', 'ृ' -> return '3'
@@ -247,8 +247,15 @@ object T9HighlightHelper {
         }
     }
 
+    private fun isSkippableT9Mark(c: Char): Boolean {
+        return c in '\u064B'..'\u065F' || // Arabic harakat (tashkeel)
+            c == '\u094D' || // Devanagari virama (्)
+            c == '\u0902'    // Devanagari anusvara (ं)
+    }
+
     /**
-     * Converts a name string to its corresponding T9 keypad digit sequence (1-to-1 character index mapping).
+     * Converts a name string to its corresponding T9 keypad digit sequence, stripping non-spacing
+     * Arabic harakat and Devanagari virama/anusvara marks so accented/conjunct names still match.
      */
     fun nameToT9(name: String): String {
         if (name.isEmpty()) return ""
@@ -257,7 +264,10 @@ object T9HighlightHelper {
         }
         val mapped = buildString(name.length) {
             for (i in 0 until name.length) {
-                append(charToT9Digit(name[i]))
+                val c = name[i]
+                if (!isSkippableT9Mark(c)) {
+                    append(charToT9Digit(c))
+                }
             }
         }
         if (name.length <= 96) {
@@ -288,32 +298,44 @@ object T9HighlightHelper {
 
         // 1. Direct substring match (case-insensitive)
         val directIndex = displayName.indexOf(cleanQuery, ignoreCase = true)
-        val matchRange = if (directIndex >= 0) {
-            directIndex until (directIndex + cleanQuery.length).coerceAtMost(displayName.length)
+        var matchStart = -1
+        var matchEnd = -1
+        if (directIndex >= 0) {
+            matchStart = directIndex
+            matchEnd = (directIndex + cleanQuery.length).coerceAtMost(displayName.length)
         } else {
-            // 2. 1-to-1 index-safe T9 mapping match
-            val t9 = nameToT9(displayName)
+            // 2. Index-mapped T9 matching (handles stripped Arabic harakat & Devanagari virama/anusvara)
+            val charIndices = IntArray(displayName.length)
+            var t9Count = 0
+            val t9 = buildString(displayName.length) {
+                for (i in 0 until displayName.length) {
+                    val c = displayName[i]
+                    if (!isSkippableT9Mark(c)) {
+                        charIndices[t9Count++] = i
+                        append(charToT9Digit(c))
+                    }
+                }
+            }
             val t9Index = t9.indexOf(cleanQuery, ignoreCase = true)
-            if (t9Index >= 0) {
-                t9Index until (t9Index + cleanQuery.length).coerceAtMost(displayName.length)
-            } else {
-                null
+            if (t9Index >= 0 && t9Index + cleanQuery.length <= t9Count) {
+                matchStart = charIndices[t9Index]
+                var end = charIndices[t9Index + cleanQuery.length - 1] + 1
+                while (end < displayName.length && isSkippableT9Mark(displayName[end])) {
+                    end++
+                }
+                matchEnd = end.coerceAtMost(displayName.length)
             }
         }
 
         return buildAnnotatedString {
             append(displayName)
             addStyle(SpanStyle(color = defaultColor, fontWeight = defaultFontWeight), 0, displayName.length)
-            if (matchRange != null && matchRange.first < displayName.length) {
-                val start = matchRange.first
-                val end = (matchRange.last + 1).coerceAtMost(displayName.length)
-                if (start < end) {
-                    addStyle(
-                        SpanStyle(color = highlightColor, fontWeight = highlightFontWeight),
-                        start,
-                        end
-                    )
-                }
+            if (matchStart >= 0 && matchStart < matchEnd) {
+                addStyle(
+                    SpanStyle(color = highlightColor, fontWeight = highlightFontWeight),
+                    matchStart,
+                    matchEnd
+                )
             }
         }
     }

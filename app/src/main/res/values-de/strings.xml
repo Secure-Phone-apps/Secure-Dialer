@@ -658,6 +658,7 @@
     <string name="fake_call_waiting_diff_caller">Anderer Anrufer (Hinweis)</string>
     <string name="fake_call_waiting_same_caller">Gleicher Anrufer (Stumm)</string>
     <string name="toast_fake_call_waiting_scheduled">Anklopfen simuliert von %1$s (%2$s)</string>
+    <string name="fake_call_default_waiting_caller">Alice Cooper</string>
     <string name="sim_system_slot_info">System: %1$s (Steckplatz %2$d)</string>
     <string name="toast_sim_label_reset">Auf Standard-SIM-Bezeichnung zurückgesetzt</string>
     <string name="btn_reset">Zurücksetzen</string>

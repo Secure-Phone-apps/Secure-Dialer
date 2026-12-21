@@ -658,6 +658,7 @@
     <string name="fake_call_waiting_diff_caller">Autre appelant (Alerte)</string>
     <string name="fake_call_waiting_same_caller">Même appelant (Ignorer)</string>
     <string name="toast_fake_call_waiting_scheduled">Double appel simulé depuis %1$s (%2$s)</string>
+    <string name="fake_call_default_waiting_caller">Alice Cooper</string>
     <string name="sim_system_slot_info">Système : %1$s (Emplacement %2$d)</string>
     <string name="toast_sim_label_reset">Libellé SIM réinitialisé par défaut</string>
     <string name="btn_reset">Réinitialiser</string>

@@ -181,6 +181,10 @@ internal fun MainScreenTabContentPager(
                     val speedDialMap = remember(speedDialEntities) { speedDialEntities.associate { it.key to it.number } }
                     val dialpadMatches by viewModel.dialpadMatches.collectAsStateWithLifecycle()
 
+                    val unknownLabel = stringResource(R.string.unknown)
+                    val speedDialLabel = stringResource(R.string.speed_dial)
+                    val mobileLabel = stringResource(R.string.label_mobile)
+
                     DialpadTabContent(
                         inputValue = dialpadInput,
                         onValueChange = {
@@ -191,17 +195,17 @@ internal fun MainScreenTabContentPager(
                         },
                         onCallClick = {
                             if (it.isNotEmpty()) {
-                                onInitiateCall("Unknown", it, "Mobile", null)
+                                onInitiateCall(unknownLabel, it, mobileLabel, null)
                                 viewModel.onDialpadInputChange("")
                             }
                         },
                         onCallWithSim = { num, sim ->
                             if (num.isNotEmpty()) {
-                                onInitiateCall("Unknown", num, "Mobile", sim)
+                                onInitiateCall(unknownLabel, num, mobileLabel, sim)
                                 viewModel.onDialpadInputChange("")
                             }
                         },
-                        onSpeedDialCall = { onInitiateCall("Speed Dial", it, "Mobile", null) },
+                        onSpeedDialCall = { onInitiateCall(speedDialLabel, it, mobileLabel, null) },
                         voicemailNumber = voicemailNumber,
                         speedDialMap = speedDialMap,
                         dialpadMatches = dialpadMatches,

@@ -375,7 +375,6 @@ fun ActiveCallScreen(
                                     isNoteDialogOpen = true
                                 }
                             },
-                            avatarShapeType = avatarShapeType,
                             onLongClickBluetooth = { isBluetoothDevicePickerOpen = true }
                         )
                     }

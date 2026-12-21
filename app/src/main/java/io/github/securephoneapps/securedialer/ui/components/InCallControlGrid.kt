@@ -51,7 +51,6 @@ fun InCallControlGrid(
     callNotesEnabled: Boolean = true,
     isNoteDialogOpen: Boolean,
     onOpenNoteDialog: () -> Unit,
-    avatarShapeType: String = "squircle",
     onLongClickBluetooth: (() -> Unit)? = null
 ) {
     val adaptive = LocalAdaptiveLayout.current

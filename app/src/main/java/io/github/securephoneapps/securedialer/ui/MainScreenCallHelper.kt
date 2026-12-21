@@ -118,16 +118,21 @@ internal fun initiateMainScreenCall(
         return
     }
 
+    val unknownLabel = context.getString(R.string.unknown)
+    val speedDialLabel = context.getString(R.string.speed_dial)
     var resolvedName = name
     val memoryContact = ContactCache.getContact(number)?.name
     val memoryCnap = ContactCache.getCnapName(number)
+    val isSpeedDialPlaceholder = resolvedName == "Speed Dial" || resolvedName == speedDialLabel
+    val isUnknownPlaceholder = resolvedName == "Unknown" || resolvedName == unknownLabel ||
+        resolvedName.isEmpty() || resolvedName == number
 
-    if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number || resolvedName == "Speed Dial") {
+    if (isUnknownPlaceholder || isSpeedDialPlaceholder) {
         if (memoryContact != null) {
             resolvedName = memoryContact
         } else if (!memoryCnap.isNullOrBlank()) {
             resolvedName = memoryCnap
-        } else if (resolvedName == "Speed Dial") {
+        } else if (isSpeedDialPlaceholder) {
             val speedDialName = speedDialList.firstOrNull { it.number == number }?.name
             resolvedName = if (!speedDialName.isNullOrBlank()) {
                 speedDialName
@@ -137,6 +142,9 @@ internal fun initiateMainScreenCall(
         }
     }
 
+    val needsAsyncLookup = resolvedName == "Unknown" || resolvedName == unknownLabel ||
+        resolvedName.isEmpty() || resolvedName == number
+
     val activeSims = MultiSimManager.getActiveSimAccounts(context)
     val requiresSimPrompt = targetSim.equals("Ask", ignoreCase = true) &&
         !isEmergency &&
@@ -144,7 +152,7 @@ internal fun initiateMainScreenCall(
 
     if (requiresSimPrompt) {
         onShowSimSelect(resolvedName, number)
-        if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+        if (needsAsyncLookup) {
             coroutineScope.launch {
                 val resolvedAsync = getContactNameFromNumberAsync(context, number)
                     ?: getSavedCnapName(context, number)
@@ -188,7 +196,7 @@ internal fun initiateMainScreenCall(
                 preResolvedActiveSims = activeSims
             )
 
-            if (resolvedName == "Unknown" || resolvedName.isEmpty() || resolvedName == number) {
+            if (needsAsyncLookup) {
                 coroutineScope.launch {
                     val resolvedAsync = getContactNameFromNumberAsync(context, number)
                         ?: getSavedCnapName(context, number)

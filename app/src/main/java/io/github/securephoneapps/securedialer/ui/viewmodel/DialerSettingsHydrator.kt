@@ -19,6 +19,7 @@ import io.github.securephoneapps.securedialer.getPreferredSim
 import io.github.securephoneapps.securedialer.getVoicemailNumber
 import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
@@ -33,6 +34,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal object DialerSettingsHydrator {
+
+    private const val TAG = "DialerSettingsHydrator"
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val settingsDbDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
@@ -453,7 +456,9 @@ internal object DialerSettingsHydrator {
             }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to hydrate settings from Room", e)
+        }
     }
 
     @SuppressLint("MissingPermission", "HardwareIds")
@@ -467,9 +472,13 @@ internal object DialerSettingsHydrator {
             try {
                 val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
                 tm?.voiceMailNumber?.trim().orEmpty()
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                DebugLog.w(TAG, "Missing permission reading carrier voicemail number", e)
                 ""
-            } catch (_: Throwable) {
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                DebugLog.w(TAG, "Failed to read carrier voicemail number", t)
                 ""
             }
         }

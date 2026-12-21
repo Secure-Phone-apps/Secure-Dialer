@@ -25,6 +25,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
+import io.github.securephoneapps.securedialer.R
 import java.util.Locale
 
 enum class OemFamily {
@@ -42,6 +43,8 @@ enum class OemFamily {
 }
 
 internal object OemBackgroundSettingsHelper {
+
+    private const val TAG = "OemBackgroundSettings"
 
     fun detectOemFamily(
         manufacturer: String = Build.MANUFACTURER.orEmpty(),
@@ -112,9 +115,12 @@ internal object OemBackgroundSettingsHelper {
     ): List<Intent> {
         val pkg = context.packageName
         val appLabel = try {
-            context.applicationInfo.loadLabel(context.packageManager).toString()
-        } catch (_: Exception) {
-            "Secure Dialer"
+            context.applicationInfo.loadLabel(context.packageManager)
+                .toString()
+                .ifBlank { context.getString(R.string.app_name) }
+        } catch (e: Exception) {
+            DebugLog.w(TAG, "Failed to load application label; falling back to app_name string", e)
+            context.getString(R.string.app_name)
         }
 
         val candidates = mutableListOf<Intent>()
@@ -262,7 +268,10 @@ internal object OemBackgroundSettingsHelper {
             OemFamily.GENERIC_AOSP -> Unit
         }
 
-        // Standard Android Doze & Battery Optimization screens
+        // Standard Android Doze & Battery Optimization screens.
+        // Play Policy note (see AndroidManifest.xml REQUEST_IGNORE_BATTERY_OPTIMIZATIONS):
+        // Permitted strictly for the core Default Phone/Dialer role so MyInCallService and
+        // SecureCallScreeningService survive Doze/OEM kills; only offered via explicit user action.
         if (!CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context)) {
             candidates += Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = "package:$pkg".toUri()
@@ -295,9 +304,11 @@ internal object OemBackgroundSettingsHelper {
                     context.startActivity(intent)
                     return true
                 }
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
                 // Non-exported OEM component on newer Android release; try next candidate
-            } catch (_: Exception) {
+                DebugLog.w(TAG, "OEM background settings component inaccessible; trying next candidate", e)
+            } catch (e: Exception) {
+                DebugLog.w(TAG, "Failed to launch OEM background settings candidate; trying next candidate", e)
             }
         }
         CallScreenPermissionHelper.openAppDetailsSettings(context)
