@@ -18,9 +18,11 @@
 package io.github.securephoneapps.securedialer.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +56,8 @@ fun InCallButton(
     modifier: Modifier = Modifier,
     shape: Shape = AppShapes.Keypad,
     onLongClick: (() -> Unit)? = null,
-    trailingIcon: ImageVector? = null
+    trailingIcon: ImageVector? = null,
+    showBadgeDot: Boolean = false
 ) {
     val context = LocalContext.current
     val isExpressive = LocalM3Expressive.current
@@ -137,6 +140,19 @@ fun InCallButton(
                             tint = contentColor
                         )
                     }
+                }
+                if (showBadgeDot) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 8.dp, y = (-2).dp)
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.primary
+                            )
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(spacing))

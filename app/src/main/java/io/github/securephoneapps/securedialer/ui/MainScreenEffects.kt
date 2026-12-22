@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.core.content.ContextCompat
 import io.github.securephoneapps.securedialer.CallManager
+import io.github.securephoneapps.securedialer.CallerIdentitySource
 import io.github.securephoneapps.securedialer.getContactNameFromNumberAsync
 import io.github.securephoneapps.securedialer.getSavedCnapName
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
@@ -160,13 +161,24 @@ internal fun MainScreenLifecycleEffects(
             }
             if (systemCallerNumber.isNotEmpty()) {
                 val contactName = getContactNameFromNumberAsync(context, systemCallerNumber)
+                val dbCnap = if (contactName.isNullOrBlank() && systemCallerCnapName.isEmpty()) {
+                    getSavedCnapName(context, systemCallerNumber)
+                } else null
+                val resolvedSource = when {
+                    !contactName.isNullOrBlank() -> CallerIdentitySource.SAVED_CONTACT
+                    systemCallerCnapName.isNotEmpty() -> CallerIdentitySource.CARRIER_ID
+                    !dbCnap.isNullOrBlank() -> CallerIdentitySource.CARRIER_ID
+                    else -> CallerIdentitySource.UNKNOWN_UNSAVED
+                }
                 val resolvedName = when {
-                    contactName != null -> contactName
+                    !contactName.isNullOrBlank() -> contactName
                     systemCallerCnapName.isNotEmpty() -> systemCallerCnapName
-                    else -> getSavedCnapName(context, systemCallerNumber) ?: systemCallerNumber
+                    !dbCnap.isNullOrBlank() -> dbCnap
+                    else -> systemCallerNumber
                 }
                 onUpdateCallingContact(resolvedName, systemCallerNumber)
                 CallManager.setCallerName(resolvedName)
+                CallManager.updateCallerIdentitySource(resolvedSource, allowDowngrade = false)
             }
         } else if (isCallActive) {
             if (CallManager.hasPendingOutgoingCancel()) {

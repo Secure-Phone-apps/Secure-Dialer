@@ -51,6 +51,7 @@ import io.github.securephoneapps.securedialer.ContactNameFormat
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.formatContactName
 import io.github.securephoneapps.securedialer.model.CallRecord
+import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.WhatsAppBrandGreen
@@ -152,8 +153,16 @@ internal fun CallHistoryDetailsTopBar(
 internal fun CallHistoryCallerProfileHeader(
     primaryRecord: CallRecord,
     avatarShapeType: String,
-    nameFormat: ContactNameFormat
+    nameFormat: ContactNameFormat,
+    matchedContact: Contact? = null
 ) {
+    val effectiveName = matchedContact?.name?.takeIf { it.isNotBlank() } ?: primaryRecord.name
+    val effectivePhotoUri = matchedContact?.photoUri?.takeIf { it.isNotEmpty() } ?: primaryRecord.photoUri
+    val effectiveLabel = matchedContact?.label?.takeIf { it.isNotEmpty() } ?: primaryRecord.label
+    val effectiveAvatarText = matchedContact?.avatarText?.takeIf { it.isNotBlank() } ?: primaryRecord.avatarText
+    val effectiveAvatarBg = matchedContact?.avatarBg ?: primaryRecord.avatarBg
+    val effectiveAvatarTextColor = matchedContact?.avatarTextColor ?: primaryRecord.avatarTextColor
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -164,35 +173,35 @@ internal fun CallHistoryCallerProfileHeader(
         Surface(
             modifier = Modifier.size(72.dp),
             shape = avatarShape,
-            color = primaryRecord.avatarBg.copy(alpha = 0.85f),
+            color = effectiveAvatarBg.copy(alpha = 0.85f),
             tonalElevation = 2.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (primaryRecord.photoUri.isNotEmpty()) {
+                if (effectivePhotoUri.isNotEmpty()) {
                     AsyncImage(
                         model = ImageRequest.Builder(LocalContext.current)
-                            .data(primaryRecord.photoUri)
+                            .data(effectivePhotoUri)
                             .size(256, 256)
                             .crossfade(true)
                             .build(),
-                        contentDescription = primaryRecord.name,
+                        contentDescription = effectiveName,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    val isSaved = primaryRecord.name != primaryRecord.number && primaryRecord.name != "Unknown" && primaryRecord.name.isNotBlank()
+                    val isSaved = isSavedCallRecordContact(primaryRecord.number, primaryRecord, matchedContact)
                     if (isSaved) {
                         Text(
-                            text = primaryRecord.avatarText,
+                            text = effectiveAvatarText,
                             style = MaterialTheme.typography.headlineSmall,
-                            color = primaryRecord.avatarTextColor,
+                            color = effectiveAvatarTextColor,
                             fontWeight = FontWeight.Bold
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = primaryRecord.avatarTextColor,
+                            tint = effectiveAvatarTextColor,
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -204,9 +213,9 @@ internal fun CallHistoryCallerProfileHeader(
 
         val headerTitle = when {
             primaryRecord.numberPresentation == CallLog.Calls.PRESENTATION_RESTRICTED &&
-                (primaryRecord.name == "Unknown" || primaryRecord.name.isBlank()) -> stringResource(R.string.private_number)
-            primaryRecord.name == "Unknown" || primaryRecord.name.isBlank() -> stringResource(R.string.unknown)
-            else -> formatContactName(primaryRecord.name, nameFormat)
+                (effectiveName == "Unknown" || effectiveName.isBlank()) -> stringResource(R.string.private_number)
+            effectiveName == "Unknown" || effectiveName.isBlank() -> stringResource(R.string.unknown)
+            else -> formatContactName(effectiveName, nameFormat)
         }
         Text(
             text = headerTitle,
@@ -225,14 +234,14 @@ internal fun CallHistoryCallerProfileHeader(
             )
         }
 
-        if (primaryRecord.label.isNotEmpty()) {
+        if (effectiveLabel.isNotEmpty()) {
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
                 shape = AppShapes.Chip,
                 modifier = Modifier.padding(top = 6.dp)
             ) {
                 Text(
-                    text = localizeContactLabel(primaryRecord.label).uppercase(Locale.ROOT),
+                    text = localizeContactLabel(effectiveLabel).uppercase(Locale.ROOT),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
@@ -252,7 +261,8 @@ internal fun CallHistoryQuickActionsRow(
     isBlocked: Boolean,
     isContact: Boolean,
     viewModel: DialerViewModel,
-    onCallClick: (CallRecord) -> Unit
+    onCallClick: (CallRecord) -> Unit,
+    matchedContact: Contact? = null
 ) {
     val detailFontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -330,7 +340,8 @@ internal fun CallHistoryQuickActionsRow(
                     if (isContact) {
                         viewModel.openEditContactForCallRecord(
                             number = primaryRecord.number,
-                            fallbackName = primaryRecord.name
+                            fallbackName = matchedContact?.name ?: primaryRecord.name,
+                            matchedContactHint = matchedContact
                         )
                     } else {
                         viewModel.newContactName.value = ""

@@ -17,9 +17,11 @@
 
 package io.github.securephoneapps.securedialer
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentProviderOperation
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
@@ -27,6 +29,7 @@ import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.ContextCompat
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -132,6 +135,22 @@ class DialerRepository private constructor(rawContext: Context) {
                         throw ce
                     } catch (e: Exception) {
                         DebugLog.w(TAG, "Failed updating ContactCache from contacts flow", e)
+                    }
+                    try {
+                        val hasContactsPermission = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.READ_CONTACTS
+                        ) == PackageManager.PERMISSION_GRANTED
+                        DialerSyncCoordinator.reResolveStoredCallLogs(
+                            context = context,
+                            db = database,
+                            dao = database.dialerDao(),
+                            allowClearingUnmatchedNames = hasContactsPermission
+                        )
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        DebugLog.w(TAG, "Failed re-resolving call logs after contact update", e)
                     }
                 }
         }

@@ -19,10 +19,12 @@ package io.github.securephoneapps.securedialer
 
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
+import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
@@ -34,6 +36,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.securephoneapps.securedialer.data.AppDatabase
@@ -46,11 +49,48 @@ import io.github.securephoneapps.securedialer.ui.components.MainActivityIntegrit
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.BiometricReLockGuard
+import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.VaultBiometricAuthHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : BaseDialerActivity() {
+
+    companion object {
+        @Volatile
+        private var lastAppliedNightMode: Int? = null
+
+        /**
+         * Syncs the user's in-app [ThemeMode] with Android 12+ per-app night mode so the OS
+         * starting window always matches the chosen theme instead of flashing white.
+         */
+        fun applyAppNightMode(context: Context, mode: ThemeMode) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+            val targetMode = when (mode) {
+                ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+            }
+            if (lastAppliedNightMode == targetMode) return
+            try {
+                val uiModeManager = context.getSystemService(UiModeManager::class.java) ?: return
+                uiModeManager.setApplicationNightMode(targetMode)
+                lastAppliedNightMode = targetMode
+            } catch (_: Throwable) {}
+        }
+
+        private fun readSavedThemeMode(context: Context): ThemeMode {
+            val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
+            val savedModeStr = prefs.getString("theme_mode", null)
+            return when {
+                savedModeStr != null -> ThemeMode.fromString(savedModeStr)
+                prefs.contains("is_dark_theme") -> {
+                    if (prefs.getBoolean("is_dark_theme", true)) ThemeMode.DARK else ThemeMode.LIGHT
+                }
+                else -> ThemeMode.SYSTEM
+            }
+        }
+    }
 
     private val viewModel: DialerViewModel by viewModels()
     private val isAppAuthenticated = mutableStateOf(false)
@@ -68,18 +108,25 @@ class MainActivity : BaseDialerActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         CallManager.appContext = applicationContext
-        readIsNightMode(resources.configuration)?.let { isNight ->
-            systemNightModeState.value = isNight
-            viewModel.syncSystemNightMode(isNight)
+
+        // Lightweight pre-Frame-1 preference reads (avoids constructing DialerViewModel early)
+        val savedThemeMode = readSavedThemeMode(this)
+        applyAppNightMode(this, savedThemeMode)
+        val initialNightMode = readIsNightMode(resources.configuration)
+        if (initialNightMode != null) {
+            systemNightModeState.value = initialNightMode
         }
 
+        val isBiometricEnabled = DirectBootPrefs.getPrefs(this, "dialer_prefs")
+            .getBoolean("is_biometric_lock_enabled", false)
         // FIXED: Do not restore authentication across process recreation if biometric lock is enabled
-        if (savedInstanceState != null && !viewModel.isBiometricLockEnabled.value) {
+        if (savedInstanceState != null && !isBiometricEnabled) {
             isAppAuthenticated.value = savedInstanceState.getBoolean("is_authenticated", false)
         } else {
-            isAppAuthenticated.value = !viewModel.isBiometricLockEnabled.value
+            isAppAuthenticated.value = !isBiometricEnabled
         }
 
         enableEdgeToEdge()
@@ -87,8 +134,8 @@ class MainActivity : BaseDialerActivity() {
         // NATIVE ANDROID 12+ INSTANT SPLASH DISMISSAL:
         // By default on API 31+, Android WindowManager and OEM ROMs (MIUI, One UI, ColorOS)
         // hold the logo splash screen for 1-3 seconds. Setting an exit animation listener
-        // and calling remove() immediately dismisses the logo splash screen on first frame draw.
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        // and calling remove() immediately dismisses the splash screen on first frame draw.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splashScreenView ->
                 try {
                     splashScreenView.remove()
@@ -96,7 +143,7 @@ class MainActivity : BaseDialerActivity() {
             }
         }
 
-        if (viewModel.isFakeCallActive.value || intent?.getBooleanExtra("TRIGGER_FAKE_CALL", false) == true) {
+        if (intent?.getBooleanExtra("TRIGGER_FAKE_CALL", false) == true) {
             setLockScreenVisibility(true)
         }
 
@@ -111,6 +158,9 @@ class MainActivity : BaseDialerActivity() {
                 try {
                     reportFullyDrawn()
                 } catch (_: Throwable) {}
+                initialNightMode?.let { isNight ->
+                    viewModel.syncSystemNightMode(isNight)
+                }
             }
             var showRestrictedSettingsDialog by remember { mutableStateOf(false) }
             val isCallActive by viewModel.isCallActive

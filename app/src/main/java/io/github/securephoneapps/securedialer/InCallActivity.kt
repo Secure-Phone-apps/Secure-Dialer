@@ -186,11 +186,22 @@ class InCallActivity : BaseDialerActivity() {
                 } else {
                     resolvedName = ""
                     val contactMatch = getContactNameFromNumberAsync(applicationContext, callerNumber)
+                    val dbCnap = if (contactMatch.isNullOrBlank() && callerCnapName.isBlank()) {
+                        getSavedCnapName(applicationContext, callerNumber)
+                    } else null
+                    val resolvedSource = when {
+                        !contactMatch.isNullOrBlank() -> CallerIdentitySource.SAVED_CONTACT
+                        callerCnapName.isNotBlank() -> CallerIdentitySource.CARRIER_ID
+                        !dbCnap.isNullOrBlank() -> CallerIdentitySource.CARRIER_ID
+                        else -> CallerIdentitySource.UNKNOWN_UNSAVED
+                    }
                     resolvedName = when {
                         !contactMatch.isNullOrBlank() -> contactMatch
                         callerCnapName.isNotBlank() -> callerCnapName
-                        else -> getSavedCnapName(applicationContext, callerNumber) ?: callerNumber
+                        !dbCnap.isNullOrBlank() -> dbCnap
+                        else -> callerNumber
                     }
+                    CallManager.updateCallerIdentitySource(resolvedSource, allowDowngrade = false)
                     if (resolvedName.isNotBlank() && resolvedName != callerNumber) {
                         CallManager.setCallerName(resolvedName)
                     }

@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">Deslize o cartão para silenciar o alerta</string>
     <string name="call_waiting_incoming_from">Chamada recebida de:</string>
     <string name="caller_verified">Verificado</string>
+    <string name="caller_source_contact">Contato</string>
+    <string name="caller_source_carrier_id">ID da operadora</string>
+    <string name="caller_source_not_in_contacts">Fora dos contatos</string>
     <string name="no_answer">Sem resposta</string>
     <string name="no_favorites_title">Nenhum favorito ainda</string>
     <string name="no_favorites_subtitle">Marque contatos com estrela para encontrá-los facilmente</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">Resposta tátil nas interações do teclado</string>
     <string name="settings_flip_to_silence">Virar para silenciar</string>
     <string name="settings_flip_to_silence_sub">Silencie o toque de chamada virando o telefone com a tela para baixo</string>
+    <string name="settings_auto_route_bluetooth">Encaminhar automaticamente para Bluetooth</string>
+    <string name="settings_auto_route_bluetooth_sub">Usar automaticamente o fone Bluetooth ou áudio do carro conectado durante as chamadas</string>
     <string name="settings_swipe_actions">Deslizar para Ligar / Enviar mensagem</string>
     <string name="settings_swipe_actions_sub">Deslize para a direita para ligar e para a esquerda para enviar mensagem no histórico. Desativa o arrasto de abas para evitar conflito de gestos.</string>
     <string name="settings_flash_alerts">Alertas de Flash na Chamada</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">Ativar som</string>
     <string name="notif_conference_active_text">Conferência com %1$s em andamento</string>
     <string name="notif_call_active_text">Chamada com %1$s em andamento</string>
+    <string name="notif_on_bluetooth">No Bluetooth</string>
+    <string name="notif_on_bluetooth_device">Em %1$s</string>
     <string name="notif_channel_incoming_name">Chamadas recebidas</string>
     <string name="notif_channel_incoming_desc">Alertas de chamadas recebidas e tela cheia</string>
     <string name="notif_channel_incoming_fake_desc">Alertas de chamadas recebidas</string>

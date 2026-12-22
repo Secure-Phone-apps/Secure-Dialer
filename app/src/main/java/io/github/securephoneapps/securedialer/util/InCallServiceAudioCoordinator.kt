@@ -65,6 +65,18 @@ class InCallServiceAudioCoordinator(
     private val cachedApi34Endpoints = ArrayList<Any>()
     private var cachedApi34CurrentEndpoint: Any? = null
     private var cachedApi34Muted: Boolean? = null
+    @Volatile
+    private var hasAppliedAutoBluetoothForCall = false
+    @Volatile
+    private var wasBluetoothPreviouslyAvailable = false
+    @Volatile
+    private var didBluetoothDropDuringCall = false
+
+    private val routableCallStates = setOf(
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING,
+        Call.STATE_ACTIVE
+    )
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
@@ -101,6 +113,9 @@ class InCallServiceAudioCoordinator(
 
     fun clearAudioRouteAndEndpointCaches() {
         lastAudioRoute = CallAudioState.ROUTE_EARPIECE
+        hasAppliedAutoBluetoothForCall = false
+        wasBluetoothPreviouslyAvailable = false
+        didBluetoothDropDuringCall = false
         cachedApi34Endpoints.clear()
         cachedApi34CurrentEndpoint = null
         cachedApi34Muted = null
@@ -108,11 +123,92 @@ class InCallServiceAudioCoordinator(
         CallManager.updateCurrentCallEndpoint(null)
     }
 
+    private fun updateBluetoothPresenceAndMaybeReset(
+        supportedMask: Int,
+        authoritativeMaskOnly: Boolean = false
+    ) {
+        val maskHasBt = (supportedMask and CallAudioState.ROUTE_BLUETOOTH) != 0
+        val isBtAvailable = if (authoritativeMaskOnly) {
+            maskHasBt
+        } else {
+            maskHasBt || CallAudioRouteCoordinator.hasActiveCommunicationBluetoothDevice(context)
+        }
+        val nextPresence = CallAudioRouteCoordinator.updateBluetoothPresence(
+            wasAvailable = wasBluetoothPreviouslyAvailable,
+            hasDropped = didBluetoothDropDuringCall,
+            isNowAvailable = isBtAvailable
+        )
+        wasBluetoothPreviouslyAvailable = nextPresence.wasAvailable
+        didBluetoothDropDuringCall = nextPresence.hasDropped
+        if (nextPresence.shouldResetAutoRoute &&
+            CallAudioRouteCoordinator.canResetAutoBluetoothOnReconnect()
+        ) {
+            hasAppliedAutoBluetoothForCall = false
+        }
+    }
+
+    fun maybeAutoRouteToBluetoothIfReady() {
+        val currentState = CallManager.audioState.value
+        val endpointMask = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            CallAudioRouteCoordinator.computeSupportedRouteMask(
+                cachedApi34Endpoints.filterIsInstance<CallEndpoint>().map { it.endpointType }
+            )
+        } else {
+            0
+        }
+        val supportedMask = (currentState?.supportedRouteMask ?: 0) or endpointMask
+        val currentRoute = currentState?.route ?: lastAudioRoute
+        maybeAutoRouteToBluetooth(supportedMask, currentRoute)
+    }
+
+    private fun maybeAutoRouteToBluetooth(supportedMask: Int, currentRoute: Int) {
+        val hasLiveRoutableCall = CallManager.calls.value.any { it.compatState() in routableCallStates }
+        if (!hasLiveRoutableCall) return
+
+        if (currentRoute == CallAudioState.ROUTE_BLUETOOTH) {
+            hasAppliedAutoBluetoothForCall = true
+            return
+        }
+
+        val shouldRoute = CallAudioRouteCoordinator.shouldAutoRouteToBluetooth(
+            autoRouteEnabled = CallAudioRouteCoordinator.isAutoRouteBluetoothEnabled(context),
+            hasAlreadyAttemptedForCall = hasAppliedAutoBluetoothForCall,
+            currentRoute = currentRoute,
+            supportedRouteMask = supportedMask,
+            hasLiveRoutableCall = true
+        )
+        if (!shouldRoute) return
+
+        hasAppliedAutoBluetoothForCall = true
+        val preferredBtId = CallAudioRouteCoordinator.getPreferredBluetoothId(context)
+        CallAudioRouteCoordinator.routeAudio(
+            inCallService = inCallService,
+            targetRoute = CallAudioState.ROUTE_BLUETOOTH,
+            availableEndpoints = CallManager.getAvailableEndpointsSnapshot(),
+            isUserAction = false,
+            preferredBluetoothId = preferredBtId
+        )
+    }
+
     fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             cachedApi34Endpoints.clear()
             cachedApi34Endpoints.addAll(availableEndpoints)
             CallManager.updateAvailableEndpoints(cachedApi34Endpoints.toList())
+            val endpointMask = CallAudioRouteCoordinator.computeSupportedRouteMask(
+                availableEndpoints.map { it.endpointType }
+            )
+            if (availableEndpoints.isNotEmpty()) {
+                updateBluetoothPresenceAndMaybeReset(endpointMask, authoritativeMaskOnly = true)
+            }
+            val supportedMask = if (availableEndpoints.isNotEmpty()) {
+                endpointMask
+            } else {
+                CallManager.audioState.value?.supportedRouteMask ?: 0
+            }
+            val currentRoute = CallManager.audioState.value?.route ?: lastAudioRoute
+            maybeAutoRouteToBluetooth(supportedMask, currentRoute)
+            CallManager.refreshActiveCallNotification()
         }
     }
 
@@ -162,9 +258,13 @@ class InCallServiceAudioCoordinator(
         val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
         val supportedMask = audioState?.supportedRouteMask ?: 0
 
-        if (lastAudioRoute == CallAudioState.ROUTE_BLUETOOTH && currentRoute != CallAudioState.ROUTE_BLUETOOTH) {
+        val btStillSupported = (supportedMask and CallAudioState.ROUTE_BLUETOOTH) != 0
+        if (lastAudioRoute == CallAudioState.ROUTE_BLUETOOTH &&
+            currentRoute != CallAudioState.ROUTE_BLUETOOTH &&
+            !btStillSupported
+        ) {
             try {
-                CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+                CallAudioRouteCoordinator.clearStaleBluetoothHal(context, force = false)
             } catch (e: Exception) {
                 DebugLog.w(TAG, "Failed clearing stale Bluetooth HAL on route transition", e)
             }
@@ -187,7 +287,8 @@ class InCallServiceAudioCoordinator(
                 try {
                     val stateNow = CallManager.audioState.value
                     val hasLiveCall = CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
-                    if (hasLiveCall && stateNow != null && stateNow.route != recoveryRoute &&
+                    val btStillInMask = stateNow != null && (stateNow.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0
+                    if (hasLiveCall && stateNow != null && !btStillInMask && stateNow.route != recoveryRoute &&
                         stateNow.route != CallAudioState.ROUTE_BLUETOOTH &&
                         stateNow.route != CallAudioState.ROUTE_WIRED_HEADSET &&
                         stateNow.route != CallAudioState.ROUTE_SPEAKER
@@ -209,6 +310,12 @@ class InCallServiceAudioCoordinator(
         lastAudioRoute = currentRoute
 
         CallManager.updateAudioState(audioState)
+        if (audioState != null && supportedMask != 0) {
+            updateBluetoothPresenceAndMaybeReset(supportedMask)
+        }
+        if (recoveryRoute == null) {
+            maybeAutoRouteToBluetooth(supportedMask, currentRoute)
+        }
         val activeCall = CallManager.currentCall.value
         val activeStates = listOf(Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_HOLDING)
         if (activeCall != null && activeCall.compatState() in activeStates) {
@@ -220,26 +327,39 @@ class InCallServiceAudioCoordinator(
 
     private fun handleHardwareAudioDisconnect(isBluetooth: Boolean) {
         if (CallManager.calls.value.none { it.compatState() != Call.STATE_DISCONNECTED }) return
+        val state = CallManager.audioState.value
         if (isBluetooth) {
+            val btInMask = state != null && (state.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0
+            if (btInMask || CallAudioRouteCoordinator.hasActiveCommunicationBluetoothDevice(context)) {
+                DebugLog.d(TAG, "Ignoring transient Bluetooth disconnect while BT device remains active")
+                return
+            }
             try {
-                CallAudioRouteCoordinator.clearStaleBluetoothHal(context)
+                CallAudioRouteCoordinator.clearStaleBluetoothHal(context, force = false)
             } catch (e: Exception) {
                 DebugLog.w(TAG, "Failed clearing stale Bluetooth HAL on hardware disconnect", e)
             }
         }
-        val state = CallManager.audioState.value ?: return
+        val activeState = state ?: return
         val expectedRoute = if (isBluetooth) CallAudioState.ROUTE_BLUETOOTH else CallAudioState.ROUTE_WIRED_HEADSET
-        if (state.route != expectedRoute) return
+        if (activeState.route != expectedRoute) return
 
         val fallback = CallAudioRouteCoordinator.selectScoDropRecoveryRoute(
-            currentRoute = state.route,
-            supportedRouteMask = state.supportedRouteMask
+            currentRoute = activeState.route,
+            supportedRouteMask = activeState.supportedRouteMask
         ) ?: return
 
         scope.launch {
             delay(200)
             val nowState = CallManager.audioState.value
             val hasLiveCall = CallManager.calls.value.any { it.compatState() != Call.STATE_DISCONNECTED }
+            if (isBluetooth && (
+                    (nowState != null && (nowState.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0) ||
+                        CallAudioRouteCoordinator.hasActiveCommunicationBluetoothDevice(context)
+                    )
+            ) {
+                return@launch
+            }
             if (hasLiveCall && nowState != null && nowState.route == expectedRoute) {
                 withContext(Dispatchers.Main) {
                     CallAudioRouteCoordinator.routeAudio(

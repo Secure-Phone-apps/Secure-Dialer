@@ -65,8 +65,7 @@ internal fun RecentCallCallerActionsDialog(
     onCallRecord: ((CallRecord) -> Unit)?,
     onDismiss: () -> Unit
 ) {
-    val isSavedContact = (matchedContact != null) ||
-        (record.name != record.number && record.name.isNotBlank() && record.name != "Unknown" && record.name !in listOf("-1", "-2", "-3"))
+    val isSavedContact = isSavedCallRecordContact(record.number, record, matchedContact)
     val displayName = if (matchedContact != null && matchedContact.name.isNotBlank()) {
         matchedContact.name
     } else if (record.name.isNotBlank() && record.name != "Unknown" && record.name !in listOf("-1", "-2", "-3")) {

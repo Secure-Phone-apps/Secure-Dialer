@@ -19,6 +19,7 @@ import io.github.securephoneapps.securedialer.getPreferredSim
 import io.github.securephoneapps.securedialer.getVoicemailNumber
 import io.github.securephoneapps.securedialer.model.AppSetting
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.CallAudioRouteCoordinator
 import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
@@ -127,6 +128,10 @@ internal object DialerSettingsHydrator {
                     }
                     vm.isDarkTheme.value = effectiveDark
                     stageBoolean("is_dark_theme", effectiveDark)
+                    io.github.securephoneapps.securedialer.MainActivity.applyAppNightMode(
+                        repository.context,
+                        vm.themeMode.value
+                    )
                 }
                 if (!isSettingEditedByUser("is_amoled_mode")) {
                     settings["is_amoled_mode"]?.toBooleanStrictOrNull()?.let {
@@ -232,6 +237,12 @@ internal object DialerSettingsHydrator {
                 settings["flip_to_silence_enabled"]?.toBooleanStrictOrNull()?.let {
                     vm.flipToSilenceEnabled.value = it
                     stageBoolean("flip_to_silence_enabled", it)
+                }
+            }
+            if (!isSettingEditedByUser(CallAudioRouteCoordinator.PREF_AUTO_ROUTE_BLUETOOTH)) {
+                settings[CallAudioRouteCoordinator.PREF_AUTO_ROUTE_BLUETOOTH]?.toBooleanStrictOrNull()?.let {
+                    vm.autoRouteBluetoothEnabled.value = it
+                    stageBoolean(CallAudioRouteCoordinator.PREF_AUTO_ROUTE_BLUETOOTH, it)
                 }
             }
             if (!isSettingEditedByUser(RingtoneResolver.PREF_SIM1_RINGTONE_URI)) {

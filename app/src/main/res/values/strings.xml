@@ -140,6 +140,9 @@
     <string name="call_waiting_swipe_hint">Swipe card to silence alert</string>
     <string name="call_waiting_incoming_from">Incoming call from:</string>
     <string name="caller_verified">Verified</string>
+    <string name="caller_source_contact">Contact</string>
+    <string name="caller_source_carrier_id">Carrier ID</string>
+    <string name="caller_source_not_in_contacts">Not in contacts</string>
     <string name="no_answer">No Answer</string>
 
     <!-- Favorites & Voicemail -->
@@ -214,6 +217,8 @@
     <string name="settings_vibrate_sub">Haptic response on dialpad interactions</string>
     <string name="settings_flip_to_silence">Flip to Silence</string>
     <string name="settings_flip_to_silence_sub">Silence incoming call ringer by turning phone face down</string>
+    <string name="settings_auto_route_bluetooth">Auto-route to Bluetooth</string>
+    <string name="settings_auto_route_bluetooth_sub">Automatically use a connected Bluetooth headset or car audio during calls</string>
     <string name="settings_swipe_actions">Swipe Row to Call / Message</string>
     <string name="settings_swipe_actions_sub">Swipe right to Call, left to Message on call logs. Disables tab drag to prevent gesture conflict.</string>
     <string name="settings_flash_alerts">Flash Alerts on Call</string>
@@ -702,6 +707,8 @@
     <string name="notif_action_unmute">Unmute</string>
     <string name="notif_conference_active_text">Conference call with %1$s is active</string>
     <string name="notif_call_active_text">Call with %1$s is active</string>
+    <string name="notif_on_bluetooth">On Bluetooth</string>
+    <string name="notif_on_bluetooth_device">On %1$s</string>
     <string name="notif_channel_incoming_name">Incoming Calls</string>
     <string name="notif_channel_incoming_desc">Incoming call alerts and full screen notifications</string>
     <string name="notif_channel_incoming_fake_desc">Incoming call alerts</string>

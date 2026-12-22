@@ -26,7 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhoneDisabled
 import androidx.compose.material3.*
@@ -166,16 +166,16 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                     }
 
                     if (record.isVerified) {
-                        val verifiedChipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        val carrierChipBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f)
                         val resolvedCardBg = if (isAmoled) cardContainerColor else compositeOver(cardContainerColor, MaterialTheme.colorScheme.surface)
-                        val verifiedInk = checkContrast(
-                            MaterialTheme.colorScheme.primary,
-                            compositeOver(verifiedChipBg, resolvedCardBg)
+                        val carrierInk = checkContrast(
+                            MaterialTheme.colorScheme.onSecondaryContainer,
+                            compositeOver(carrierChipBg, resolvedCardBg)
                         )
                         Surface(
                             shape = AppShapes.Small,
-                            color = verifiedChipBg,
-                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                            color = carrierChipBg,
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp),
@@ -183,17 +183,17 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Default.CellTower,
                                     contentDescription = null,
-                                    tint = verifiedInk,
+                                    tint = carrierInk,
                                     modifier = Modifier.size(9.dp)
                                 )
                                 Text(
-                                    text = stringResource(R.string.caller_verified),
+                                    text = stringResource(R.string.caller_source_carrier_id),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 8.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = verifiedInk
+                                    color = carrierInk
                                 )
                             }
                         }

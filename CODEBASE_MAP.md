@@ -19,8 +19,8 @@
 - `gradle.properties`: Gradle build daemon settings configuring JVM memory allocations, AndroidX migration flags, and R8 optimization options.
   - *Key Symbols:* `org.gradle.jvmargs`, `android.useAndroidX`, `android.nonTransitiveRClass`
 
-- `gradle/libs.versions.toml`: Central Version Catalog declaring library dependencies, AndroidX plugins, and compiler versions.
-  - *Key Symbols:* `[versions]`, `[libraries]`, `[plugins]`, `[bundles]`
+- `gradle/libs.versions.toml`: Central Version Catalog declaring library dependencies, AndroidX plugins (including `coreSplashscreen = "1.2.0"`), and compiler versions.
+  - *Key Symbols:* `[versions]`, `[libraries]`, `[plugins]`, `[bundles]`, `androidx-core-splashscreen`
 
 - `app/build.gradle.kts`: Application module build configuration defining SDK versions, Jetpack Compose compiler, SQLCipher, Room, and signing configs.
   - *Key Symbols:* `android`, `defaultConfig`, `buildTypes`, `compileOptions`, `composeOptions`, `dependencies`
@@ -40,33 +40,33 @@
 - `app/src/main/res/xml/locales_config.xml`: Android 13+ per-app locale configuration registering all 12 supported BCP-47 locales (`en`, `ar`, `de`, `es`, `fr`, `hi`, `ja`, `pl`, `pt`, `ru`, `tr`, `zh`).
   - *Key Symbols:* `<locale-config>`, `<locale>`
 
-- `app/src/main/res/values/themes.xml`: Platform XML styles declaring edge-to-edge system window flags, splash screen styles, and light/dark theme roots.
-  - *Key Symbols:* `Theme.SecureDialer`
+- `app/src/main/res/values/themes.xml`: Platform XML styles declaring edge-to-edge system window flags, Day/Night `Theme.SecureDialer.Starting` splash screen styles (`@drawable/ic_launcher_foreground`), and light/dark theme roots.
+  - *Key Symbols:* `Theme.SecureDialer`, `Theme.SecureDialer.Starting`
 
 - `app/src/main/res/values/colors.xml`: Base platform color definitions for legacy Android system dialogs, notification accents, and splash surfaces.
   - *Key Symbols:* `purple_200`, `purple_500`, `teal_200`, notification accent colors
 
-- `app/src/main/baseline-prof.txt`: ART Baseline Profile defining critical runtime compilation paths for instant cold starts and hitch-free Compose rendering.
-  - *Key Symbols:* Baseline profile rules for `io.github.securephoneapps.securedialer`
+- `app/src/main/baseline-prof.txt`: Expanded ART Baseline Profile covering Compose runtime, Paging 3, Room, `DialerDao_Impl`, SplashScreen, SQLCipher helpers, caches, coordinators, and Recents/Contacts UI paths.
+  - *Key Symbols:* Baseline profile rules for `io.github.securephoneapps.securedialer` and AndroidX runtime packages
 
 ## Application Core & Telephony Lifecycle (`root`)
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/BaseDialerActivity.kt`: Abstract base activity providing locale override injection, system bar edge-to-edge configuration, and theme lifecycle management.
   - *Key Symbols:* `BaseDialerActivity`, `attachBaseContext`, `onCreate`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/CallLogCache.kt`: Thread-safe in-memory and AES-256-GCM encrypted direct-boot cache for call log records providing instantaneous UI recents rendering.
+- `app/src/main/java/io/github/securephoneapps/securedialer/CallLogCache.kt`: Thread-safe in-memory and AES-256-GCM encrypted direct-boot cache for call log records using compact binary format (`CLB1`) with legacy JSON read fallback for instantaneous UI recents rendering.
   - *Key Symbols:* `CallLogCache`, `init`, `awaitDiskLoad`, `getSnapshot`, `update`, `clear`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/CallManager.kt`: Singleton telephony manager coordinating native Telecom calls, simulated fake calls, audio state, and conference sessions.
-  - *Key Symbols:* `CallManager`, `FakeCallOverlayState`, `FakeCallOverlayAction`, `currentCalls`, `activeCallState`
+- `app/src/main/java/io/github/securephoneapps/securedialer/CallManager.kt`: Singleton telephony manager coordinating native Telecom calls, simulated fake calls, audio state, caller identity source, and conference sessions.
+  - *Key Symbols:* `CallManager`, `CallerIdentitySource`, `FakeCallOverlayState`, `FakeCallOverlayAction`, `currentCalls`, `activeCallState`, `callerIdentitySource`, `updateCallerIdentitySource`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/CallManagerCallbackHelper.kt`: Telecom Call.Callback listener dispatching native state transitions, hold updates, and conference hierarchy changes to CallManager.
   - *Key Symbols:* `CallManagerCallbackHelper`, `createCallCallback`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ContactUtils.kt`: Thread-safe in-memory and AES-256-GCM encrypted direct-boot contact index snapshot and name format cache providing sub-millisecond dialpad and search lookups.
-  - *Key Symbols:* `ContactCache`, `IndexSnapshot`, `ContactNameFormat`, `init`, `getSnapshotContacts`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ContactUtils.kt`: Thread-safe in-memory and AES-256-GCM encrypted direct-boot contact index snapshot and name format cache using compact binary format (`CCB1`) with legacy JSON read fallback for sub-millisecond dialpad and search lookups.
+  - *Key Symbols:* `ContactCache`, `IndexSnapshot`, `ContactNameFormat`, `init`, `getSnapshotContacts`, `getSnapshotFavorites`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/DialerApplication.kt`: Application entry point initializing SQLCipher encryption, direct-boot SharedPreferences, and system notification channels.
+- `app/src/main/java/io/github/securephoneapps/securedialer/DialerApplication.kt`: Application entry point resolving the Keystore DB key once before fanning out cache/DB warm-up, deferring in-memory key wipe to `TRIM_MEMORY_BACKGROUND`, and creating notification channels.
   - *Key Symbols:* `DialerApplication`, `onCreate`, `onTrimMemory`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/DialerContactBatchOpsBuilder.kt`: Batch builder generating ContentProviderOperation lists for atomic Android ContactsContract inserts, updates, and raw contact links.
@@ -81,7 +81,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/DialerObserverThrottling.kt`: Debounced and throttled ContentObserver controller coalescing rapid system contacts and call log changes to prevent UI jank.
   - *Key Symbols:* `ObserverThrottleController`, `ObserverThrottleScheduler`, `ChannelState`, `routeChangedUriToChannels`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/DialerRepository.kt`: Primary repository exposing reactive Flow pipelines and Room DAO operations for contacts, call logs, favorites, and settings.
+- `app/src/main/java/io/github/securephoneapps/securedialer/DialerRepository.kt`: Primary repository exposing reactive Flow pipelines, Room DAO operations, and reactive call-log re-resolution after contact cache updates.
   - *Key Symbols:* `DialerRepository`, `getInstance`, `awaitDao`, `observeContactsPaged`, `observeCallRecordsPaged`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/DialerRepositoryDelegates.kt`: Extension delegate methods bridging high-level DialerRepository queries directly to optimized Room DAO database methods.
@@ -90,17 +90,17 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/DialerRepositorySystemSync.kt`: System ContactsContract synchronizer converting native Android contacts into encrypted Room database entities.
   - *Key Symbols:* `syncSystemContactsIncremental`, `readContactsFromCursor`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/DialerSyncCoordinator.kt`: Background sync coordinator managing periodic, full, and incremental synchronization for contacts and call logs.
-  - *Key Symbols:* `DialerSyncCoordinator`, `syncContacts`, `syncCallLogs`, `insertManualCallRecord`
+- `app/src/main/java/io/github/securephoneapps/securedialer/DialerSyncCoordinator.kt`: Background sync coordinator managing incremental contacts/call-log sync (preserving Private Vault entries in ContactCache) and mutex-guarded local call-log re-resolution.
+  - *Key Symbols:* `DialerSyncCoordinator`, `syncContacts`, `syncCallLogs`, `reResolveStoredCallLogs`, `insertManualCallRecord`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/DialerSystemCallLogSync.kt`: System CallLog.Calls reader synchronizing native Android call history records into encrypted Room database entries.
-  - *Key Symbols:* `syncSystemCallLogsIncremental`, `readCallRecordsFromCursor`
+- `app/src/main/java/io/github/securephoneapps/securedialer/DialerSystemCallLogSync.kt`: System CallLog.Calls reader synchronizing native Android call history records into encrypted Room database entries and resolving/re-resolving CNAP `isVerified` status cleanly.
+  - *Key Symbols:* `syncSystemCallLogsIncremental`, `readCallRecordsFromCursor`, `resolveCallLogIdentity`, `ResolvedCallLogIdentity`, `isUnknownCallLogNumber`, `reResolveCallLogsWithContacts`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/InCallActivity.kt`: Full-screen in-call activity displaying active call interface, DTMF keypad, ear proximity sensor blanking, and lockscreen controls.
   - *Key Symbols:* `InCallActivity`, `InCallPreferences`, `readIsNightMode`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/MainActivity.kt`: Main launcher activity hosting the Jetpack Compose navigation graph, bottom tab bar, dialpad overlays, and biometric gate.
-  - *Key Symbols:* `MainActivity`, `readIsNightMode`, `onCreate`
+- `app/src/main/java/io/github/securephoneapps/securedialer/MainActivity.kt`: Main launcher activity hosting Jetpack Compose navigation, `installSplashScreen()` + API 31+ instant dismissal, `UiModeManager` night-mode sync, lightweight pre-Frame-1 prefs reads, deferred `syncSystemNightMode`, and biometric gate.
+  - *Key Symbols:* `MainActivity`, `applyAppNightMode`, `readSavedThemeMode`, `readIsNightMode`, `onCreate`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/MainActivityIntentHelper.kt`: Intent and hardware key event dispatcher routing dial intents, tel: URIs, and physical dialpad presses into the dialer.
   - *Key Symbols:* `MainActivityIntentHelper`, `handleIntent`, `handleHardwareKeyEvent`
@@ -113,7 +113,7 @@
 
 ## Data Storage, SQLCipher & Persistence (`data`)
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/data/AppDatabase.kt`: Room database class configured with SQLCipher encryption holding encrypted contacts, call records, settings, and blocked rules.
+- `app/src/main/java/io/github/securephoneapps/securedialer/data/AppDatabase.kt`: Room database class configured with SQLCipher raw-key fast path (zero PBKDF2 stretching for 256-bit random keys) and recovery fallback holding encrypted contacts, call records, settings, and blocked rules.
   - *Key Symbols:* `AppDatabase`, `DialerDao`, `bumpGeneration`, `dismissIntegrityWarning`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/data/BackupRestoreManager.kt`: Backup and restore orchestrator supporting AES-256-GCM encrypted JSON data archives and standard vCard (.vcf) bundles.
@@ -125,14 +125,14 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/data/DatabaseMigrationsAndConverters.kt`: Room type converters and database integrity status models supporting schema upgrades and safe type conversions.
   - *Key Symbols:* `DatabaseIntegrityStatus`, `Healthy`, `TransientKeystoreError`, `NativeCryptoLoadError`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/data/DialerDao.kt`: Room Data Access Object defining indexed SQLite queries, Flow streams, and batch upserts for contacts, recents, and settings.
+- `app/src/main/java/io/github/securephoneapps/securedialer/data/DialerDao.kt`: Room Data Access Object defining binary index-aligned SQLite queries (`sortKeyFirst ASC` / `sortKeyLast ASC`), Flow streams, and batch upserts for contacts, recents, and settings.
   - *Key Symbols:* `DialerDao`, `getContactsPaged`, `getCallRecordsPaged`, `getContactIndexEntries`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/data/FastCacheCrypto.kt`: AES-256-GCM envelope helper encrypting direct-boot fast-load disk caches with Android Keystore-backed keys (and ephemeral test key in Robolectric).
   - *Key Symbols:* `FastCacheCrypto`, `isEncryptedEnvelope`, `encrypt`, `decrypt`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/data/SqlCipherIntegrityHelper.kt`: Validates SQLite database header integrity, verifies SQLCipher cipher keys, migrates plaintext databases using wiped hex buffers, and executes database file quarantine on corruption.
-  - *Key Symbols:* `SqlCipherIntegrityHelper`, `ensureDatabaseIntegrity`, `quarantineDatabaseFiles`, `canOpenDatabase`
+- `app/src/main/java/io/github/securephoneapps/securedialer/data/SqlCipherIntegrityHelper.kt`: Validates SQLite database header integrity, encodes 256-bit SQLCipher raw keys (`x'<64-hex>'`), performs one-time passphrase-to-raw-key and plaintext-to-raw-key migration with staging/verification, and quarantines corrupted DB files.
+  - *Key Symbols:* `SqlCipherIntegrityHelper`, `toRawKeyBytes`, `isRawKeyEnabled`, `setRawKeyEnabled`, `ensureDatabaseIntegrity`, `migratePassphraseDatabaseToRawKey`, `quarantineDatabaseFiles`, `canOpenDatabase`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/data/VcfBackupCoordinator.kt`: High-level coordinator handling contact vCard (.vcf) file import and export with batch processing and progress tracking.
   - *Key Symbols:* `VcfBackupCoordinator`, `exportContactsToVcf`, `importContactsFromVcf`, `parseVcfRecords`
@@ -153,7 +153,7 @@
 
 ## Presentation Scaffolding & Main Screen (`ui`)
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/MainScreen.kt`: Root Compose screen coordinating the dialer scaffold, bottom navigation, active call banners, and overlay sheets.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/MainScreen.kt`: Root Compose screen coordinating the dialer scaffold, bottom navigation, active call banners, overlay sheets, and visibility-guarded, deduplicated RECENTS/ON_RESUME missed-call notification clearing.
   - *Key Symbols:* `MainScreen`, `playDtmf`, `initiateCall`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/MainScreenCallHelper.kt`: Decision engine resolving outgoing calls across multi-SIM slots, CLIR privacy prefixes, and tel: protocol validation.
@@ -168,7 +168,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/MainScreenOverlays.kt`: Top-level Compose overlay layer hosting full-screen in-call modals, incoming fake calls, and biometric lock screens.
   - *Key Symbols:* `MainScreenActiveCallOverlay`, `cleanupAndEndFakeCall`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/MainScreenTabsAndChrome.kt`: Main navigation tab pager, bottom navigation bar, and minimized ongoing call banner composables.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/MainScreenTabsAndChrome.kt`: Main navigation tab pager (with 250ms delayed `beyondViewportPageCount = 1` and snapshot fallback flow wiring), bottom navigation bar, and minimized ongoing call banner composables.
   - *Key Symbols:* `MainScreenTabContentPager`, `MainScreenMinimizedCallBanner`, `MainScreenProminentDisclosureDialog`
 
 ## Design System, Shapes & Theme (`ui/theme`)
@@ -182,8 +182,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/theme/Color.kt`: Color palette definitions, Material 3 dynamic color schemes, and deterministic contact avatar gradient pairings.
   - *Key Symbols:* `AvatarPalette`, `colorPairFor`, light and dark color schemes
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/theme/MotionTokens.kt`: Kinetic spring animation physics specifications and tactile scale press feedback composables.
-  - *Key Symbols:* `MotionTokens`, `rememberTactilePressScale`, `tactileKeySpring`, `expressivePopSpring`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/theme/MotionTokens.kt`: Kinetic spring animation physics specifications, identity crossfade tokens, and tactile scale press feedback composables.
+  - *Key Symbols:* `MotionTokens`, `callerIdentityCrossfade`, `avatarIdentityTransition`, `rememberTactilePressScale`, `tactileKeySpring`, `expressivePopSpring`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/theme/Theme.kt`: Material 3 theme composable applying dynamic light, dark, and AMOLED color palettes with call status color tokens.
   - *Key Symbols:* `SecureDialerTheme`, `getMissedCallColor`, `getCallGreenColor`, `getWhatsAppAccentColor`
@@ -208,10 +208,10 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerPreferenceActionHelper.kt`: Handles user preference persistence, custom SIM slot labels, and battery warning dialog dismissals.
   - *Key Symbols:* `DialerPreferenceActionHelper`, `readCustomSimLabels`, `updateSimCustomLabel`, `persistBatteryWarningPreference`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerSettingsCoordinator.kt`: Manages user settings state mutations, theme changes, ringtone selections, and speed dial configurations.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerSettingsCoordinator.kt`: Manages user settings state mutations, theme changes (syncing Android 12+ `MainActivity.applyAppNightMode`), ringtone selections, and speed dial configurations.
   - *Key Symbols:* `DialerSettingsCoordinator`, `updateSettingString`, `updateSettingBoolean`, `updateThemeMode`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerSettingsHydrator.kt`: Hydrates in-memory settings state from Room database and DirectBoot preferences during app startup.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerSettingsHydrator.kt`: Hydrates in-memory settings state from Room database and DirectBoot preferences during app startup and syncs Android 12+ per-app night mode.
   - *Key Symbols:* `DialerSettingsHydrator`, `hydrateFromRoom`, `stageString`, `stageBoolean`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerSimulationCoordinator.kt`: Drives synthetic incoming call scheduling, simulated call waiting injection, and fake call state transitions.
@@ -221,7 +221,7 @@
   - *Key Symbols:* `DialerSpamAndBackupCoordinator`, `exportBlockedNumbers`, `importBlockedNumbers`, `writeTextToUri`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel.kt`: Central ViewModel exposing Compose UI/preference state, reactive Room StateFlows, Paging streams, and settings/call coordinator actions.
-  - *Key Symbols:* `DialerViewModel`, `contactsPaged`, `callHistoryPaged`, `allCallHistoryFlow`, `blockedNumbersFlow`, `speedDialFlow`, `openSettingsToTab`, `updateSimCustomLabel`, `hydrateSettingsFromRoom`
+  - *Key Symbols:* `DialerViewModel`, `contactsPaged`, `callHistoryPaged`, `allCallHistoryFlow`, `blockedNumbersFlow`, `speedDialFlow`, `autoRouteBluetoothEnabled`, `updateAutoRouteBluetoothEnabled`, `openSettingsToTab`, `updateSimCustomLabel`, `hydrateSettingsFromRoom`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModelHelpers.kt`: Reactive Flow combiners and Paging data stream factories powering recents, contacts, and alphabet index scrollers.
   - *Key Symbols:* `DialerViewModelHelpers`, `createContactsPagedFlow`, `createFavoriteContactsFlow`, `createContactIndexEntriesFlow`
@@ -237,8 +237,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/BootCompletedReceiver.kt`: BroadcastReceiver restoring scheduled fake calls and callback reminder alarms after device reboots.
   - *Key Symbols:* `BootCompletedReceiver`, `onReceive`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/CallAudioRouteCoordinator.kt`: Telecom audio route coordinator managing Earpiece, Speakerphone, Wired Headset, and Bluetooth SCO audio routing.
-  - *Key Symbols:* `CallAudioRouteCoordinator`, `Api34EndpointBridge`, `noteUserRequestedRoute`, `resolveDefaultFallbackRoute`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/CallAudioRouteCoordinator.kt`: Telecom audio route coordinator managing Earpiece, Speakerphone, Wired Headset, guarded Bluetooth auto-routing, reconnect-safe BT presence tracking, active BT endpoint naming, truthful Speaker-off labeling, preferred BT endpoint matching, and SCO disconnect recovery.
+  - *Key Symbols:* `CallAudioRouteCoordinator`, `BluetoothPresenceState`, `Api34EndpointBridge`, `noteUserRequestedRoute`, `resolveDefaultFallbackRoute`, `resolveDefaultNonSpeakerRoute`, `shouldAutoRouteToBluetooth`, `updateBluetoothPresence`, `canResetAutoBluetoothOnReconnect`, `shouldLabelSpeakerOffAsBluetooth`, `countBluetoothEndpoints`, `resolveActiveBluetoothEndpointName`, `hasActiveCommunicationBluetoothDevice`, `isAutoRouteBluetoothEnabled`, `getPreferredBluetoothId`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/CallDisconnectOrchestrator.kt`: Orchestrates primary ringing call answering, waiting call transitions, and active/held call line swapping.
   - *Key Symbols:* `CallDisconnectOrchestrator`, `answerPrimaryRingingCall`, `answerWaitingCallAction`, `swapHeldAndActiveCalls`
@@ -282,14 +282,14 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/FlashLightManager.kt`: CameraManager flashlight strobe controller flashing device LED notification patterns during incoming calls.
   - *Key Symbols:* `FlashLightManager`, `startFlashing`, `stopFlashing`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/InCallNotificationCoordinator.kt`: Creates and manages ongoing in-call notifications and high-priority heads-up banners with quick call actions.
-  - *Key Symbols:* `InCallNotificationCoordinator`, `initNotificationChannels`, `buildIncomingCallNotification`, `showIncomingCallNotification`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/InCallNotificationCoordinator.kt`: Creates and manages ongoing in-call notifications (with truthful Bluetooth speaker-off action labels and active Bluetooth endpoint destination text) and high-priority heads-up banners.
+  - *Key Symbols:* `InCallNotificationCoordinator`, `initNotificationChannels`, `buildIncomingCallNotification`, `showIncomingCallNotification`, `buildActiveCallNotification`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/InCallServiceAudioCoordinator.kt`: Monitors audio device changes, Bluetooth SCO state transitions, and wired headset plugs during active phone calls.
-  - *Key Symbols:* `InCallServiceAudioCoordinator`, `onAudioDevicesRemoved`, `clearAudioRouteAndEndpointCaches`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/InCallServiceAudioCoordinator.kt`: Monitors audio device changes, guarded one-time-per-call Bluetooth auto-routing with reconnect-safe reset, live notification refresh on endpoint updates, transient-safe SCO state transitions, and wired headset plugs during active phone calls.
+  - *Key Symbols:* `InCallServiceAudioCoordinator`, `maybeAutoRouteToBluetoothIfReady`, `onAudioDevicesRemoved`, `clearAudioRouteAndEndpointCaches`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/InCallServiceCallCoordinator.kt`: Manages foreground service lifecycle state requirements for ongoing phone calls to comply with Android 14+ policies.
-  - *Key Symbols:* `InCallServiceCallCoordinator`, `startIncomingForeground`, `startInCallForeground`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/InCallServiceCallCoordinator.kt`: Manages foreground service lifecycle state requirements for ongoing phone calls (Android 14+) and a presentation-aware, multi-call-safe missed-call fallback timer.
+  - *Key Symbols:* `InCallServiceCallCoordinator`, `startIncomingForeground`, `startInCallForeground`, `scheduleMissedCallFallbackIfNeeded`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/LocaleHelper.kt`: App-level locale configurator applying in-app language overrides without requiring full application restarts.
   - *Key Symbols:* `LocaleHelper`, `SupportedLanguage`, `readSystemConfigurationLocale`, `normalizeToSupportedTag`
@@ -297,8 +297,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/LockScreenCallPolicy.kt`: Determines incoming call presentation mode (full-screen activity vs floating heads-up banner) based on screen/lock status.
   - *Key Symbols:* `LockScreenCallPolicy`, `IncomingCallDisplayMode`, `IncomingCallPresentationDecision`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/MissedCallNotificationReceiver.kt`: BroadcastReceiver catching missed call events, updating unread counters, and posting notifications with callback buttons.
-  - *Key Symbols:* `MissedCallNotificationReceiver`, `onReceive`, `resolveDisplayName`, `ensureMissedCallChannel`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/MissedCallNotificationReceiver.kt`: BroadcastReceiver validating Telecom missed-call broadcasts against `CallLog.Calls` (with Direct Boot lock guards), unifying unknown/restricted number handling via `isUnknownCallLogNumber`, and asynchronously marking unread missed calls read (`NEW = 0, IS_READ = 1`) when clearing.
+  - *Key Symbols:* `MissedCallNotificationReceiver`, `UnreadMissedCallsSnapshot`, `queryUnreadMissedCalls`, `markMissedCallsReadInCallLog`, `cancelTelecomMissedCallsOnly`, `clearMissedCallNotifications`, `ensureMissedCallChannel`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/MultiSimManager.kt`: Wraps Telecom PhoneAccountHandle and SubscriptionManager to query dual-SIM carrier names, slot IDs, and active SIMs.
   - *Key Symbols:* `MultiSimManager`, `SimAccountInfo`, `PhoneAccountMeta`, `getActiveSimAccounts`
@@ -380,13 +380,13 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallBlockingSettings.kt`: Settings card configuring automated call rejection policies for anonymous callers, private numbers, and spammers.
   - *Key Symbols:* `CallBlockingSettings`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallHistoryDetailsHeaderAndActions.kt`: Header bar and primary action controls (Call, Message, Video, Share) on the call log detail screen.
-  - *Key Symbols:* `CallHistoryDetailsTopBar`, `CallHistoryCallerProfileHeader`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallHistoryDetailsHeaderAndActions.kt`: Header bar and primary action controls (Call, Message, Video, Share) on the call log detail screen with live `matchedContact` overlay support.
+  - *Key Symbols:* `CallHistoryDetailsTopBar`, `CallHistoryCallerProfileHeader`, `CallHistoryQuickActionsRow`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallHistoryDetailsNotesAndReminder.kt`: Private note editor and callback reminder scheduling section embedded within the call history detail screen.
   - *Key Symbols:* `CallHistoryNotesSection`, `CallHistoryReminderCardSection`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallHistoryDetailsScreen.kt`: Comprehensive call history screen listing all past incoming, outgoing, and missed calls for a specific number.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallHistoryDetailsScreen.kt`: Comprehensive call history screen listing all past incoming, outgoing, and missed calls for a specific number, reflecting live `matchedContact` updates.
   - *Key Symbols:* `CallHistoryDetailsScreen`, `deleteAllLogsWithNumber`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/CallLogSummaryDashboard.kt`: Analytics card computing total talk time, incoming vs outgoing call distribution, and missed call statistics.
@@ -434,7 +434,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/ContactsAndDataSettings.kt`: Settings section for VCF contact import/export, encrypted database backups, and contact deduplication.
   - *Key Symbols:* `ContactsAndDataSettings`, `getFreshTimestamp`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/ContactsTab.kt`: Main Contacts tab hosting the searchable list, favorite contacts carousel, alphabet scroller, and batch tools.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/ContactsTab.kt`: Main Contacts tab hosting snapshot-first rendering while Paging 3 loads (`fallbackContacts`), cold-start progress indicator, favorite contacts carousel, alphabet scroller, and batch tools.
   - *Key Symbols:* `ContactsTabContent`, `toggleSelectionFor`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/ContactsTabBars.kt`: Top action bars for contacts permission warnings, multi-select batch deletion/export, and account filters.
@@ -452,7 +452,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/DetailActionItem.kt`: Rounded squircle action button used on call detail and contact profile screens for Call, SMS, and WhatsApp.
   - *Key Symbols:* `DetailActionItem`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/DetailHistoryItem.kt`: Single call history log row displaying call type icon, formatted timestamp, duration, and SIM slot badge.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/DetailHistoryItem.kt`: Single call history log row displaying call type icon, Carrier ID badge for CNAP callers, formatted timestamp, duration, and SIM slot badge.
   - *Key Symbols:* `DetailHistoryItem`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/Dialpad.kt`: Full-screen dialpad tab composable featuring number input display, T9 numeric keys, and instant contact matches.
@@ -509,14 +509,14 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallBottomBar.kt`: Bottom in-call action bar hosting the prominent red hang-up button and quick-action decline toggles.
   - *Key Symbols:* `InCallBottomBar`, `HangUpActionCallButton`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallButton.kt`: Standardized round in-call action button with tactile press feedback, state tinting, and label text.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallButton.kt`: Standardized round in-call action button with tactile press feedback, state tinting, optional multi-device badge dot, and label text.
   - *Key Symbols:* `InCallButton`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallControlGrid.kt`: In-call action grid holding Mute, Keypad, Speaker, Add Call, Hold, and Record buttons.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallControlGrid.kt`: In-call action grid holding Mute, Keypad, Speaker, Add Call, Hold, and Bluetooth (with optional live device name and multi-device dot badge) buttons.
   - *Key Symbols:* `InCallControlGrid`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallHeader.kt`: In-call header showing caller display name, phone number, carrier SIM slot label, and live elapsed timer.
-  - *Key Symbols:* `InCallHeader`, `CallDurationText`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallHeader.kt`: In-call header showing caller display name, phone number, Contact/Carrier ID/Not in contacts badge, carrier SIM slot label, and live elapsed timer.
+  - *Key Symbols:* `InCallHeader`, `CallDurationText`, `CallerIdentityBadge`, `shouldShowCallerIdentityBadge`, `isHiddenOrUnknownCallerNumber`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/InCallKeypad.kt`: In-call DTMF numeric keypad drawer overlay enabling callers to navigate automated IVR phone trees.
   - *Key Symbols:* `InCallKeypad`, `InCallKeypadButton`, `KeypadItem`
@@ -554,11 +554,11 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallCallerActionsDialog.kt`: Context menu dialog for a recent call item offering Call, Message, Copy, Edit, and Block Number options.
   - *Key Symbols:* `RecentCallCallerActionsDialog`, `openSmsComposer`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRow.kt`: Single call log item row composable showing contact name, call type badge, timestamp, and duration.
-  - *Key Symbols:* `RecentCallRow`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRow.kt`: Single call log item row composable showing animated caller name/avatar transitions, call type badge, Carrier ID badge for CNAP callers, timestamp, and duration.
+  - *Key Symbols:* `RecentCallRow`, `RecentAvatarContentState`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRowExpandedActions.kt`: Expandable drawer beneath a recent call row offering direct Call, Message, and Call History actions.
-  - *Key Symbols:* `RecentCallRowExpandedActions`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRowExpandedActions.kt`: Expandable drawer beneath a recent call row offering direct Call, Message, Call History, and live contact-aware Edit/Add Contact actions.
+  - *Key Symbols:* `RecentCallRowExpandedActions`, `isSavedCallRecordContact`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRowSwipeWrapper.kt`: Swipeable row container enabling swipe-to-call and swipe-to-SMS gestures on recent call log entries.
   - *Key Symbols:* `RecentCallRowSwipeWrapper`, `RecentActionItem`
@@ -572,7 +572,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentsSkeleton.kt`: Animated shimmer skeleton placeholder displaying while recent call logs are loading from disk.
   - *Key Symbols:* `RecentsSkeleton`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentsTab.kt`: Main Recents tab composable hosting call history lists, search, filter chips, and dashboard analytics.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentsTab.kt`: Main Recents tab composable hosting snapshot-first call history rendering while Paging 3 loads, immediate cold-start skeleton on empty install, search, filter chips, and dashboard analytics.
   - *Key Symbols:* `RecentsTabContent`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RingtoneSettingsSection.kt`: Settings section configuring per-SIM slot ringtones and allowing users to select custom audio files.
@@ -593,7 +593,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/SimSelectDialog.kt`: Modal dialog prompting users to select SIM 1 or SIM 2 before initiating an outgoing call.
   - *Key Symbols:* `SimSelectDialog`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/SoundAndGesturesSettings.kt`: Settings panel for DTMF keypad tones, haptic feedback intensity, and flip-to-silence gestures.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/SoundAndGesturesSettings.kt`: Settings panel for DTMF keypad tones, haptic feedback intensity, flip-to-silence gestures, and auto-route to Bluetooth toggle.
   - *Key Symbols:* `SoundAndGesturesSettings`, `IncomingDisplayModeSelectorCard`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/SpamDatabaseSettings.kt`: Settings interface for importing offline spam caller databases and toggling automatic call screening.
@@ -631,10 +631,12 @@
 - `app/src/test/java/io/github/securephoneapps/securedialer/Batch6PerformanceNullSafetyAndReleaseTest.kt`: Tests Compose recomposition bounds, memory leak prevention, and release build hardening flags.
 - `app/src/test/java/io/github/securephoneapps/securedialer/Batch7SecurityDirectBootAndContrastTest.kt`: Tests Direct Boot encrypted SharedPreferences, biometric vault lock state, and WCAG AA contrast.
 - `app/src/test/java/io/github/securephoneapps/securedialer/BatteryWarningAndGuideTest.kt`: Tests OEM battery optimization detection, user warning banners, and step-by-step guidance dialogs.
+- `app/src/test/java/io/github/securephoneapps/securedialer/BluetoothAutoRouteTest.kt`: Tests guarded Bluetooth auto-routing, reconnect-safe presence tracking, active BT endpoint naming, truthful Speaker-off notification labeling, transient SCO blip protection, preferred BT endpoint selection, and Speaker-off routing.
 - `app/src/test/java/io/github/securephoneapps/securedialer/CallLogCacheAndInstantRecentsTest.kt`: Tests in-memory CallLogCache warm-up latency, query speed, and cache invalidation on new calls.
 - `app/src/test/java/io/github/securephoneapps/securedialer/CallScreenPermissionsTest.kt`: Tests default dialer role verification, call screening permissions, and system intent handling.
+- `app/src/test/java/io/github/securephoneapps/securedialer/CallerIdentitySourceTest.kt`: Tests `CallerIdentitySource` upgrade-only state transitions, `InCallHeader` badge visibility rules, and `resolveCallLogIdentity` Recents `Verified` badge logic.
 - `app/src/test/java/io/github/securephoneapps/securedialer/CallerIdClirPrivacyTest.kt`: Tests caller ID blocking (CLIR *67 / #31#), anonymous caller detection, and privacy dial rules.
-- `app/src/test/java/io/github/securephoneapps/securedialer/ColdStartAndInstantLaunchTest.kt`: Tests cold launch startup times, zero-disk blocking on main thread, and instant UI hydration.
+- `app/src/test/java/io/github/securephoneapps/securedialer/ColdStartAndInstantLaunchTest.kt`: Tests cold launch startup, branded splash icon config, SQLCipher 67-byte raw-key encoding, binary `ContactCache` round-trip, and instant UI hydration.
 - `app/src/test/java/io/github/securephoneapps/securedialer/ConferenceCallHandlingTest.kt`: Tests multi-party conference calls, merging lines, separating participants, and conference child states.
 - `app/src/test/java/io/github/securephoneapps/securedialer/ContactNameFormatAndSearchTest.kt`: Tests contact display name ordering (First/Last vs Last/First) and T9 alphabetic search matching.
 - `app/src/test/java/io/github/securephoneapps/securedialer/ContactsIncrementalDiffAndInstantCacheTest.kt`: Tests incremental contact sync, SQLite cursor diffing, and instantaneous contact cache retrieval.
@@ -668,12 +670,13 @@
 - `app/src/test/java/io/github/securephoneapps/securedialer/P2AdaptiveLayoutTest.kt`: Tests adaptive layouts across compact, foldable, and tablet window size classes.
 - `app/src/test/java/io/github/securephoneapps/securedialer/PerSimRingtoneTest.kt`: Tests per-SIM ringtone assignment, URI resolution, and fallback system default tones.
 - `app/src/test/java/io/github/securephoneapps/securedialer/PhoneNumberNormalizationAndPhotoMatchTest.kt`: Tests E.164 phone number normalization, national formatting, and contact photo matching.
+- `app/src/test/java/io/github/securephoneapps/securedialer/RecentsContactReResolutionTest.kt`: Tests reactive local call-log re-resolution for add, rename, delete, Private Vault, cold cache, hidden numbers, and `isSavedCallRecordContact`.
 - `app/src/test/java/io/github/securephoneapps/securedialer/RecentsPagingAndDashboardHardeningTest.kt`: Tests recents list paging, date bucket grouping, and call statistics calculation.
 - `app/src/test/java/io/github/securephoneapps/securedialer/ReleaseHardeningAuditTest.kt`: Tests ProGuard/R8 rules preservation, release build flags, and baseline profiles.
 - `app/src/test/java/io/github/securephoneapps/securedialer/ReliabilityRefactorTest.kt`: Tests repository refactoring, flow sharing, and background sync worker lifecycle.
 - `app/src/test/java/io/github/securephoneapps/securedialer/RichHapticEngineTest.kt`: Tests vibration motor effects, waveform fallback, and tactile button clicks.
 - `app/src/test/java/io/github/securephoneapps/securedialer/T9HighlightHelperTest.kt`: Tests T9 keypad digit-to-letter matching, Latin and CJK transliteration, and text highlighting.
-- `app/src/test/java/io/github/securephoneapps/securedialer/TaskerScreeningAndMissedCallTest.kt`: Tests call screening service blocklists, silent rejection, and missed call broadcast triggers.
+- `app/src/test/java/io/github/securephoneapps/securedialer/TaskerScreeningAndMissedCallTest.kt`: Tests call screening service blocklists, silent rejection, `CallLog.Calls`-verified missed-call broadcasts, phantom reboot/locked `count=0` suppression, Direct Boot lock guard, two-stage post-unlock recovery (zero and genuine `count=1`), `READ_CALL_LOG` denied & null-cursor fail-closed handling, async `clearMissedCallNotifications` cleanup, and unified unknown/restricted callback suppression.
 - `app/src/test/java/io/github/securephoneapps/securedialer/TelephonyEnhancementsTest.kt`: Tests supplementary telephony services (USSD codes, MMI parsing, call waiting notifications).
 - `app/src/test/java/io/github/securephoneapps/securedialer/ThemeModeSystemThemingHardeningTest.kt`: Tests dark/light/AMOLED theme mode persistence and system night mode synchronization.
 - `app/src/test/java/io/github/securephoneapps/securedialer/Turn1P0HardeningTest.kt`: Tests initial turn P0 security, Keystore exception recovery, and memory safety.

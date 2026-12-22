@@ -10,6 +10,7 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import io.github.securephoneapps.securedialer.CallerIdentitySource
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.getContactNameFromNumber
@@ -25,7 +26,8 @@ internal data class ImmediateCallerSnapshot(
     val name: String,
     val photoUri: String,
     val label: String,
-    val resolvedSimSlot: Int?
+    val resolvedSimSlot: Int?,
+    val identitySource: CallerIdentitySource = CallerIdentitySource.UNKNOWN_UNSAVED
 )
 
 /**
@@ -156,11 +158,18 @@ internal object CallManagerHelper {
         val cnap = call.details?.callerDisplayName ?: ""
 
         val cachedContact = if (number.isNotEmpty()) ContactCache.getContact(number) else null
-        val (name, photo, label) = when {
+        val cachedCnap = if (cachedContact == null && cnap.isBlank() && number.isNotEmpty()) {
+            ContactCache.getCnapName(number)
+        } else null
+        val (name, photo, label, source) = when {
             cachedContact != null && cachedContact.name.isNotBlank() ->
-                Triple(cachedContact.name, cachedContact.photoUri, cachedContact.label)
-            cnap.isNotBlank() -> Triple(cnap, "", "")
-            else -> Triple((if (number.isNotEmpty()) ContactCache.getCnapName(number) else null) ?: "", "", "")
+                SnapshotIdentity(cachedContact.name, cachedContact.photoUri, cachedContact.label, CallerIdentitySource.SAVED_CONTACT)
+            cnap.isNotBlank() ->
+                SnapshotIdentity(cnap, "", "", CallerIdentitySource.CARRIER_ID)
+            !cachedCnap.isNullOrBlank() ->
+                SnapshotIdentity(cachedCnap, "", "", CallerIdentitySource.CARRIER_ID)
+            else ->
+                SnapshotIdentity("", "", "", CallerIdentitySource.UNKNOWN_UNSAVED)
         }
 
         val accountHandle = call.details?.accountHandle
@@ -178,9 +187,17 @@ internal object CallManagerHelper {
             name = name,
             photoUri = photo,
             label = label,
-            resolvedSimSlot = resolvedSlot
+            resolvedSimSlot = resolvedSlot,
+            identitySource = source
         )
     }
+
+    private data class SnapshotIdentity(
+        val name: String,
+        val photoUri: String,
+        val label: String,
+        val source: CallerIdentitySource
+    )
 
     fun shouldAcceptCallAsWaiting(
         call: Call,
@@ -333,11 +350,13 @@ internal object CallManagerHelper {
         cnap: String,
         onNameResolved: (String) -> Unit,
         onPhotoResolved: (String) -> Unit,
-        onLabelResolved: (String) -> Unit
+        onLabelResolved: (String) -> Unit,
+        onIdentitySourceResolved: (CallerIdentitySource) -> Unit = {}
     ): Job = scope.launch {
         val resolvedName = getContactNameFromNumber(ctx, number)
         if (!resolvedName.isNullOrBlank()) {
             onNameResolved(resolvedName)
+            onIdentitySourceResolved(CallerIdentitySource.SAVED_CONTACT)
             val contact = ContactCache.getContact(number)
             if (contact != null) {
                 if (contact.photoUri.isNotBlank()) onPhotoResolved(contact.photoUri)
@@ -347,11 +366,13 @@ internal object CallManagerHelper {
         }
         if (cnap.isNotBlank()) {
             onNameResolved(cnap)
+            onIdentitySourceResolved(CallerIdentitySource.CARRIER_ID)
             return@launch
         }
         val dbCnap = getSavedCnapName(ctx, number)
         if (!dbCnap.isNullOrBlank()) {
             onNameResolved(dbCnap)
+            onIdentitySourceResolved(CallerIdentitySource.CARRIER_ID)
         }
     }
 

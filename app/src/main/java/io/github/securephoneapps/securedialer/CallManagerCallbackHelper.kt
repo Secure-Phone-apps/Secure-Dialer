@@ -120,13 +120,15 @@ internal object CallManagerCallbackHelper {
         onCallerCnapName: (String) -> Unit,
         onPersistCnap: (String, String) -> Unit,
         onResolveCnapAsync: (String) -> Unit,
-        onResolveCallerDetailsAsync: (String, String) -> Unit
+        onResolveCallerDetailsAsync: (String, String) -> Unit,
+        onIdentitySourceResolved: (CallerIdentitySource) -> Unit = {}
     ) {
         val snapshot = CallManagerHelper.resolveImmediateCallerSnapshot(call, ctx)
         onCallerNumber(snapshot.number)
         onCallerName(snapshot.name)
         onCallerPhotoUri(snapshot.photoUri)
         onCallerLabel(snapshot.label)
+        onIdentitySourceResolved(snapshot.identitySource)
         snapshot.resolvedSimSlot?.let(onSimSlotResolved)
 
         val cnap = call.details?.callerDisplayName ?: ""
@@ -142,7 +144,7 @@ internal object CallManagerCallbackHelper {
             onCallerCnapName("")
         }
 
-        if (snapshot.number.isNotEmpty() && (snapshot.name.isEmpty() || snapshot.name == snapshot.number)) {
+        if (snapshot.number.isNotEmpty() && snapshot.identitySource != CallerIdentitySource.SAVED_CONTACT) {
             onResolveCallerDetailsAsync(snapshot.number, cnap)
         }
     }

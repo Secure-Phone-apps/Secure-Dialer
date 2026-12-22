@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">Karte wischen, um Signalton stummzuschalten</string>
     <string name="call_waiting_incoming_from">Eingehender Anruf von:</string>
     <string name="caller_verified">Verifiziert</string>
+    <string name="caller_source_contact">Kontakt</string>
+    <string name="caller_source_carrier_id">Netz-ID</string>
+    <string name="caller_source_not_in_contacts">Nicht in Kontakten</string>
     <string name="no_answer">Keine Antwort</string>
     <string name="no_favorites_title">Noch keine Favoriten</string>
     <string name="no_favorites_subtitle">Markieren Sie Kontakte mit einem Stern</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">Haptisches Feedback auf dem Tastenfeld</string>
     <string name="settings_flip_to_silence">Umdrehen zum Stummschalten</string>
     <string name="settings_flip_to_silence_sub">Klingelton bei eingehenden Anrufen durch Umdrehen des Telefons stummschalten</string>
+    <string name="settings_auto_route_bluetooth">Automatisch über Bluetooth</string>
+    <string name="settings_auto_route_bluetooth_sub">Verbundenes Bluetooth-Headset oder Autoradio bei Anrufen automatisch nutzen</string>
     <string name="settings_swipe_actions">Wischen zum Anrufen / Nachricht senden</string>
     <string name="settings_swipe_actions_sub">Nach rechts wischen zum Anrufen, nach links für eine Nachricht in Anruflisten. Deaktiviert das Tab-Ziehen, um Gestenkonflikte zu vermeiden.</string>
     <string name="settings_flash_alerts">Blitzlicht bei Anruf</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">Stumm aus</string>
     <string name="notif_conference_active_text">Konferenzanruf mit %1$s aktiv</string>
     <string name="notif_call_active_text">Gespräch mit %1$s aktiv</string>
+    <string name="notif_on_bluetooth">Über Bluetooth</string>
+    <string name="notif_on_bluetooth_device">Über %1$s</string>
     <string name="notif_channel_incoming_name">Eingehende Anrufe</string>
     <string name="notif_channel_incoming_desc">Eingehende Anrufhinweise und Vollbildbenachrichtigungen</string>
     <string name="notif_channel_incoming_fake_desc">Hinweise zu eingehenden Anrufen</string>

@@ -18,42 +18,114 @@
 package io.github.securephoneapps.securedialer.data
 
 import android.content.Context
+import androidx.core.content.edit
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.File
+import java.util.Arrays
 
 internal object SqlCipherIntegrityHelper {
 
     private val HEX_CHARS = "0123456789abcdef".toCharArray()
+    private const val PREFS_NAME = "dialer_secure_device_prefs"
+    private const val PREF_DB_USES_RAW_KEY = "db_uses_raw_key"
 
+    /**
+     * Converts a 256-bit cryptographically random key into SQLCipher raw key format:
+     * ASCII bytes for `x'<64-hex-chars>'` (67 bytes), bypassing PBKDF2 stretching
+     * while preserving full AES-256 encryption.
+     * Callers MUST zero out the returned array in a `finally` block.
+     */
+    fun toRawKeyBytes(dbKey: ByteArray): ByteArray {
+        val out = ByteArray(dbKey.size * 2 + 3)
+        out[0] = 'x'.code.toByte()
+        out[1] = '\''.code.toByte()
+        for (i in dbKey.indices) {
+            val v = dbKey[i].toInt() and 0xFF
+            out[2 + i * 2] = HEX_CHARS[v ushr 4].code.toByte()
+            out[3 + i * 2] = HEX_CHARS[v and 0x0F].code.toByte()
+        }
+        out[out.size - 1] = '\''.code.toByte()
+        return out
+    }
+
+    private fun getSecureDevicePrefs(appContext: Context) = try {
+        appContext.createDeviceProtectedStorageContext()
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    } catch (_: Throwable) {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    fun isRawKeyEnabled(appContext: Context): Boolean = try {
+        getSecureDevicePrefs(appContext).getBoolean(PREF_DB_USES_RAW_KEY, false)
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun setRawKeyEnabled(appContext: Context, enabled: Boolean) {
+        try {
+            getSecureDevicePrefs(appContext).edit(commit = true) {
+                putBoolean(PREF_DB_USES_RAW_KEY, enabled)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /**
+     * Validates or migrates the database file and returns `true` if callers should open it
+     * using SQLCipher raw key mode ([toRawKeyBytes]), or `false` to fall back to legacy passphrase mode.
+     */
     fun ensureDatabaseIntegrity(
         appContext: Context,
         dbKey: ByteArray,
         onStatusUpdate: (DatabaseIntegrityStatus) -> Unit
-    ) {
+    ): Boolean {
         val dbFile = appContext.getDatabasePath(AppDatabase.DATABASE_NAME)
         if (!dbFile.exists() || dbFile.length() == 0L) {
+            setRawKeyEnabled(appContext, true)
             onStatusUpdate(DatabaseIntegrityStatus.Healthy)
-            return
+            return true
         }
 
-        // 1. Verify if database opens cleanly with the current key via native SQLCipher open
-        if (canOpenDatabase(dbFile, dbKey)) {
-            onStatusUpdate(DatabaseIntegrityStatus.Healthy)
-            return
-        }
-
-        // 2. If it cannot be opened with the key, check if it's an unencrypted plaintext SQLite database
-        if (isPlaintextDatabase(dbFile)) {
-            val migrated = migratePlaintextDatabase(dbFile, dbKey)
-            if (migrated && canOpenDatabase(dbFile, dbKey)) {
+        val rawKeyBytes = toRawKeyBytes(dbKey)
+        try {
+            // 1. Fast path: already migrated to raw key format (no PBKDF2)
+            if (canOpenDatabase(dbFile, rawKeyBytes)) {
+                setRawKeyEnabled(appContext, true)
                 onStatusUpdate(DatabaseIntegrityStatus.Healthy)
-                return
+                return true
             }
-        }
 
-        // 3. Database is unreadable with current key: quarantine rather than permanently deleting
-        val backupName = quarantineDatabaseFiles(dbFile)
-        onStatusUpdate(DatabaseIntegrityStatus.CorruptedQuarantined(backupName))
+            // 2. Legacy passphrase-encrypted DB: migrate once to raw key mode with atomic swap & rollback
+            if (canOpenDatabase(dbFile, dbKey)) {
+                val migrated = migratePassphraseDatabaseToRawKey(dbFile, dbKey, rawKeyBytes)
+                if (migrated && canOpenDatabase(dbFile, rawKeyBytes)) {
+                    setRawKeyEnabled(appContext, true)
+                    onStatusUpdate(DatabaseIntegrityStatus.Healthy)
+                    return true
+                }
+                // Keep legacy passphrase mode intact rather than risking data loss
+                setRawKeyEnabled(appContext, false)
+                onStatusUpdate(DatabaseIntegrityStatus.Healthy)
+                return false
+            }
+
+            // 3. Unencrypted plaintext SQLite DB: export straight into raw-key encrypted DB
+            if (isPlaintextDatabase(dbFile)) {
+                val migrated = migratePlaintextDatabase(dbFile, dbKey, rawKeyBytes)
+                if (migrated && canOpenDatabase(dbFile, rawKeyBytes)) {
+                    setRawKeyEnabled(appContext, true)
+                    onStatusUpdate(DatabaseIntegrityStatus.Healthy)
+                    return true
+                }
+            }
+
+            // 4. Database is unreadable with current key: quarantine rather than permanently deleting
+            val backupName = quarantineDatabaseFiles(dbFile)
+            setRawKeyEnabled(appContext, true)
+            onStatusUpdate(DatabaseIntegrityStatus.CorruptedQuarantined(backupName))
+            return true
+        } finally {
+            Arrays.fill(rawKeyBytes, 0.toByte())
+        }
     }
 
     fun quarantineDatabaseFiles(dbFile: File): String {
@@ -105,14 +177,14 @@ internal object SqlCipherIntegrityHelper {
         return backupName
     }
 
-    fun canOpenDatabase(dbFile: File, dbKey: ByteArray): Boolean {
+    fun canOpenDatabase(dbFile: File, keyOrPassphrase: ByteArray): Boolean {
         if (!dbFile.exists() || dbFile.length() == 0L) return true
         var testDb: SQLiteDatabase? = null
         var cursor: android.database.Cursor? = null
         return try {
             testDb = SQLiteDatabase.openDatabase(
                 dbFile.absolutePath,
-                dbKey,
+                keyOrPassphrase,
                 null,
                 SQLiteDatabase.OPEN_READWRITE,
                 null,
@@ -141,38 +213,75 @@ internal object SqlCipherIntegrityHelper {
         }
     }
 
-    private fun migratePlaintextDatabase(dbFile: File, dbKey: ByteArray): Boolean {
-        val tempEncryptedFile = File(dbFile.parentFile, "${dbFile.name}_encrypted_temp.db")
-        val plaintextBackup = File(dbFile.parentFile, "${dbFile.name}_plaintext_backup.db")
-        if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
-        if (plaintextBackup.exists()) deleteDatabaseFiles(plaintextBackup)
+    private fun migratePassphraseDatabaseToRawKey(
+        dbFile: File,
+        legacyDbKey: ByteArray,
+        rawKeyBytes: ByteArray
+    ): Boolean {
+        return exportDatabaseWithRawKey(
+            dbFile = dbFile,
+            sourceOpenKey = legacyDbKey,
+            targetDbKey = legacyDbKey,
+            targetRawKeyBytes = rawKeyBytes,
+            tempName = "${dbFile.name}_rawkey_temp.db",
+            backupName = "${dbFile.name}_passphrase_backup.db"
+        )
+    }
 
-        var plaintextDb: SQLiteDatabase? = null
+    private fun migratePlaintextDatabase(
+        dbFile: File,
+        dbKey: ByteArray,
+        rawKeyBytes: ByteArray
+    ): Boolean {
+        return exportDatabaseWithRawKey(
+            dbFile = dbFile,
+            sourceOpenKey = byteArrayOf(),
+            targetDbKey = dbKey,
+            targetRawKeyBytes = rawKeyBytes,
+            tempName = "${dbFile.name}_encrypted_temp.db",
+            backupName = "${dbFile.name}_plaintext_backup.db"
+        )
+    }
+
+    private fun exportDatabaseWithRawKey(
+        dbFile: File,
+        sourceOpenKey: ByteArray,
+        targetDbKey: ByteArray,
+        targetRawKeyBytes: ByteArray,
+        tempName: String,
+        backupName: String
+    ): Boolean {
+        val tempEncryptedFile = File(dbFile.parentFile, tempName)
+        val backupFile = File(dbFile.parentFile, backupName)
+        if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
+        if (backupFile.exists()) deleteDatabaseFiles(backupFile)
+
+        var sourceDb: SQLiteDatabase? = null
         val movedSidecars = mutableListOf<Pair<File, File>>()
         return try {
-            plaintextDb = SQLiteDatabase.openDatabase(
+            sourceDb = SQLiteDatabase.openDatabase(
                 dbFile.absolutePath,
-                byteArrayOf(),
+                sourceOpenKey,
                 null,
                 SQLiteDatabase.OPEN_READWRITE,
                 null,
                 null
             )
             val escapedPath = tempEncryptedFile.absolutePath.replace("'", "''")
-            val hexChars = CharArray(dbKey.size * 2)
+            val hexChars = CharArray(targetDbKey.size * 2)
             val sqlPrefix = "ATTACH DATABASE '$escapedPath' AS encrypted KEY \"x'"
             val sqlSuffix = "'\";"
             val sqlBuilder = StringBuilder(sqlPrefix.length + hexChars.size + sqlSuffix.length)
             try {
-                for (i in dbKey.indices) {
-                    val v = dbKey[i].toInt() and 0xFF
+                for (i in targetDbKey.indices) {
+                    val v = targetDbKey[i].toInt() and 0xFF
                     hexChars[i * 2] = HEX_CHARS[v ushr 4]
                     hexChars[i * 2 + 1] = HEX_CHARS[v and 0x0F]
                 }
                 sqlBuilder.append(sqlPrefix)
                 sqlBuilder.append(hexChars)
                 sqlBuilder.append(sqlSuffix)
-                plaintextDb.execSQL(sqlBuilder.toString())
+                sourceDb.execSQL(sqlBuilder.toString())
             } finally {
                 hexChars.fill('\u0000')
                 for (i in 0 until sqlBuilder.length) {
@@ -180,20 +289,20 @@ internal object SqlCipherIntegrityHelper {
                 }
                 sqlBuilder.setLength(0)
             }
-            plaintextDb.rawQuery("SELECT sqlcipher_export('encrypted');", null)?.use { cursor ->
+            sourceDb.rawQuery("SELECT sqlcipher_export('encrypted');", null)?.use { cursor ->
                 cursor.moveToFirst()
             }
-            plaintextDb.execSQL("DETACH DATABASE encrypted;")
-            plaintextDb.close()
-            plaintextDb = null
+            sourceDb.execSQL("DETACH DATABASE encrypted;")
+            sourceDb.close()
+            sourceDb = null
 
-            if (!tempEncryptedFile.exists() || tempEncryptedFile.length() == 0L || !canOpenDatabase(tempEncryptedFile, dbKey)) {
+            if (!tempEncryptedFile.exists() || tempEncryptedFile.length() == 0L || !canOpenDatabase(tempEncryptedFile, targetRawKeyBytes)) {
                 if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
                 return false
             }
 
-            // Stage plaintext DB aside before replacing so a failed renameTo never loses user data
-            if (dbFile.exists() && !dbFile.renameTo(plaintextBackup)) {
+            // Stage existing DB aside before replacing so a failed renameTo never loses user data
+            if (dbFile.exists() && !dbFile.renameTo(backupFile)) {
                 if (tempEncryptedFile.exists()) tempEncryptedFile.delete()
                 return false
             }
@@ -201,7 +310,7 @@ internal object SqlCipherIntegrityHelper {
             sidecarSuffixes.forEach { suffix ->
                 val sidecar = File("${dbFile.absolutePath}$suffix")
                 if (sidecar.exists()) {
-                    val staged = File("${plaintextBackup.absolutePath}$suffix")
+                    val staged = File("${backupFile.absolutePath}$suffix")
                     if (sidecar.renameTo(staged)) {
                         movedSidecars.add(sidecar to staged)
                     }
@@ -209,12 +318,12 @@ internal object SqlCipherIntegrityHelper {
             }
 
             if (tempEncryptedFile.renameTo(dbFile)) {
-                deleteDatabaseFiles(plaintextBackup)
+                deleteDatabaseFiles(backupFile)
                 true
             } else {
-                // Roll back staged plaintext DB and sidecars intact on rename failure
-                if (plaintextBackup.exists()) {
-                    plaintextBackup.renameTo(dbFile)
+                // Roll back staged DB and sidecars intact on rename failure
+                if (backupFile.exists()) {
+                    backupFile.renameTo(dbFile)
                 }
                 movedSidecars.forEach { (original, staged) ->
                     if (staged.exists()) {
@@ -225,9 +334,9 @@ internal object SqlCipherIntegrityHelper {
                 false
             }
         } catch (_: Exception) {
-            try { plaintextDb?.close() } catch (_: Exception) {}
-            if (!dbFile.exists() && plaintextBackup.exists()) {
-                try { plaintextBackup.renameTo(dbFile) } catch (_: Exception) {}
+            try { sourceDb?.close() } catch (_: Exception) {}
+            if (!dbFile.exists() && backupFile.exists()) {
+                try { backupFile.renameTo(dbFile) } catch (_: Exception) {}
             }
             movedSidecars.forEach { (original, staged) ->
                 if (staged.exists() && !original.exists()) {

@@ -54,11 +54,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.CallManager
+import io.github.securephoneapps.securedialer.CallerIdentitySource
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.computeAdaptiveLayoutMetrics
+import io.github.securephoneapps.securedialer.util.CallAudioRouteCoordinator
 import io.github.securephoneapps.securedialer.util.FakeCallVoicePlayer
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.util.compatState
@@ -99,7 +101,8 @@ fun ActiveCallScreen(
     onTriggerSimulatedCallWaiting: ((String, String) -> Unit)? = null,
     isDeviceLocked: Boolean = false,
     onRequestUnlock: ((() -> Unit) -> Unit)? = null,
-    onNeedAllContacts: () -> Unit = {}
+    onNeedAllContacts: () -> Unit = {},
+    callerIdentitySource: CallerIdentitySource? = null
 ) {
     BackHandler(enabled = onMinimize != null || isDeviceLocked) {
         onMinimize?.invoke()
@@ -108,6 +111,8 @@ fun ActiveCallScreen(
     val context = LocalContext.current
     val activeStartTimestamp by CallManager.activeStartTimestamp.collectAsStateWithLifecycle()
     val audioState by CallManager.audioState.collectAsStateWithLifecycle()
+    val availableEndpoints by CallManager.availableEndpoints.collectAsStateWithLifecycle()
+    val currentCallEndpoint by CallManager.currentCallEndpoint.collectAsStateWithLifecycle()
     val waitingCall by CallManager.waitingCall.collectAsStateWithLifecycle()
     val allCalls by CallManager.calls.collectAsStateWithLifecycle()
     val currentCall by CallManager.currentCall.collectAsStateWithLifecycle()
@@ -262,7 +267,8 @@ fun ActiveCallScreen(
                             simulatedHeldName = simulatedHeldName,
                             simulatedHeldNumber = simulatedHeldNumber,
                             onSimulatedSwap = onSimulatedSwap,
-                            onManageConference = { isConferenceSheetOpen = true }
+                            onManageConference = { isConferenceSheetOpen = true },
+                            callerIdentitySource = callerIdentitySource
                         )
 
                         if (isConferenceSheetOpen) {
@@ -313,6 +319,19 @@ fun ActiveCallScreen(
                     }
 
                     val renderControlGrid: @Composable () -> Unit = {
+                        val supportedRouteMask = audioState?.supportedRouteMask ?: 0
+                        val bluetoothDeviceCount = CallAudioRouteCoordinator.countBluetoothEndpoints(
+                            endpointsRaw = availableEndpoints,
+                            supportedRouteMask = supportedRouteMask
+                        )
+                        val activeBluetoothLabel = if (isBluetoothOn) {
+                            CallAudioRouteCoordinator.resolveActiveBluetoothEndpointName(
+                                currentEndpointRaw = currentCallEndpoint,
+                                endpointsRaw = availableEndpoints
+                            )
+                        } else {
+                            null
+                        }
                         InCallControlGrid(
                             isInCallDialpadOpen = isInCallDialpadOpen,
                             onToggleDialpad = {
@@ -343,7 +362,15 @@ fun ActiveCallScreen(
                             isBluetoothOn = isBluetoothOn,
                             onToggleBluetooth = {
                                 RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.CLICK)
-                                isBluetoothDevicePickerOpen = true
+                                val supportedMask = audioState?.supportedRouteMask ?: 0
+                                val btCount = CallAudioRouteCoordinator.countBluetoothEndpoints(availableEndpoints, supportedMask)
+                                if (btCount == 1) {
+                                    val next = !isBluetoothOn
+                                    isBluetoothOn = next
+                                    CallManager.setBluetooth(next)
+                                } else {
+                                    isBluetoothDevicePickerOpen = true
+                                }
                             },
                             isAddCallDialogOpen = isAddCallDialogOpen,
                             onOpenAddCallDialog = {
@@ -376,7 +403,9 @@ fun ActiveCallScreen(
                                     isNoteDialogOpen = true
                                 }
                             },
-                            onLongClickBluetooth = { isBluetoothDevicePickerOpen = true }
+                            onLongClickBluetooth = { isBluetoothDevicePickerOpen = true },
+                            bluetoothLabel = activeBluetoothLabel,
+                            hasMultipleBluetoothDevices = bluetoothDeviceCount >= 2
                         )
                     }
 

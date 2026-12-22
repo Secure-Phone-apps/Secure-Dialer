@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">Deslice la tarjeta para silenciar la alerta</string>
     <string name="call_waiting_incoming_from">Llamada entrante de:</string>
     <string name="caller_verified">Verificado</string>
+    <string name="caller_source_contact">Contacto</string>
+    <string name="caller_source_carrier_id">ID de operador</string>
+    <string name="caller_source_not_in_contacts">No está en contactos</string>
     <string name="no_answer">Sin respuesta</string>
     <string name="no_favorites_title">Aún no hay favoritos</string>
     <string name="no_favorites_subtitle">Marque contactos con estrella para encontrarlos fácilmente</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">Respuesta háptica en interacciones del teclado</string>
     <string name="settings_flip_to_silence">Girar para silenciar</string>
     <string name="settings_flip_to_silence_sub">Silenciar el tono de llamada entrante colocando el teléfono boca abajo</string>
+    <string name="settings_auto_route_bluetooth">Enrutar automáticamente a Bluetooth</string>
+    <string name="settings_auto_route_bluetooth_sub">Usar automáticamente los auriculares Bluetooth o el audio del coche conectados durante las llamadas</string>
     <string name="settings_swipe_actions">Deslizar fila para Llamar / Enviar mensaje</string>
     <string name="settings_swipe_actions_sub">Deslice a la derecha para llamar y a la izquierda para enviar un mensaje en el historial. Desactiva el arrastre de pestañas para evitar conflictos de gestos.</string>
     <string name="settings_flash_alerts">Alertas de flash al llamar</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">Activar micro</string>
     <string name="notif_conference_active_text">Llamada de conferencia con %1$s activa</string>
     <string name="notif_call_active_text">Llamada con %1$s activa</string>
+    <string name="notif_on_bluetooth">Por Bluetooth</string>
+    <string name="notif_on_bluetooth_device">En %1$s</string>
     <string name="notif_channel_incoming_name">Llamadas entrantes</string>
     <string name="notif_channel_incoming_desc">Alertas de llamadas entrantes y pantalla completa</string>
     <string name="notif_channel_incoming_fake_desc">Alertas de llamadas entrantes</string>

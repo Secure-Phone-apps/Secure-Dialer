@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Lock
@@ -77,6 +78,7 @@ fun SoundAndGesturesSettings(
     val dialpadTonesEnabled by viewModel.dialpadTonesEnabled
     val vibrateOnClickEnabled by viewModel.vibrateOnClickEnabled
     val flipToSilenceEnabled by viewModel.flipToSilenceEnabled
+    val autoRouteBluetoothEnabled by viewModel.autoRouteBluetoothEnabled
     val isRowSwipeEnabled by viewModel.isRowSwipeEnabled
     val incomingScreenOnModeKey by viewModel.incomingCallScreenOnMode
     val incomingScreenOffModeKey by viewModel.incomingCallScreenOffMode
@@ -351,6 +353,29 @@ fun SoundAndGesturesSettings(
                     icon = Icons.Default.ScreenRotation,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        // Auto-route to Bluetooth Card
+        item {
+            HighlightableCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .testTag("auto_route_bluetooth_card"),
+                cardBgColor = cardBgColor,
+                isHighlighted = isMatchTitle(stringResource(R.string.settings_auto_route_bluetooth), highlightedTitle),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                SettingsRowToggle(
+                    title = stringResource(R.string.settings_auto_route_bluetooth),
+                    subtitle = stringResource(R.string.settings_auto_route_bluetooth_sub),
+                    checked = autoRouteBluetoothEnabled,
+                    onCheckedChange = { viewModel.updateAutoRouteBluetoothEnabled(it) },
+                    icon = Icons.Default.Bluetooth,
+                    iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                    iconTint = MaterialTheme.colorScheme.secondary
                 )
             }
         }

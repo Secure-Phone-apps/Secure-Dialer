@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import io.github.securephoneapps.securedialer.CallManager
+import io.github.securephoneapps.securedialer.CallerIdentitySource
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.getContactNameFromNumberAsync
@@ -198,11 +199,20 @@ internal fun initiateMainScreenCall(
 
             if (needsAsyncLookup) {
                 coroutineScope.launch {
-                    val resolvedAsync = getContactNameFromNumberAsync(context, number)
-                        ?: getSavedCnapName(context, number)
+                    val contactMatch = getContactNameFromNumberAsync(context, number)
+                    val cnapMatch = if (contactMatch.isNullOrBlank()) {
+                        getSavedCnapName(context, number)
+                    } else null
+                    val resolvedAsync = contactMatch?.takeIf { it.isNotBlank() } ?: cnapMatch
                     if (!resolvedAsync.isNullOrBlank()) {
                         onUpdateActiveCallName(resolvedAsync)
                         CallManager.setCallerName(resolvedAsync)
+                        val source = if (!contactMatch.isNullOrBlank()) {
+                            CallerIdentitySource.SAVED_CONTACT
+                        } else {
+                            CallerIdentitySource.CARRIER_ID
+                        }
+                        CallManager.updateCallerIdentitySource(source, allowDowngrade = false)
                     }
                 }
             }

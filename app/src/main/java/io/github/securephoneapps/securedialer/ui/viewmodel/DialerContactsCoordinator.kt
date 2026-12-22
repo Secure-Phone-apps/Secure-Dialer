@@ -64,16 +64,12 @@ class DialerContactsCoordinator(
 
     fun syncData(force: Boolean = true) {
         scope.launch(Dispatchers.IO) {
-            launch {
-                try {
-                    repository.syncCallLogs(force)
-                } catch (_: Exception) {}
-            }
-            launch {
-                try {
-                    repository.syncContacts(force)
-                } catch (_: Exception) {}
-            }
+            try {
+                repository.syncContacts(force)
+            } catch (_: Exception) {}
+            try {
+                repository.syncCallLogs(force)
+            } catch (_: Exception) {}
         }
     }
 

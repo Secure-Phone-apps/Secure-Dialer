@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">अलर्ट म्यूट करने के लिए कार्ड स्वाइप करें</string>
     <string name="call_waiting_incoming_from">आने वाली कॉल:</string>
     <string name="caller_verified">सत्यापित</string>
+    <string name="caller_source_contact">संपर्क</string>
+    <string name="caller_source_carrier_id">कैरियर आईडी</string>
+    <string name="caller_source_not_in_contacts">संपर्कों में नहीं</string>
     <string name="no_answer">कोई उत्तर नहीं</string>
     <string name="no_favorites_title">अभी तक कोई पसंदीदा नहीं</string>
     <string name="no_favorites_subtitle">उन्हें आसानी से खोजने के लिए संपर्कों को स्टार दें</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">डायलपैड पर हैप्टिक प्रतिक्रिया</string>
     <string name="settings_flip_to_silence">म्यूट करने के लिए पलटें</string>
     <string name="settings_flip_to_silence_sub">फ़ोन को नीचे की ओर पलटकर इनकमिंग कॉल की घंटी म्यूट करें</string>
+    <string name="settings_auto_route_bluetooth">ब्लूटूथ पर स्वतः रूट करें</string>
+    <string name="settings_auto_route_bluetooth_sub">कॉल के दौरान कनेक्टेड ब्लूटूथ हेडसेट या कार ऑडियो का स्वतः उपयोग करें</string>
     <string name="settings_swipe_actions">कॉल / मैसेज के लिए स्वाइप करें</string>
     <string name="settings_swipe_actions_sub">कॉल लॉग पर कॉल करने के लिए दाएँ और मैसेज के लिए बाएँ स्वाइप करें। जेस्चर टकराव रोकने के लिए टैब खींचना अक्षम करता है।</string>
     <string name="settings_flash_alerts">कॉल पर फ्लैश अलर्ट</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">अनम्यूट</string>
     <string name="notif_conference_active_text">%1$s के साथ कॉन्फ़्रेंस कॉल सक्रिय है</string>
     <string name="notif_call_active_text">%1$s के साथ कॉल सक्रिय है</string>
+    <string name="notif_on_bluetooth">Bluetooth पर</string>
+    <string name="notif_on_bluetooth_device">%1$s पर</string>
     <string name="notif_channel_incoming_name">इनकमिंग कॉल</string>
     <string name="notif_channel_incoming_desc">इनकमिंग कॉल अलर्ट और फ़ुल-स्क्रीन सूचनाएँ</string>
     <string name="notif_channel_incoming_fake_desc">इनकमिंग कॉल अलर्ट</string>

@@ -255,6 +255,13 @@ class MyInCallService : InCallService() {
         else -> false
     }
 
+    private fun isAutoBluetoothRoutableState(state: Int): Boolean = when (state) {
+        Call.STATE_DIALING,
+        Call.STATE_CONNECTING,
+        Call.STATE_ACTIVE -> true
+        else -> false
+    }
+
     private fun initiateIncomingOrPresent(call: Call) {
         if (call.compatState() == Call.STATE_DISCONNECTED ||
             blockedRejectedCalls.contains(call) ||
@@ -320,6 +327,9 @@ class MyInCallService : InCallService() {
                                 CallManager.updateWaitingCall(null)
                             }
                             showActiveCallNotification(c)
+                        }
+                        if (isAutoBluetoothRoutableState(state) && !CallManager.isDisconnectRequested(c)) {
+                            audioCoordinator.maybeAutoRouteToBluetoothIfReady()
                         }
 
                         if (state == Call.STATE_DISCONNECTED) {
@@ -520,6 +530,9 @@ class MyInCallService : InCallService() {
                 FlashLightManager.stopFlashing(this)
                 if (!CallManager.isDisconnectRequested(call)) {
                     showActiveCallNotification(call)
+                    if (isAutoBluetoothRoutableState(state)) {
+                        audioCoordinator.maybeAutoRouteToBluetoothIfReady()
+                    }
                     if (isKeyguardActiveCallState(state)) {
                         val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
                         if (km?.isKeyguardLocked == true) {

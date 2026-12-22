@@ -40,6 +40,7 @@ import io.github.securephoneapps.securedialer.data.BackupRestoreManager
 import io.github.securephoneapps.securedialer.model.*
 import io.github.securephoneapps.securedialer.ui.components.RecentsFilter
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.CallAudioRouteCoordinator
 import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
@@ -342,6 +343,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var dialpadTonesEnabled = boolPref("dialpad_tones_enabled", true)
     var vibrateOnClickEnabled = boolPref("vibrate_on_click_enabled", true)
     var flipToSilenceEnabled = boolPref("flip_to_silence_enabled", false)
+    var autoRouteBluetoothEnabled = boolPref(CallAudioRouteCoordinator.PREF_AUTO_ROUTE_BLUETOOTH, true)
     var sim1RingtoneUri = strPref(RingtoneResolver.PREF_SIM1_RINGTONE_URI, "")
     var sim2RingtoneUri = strPref(RingtoneResolver.PREF_SIM2_RINGTONE_URI, "")
     var sim1RingtoneTitle = strPref(RingtoneResolver.PREF_SIM1_RINGTONE_TITLE, "")
@@ -519,6 +521,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         settingsCoordinator.updateVibrateOnClickEnabled(enabled)
     }
     fun updateFlipToSilenceEnabled(enabled: Boolean) = setBool(flipToSilenceEnabled, "flip_to_silence_enabled", enabled)
+    fun updateAutoRouteBluetoothEnabled(enabled: Boolean) = setBool(autoRouteBluetoothEnabled, CallAudioRouteCoordinator.PREF_AUTO_ROUTE_BLUETOOTH, enabled)
 
     fun updateSimRingtone(simSlot: Int, uriValue: String, title: String) {
         if (simSlot == 2) {

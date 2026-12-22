@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">滑动卡片静音提醒</string>
     <string name="call_waiting_incoming_from">来电来自：</string>
     <string name="caller_verified">已验证</string>
+    <string name="caller_source_contact">联系人</string>
+    <string name="caller_source_carrier_id">运营商标识</string>
+    <string name="caller_source_not_in_contacts">不在通讯录中</string>
     <string name="no_answer">无人接听</string>
     <string name="no_favorites_title">暂无收藏</string>
     <string name="no_favorites_subtitle">为联系人加星标，方便快速找到</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">操作拨号盘时提供触感反馈</string>
     <string name="settings_flip_to_silence">翻转静音</string>
     <string name="settings_flip_to_silence_sub">将手机屏幕朝下放置即可静音来电铃声</string>
+    <string name="settings_auto_route_bluetooth">自动切换至蓝牙</string>
+    <string name="settings_auto_route_bluetooth_sub">通话时自动使用已连接的蓝牙耳机或车载音频</string>
     <string name="settings_swipe_actions">滑动列表项拨号／发信息</string>
     <string name="settings_swipe_actions_sub">在通话记录上向右滑动拨号，向左滑动发信息。会禁用标签页拖动以避免手势冲突。</string>
     <string name="settings_flash_alerts">来电闪光提醒</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">取消静音</string>
     <string name="notif_conference_active_text">正在与 %1$s 进行电话会议</string>
     <string name="notif_call_active_text">正在与 %1$s 通话</string>
+    <string name="notif_on_bluetooth">通过蓝牙</string>
+    <string name="notif_on_bluetooth_device">通过 %1$s</string>
     <string name="notif_channel_incoming_name">来电</string>
     <string name="notif_channel_incoming_desc">来电提醒与全屏通知</string>
     <string name="notif_channel_incoming_fake_desc">来电提醒</string>

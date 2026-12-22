@@ -32,19 +32,30 @@ class DialerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Ultra-fast non-blocking cold startup:
-        // Prioritize CallLogCache load first on its own IO coroutine so recents are ready before Frame 1,
-        // without waiting behind ContactCache or DirectBoot SharedPreferences mirroring.
+        // Resolve the Android Keystore DB key ONCE before fanning out CallLogCache, ContactCache,
+        // and AppDatabase warm-up to eliminate 3-way @Synchronized lock contention on startup.
         applicationScope.launch(Dispatchers.IO) {
-            CallLogCache.init(this@DialerApplication)
-        }
-        applicationScope.launch(Dispatchers.IO) {
-            ContactCache.init(this@DialerApplication)
-            DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
+            if (!AppDatabase.isRobolectricEnvironment() && DirectBootPrefs.isUserUnlocked(this@DialerApplication)) {
+                var warmKey: ByteArray? = null
+                try {
+                    warmKey = DatabaseKeyManager.getDatabaseKey(this@DialerApplication)
+                } catch (e: Throwable) {
+                    DebugLog.w("DialerApplication", "Keystore key warm-up deferred", e)
+                } finally {
+                    warmKey?.fill(0)
+                }
+            }
+            launch(Dispatchers.IO) {
+                CallLogCache.init(this@DialerApplication)
+            }
+            launch(Dispatchers.IO) {
+                ContactCache.init(this@DialerApplication)
+                DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
+            }
+            AppDatabase.warmUpAsync(this@DialerApplication)
         }
 
         io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager.startCallMonitoring(this)
-        // Fast-path coordinated non-blocking native SQLCipher preload and database warm-up
-        AppDatabase.warmUpAsync(this)
 
         if (!DirectBootPrefs.isUserUnlocked(this)) {
             try {
@@ -89,7 +100,7 @@ class DialerApplication : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             DatabaseKeyManager.wipeInMemoryKey()
         }
     }

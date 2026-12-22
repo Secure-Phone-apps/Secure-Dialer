@@ -95,7 +95,13 @@ internal object DialerSyncCoordinator {
                 }
             }
 
-            ContactCache.updateContacts(systemContacts, context)
+            val privateVaultContacts = existingContacts.filter { it.isPrivateVault }
+            val mergedCacheContacts = if (privateVaultContacts.isEmpty()) {
+                systemContacts
+            } else {
+                systemContacts + privateVaultContacts
+            }
+            ContactCache.updateContacts(mergedCacheContacts, context)
 
             prefs.edit {
                 putInt("last_synced_contacts_count", systemContactsCount)
@@ -105,7 +111,8 @@ internal object DialerSyncCoordinator {
             try {
                 val systemContacts = filterRecentlyDeleted(repo.fetchSystemContacts())
                 if (systemContacts.isNotEmpty()) {
-                    val existing = dao.getAllContactsList().filter { it.id > 0 }
+                    val existingAll = dao.getAllContactsList()
+                    val existing = existingAll.filter { it.id > 0 }
                     val existingById = existing.associateBy { it.id }
                     val newIds = systemContacts.mapTo(HashSet(systemContacts.size)) { it.id }
                     val stale = existing.filter { it.id !in newIds }.map { it.id }
@@ -121,10 +128,49 @@ internal object DialerSyncCoordinator {
                             dao.insertContacts(changed)
                         }
                     }
-                    ContactCache.updateContacts(systemContacts, context)
+                    val privateVaultContacts = existingAll.filter { it.isPrivateVault }
+                    val mergedCacheContacts = if (privateVaultContacts.isEmpty()) {
+                        systemContacts
+                    } else {
+                        systemContacts + privateVaultContacts
+                    }
+                    ContactCache.updateContacts(mergedCacheContacts, context)
                 }
             } catch (_: Exception) {}
         }
+    }
+
+    suspend fun reResolveStoredCallLogs(
+        context: Context,
+        db: AppDatabase,
+        dao: DialerDao,
+        allowClearingUnmatchedNames: Boolean
+    ): Int = callLogMutex.withLock {
+        if (!ContactCache.isWarmedUp()) return 0
+        val existingLogs = dao.getAllCallLogsList()
+        if (existingLogs.isEmpty()) return 0
+        val changedLogs = reResolveCallLogsWithContacts(
+            records = existingLogs,
+            contactLookup = { number -> ContactCache.getContact(number) },
+            cnapLookup = { number -> ContactCache.getCnapName(number) },
+            isContactCacheWarmed = ContactCache.isWarmedUp(),
+            unknownLabel = context.getString(R.string.unknown),
+            allowClearingUnmatchedNames = allowClearingUnmatchedNames
+        )
+        if (changedLogs.isEmpty()) return 0
+
+        db.withTransaction {
+            dao.insertCallLogs(changedLogs)
+        }
+        val currentSnapshot = CallLogCache.getSnapshot()
+        if (currentSnapshot.isNotEmpty()) {
+            val changedById = changedLogs.associateBy { it.id }
+            CallLogCache.update(
+                currentSnapshot.map { changedById[it.id] ?: it },
+                context
+            )
+        }
+        return changedLogs.size
     }
 
     suspend fun syncCallLogs(

@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">Glisser la carte pour couper l\'alerte</string>
     <string name="call_waiting_incoming_from">Appel entrant de :</string>
     <string name="caller_verified">Vérifié</string>
+    <string name="caller_source_contact">Contact</string>
+    <string name="caller_source_carrier_id">ID opérateur</string>
+    <string name="caller_source_not_in_contacts">Hors contacts</string>
     <string name="no_answer">Pas de réponse</string>
     <string name="no_favorites_title">Pas encore de favoris</string>
     <string name="no_favorites_subtitle">Ajoutez une étoile aux contacts pour les retrouver facilement</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">Retour haptique lors de la numérotation</string>
     <string name="settings_flip_to_silence">Retourner pour couper le son</string>
     <string name="settings_flip_to_silence_sub">Couper la sonnerie d’un appel entrant en posant le téléphone écran vers le bas</string>
+    <string name="settings_auto_route_bluetooth">Basculer automatiquement en Bluetooth</string>
+    <string name="settings_auto_route_bluetooth_sub">Utiliser automatiquement le casque Bluetooth ou l\'audio de la voiture connecté pendant les appels</string>
     <string name="settings_swipe_actions">Glisser pour Appeler / Envoyer un message</string>
     <string name="settings_swipe_actions_sub">Glissez vers la droite pour appeler, vers la gauche pour envoyer un message sur l\'historique. Désactive le balayage d\'onglets pour éviter tout conflit de geste.</string>
     <string name="settings_flash_alerts">Flash lors des appels</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">Réactiver</string>
     <string name="notif_conference_active_text">Conférence téléphonique avec %1$s active</string>
     <string name="notif_call_active_text">Appel avec %1$s en cours</string>
+    <string name="notif_on_bluetooth">En Bluetooth</string>
+    <string name="notif_on_bluetooth_device">Sur %1$s</string>
     <string name="notif_channel_incoming_name">Appels entrants</string>
     <string name="notif_channel_incoming_desc">Alertes d\'appels entrants et notifications plein écran</string>
     <string name="notif_channel_incoming_fake_desc">Alertes d\'appels entrants</string>

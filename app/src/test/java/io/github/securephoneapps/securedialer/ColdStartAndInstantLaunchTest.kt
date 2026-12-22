@@ -11,8 +11,10 @@ import android.util.TypedValue
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import io.github.securephoneapps.securedialer.data.AppDatabase
+import io.github.securephoneapps.securedialer.data.SqlCipherIntegrityHelper
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.MultiSimManager
 import kotlinx.coroutines.Dispatchers
@@ -68,9 +70,9 @@ class ColdStartAndInstantLaunchTest {
     )
 
     @Test
-    fun `splash and window themes avoid transparent splash background and suppress center logo`() {
-        val emptySplashDrawable = ContextCompat.getDrawable(context, R.drawable.ic_splash_empty)
-        assertNotNull("ic_splash_empty drawable must resolve cleanly", emptySplashDrawable)
+    fun `splash and window themes avoid transparent splash background and use branded adaptive icon`() {
+        val brandIconDrawable = ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)
+        assertNotNull("ic_launcher_foreground drawable must resolve cleanly", brandIconDrawable)
 
         val lightBg = ContextCompat.getColor(context, R.color.startup_window_bg)
         assertNotEquals("Light startup_window_bg must be opaque", 0, lightBg ushr 24)
@@ -93,7 +95,54 @@ class ColdStartAndInstantLaunchTest {
             tv.resourceId
         )
         assertTrue(activity.theme.resolveAttribute(android.R.attr.windowSplashScreenAnimatedIcon, tv, true))
-        assertEquals(R.drawable.ic_splash_empty, tv.resourceId)
+        assertEquals(R.drawable.ic_launcher_foreground, tv.resourceId)
+    }
+
+    @Test
+    fun `SqlCipherIntegrityHelper encodes 256-bit key into exact 67-byte raw key literal`() {
+        val sampleKey = ByteArray(32) { i -> i.toByte() }
+        val rawKey = SqlCipherIntegrityHelper.toRawKeyBytes(sampleKey)
+        try {
+            assertEquals("Raw SQLCipher key must be x'<64-hex>' (67 ASCII bytes)", 67, rawKey.size)
+            val text = String(rawKey, Charsets.US_ASCII)
+            assertTrue("Raw key must start with x'", text.startsWith("x'"))
+            assertTrue("Raw key must end with '", text.endsWith("'"))
+            assertTrue(
+                "Raw key body must be 64 lowercase hex chars",
+                text.substring(2, text.length - 1).matches(Regex("[0-9a-f]{64}"))
+            )
+        } finally {
+            rawKey.fill(0)
+        }
+    }
+
+    @Test
+    fun `ContactCache binary disk format round-trips contacts and preserves favorites`() {
+        ContactCache.resetForTesting()
+        try {
+            val contact = Contact(
+                id = 42L,
+                number = "+15559990001",
+                name = "Ada Lovelace",
+                label = "Mobile",
+                favorite = true,
+                avatarText = "AL",
+                avatarBgValue = 0xFF3F51B5,
+                avatarTextColorValue = 0xFFFFFFFF,
+                accountName = "Phone",
+                accountType = "local"
+            )
+            ContactCache.updateContacts(listOf(contact), context)
+            ContactCache.awaitDiskPersistenceForTesting()
+
+            ContactCache.resetForTesting()
+            ContactCache.init(context)
+            assertEquals(1, ContactCache.getSnapshotContacts().size)
+            assertEquals("Ada Lovelace", ContactCache.getSnapshotContacts()[0].name)
+            assertEquals(1, ContactCache.getSnapshotFavorites().size)
+        } finally {
+            ContactCache.resetForTesting()
+        }
     }
 
     @Test

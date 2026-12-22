@@ -39,7 +39,7 @@ interface DialerDao {
         WHERE (:accountName = ''
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault'))
            OR accountName = :accountName COLLATE NOCASE)
-        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst ASC
     """)
     fun getContactsPagedFirst(accountName: String = ""): PagingSource<Int, Contact>
 
@@ -55,7 +55,7 @@ interface DialerDao {
         WHERE (:accountName = ''
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault'))
            OR accountName = :accountName COLLATE NOCASE)
-        ORDER BY sortKeyLast COLLATE NOCASE ASC
+        ORDER BY sortKeyLast ASC
     """)
     fun getContactsPagedLast(accountName: String = ""): PagingSource<Int, Contact>
 
@@ -76,7 +76,7 @@ interface DialerDao {
                OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault'))
                OR accountName = :accountName COLLATE NOCASE)
         )
-        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst ASC
     """)
     fun getContactIndexEntriesFirst(accountName: String = ""): Flow<List<ContactIndexEntry>>
 
@@ -94,7 +94,7 @@ interface DialerDao {
                OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault'))
                OR accountName = :accountName COLLATE NOCASE)
         )
-        ORDER BY sortKeyLast COLLATE NOCASE ASC
+        ORDER BY sortKeyLast ASC
     """)
     fun getContactIndexEntriesLast(accountName: String = ""): Flow<List<ContactIndexEntry>>
 
@@ -107,7 +107,7 @@ interface DialerDao {
         UNION ALL
         SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
         FROM private_contacts
-        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst ASC
     """)
     fun getAllContactsFlowFirst(): Flow<List<Contact>>
 
@@ -117,7 +117,7 @@ interface DialerDao {
         UNION ALL
         SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
         FROM private_contacts
-        ORDER BY sortKeyLast COLLATE NOCASE ASC
+        ORDER BY sortKeyLast ASC
     """)
     fun getAllContactsFlowLast(): Flow<List<Contact>>
 
@@ -142,7 +142,7 @@ interface DialerDao {
         UNION ALL
         SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
         FROM private_contacts WHERE favorite = 1
-        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst ASC
     """)
     fun getFavoriteContactsFirst(): Flow<List<Contact>>
 
@@ -152,7 +152,7 @@ interface DialerDao {
         UNION ALL
         SELECT -id AS id, 0 AS rawContactId, 0 AS contactId, number, name, label, favorite, avatarText, avatarBgValue, avatarTextColorValue, t9Mapping, email, photoUri, accountName, accountType, numbers, emails, addresses, note, normalizedNumber, numberSuffix7, sortKeyFirst, sortKeyLast
         FROM private_contacts WHERE favorite = 1
-        ORDER BY sortKeyLast COLLATE NOCASE ASC
+        ORDER BY sortKeyLast ASC
     """)
     fun getFavoriteContactsLast(): Flow<List<Contact>>
 
@@ -173,7 +173,7 @@ interface DialerDao {
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault'))
            OR accountName = :accountName COLLATE NOCASE)
           AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\')
-        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst ASC
     """)
     fun searchContactsFirst(query: String, accountName: String = ""): PagingSource<Int, Contact>
 
@@ -191,7 +191,7 @@ interface DialerDao {
            OR (:accountName = 'Phone' AND ((accountName = '' OR accountName IS NULL OR accountName = 'Phone' COLLATE NOCASE OR accountType LIKE '%local%' COLLATE NOCASE) AND accountType != 'com.securedialer.privatevault'))
            OR accountName = :accountName COLLATE NOCASE)
           AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\')
-        ORDER BY sortKeyLast COLLATE NOCASE ASC
+        ORDER BY sortKeyLast ASC
     """)
     fun searchContactsLast(query: String, accountName: String = ""): PagingSource<Int, Contact>
 
@@ -214,7 +214,7 @@ interface DialerDao {
                OR accountName = :accountName COLLATE NOCASE)
               AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\')
         )
-        ORDER BY sortKeyFirst COLLATE NOCASE ASC
+        ORDER BY sortKeyFirst ASC
     """)
     suspend fun searchContactIndexEntriesFirst(query: String, accountName: String = ""): List<ContactIndexEntry>
 
@@ -234,7 +234,7 @@ interface DialerDao {
                OR accountName = :accountName COLLATE NOCASE)
               AND (name LIKE :query ESCAPE '\' OR number LIKE :query ESCAPE '\' OR t9Mapping LIKE :query ESCAPE '\' OR note LIKE :query ESCAPE '\')
         )
-        ORDER BY sortKeyLast COLLATE NOCASE ASC
+        ORDER BY sortKeyLast ASC
     """)
     suspend fun searchContactIndexEntriesLast(query: String, accountName: String = ""): List<ContactIndexEntry>
 
@@ -362,7 +362,7 @@ interface DialerDao {
 
     // ================= PRIVATE ENCRYPTED VAULT CONTACTS =================
 
-    @Query("SELECT * FROM private_contacts ORDER BY sortKeyFirst COLLATE NOCASE ASC")
+    @Query("SELECT * FROM private_contacts ORDER BY sortKeyFirst ASC")
     suspend fun getAllPrivateContactsList(): List<PrivateContact>
 
     @Query("SELECT COUNT(*) FROM private_contacts")

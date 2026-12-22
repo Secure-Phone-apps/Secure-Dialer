@@ -41,6 +41,21 @@ import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.util.WhatsAppHelper
 
+internal fun isSavedCallRecordContact(
+    number: String,
+    record: CallRecord,
+    matchedContact: Contact?
+): Boolean {
+    if (number.isBlank()) return false
+    if (matchedContact != null) return true
+    if (record.isVerified) return false
+    return record.name != number &&
+        record.name != record.number &&
+        record.name.isNotBlank() &&
+        record.name != "Unknown" &&
+        record.name !in listOf("-1", "-2", "-3")
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecentCallRowExpandedActions(
@@ -72,7 +87,7 @@ internal fun RecentCallRowExpandedActions(
         ) {
             val wrapRowActions = maxWidth < 340.dp || rowFontScale >= 1.3f
             val hasValidNumber = record.number.isNotBlank()
-            val isContact = hasValidNumber && record.name != record.number && record.name != "Unknown"
+            val isContact = isSavedCallRecordContact(record.number, record, matchedContact)
 
             val renderExpandedActions: @Composable () -> Unit = {
                 if (hasValidNumber) {

@@ -209,6 +209,16 @@ object MotionTokens {
             (fadeOut(tween(FADE_EXIT_MS)) +
                 scaleOut(targetScale = 0.9f, animationSpec = modalScaleSpring()))
 
+    fun callerIdentityCrossfade(): ContentTransform =
+        fadeIn(animationSpec = tween(FADE_ENTER_MS)) togetherWith
+            fadeOut(animationSpec = tween(FADE_EXIT_MS))
+
+    fun avatarIdentityTransition(): ContentTransform =
+        (fadeIn(animationSpec = tween(FADE_ENTER_MS)) +
+            scaleIn(initialScale = 0.90f, animationSpec = tactileSurfaceSpring())) togetherWith
+            (fadeOut(animationSpec = tween(FADE_EXIT_MS)) +
+                scaleOut(targetScale = 0.94f, animationSpec = modalScaleSpring()))
+
     @Composable
     fun rememberTactilePressScale(
         interactionSource: MutableInteractionSource,

@@ -78,12 +78,14 @@ class DialerSettingsCoordinator(
         }
         onDarkThemeEvaluated(legacyDark)
         updateSettingBoolean("is_dark_theme", legacyDark)
+        MainActivity.applyAppNightMode(repository.context, mode)
     }
 
     fun updateDarkTheme(dark: Boolean) {
         val mode = if (dark) io.github.securephoneapps.securedialer.model.ThemeMode.DARK else io.github.securephoneapps.securedialer.model.ThemeMode.LIGHT
         updateSettingString("theme_mode", mode.name)
         updateSettingBoolean("is_dark_theme", dark)
+        MainActivity.applyAppNightMode(repository.context, mode)
     }
 
     fun updateAmoledMode(amoled: Boolean) {

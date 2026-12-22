@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">اسحب البطاقة لكتم صوت التنبيه</string>
     <string name="call_waiting_incoming_from">مكالمة واردة من:</string>
     <string name="caller_verified">موثق</string>
+    <string name="caller_source_contact">جهة اتصال</string>
+    <string name="caller_source_carrier_id">معرّف الشبكة</string>
+    <string name="caller_source_not_in_contacts">ليست في جهات الاتصال</string>
     <string name="no_answer">بلا إجابة</string>
     <string name="no_favorites_title">لا توجد مفضلة بعد</string>
     <string name="no_favorites_subtitle">ضع نجمة على جهات الاتصال للعثور عليها بسهولة</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">استجابة لمسية في تفاعلات لوحة الاتصال</string>
     <string name="settings_flip_to_silence">القلب لكتم الصوت</string>
     <string name="settings_flip_to_silence_sub">كتم رنين المكالمة الواردة عن طريق قلب الهاتف وجهه لأسفل</string>
+    <string name="settings_auto_route_bluetooth">التوجيه التلقائي إلى البلوتوث</string>
+    <string name="settings_auto_route_bluetooth_sub">استخدام سماعة البلوتوث أو صوت السيارة المتصل تلقائياً أثناء المكالمات</string>
     <string name="settings_swipe_actions">السحب للاتصال / إرسال رسالة</string>
     <string name="settings_swipe_actions_sub">اسحب لليمين للاتصال، ولليسار لإرسال رسالة في سجل المكالمات. يعطّل سحب التبويبات لمنع تعارض الإيماءات.</string>
     <string name="settings_flash_alerts">تنبيهات الفلاش عند الاتصال</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">إلغاء الكتم</string>
     <string name="notif_conference_active_text">مكالمة جماعية نشطة مع %1$s</string>
     <string name="notif_call_active_text">مكالمة نشطة مع %1$s</string>
+    <string name="notif_on_bluetooth">عبر البلوتوث</string>
+    <string name="notif_on_bluetooth_device">عبر %1$s</string>
     <string name="notif_channel_incoming_name">المكالمات الواردة</string>
     <string name="notif_channel_incoming_desc">تنبيهات المكالمات الواردة وإشعارات ملء الشاشة</string>
     <string name="notif_channel_incoming_fake_desc">تنبيهات المكالمات الواردة</string>

@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">Przesuń kartę, aby wyciszyć powiadomienie</string>
     <string name="call_waiting_incoming_from">Połączenie przychodzące od:</string>
     <string name="caller_verified">Zweryfikowany</string>
+    <string name="caller_source_contact">Kontakt</string>
+    <string name="caller_source_carrier_id">ID sieci</string>
+    <string name="caller_source_not_in_contacts">Brak w kontaktach</string>
     <string name="no_answer">Brak odpowiedzi</string>
     <string name="no_favorites_title">Brak ulubionych</string>
     <string name="no_favorites_subtitle">Oznacz kontakty gwiazdką, aby łatwo je znaleźć</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">Reakcja haptyczna podczas korzystania z klawiatury</string>
     <string name="settings_flip_to_silence">Obróć, aby wyciszyć</string>
     <string name="settings_flip_to_silence_sub">Wycisz dzwonek połączenia przychodzącego, odwracając telefon ekranem do dołu</string>
+    <string name="settings_auto_route_bluetooth">Automatycznie przełączaj na Bluetooth</string>
+    <string name="settings_auto_route_bluetooth_sub">Automatycznie używaj podłączonego zestawu słuchawkowego Bluetooth lub audio samochodowego podczas rozmów</string>
     <string name="settings_swipe_actions">Gesty przesunięcia: Zadzwoń / Wiadomość</string>
     <string name="settings_swipe_actions_sub">Przesuń w prawo, aby zadzwonić, lub w lewo, aby wysłać wiadomość w rejestrze połączeń. Wyłącza przełączanie kart gestem, aby zapobiec konfliktom.</string>
     <string name="settings_flash_alerts">Powiadomienia fleszem</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">Wyłącz wyciszenie</string>
     <string name="notif_conference_active_text">Aktywna rozmowa konferencyjna z %1$s</string>
     <string name="notif_call_active_text">Aktywna rozmowa z %1$s</string>
+    <string name="notif_on_bluetooth">Przez Bluetooth</string>
+    <string name="notif_on_bluetooth_device">Na %1$s</string>
     <string name="notif_channel_incoming_name">Połączenia przychodzące</string>
     <string name="notif_channel_incoming_desc">Alerty połączeń przychodzących i powiadomienia pełnoekranowe</string>
     <string name="notif_channel_incoming_fake_desc">Alerty połączeń przychodzących</string>

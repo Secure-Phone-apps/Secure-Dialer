@@ -421,17 +421,30 @@ abstract class AppDatabase : RoomDatabase() {
                     .build()
             }
 
+            val rawKeyBytes = SqlCipherIntegrityHelper.toRawKeyBytes(dbKey)
             try {
                 val dbFile = appContext.getDatabasePath(DATABASE_NAME)
-                if (validateCipherBeforeOpen || isPlaintextDatabase(dbFile)) {
-                    ensureDatabaseIntegrity(appContext, dbKey)
-                } else {
+                val isNewDb = !dbFile.exists() || dbFile.length() == 0L
+                val useRawKey = if (isNewDb && !validateCipherBeforeOpen) {
                     _integrityStatus.value = DatabaseIntegrityStatus.Healthy
+                    true
+                } else if (!validateCipherBeforeOpen &&
+                    SqlCipherIntegrityHelper.isRawKeyEnabled(appContext) &&
+                    !isPlaintextDatabase(dbFile)
+                ) {
+                    _integrityStatus.value = DatabaseIntegrityStatus.Healthy
+                    true
+                } else {
+                    ensureDatabaseIntegrity(appContext, dbKey)
                 }
 
-                val db = openEncryptedRoomDatabase(appContext, dbKey)
+                val openKey = if (useRawKey) rawKeyBytes else dbKey
+                val db = openEncryptedRoomDatabase(appContext, openKey)
                 return try {
                     db.openHelper.writableDatabase.query("SELECT 1").use { it.moveToFirst() }
+                    if (isNewDb && useRawKey) {
+                        SqlCipherIntegrityHelper.setRawKeyEnabled(appContext, true)
+                    }
                     db
                 } catch (openError: Throwable) {
                     try { db.close() } catch (_: Throwable) {}
@@ -443,8 +456,8 @@ abstract class AppDatabase : RoomDatabase() {
                         return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
                     }
                     if (!validateCipherBeforeOpen && dbFile.exists() && isRecoverableSqlCipherOpenFailure(openError)) {
-                        ensureDatabaseIntegrity(appContext, dbKey)
-                        val retried = openEncryptedRoomDatabase(appContext, dbKey)
+                        val recoveredUseRawKey = ensureDatabaseIntegrity(appContext, dbKey)
+                        val retried = openEncryptedRoomDatabase(appContext, if (recoveredUseRawKey) rawKeyBytes else dbKey)
                         try {
                             retried.openHelper.writableDatabase.query("SELECT 1").use { it.moveToFirst() }
                             return retried
@@ -456,12 +469,13 @@ abstract class AppDatabase : RoomDatabase() {
                     throw openError
                 }
             } finally {
+                Arrays.fill(rawKeyBytes, 0.toByte())
                 Arrays.fill(dbKey, 0.toByte())
             }
         }
 
-        internal fun ensureDatabaseIntegrity(appContext: Context, dbKey: ByteArray) {
-            SqlCipherIntegrityHelper.ensureDatabaseIntegrity(appContext, dbKey) { status ->
+        internal fun ensureDatabaseIntegrity(appContext: Context, dbKey: ByteArray): Boolean {
+            return SqlCipherIntegrityHelper.ensureDatabaseIntegrity(appContext, dbKey) { status ->
                 _integrityStatus.value = status
             }
         }

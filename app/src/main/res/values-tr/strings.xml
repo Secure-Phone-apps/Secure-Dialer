@@ -116,6 +116,9 @@
     <string name="call_waiting_swipe_hint">Uyarıyı sessize almak için kartı kaydırın</string>
     <string name="call_waiting_incoming_from">Arayan:</string>
     <string name="caller_verified">Doğrulandı</string>
+    <string name="caller_source_contact">Kişi</string>
+    <string name="caller_source_carrier_id">Operatör kimliği</string>
+    <string name="caller_source_not_in_contacts">Kişilerde yok</string>
     <string name="no_answer">Cevap Yok</string>
     <string name="no_favorites_title">Henüz favori yok</string>
     <string name="no_favorites_subtitle">Kolayca bulmak için kişileri yıldızlayın</string>
@@ -180,6 +183,8 @@
     <string name="settings_vibrate_sub">Tuş takımı etkileşimlerinde dokunsal yanıt</string>
     <string name="settings_flip_to_silence">Çevirince Sessize Al</string>
     <string name="settings_flip_to_silence_sub">Telefonu yüz üstü çevirerek gelen arama zilini sustur</string>
+    <string name="settings_auto_route_bluetooth">Bluetooth\'a otomatik yönlendir</string>
+    <string name="settings_auto_route_bluetooth_sub">Aramalarda bağlı Bluetooth kulaklık veya araç ses sistemini otomatik kullan</string>
     <string name="settings_swipe_actions">Aramak / Mesaj Göndermek için Satırı Kaydır</string>
     <string name="settings_swipe_actions_sub">Arama kayıtlarında aramak için sağa, mesaj için sola kaydırın. Hareket çakışmasını önlemek için sekme sürüklemeyi devre dışı bırakır.</string>
     <string name="settings_flash_alerts">Aramada Flaş Uyarıları</string>
@@ -639,6 +644,8 @@
     <string name="notif_action_unmute">Sesi Aç</string>
     <string name="notif_conference_active_text">%1$s ile konferans görüşmesi etkin</string>
     <string name="notif_call_active_text">%1$s ile arama sürüyor</string>
+    <string name="notif_on_bluetooth">Bluetooth üzerinden</string>
+    <string name="notif_on_bluetooth_device">%1$s üzerinden</string>
     <string name="notif_channel_incoming_name">Gelen Aramalar</string>
     <string name="notif_channel_incoming_desc">Gelen arama uyarıları ve tam ekran bildirimleri</string>
     <string name="notif_channel_incoming_fake_desc">Gelen arama uyarıları</string>

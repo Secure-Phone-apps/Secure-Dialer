@@ -16,6 +16,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.PowerManager
+import android.provider.CallLog
 import android.telecom.Call
 import android.telecom.CallAudioState
 import androidx.core.content.ContextCompat
@@ -235,6 +236,11 @@ internal class InCallServiceCallCoordinator(
     fun scheduleMissedCallFallbackIfNeeded(call: Call, callerNum: String, resolvedName: String) {
         val disconnectedAtMs = System.currentTimeMillis()
         val appContext = service.applicationContext
+        val numberPresentation = try {
+            call.details?.handlePresentation ?: CallLog.Calls.PRESENTATION_ALLOWED
+        } catch (_: Exception) {
+            CallLog.Calls.PRESENTATION_ALLOWED
+        }
         missedCallFallbackJob?.cancel()
         missedCallFallbackJob = serviceScope.launch {
             try {
@@ -251,12 +257,17 @@ internal class InCallServiceCallCoordinator(
                             Manifest.permission.POST_NOTIFICATIONS
                         ) == PackageManager.PERMISSION_GRANTED
                     if (canPostNotifications) {
+                        val verifiedSnapshot = withContext(Dispatchers.IO) {
+                            MissedCallNotificationReceiver.queryUnreadMissedCalls(appContext)
+                        }
+                        val fallbackCount = (verifiedSnapshot?.count ?: 1).coerceAtLeast(1)
                         MissedCallNotificationReceiver.postMissedCallNotification(
                             context = appContext,
                             nm = nm,
-                            count = 1,
+                            count = fallbackCount,
                             rawNumber = callerNum,
-                            displayName = resolvedName
+                            displayName = resolvedName,
+                            numberPresentation = numberPresentation
                         )
                     }
                 }

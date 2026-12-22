@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -69,7 +70,15 @@ fun CallHistoryDetailsScreen(
         )
     }
 
-    val isContact = hasValidNumber && primaryRecord.name != primaryRecord.number && primaryRecord.name != "Unknown"
+    val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
+    val matchedContact = remember(number, allContacts) {
+        if (!hasValidNumber) null else ContactCache.getContact(number)
+    }
+    val isContact = isSavedCallRecordContact(
+        number = number,
+        record = primaryRecord,
+        matchedContact = matchedContact
+    )
 
     fun deleteAllLogsWithNumber() {
         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.WARNING)
@@ -118,7 +127,8 @@ fun CallHistoryDetailsScreen(
                 CallHistoryCallerProfileHeader(
                     primaryRecord = primaryRecord,
                     avatarShapeType = viewModel.avatarShapeType.value,
-                    nameFormat = viewModel.contactNameFormat.value
+                    nameFormat = viewModel.contactNameFormat.value,
+                    matchedContact = matchedContact
                 )
             }
 
@@ -131,7 +141,8 @@ fun CallHistoryDetailsScreen(
                         isBlocked = isBlocked,
                         isContact = isContact,
                         viewModel = viewModel,
-                        onCallClick = onCallClick
+                        onCallClick = onCallClick,
+                        matchedContact = matchedContact
                     )
                 }
             }

@@ -56,6 +56,7 @@ import io.github.securephoneapps.securedialer.ui.components.RecentsTabContent
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.BiometricReLockGuard
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun MainScreenProminentDisclosureDialog(
@@ -125,6 +126,8 @@ internal fun MainScreenTabContentPager(
         LaunchedEffect(isLowRamDevice) {
             if (!isLowRamDevice) {
                 withFrameNanos { }
+                // Let Recents settle completely before pre-composing adjacent tabs
+                delay(250L)
                 precomposeAdjacentPages = true
             }
         }
@@ -137,8 +140,10 @@ internal fun MainScreenTabContentPager(
             when (tabSlots.getOrElse(page) { "RECENTS" }) {
                 "RECENTS" -> {
                     val callHistoryPaged = viewModel.callHistoryPaged.collectAsLazyPagingItems()
+                    val allCallHistory by viewModel.allCallHistoryFlow.collectAsStateWithLifecycle()
                     RecentsTabContent(
                         viewModel = viewModel,
+                        callRecords = allCallHistory,
                         callHistoryPaged = callHistoryPaged,
                         onCallClick = { onInitiateCall(it.name, it.number, it.label, null) },
                         onDeleteRecord = { id -> viewModel.deleteCallLog(id) },
@@ -152,10 +157,12 @@ internal fun MainScreenTabContentPager(
                 "CONTACTS" -> {
                     val contactsPaged = viewModel.contactsPaged.collectAsLazyPagingItems()
                     val favoriteContacts by viewModel.favoriteContacts.collectAsStateWithLifecycle()
+                    val allContacts by viewModel.allContactsFlow.collectAsStateWithLifecycle()
                     ContactsTabContent(
                         viewModel = viewModel,
                         contactsPaged = contactsPaged,
                         favoriteContacts = favoriteContacts,
+                        fallbackContacts = allContacts,
                         onCallClick = { onInitiateCall(it.name, it.number, it.label, null) },
                         onAddContactClick = onAddContactClick,
                         onToggleFavorite = { contact -> viewModel.toggleFavorite(contact, !contact.favorite) },

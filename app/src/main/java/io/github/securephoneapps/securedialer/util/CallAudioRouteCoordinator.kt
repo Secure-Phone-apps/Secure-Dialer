@@ -25,12 +25,23 @@ object CallAudioRouteCoordinator {
 
     private const val USER_INTENT_WINDOW_MS = 2500L
 
+    const val PREFS_NAME = "dialer_prefs"
+    const val AUDIO_PREFS_NAME = "dialer_audio_prefs"
+    const val PREF_AUTO_ROUTE_BLUETOOTH = "auto_route_bluetooth_enabled"
+    const val PREF_PREFERRED_BLUETOOTH_ID = "preferred_bluetooth_id"
+
     // Mirror CallEndpoint.TYPE_* constants for safe SDK-agnostic evaluation on Android 9-13 (API 28-33)
     const val ENDPOINT_TYPE_EARPIECE = 1
     const val ENDPOINT_TYPE_BLUETOOTH = 2
     const val ENDPOINT_TYPE_WIRED_HEADSET = 3
     const val ENDPOINT_TYPE_SPEAKER = 4
     const val ENDPOINT_TYPE_STREAMING = 5
+
+    data class BluetoothPresenceState(
+        val wasAvailable: Boolean,
+        val hasDropped: Boolean,
+        val shouldResetAutoRoute: Boolean
+    )
 
     @Volatile
     private var lastUserRequestedRoute: Int? = null
@@ -48,6 +59,44 @@ object CallAudioRouteCoordinator {
         lastUserRequestedAtMs = 0L
     }
 
+    fun isAutoRouteBluetoothEnabled(context: Context?): Boolean {
+        if (context == null) return true
+        return try {
+            DirectBootPrefs.getPrefs(context, PREFS_NAME)
+                .getBoolean(PREF_AUTO_ROUTE_BLUETOOTH, true)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    fun getPreferredBluetoothId(context: Context?): String {
+        if (context == null) return ""
+        return try {
+            DirectBootPrefs.getPrefs(context, AUDIO_PREFS_NAME)
+                .getString(PREF_PREFERRED_BLUETOOTH_ID, "") ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    fun hasActiveCommunicationBluetoothDevice(context: Context?): Boolean {
+        val am = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return try {
+            val hasOutputBt = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .any { isCommunicationBluetoothDevice(it.type) }
+            if (hasOutputBt) return true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                am.availableCommunicationDevices
+                    .any { isCommunicationBluetoothDevice(it.type) }
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            DebugLog.d("CallAudioRouteCoordinator", "hasActiveCommunicationBluetoothDevice skipped: ${e.message}")
+            false
+        }
+    }
+
     fun resolveDefaultFallbackRoute(supportedRouteMask: Int): Int {
         return when {
             (supportedRouteMask and CallAudioState.ROUTE_WIRED_HEADSET) != 0 ->
@@ -61,10 +110,90 @@ object CallAudioRouteCoordinator {
     }
 
     /**
+     * Resolves the preferred audio route when leaving Speaker mode.
+     * Returns Bluetooth when enabled and connected, otherwise Wired Headset -> Earpiece -> Speaker.
+     */
+    fun resolveDefaultNonSpeakerRoute(supportedRouteMask: Int, preferBluetooth: Boolean): Int {
+        if (preferBluetooth && (supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0) {
+            return CallAudioState.ROUTE_BLUETOOTH
+        }
+        return resolveDefaultFallbackRoute(supportedRouteMask)
+    }
+
+    /**
+     * Determines whether a one-time automatic switch to Bluetooth should fire for a live call.
+     * Never overrides an existing wired headset or an explicit manual route choice by the user.
+     */
+    fun shouldAutoRouteToBluetooth(
+        autoRouteEnabled: Boolean,
+        hasAlreadyAttemptedForCall: Boolean,
+        currentRoute: Int,
+        supportedRouteMask: Int,
+        hasLiveRoutableCall: Boolean,
+        userRequestedRoute: Int? = lastUserRequestedRoute
+    ): Boolean {
+        if (!autoRouteEnabled || hasAlreadyAttemptedForCall || !hasLiveRoutableCall) return false
+        if ((supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) == 0) return false
+        if (currentRoute == CallAudioState.ROUTE_BLUETOOTH) return false
+        if (currentRoute == CallAudioState.ROUTE_WIRED_HEADSET) return false
+        if (userRequestedRoute != null && userRequestedRoute != CallAudioState.ROUTE_BLUETOOTH) return false
+        return true
+    }
+
+    /**
+     * Tracks Bluetooth availability across a live call and signals when auto-route eligibility
+     * should reset after a genuine disconnect-and-reconnect cycle (available -> absent -> available).
+     */
+    fun updateBluetoothPresence(
+        wasAvailable: Boolean,
+        hasDropped: Boolean,
+        isNowAvailable: Boolean
+    ): BluetoothPresenceState {
+        return if (isNowAvailable) {
+            BluetoothPresenceState(
+                wasAvailable = true,
+                hasDropped = false,
+                shouldResetAutoRoute = hasDropped
+            )
+        } else {
+            BluetoothPresenceState(
+                wasAvailable = false,
+                hasDropped = wasAvailable || hasDropped,
+                shouldResetAutoRoute = false
+            )
+        }
+    }
+
+    /**
+     * Only resets one-time Bluetooth auto-routing on reconnect when the user has not manually
+     * picked a non-Bluetooth route (Earpiece, Wired Headset, or Speaker).
+     */
+    fun canResetAutoBluetoothOnReconnect(
+        userRequestedRoute: Int? = lastUserRequestedRoute
+    ): Boolean {
+        return userRequestedRoute == null || userRequestedRoute == CallAudioState.ROUTE_BLUETOOTH
+    }
+
+    /**
+     * Returns true when disabling Speaker will route back to Bluetooth instead of Earpiece/Wired,
+     * keeping notification action labels truthful to [resolveDefaultNonSpeakerRoute].
+     */
+    fun shouldLabelSpeakerOffAsBluetooth(
+        isSpeaker: Boolean,
+        supportedRouteMask: Int,
+        autoRouteEnabled: Boolean
+    ): Boolean {
+        return isSpeaker &&
+            resolveDefaultNonSpeakerRoute(supportedRouteMask, preferBluetooth = autoRouteEnabled) ==
+            CallAudioState.ROUTE_BLUETOOTH
+    }
+
+    /**
      * Determines whether an automatic audio-route recovery transition should fire when Bluetooth
      * (HFP/SCO/LE Audio) or a Wired Headset disconnects unexpectedly during an active call.
      *
-     * Respects intentional user switches (e.g. tapping Speaker or Earpiece) and prefers a connected
+     * Respects intentional user switches (e.g. tapping Speaker or Earpiece), avoids forcing
+     * Earpiece on transient Bluetooth blips while BT remains supported, and prefers a connected
      * wired headset before falling back to Earpiece (or Speaker on earpiece-less tablets).
      */
     fun selectRecoveryRoute(
@@ -87,6 +216,8 @@ object CallAudioRouteCoordinator {
 
         // Case 1: Unexpected drop off Bluetooth (buds powered off, out of range, SCO failure)
         if (previousRoute == CallAudioState.ROUTE_BLUETOOTH && currentRoute != CallAudioState.ROUTE_BLUETOOTH) {
+            // Transient SCO blip / car-stereo renegotiation: do not force Earpiece while BT is still supported
+            if ((supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0) return null
             val wiredSupported = (supportedRouteMask and CallAudioState.ROUTE_WIRED_HEADSET) != 0
             if (currentRoute == CallAudioState.ROUTE_WIRED_HEADSET) return null
             if (currentRoute == CallAudioState.ROUTE_SPEAKER && !wiredSupported &&
@@ -160,7 +291,11 @@ object CallAudioRouteCoordinator {
      * Releases any stuck legacy SCO or API 31+ communication-device lock held by OEM audio HALs
      * after a Bluetooth headset abruptly powers off or drops out of range.
      */
-    fun clearStaleBluetoothHal(context: Context?) {
+    fun clearStaleBluetoothHal(context: Context?, force: Boolean = true) {
+        if (!force && hasActiveCommunicationBluetoothDevice(context)) {
+            DebugLog.d("CallAudioRouteCoordinator", "Skipping clearStaleBluetoothHal: active BT device remains present")
+            return
+        }
         val am = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
@@ -198,6 +333,46 @@ object CallAudioRouteCoordinator {
             deviceType == AudioDeviceInfo.TYPE_USB_HEADSET
     }
 
+    /**
+     * Counts available Bluetooth endpoints safely across API 28–37+.
+     * Uses Telecom CallEndpoints on API 34+ and falls back to supportedRouteMask otherwise.
+     */
+    fun countBluetoothEndpoints(endpointsRaw: List<Any>, supportedRouteMask: Int): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val count = endpointsRaw.filterIsInstance<CallEndpoint>()
+                .count { it.endpointType == CallEndpoint.TYPE_BLUETOOTH }
+            if (count > 0) return count
+        }
+        return if ((supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0) 1 else 0
+    }
+
+    /**
+     * Resolves the display name of the active Bluetooth [CallEndpoint] on Android 14+ (API 34+).
+     * Callers should invoke this only when the current route is Bluetooth; if [currentEndpointRaw]
+     * is null, falls back to the sole available Bluetooth endpoint name when unambiguous.
+     */
+    fun resolveActiveBluetoothEndpointName(
+        currentEndpointRaw: Any?,
+        endpointsRaw: List<Any> = emptyList()
+    ): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        val current = currentEndpointRaw as? CallEndpoint
+        if (current != null) {
+            return if (current.endpointType == CallEndpoint.TYPE_BLUETOOTH) {
+                current.endpointName.toString().trim().takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+        }
+        val btEndpoints = endpointsRaw.filterIsInstance<CallEndpoint>()
+            .filter { it.endpointType == CallEndpoint.TYPE_BLUETOOTH }
+        return if (btEndpoints.size == 1) {
+            btEndpoints[0].endpointName.toString().trim().takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+    }
+
     private fun applyLegacyAudioManagerSpeakerFallback(am: AudioManager, targetRoute: Int) {
         @Suppress("DEPRECATION")
         try {
@@ -229,7 +404,8 @@ object CallAudioRouteCoordinator {
         inCallService: InCallService?,
         targetRoute: Int,
         availableEndpoints: List<Any> = emptyList(),
-        isUserAction: Boolean = true
+        isUserAction: Boolean = true,
+        preferredBluetoothId: String = ""
     ) {
         if (isUserAction) {
             noteUserRequestedRoute(targetRoute)
@@ -243,10 +419,10 @@ object CallAudioRouteCoordinator {
             return
         }
 
-        if (targetRoute != CallAudioState.ROUTE_BLUETOOTH) {
-            // Defensively clear stuck SCO flags when switching away from Bluetooth on OEM HALs
+        if (targetRoute != CallAudioState.ROUTE_BLUETOOTH && isUserAction) {
+            // Defensively clear stuck SCO flags only when the user explicitly switches away from Bluetooth
             try {
-                clearStaleBluetoothHal(inCallService)
+                clearStaleBluetoothHal(inCallService, force = true)
             } catch (e: Exception) {
                 DebugLog.d("CallAudioRouteCoordinator", "Clearing stale BT HAL skipped: ${e.message}")
             }
@@ -257,7 +433,8 @@ object CallAudioRouteCoordinator {
             val switched = Api34EndpointBridge.tryRequestEndpoint(
                 inCallService = inCallService,
                 endpointsRaw = availableEndpoints,
-                targetEndpointType = targetEndpointType
+                targetEndpointType = targetEndpointType,
+                preferredBluetoothId = preferredBluetoothId
             )
             if (switched) return
         }
@@ -331,13 +508,29 @@ object CallAudioRouteCoordinator {
             }
         }
 
+        fun selectMatchingEndpoint(
+            endpointsRaw: List<Any>,
+            targetEndpointType: Int,
+            preferredBluetoothId: String = ""
+        ): CallEndpoint? {
+            val endpoints = endpointsRaw.filterIsInstance<CallEndpoint>()
+            if (targetEndpointType == ENDPOINT_TYPE_BLUETOOTH && preferredBluetoothId.isNotBlank()) {
+                val preferredMatch = endpoints.firstOrNull {
+                    it.endpointType == targetEndpointType &&
+                        it.identifier.toString() == preferredBluetoothId
+                }
+                if (preferredMatch != null) return preferredMatch
+            }
+            return endpoints.firstOrNull { it.endpointType == targetEndpointType }
+        }
+
         fun tryRequestEndpoint(
             inCallService: InCallService,
             endpointsRaw: List<Any>,
-            targetEndpointType: Int
+            targetEndpointType: Int,
+            preferredBluetoothId: String = ""
         ): Boolean {
-            val endpoints = endpointsRaw.filterIsInstance<CallEndpoint>()
-            val match = endpoints.firstOrNull { it.endpointType == targetEndpointType } ?: return false
+            val match = selectMatchingEndpoint(endpointsRaw, targetEndpointType, preferredBluetoothId) ?: return false
             return tryRequestSpecificEndpoint(inCallService, match)
         }
     }

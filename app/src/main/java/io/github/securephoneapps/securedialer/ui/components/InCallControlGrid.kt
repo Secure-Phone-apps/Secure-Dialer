@@ -51,7 +51,9 @@ fun InCallControlGrid(
     callNotesEnabled: Boolean = true,
     isNoteDialogOpen: Boolean,
     onOpenNoteDialog: () -> Unit,
-    onLongClickBluetooth: (() -> Unit)? = null
+    onLongClickBluetooth: (() -> Unit)? = null,
+    bluetoothLabel: String? = null,
+    hasMultipleBluetoothDevices: Boolean = false
 ) {
     val adaptive = LocalAdaptiveLayout.current
     val btnShape = AppShapes.Keypad
@@ -113,13 +115,14 @@ fun InCallControlGrid(
             )
             InCallButton(
                 icon = Icons.Default.Bluetooth,
-                label = stringResource(R.string.bluetooth),
+                label = bluetoothLabel?.takeIf { it.isNotBlank() } ?: stringResource(R.string.bluetooth),
                 isActive = isBluetoothOn,
                 onClick = onToggleBluetooth,
                 onLongClick = onLongClickBluetooth,
                 trailingIcon = Icons.Default.ArrowDropDown,
+                showBadgeDot = hasMultipleBluetoothDevices,
                 shape = btnShape,
-                modifier = Modifier.weight(1f).height(buttonHeight)
+                modifier = Modifier.weight(1f).height(buttonHeight).testTag("incall_btn_bluetooth")
             )
             if (canMerge && onMergeCalls != null) {
                 InCallButton(

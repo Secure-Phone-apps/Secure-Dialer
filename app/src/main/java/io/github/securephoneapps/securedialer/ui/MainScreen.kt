@@ -212,10 +212,37 @@ fun MainScreen(
         }
         val currentSlotKey = tabSlots.getOrElse(selectedTab) { "RECENTS" }
 
-        LaunchedEffect(currentSlotKey) {
-            if (currentSlotKey == "RECENTS") {
+        val isFakeCallActive = viewModel.isFakeCallActive.value
+        val isRecentsVisible = currentSlotKey == "RECENTS" &&
+            !isSettingsVisible &&
+            !isCallActive &&
+            !isFakeCallActive &&
+            !isDialpadVisible
+        val latestIsRecentsVisible by rememberUpdatedState(isRecentsVisible)
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        LaunchedEffect(isRecentsVisible) {
+            if (isRecentsVisible) {
                 io.github.securephoneapps.securedialer.util.MissedCallNotificationReceiver.clearMissedCallNotifications(context)
             }
+        }
+        DisposableEffect(lifecycleOwner, context) {
+            var wasPaused = false
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                when (event) {
+                    androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> wasPaused = true
+                    androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
+                        if (wasPaused) {
+                            wasPaused = false
+                            if (latestIsRecentsVisible) {
+                                io.github.securephoneapps.securedialer.util.MissedCallNotificationReceiver.clearMissedCallNotifications(context)
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
 
         val defaultTabIndex = remember(tabSlots, viewModel.defaultStartupTabKey.value) {

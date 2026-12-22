@@ -26,6 +26,7 @@ import android.provider.CallLog
 import android.telephony.SubscriptionManager
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getInitials
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
@@ -66,6 +67,138 @@ internal fun mapSystemCallType(systemType: Int): CallType {
         CallLog.Calls.BLOCKED_TYPE -> CallType.BLOCKED
         else -> CallType.INCOMING
     }
+}
+
+internal data class ResolvedCallLogIdentity(
+    val name: String,
+    val isSavedContact: Boolean,
+    val isVerified: Boolean
+)
+
+/**
+ * Resolves display name, saved-contact status, and CNAP/CNAM `isVerified` badge for a call log row.
+ * Prevents a stale or carrier-populated Android [CallLog.Calls.CACHED_NAME] from masquerading
+ * as a saved contact and suppressing the Verified badge when no contact match exists.
+ */
+internal fun resolveCallLogIdentity(
+    rawNumber: String,
+    cachedName: String,
+    isUnknownNum: Boolean,
+    matchingContactName: String?,
+    matchingCnapName: String?,
+    isContactCacheWarmed: Boolean,
+    unknownLabel: String
+): ResolvedCallLogIdentity {
+    val contactName = matchingContactName?.takeIf { it.isNotBlank() }
+    val cnapName = matchingCnapName?.takeIf { it.isNotBlank() }
+    val hasUsableCachedName = cachedName.isNotBlank() &&
+        !cachedName.equals(rawNumber, ignoreCase = true) &&
+        !isUnknownNum
+    val cachedMatchesCnap = hasUsableCachedName &&
+        cnapName != null &&
+        cachedName.trim().equals(cnapName.trim(), ignoreCase = true)
+
+    val isSavedContact = when {
+        contactName != null -> true
+        isContactCacheWarmed -> false
+        cachedMatchesCnap -> false
+        else -> hasUsableCachedName
+    }
+    val isVerified = !isSavedContact && cnapName != null
+    val name = when {
+        contactName != null -> contactName
+        cnapName != null && (isContactCacheWarmed || cachedMatchesCnap || !hasUsableCachedName) -> cnapName
+        hasUsableCachedName -> cachedName
+        isUnknownNum -> unknownLabel
+        else -> rawNumber
+    }
+    return ResolvedCallLogIdentity(
+        name = name,
+        isSavedContact = isSavedContact,
+        isVerified = isVerified
+    )
+}
+
+internal fun isUnknownCallLogNumber(rawNumber: String, numberPresentation: Int): Boolean {
+    val rawNumTrimmed = rawNumber.trim()
+    val isNonAllowedPresentation = numberPresentation == CallLog.Calls.PRESENTATION_RESTRICTED ||
+        numberPresentation == CallLog.Calls.PRESENTATION_UNKNOWN ||
+        numberPresentation == CallLog.Calls.PRESENTATION_PAYPHONE
+    return isNonAllowedPresentation ||
+        rawNumTrimmed.isBlank() ||
+        rawNumTrimmed == "-1" || rawNumTrimmed == "-2" || rawNumTrimmed == "-3" ||
+        rawNumTrimmed.equals("unknown", ignoreCase = true) ||
+        rawNumTrimmed.equals("private", ignoreCase = true) ||
+        rawNumTrimmed.equals("restricted", ignoreCase = true) ||
+        rawNumTrimmed.equals("anonymous", ignoreCase = true) ||
+        rawNumTrimmed.equals("p", ignoreCase = true) ||
+        rawNumTrimmed.equals("0", ignoreCase = true)
+}
+
+/**
+ * Re-resolves stored [CallRecord] rows against the current in-memory contacts/CNAP snapshots,
+ * returning only the rows whose display identity, label, photo, or `isVerified` flag changed.
+ *
+ * When [allowClearingUnmatchedNames] is `false` (e.g. `READ_CONTACTS` is not granted),
+ * matching contacts (including Private Vault entries) still upgrade rows, while unmatched rows
+ * keep their existing cached name instead of being cleared to a raw number.
+ */
+internal fun reResolveCallLogsWithContacts(
+    records: List<CallRecord>,
+    contactLookup: (String) -> Contact?,
+    cnapLookup: (String) -> String?,
+    isContactCacheWarmed: Boolean,
+    unknownLabel: String,
+    allowClearingUnmatchedNames: Boolean = true
+): List<CallRecord> {
+    if (records.isEmpty() || !isContactCacheWarmed) return emptyList()
+    val changed = ArrayList<CallRecord>()
+    for (record in records) {
+        if (isUnknownCallLogNumber(record.number, record.numberPresentation)) continue
+        val matchingContact = contactLookup(record.number)
+        if (matchingContact == null && !allowClearingUnmatchedNames) continue
+        val matchingCnapName = cnapLookup(record.number)
+        val identity = resolveCallLogIdentity(
+            rawNumber = record.number,
+            cachedName = "",
+            isUnknownNum = false,
+            matchingContactName = matchingContact?.name,
+            matchingCnapName = matchingCnapName,
+            isContactCacheWarmed = true,
+            unknownLabel = unknownLabel
+        )
+        val newName = identity.name
+        val newLabel = matchingContact?.label ?: ""
+        val newPhotoUri = matchingContact?.photoUri ?: ""
+        val newIsVerified = identity.isVerified
+
+        val nameChanged = newName != record.name
+        val labelChanged = newLabel != record.label
+        val photoChanged = newPhotoUri != record.photoUri
+        val verifiedChanged = newIsVerified != record.isVerified
+        if (!nameChanged && !labelChanged && !photoChanged && !verifiedChanged) continue
+
+        val updatedRecord = if (nameChanged) {
+            val pair = AvatarPalette.colorPairFor(newName)
+            record.copy(
+                name = newName,
+                label = newLabel,
+                photoUri = newPhotoUri,
+                isVerified = newIsVerified,
+                avatarText = getInitials(newName),
+                avatarBgValue = pair.first.value.toLong(),
+                avatarTextColorValue = pair.second.value.toLong()
+            )
+        } else {
+            record.copy(
+                label = newLabel,
+                photoUri = newPhotoUri,
+                isVerified = newIsVerified
+            )
+        }
+        changed.add(updatedRecord)
+    }
+    return changed
 }
 
 const val MAX_SYNCED_CALL_LOGS = 1500
@@ -216,34 +349,23 @@ suspend fun DialerRepository.fetchSystemCallLogs(maxLogs: Int = MAX_SYNCED_CALL_
                 val blockReasonVal = c.intOrDefault(blockReasonIdx, 0)
                 val screeningAppVal = c.stringOrEmpty(screeningAppIdx).trim()
 
-                val rawNumTrimmed = num.trim()
-                val isNonAllowedPresentation = presentationVal == CallLog.Calls.PRESENTATION_RESTRICTED ||
-                        presentationVal == CallLog.Calls.PRESENTATION_UNKNOWN ||
-                        presentationVal == CallLog.Calls.PRESENTATION_PAYPHONE
-                val isUnknownNum = isNonAllowedPresentation ||
-                        rawNumTrimmed.isBlank() ||
-                        rawNumTrimmed == "-1" || rawNumTrimmed == "-2" || rawNumTrimmed == "-3" ||
-                        rawNumTrimmed.equals("unknown", ignoreCase = true) ||
-                        rawNumTrimmed.equals("private", ignoreCase = true) ||
-                        rawNumTrimmed.equals("restricted", ignoreCase = true) ||
-                        rawNumTrimmed.equals("anonymous", ignoreCase = true) ||
-                        rawNumTrimmed.equals("p", ignoreCase = true) ||
-                        rawNumTrimmed.equals("0", ignoreCase = true)
+                val isUnknownNum = isUnknownCallLogNumber(num, presentationVal)
 
                 // Uses instant in-memory ContactCache instead of querying SQLite on every loop
                 val matchingContact = if (!isUnknownNum && num.isNotBlank()) ContactCache.getContact(num) else null
                 val matchingCnapName = if (!isUnknownNum && num.isNotBlank()) ContactCache.getCnapName(num) else null
 
-                val isSavedContact = (matchingContact != null) || (cachedName.isNotBlank() && !cachedName.equals(num, ignoreCase = true) && !isUnknownNum)
-                val isVerified = !isSavedContact && !matchingCnapName.isNullOrBlank()
-
-                val name = when {
-                    matchingContact != null -> matchingContact.name
-                    cachedName.isNotBlank() && !cachedName.equals(num, ignoreCase = true) && !isUnknownNum -> cachedName
-                    !matchingCnapName.isNullOrBlank() -> matchingCnapName
-                    isUnknownNum -> context.getString(R.string.unknown)
-                    else -> num
-                }
+                val identity = resolveCallLogIdentity(
+                    rawNumber = num,
+                    cachedName = cachedName,
+                    isUnknownNum = isUnknownNum,
+                    matchingContactName = matchingContact?.name,
+                    matchingCnapName = matchingCnapName,
+                    isContactCacheWarmed = ContactCache.isWarmedUp(),
+                    unknownLabel = context.getString(R.string.unknown)
+                )
+                val isVerified = identity.isVerified
+                val name = identity.name
 
                 val finalNum = if (isUnknownNum) "" else num
                 val dateVal = c.longOrDefault(dateIdx)

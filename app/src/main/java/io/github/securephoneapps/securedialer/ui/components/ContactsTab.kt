@@ -70,7 +70,8 @@ fun ContactsTabContent(
     isLoading: Boolean = false,
     onRequestPermission: () -> Unit = {},
     onEditContact: (Contact) -> Unit = {},
-    onDeleteContact: (Contact) -> Unit = {}
+    onDeleteContact: (Contact) -> Unit = {},
+    fallbackContacts: List<Contact> = emptyList()
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -100,6 +101,39 @@ fun ContactsTabContent(
             }
         }
     }
+    val isRefreshNotLoading = contactsPaged.loadState.refresh is LoadState.NotLoading
+    val filteredFallbackContacts = remember(fallbackContacts, selectedAccountFilter, searchQuery, nameFormat) {
+        if (fallbackContacts.isEmpty()) {
+            emptyList()
+        } else {
+            val queryTrimmed = searchQuery.trim()
+            val acctFilter = selectedAccountFilter
+            fallbackContacts.filter { c ->
+                val matchesAccount = when {
+                    acctFilter.isEmpty() -> true
+                    acctFilter == "Phone" -> (
+                        c.accountName.isEmpty() ||
+                            c.accountName.equals("Phone", ignoreCase = true) ||
+                            c.accountType.contains("local", ignoreCase = true)
+                        ) && c.accountType != io.github.securephoneapps.securedialer.model.PRIVATE_VAULT_ACCOUNT_TYPE
+                    else -> c.accountName.equals(acctFilter, ignoreCase = true)
+                }
+                if (!matchesAccount) return@filter false
+                if (queryTrimmed.isEmpty()) {
+                    true
+                } else {
+                    c.name.contains(queryTrimmed, ignoreCase = true) ||
+                        c.number.contains(queryTrimmed, ignoreCase = true) ||
+                        c.t9Mapping.contains(queryTrimmed, ignoreCase = true) ||
+                        c.note.contains(queryTrimmed, ignoreCase = true)
+                }
+            }.sortedBy { io.github.securephoneapps.securedialer.getContactSortKey(it.name, nameFormat) }
+        }
+    }
+    val useSnapshotFallback = !showOnlyFavorites &&
+        contactsPaged.itemCount == 0 &&
+        !isRefreshNotLoading &&
+        filteredFallbackContacts.isNotEmpty()
 
     var isSelectionMode by remember { mutableStateOf(false) }
     var selectedContactIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -185,13 +219,17 @@ fun ContactsTabContent(
     }
 
     val loadedContactsSnapshot = contactsPaged.itemSnapshotList
-    val loadedContactsById = remember(isSelectionMode, loadedContactsSnapshot, filteredFavorites) {
+    val loadedContactsById = remember(isSelectionMode, loadedContactsSnapshot, filteredFavorites, useSnapshotFallback, filteredFallbackContacts) {
         if (!isSelectionMode) {
             emptyMap()
         } else {
-            buildMap(filteredFavorites.size + loadedContactsSnapshot.items.size) {
+            buildMap(filteredFavorites.size + loadedContactsSnapshot.items.size + filteredFallbackContacts.size) {
                 filteredFavorites.forEach { put(it.id, it) }
-                loadedContactsSnapshot.items.forEach { put(it.id, it) }
+                if (useSnapshotFallback) {
+                    filteredFallbackContacts.forEach { put(it.id, it) }
+                } else {
+                    loadedContactsSnapshot.items.forEach { put(it.id, it) }
+                }
             }
         }
     }
@@ -228,11 +266,13 @@ fun ContactsTabContent(
         emptyList()
     }
 
-    val allVisibleIds = remember(showOnlyFavorites, filteredFavorites, activeIndexEntries, loadedContactsSnapshot) {
+    val allVisibleIds = remember(showOnlyFavorites, filteredFavorites, activeIndexEntries, loadedContactsSnapshot, useSnapshotFallback, filteredFallbackContacts) {
         if (showOnlyFavorites) {
             filteredFavorites.mapTo(LinkedHashSet()) { it.id }
         } else if (activeIndexEntries.isNotEmpty()) {
             activeIndexEntries.mapTo(LinkedHashSet()) { it.id }
+        } else if (useSnapshotFallback) {
+            filteredFallbackContacts.mapTo(LinkedHashSet()) { it.id }
         } else {
             loadedContactsSnapshot.items.mapTo(LinkedHashSet()) { it.id }
         }
@@ -243,6 +283,8 @@ fun ContactsTabContent(
         showOnlyFavorites,
         filteredFavorites,
         activeIndexEntries,
+        useSnapshotFallback,
+        filteredFallbackContacts,
         pagedCountForIndex,
         nameFormat,
         activeLocale
@@ -253,6 +295,9 @@ fun ContactsTabContent(
             }
             activeIndexEntries.isNotEmpty() -> {
                 activeIndexEntries.map { it.name }
+            }
+            useSnapshotFallback -> {
+                filteredFallbackContacts.map { it.name }
             }
             else -> {
                 // Synthetic test PagingData fallback (e.g. PagingData.from(...) with empty Room DAO)
@@ -290,11 +335,13 @@ fun ContactsTabContent(
         finalAlphabet to indexMap
     }
 
-    val activeLetter = remember(listState, alphabet, showOnlyFavorites, filteredFavorites, contactsPaged, nameFormat, activeLocale) {
+    val activeLetter = remember(listState, alphabet, showOnlyFavorites, filteredFavorites, useSnapshotFallback, filteredFallbackContacts, contactsPaged, nameFormat, activeLocale) {
         derivedStateOf {
             val firstVisibleIndex = listState.firstVisibleItemIndex
             val contact = if (showOnlyFavorites) {
                 filteredFavorites.getOrNull(firstVisibleIndex)
+            } else if (useSnapshotFallback) {
+                filteredFallbackContacts.getOrNull(firstVisibleIndex)
             } else {
                 if (firstVisibleIndex < contactsPaged.itemCount) contactsPaged.peek(firstVisibleIndex) else null
             }
@@ -306,7 +353,11 @@ fun ContactsTabContent(
 
     val adaptive = LocalAdaptiveLayout.current
     val horizontalPadding = if (adaptive.isVeryNarrowWidth) 8.dp else 12.dp
-    val hasItems = if (showOnlyFavorites) filteredFavorites.isNotEmpty() else contactsPaged.itemCount > 0
+    val hasItems = if (showOnlyFavorites) {
+        filteredFavorites.isNotEmpty()
+    } else {
+        contactsPaged.itemCount > 0 || useSnapshotFallback
+    }
     val scrollerGap = when {
         !hasItems -> 0.dp
         adaptive.isVeryNarrowWidth -> 32.dp
@@ -436,8 +487,11 @@ fun ContactsTabContent(
                 }
             }
 
-            val listItemsCount = if (showOnlyFavorites) filteredFavorites.size else contactsPaged.itemCount
-            val isRefreshNotLoading = contactsPaged.loadState.refresh is LoadState.NotLoading
+            val listItemsCount = when {
+                showOnlyFavorites -> filteredFavorites.size
+                useSnapshotFallback -> filteredFallbackContacts.size
+                else -> contactsPaged.itemCount
+            }
 
             if (listItemsCount == 0 && (hasPermission || privateContactsCount > 0) && (showOnlyFavorites || isRefreshNotLoading)) {
                 Box(
@@ -451,7 +505,16 @@ fun ContactsTabContent(
                         subtitle = if (showOnlyFavorites) stringResource(R.string.no_favorites_subtitle) else stringResource(R.string.no_contacts_subtitle)
                     )
                 }
-            } else if (hasPermission || privateContactsCount > 0 || contactsPaged.itemCount > 0) {
+            } else if (listItemsCount == 0 && !showOnlyFavorites && !isRefreshNotLoading && (hasPermission || privateContactsCount > 0)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                }
+            } else if (hasPermission || privateContactsCount > 0 || contactsPaged.itemCount > 0 || useSnapshotFallback) {
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -507,6 +570,33 @@ fun ContactsTabContent(
                                 onExportPrivateToSystem = exportToSystemAction
                             )
                         }
+                    } else if (useSnapshotFallback) {
+                        itemsIndexed(
+                            items = filteredFallbackContacts,
+                            key = { _, contact -> "snap_${contact.id}_${contact.number}" },
+                            contentType = { _, _ -> "contact" }
+                        ) { index, contact ->
+                            ContactListEntryWithHeader(
+                                contact = contact,
+                                prevContact = if (index > 0) filteredFallbackContacts[index - 1] else null,
+                                nameFormat = nameFormat,
+                                viewModel = viewModel,
+                                isSelectionMode = isSelectionMode,
+                                isSelected = contact.id in selectedContactIds,
+                                onCallClick = onCallClick,
+                                onToggleFavorite = onToggleFavorite,
+                                onEditContact = onEditContact,
+                                onDeleteContact = { pendingDeleteContacts = listOf(it) },
+                                onToggleSelect = { toggleSelectionFor(contact) },
+                                onLongPress = {
+                                    isSelectionMode = true
+                                    selectedContactsCache = selectedContactsCache + (contact.id to contact)
+                                    selectedContactIds = selectedContactIds + contact.id
+                                },
+                                onMoveToPrivateVault = moveToVaultAction,
+                                onExportPrivateToSystem = exportToSystemAction
+                            )
+                        }
                     } else {
                         items(
                             count = contactsPaged.itemCount,
@@ -539,7 +629,7 @@ fun ContactsTabContent(
                         }
                     }
 
-                    if (!showOnlyFavorites && contactsPaged.loadState.append is LoadState.Loading) {
+                    if (!showOnlyFavorites && !useSnapshotFallback && contactsPaged.loadState.append is LoadState.Loading) {
                         item(
                             key = "append_loading_footer",
                             contentType = "loading_footer"
@@ -554,7 +644,11 @@ fun ContactsTabContent(
         }
 
         if (hasItems) {
-            val maxScrollTarget = (if (showOnlyFavorites) filteredFavorites.size else contactsPaged.itemCount) - 1
+            val maxScrollTarget = (when {
+                showOnlyFavorites -> filteredFavorites.size
+                useSnapshotFallback -> filteredFallbackContacts.size
+                else -> contactsPaged.itemCount
+            }) - 1
             ContactsAlphabetScrollerRail(
                 alphabet = alphabet,
                 letterToIndex = letterToIndex,

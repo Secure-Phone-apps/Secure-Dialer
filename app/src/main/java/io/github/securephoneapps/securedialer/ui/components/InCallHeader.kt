@@ -8,14 +8,19 @@ package io.github.securephoneapps.securedialer.ui.components
 import android.os.Build
 import android.telecom.Call
 import android.telecom.Connection
+import android.telecom.TelecomManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.CallManager
+import io.github.securephoneapps.securedialer.CallerIdentitySource
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
@@ -120,9 +126,12 @@ fun InCallHeader(
     simulatedHeldName: String? = null,
     simulatedHeldNumber: String? = null,
     onSimulatedSwap: (() -> Unit)? = null,
-    onManageConference: (() -> Unit)? = null
+    onManageConference: (() -> Unit)? = null,
+    callerIdentitySource: CallerIdentitySource? = null
 ) {
     val allCalls by CallManager.calls.collectAsStateWithLifecycle()
+    val currentCallObj by CallManager.currentCall.collectAsStateWithLifecycle()
+    val trackedIdentitySource by CallManager.callerIdentitySource.collectAsStateWithLifecycle()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(top = 8.dp)
@@ -323,10 +332,49 @@ fun InCallHeader(
             )
         }
 
+        val handlePresentation = remember(currentCallObj, isFake) {
+            if (isFake) null else currentCallObj?.details?.handlePresentation
+        }
+        val isEmergencyCall = remember(contactNumber, context) {
+            contactNumber.isNotBlank() && CallManager.isEmergencyNumber(contactNumber, context)
+        }
+        val showIdentityBadge = shouldShowCallerIdentityBadge(
+            contactNumber = contactNumber,
+            unknownLabel = unknownLabel,
+            isConference = isConference,
+            participantsSize = participants.size,
+            callState = callState,
+            numberPresentation = handlePresentation,
+            isEmergency = isEmergencyCall
+        )
+        if (showIdentityBadge) {
+            val effectiveIdentitySource = remember(
+                callerIdentitySource,
+                trackedIdentitySource,
+                isFake,
+                contactNumber,
+                contacts,
+                context
+            ) {
+                when {
+                    callerIdentitySource != null -> callerIdentitySource
+                    isFake -> {
+                        val isSaved = ContactCache.getContact(contactNumber)?.name?.isNotBlank() == true ||
+                            contacts.any { PhoneFormatHelper.isSameCaller(it.number, contactNumber, context) }
+                        if (isSaved) CallerIdentitySource.SAVED_CONTACT else CallerIdentitySource.UNKNOWN_UNSAVED
+                    }
+                    trackedIdentitySource != CallerIdentitySource.UNKNOWN_UNSAVED -> trackedIdentitySource
+                    ContactCache.getContact(contactNumber)?.name?.isNotBlank() == true -> CallerIdentitySource.SAVED_CONTACT
+                    else -> CallerIdentitySource.UNKNOWN_UNSAVED
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            CallerIdentityBadge(source = effectiveIdentitySource)
+        }
+
         // STIR/SHAKEN Anti-Spoofing Detection (Android 11+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && callState == Call.STATE_RINGING) {
-            val activeCallObj = CallManager.currentCall.value
-            val verificationStatus = activeCallObj?.details?.callerNumberVerificationStatus
+            val verificationStatus = currentCallObj?.details?.callerNumberVerificationStatus
             if (verificationStatus == Connection.VERIFICATION_STATUS_FAILED) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Surface(
@@ -516,3 +564,121 @@ fun InCallHeader(
         }
     }
 }
+
+internal fun isHiddenOrUnknownCallerNumber(number: String, unknownLabel: String = ""): Boolean {
+    val trimmed = number.trim()
+    if (trimmed.isEmpty()) return true
+    if (unknownLabel.isNotBlank() && trimmed.equals(unknownLabel, ignoreCase = true)) return true
+    return trimmed == "-1" ||
+        trimmed == "-2" ||
+        trimmed == "-3" ||
+        trimmed.equals("p", ignoreCase = true) ||
+        trimmed == "0" ||
+        trimmed.equals("unknown", ignoreCase = true) ||
+        trimmed.equals("private", ignoreCase = true) ||
+        trimmed.equals("private number", ignoreCase = true) ||
+        trimmed.equals("restricted", ignoreCase = true) ||
+        trimmed.equals("anonymous", ignoreCase = true)
+}
+
+internal fun shouldShowCallerIdentityBadge(
+    contactNumber: String,
+    unknownLabel: String,
+    isConference: Boolean,
+    participantsSize: Int,
+    callState: Int,
+    numberPresentation: Int? = null,
+    isEmergency: Boolean = false
+): Boolean {
+    if (isConference || participantsSize > 1) return false
+    if (callState == Call.STATE_DISCONNECTED || callState == Call.STATE_DISCONNECTING) return false
+    if (isEmergency) return false
+    if (numberPresentation == TelecomManager.PRESENTATION_RESTRICTED ||
+        numberPresentation == TelecomManager.PRESENTATION_UNKNOWN ||
+        numberPresentation == TelecomManager.PRESENTATION_PAYPHONE
+    ) {
+        return false
+    }
+    return !isHiddenOrUnknownCallerNumber(contactNumber, unknownLabel)
+}
+
+@Composable
+internal fun CallerIdentityBadge(
+    source: CallerIdentitySource,
+    modifier: Modifier = Modifier
+) {
+    AnimatedContent(
+        targetState = source,
+        transitionSpec = {
+            MotionTokens.callStatusEnter().togetherWith(MotionTokens.callStatusExit())
+        },
+        label = "incall_caller_identity_badge",
+        modifier = modifier
+    ) { target ->
+        val (icon, labelRes, containerColor, borderColor, contentColor) = when (target) {
+            CallerIdentitySource.SAVED_CONTACT -> IdentityBadgeStyle(
+                icon = Icons.Default.Person,
+                labelRes = R.string.caller_source_contact,
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            CallerIdentitySource.CARRIER_ID -> IdentityBadgeStyle(
+                icon = Icons.Default.CellTower,
+                labelRes = R.string.caller_source_carrier_id,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
+                borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            CallerIdentitySource.UNKNOWN_UNSAVED -> IdentityBadgeStyle(
+                icon = Icons.Default.PersonOutline,
+                labelRes = R.string.caller_source_not_in_contacts,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        val label = stringResource(labelRes)
+        Surface(
+            shape = AppShapes.Chip,
+            color = containerColor,
+            border = BorderStroke(0.5.dp, borderColor),
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                }
+                .testTag("incall_caller_identity_badge")
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private data class IdentityBadgeStyle(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val labelRes: Int,
+    val containerColor: Color,
+    val borderColor: Color,
+    val contentColor: Color
+)

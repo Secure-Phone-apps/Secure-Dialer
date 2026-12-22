@@ -60,6 +60,11 @@ import io.github.securephoneapps.securedialer.util.LocaleHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 
+private data class RecentAvatarContentState(
+    val photoUri: String,
+    val isSaved: Boolean,
+    val initials: String
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -142,21 +147,32 @@ fun RecentCallRow(
                                     record.name == "Unknown" || record.name.isBlank() || record.name in listOf("-1", "-2", "-3") -> stringResource(R.string.unknown)
                                     else -> io.github.securephoneapps.securedialer.formatContactName(record.name, viewModel.contactNameFormat.value)
                                 }
-                                Text(
-                                    text = displayNameText,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    lineHeight = 20.sp,
-                                    color = when (record.type) {
-                                        CallType.MISSED -> getMissedCallColor()
-                                        CallType.BLOCKED -> getBlockedCallColor()
-                                        CallType.REJECTED -> getRejectedCallColor()
-                                        else -> MaterialTheme.colorScheme.onSurface
+                                val headlineColor = when (record.type) {
+                                    CallType.MISSED -> getMissedCallColor()
+                                    CallType.BLOCKED -> getBlockedCallColor()
+                                    CallType.REJECTED -> getRejectedCallColor()
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                }
+                                AnimatedContent(
+                                    targetState = displayNameText,
+                                    transitionSpec = {
+                                        MotionTokens.callerIdentityCrossfade() using
+                                            SizeTransform(clip = false)
                                     },
+                                    contentAlignment = Alignment.CenterStart,
                                     modifier = Modifier.weight(1f, fill = false),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                    label = "recent_caller_name_crossfade"
+                                ) { targetName ->
+                                    Text(
+                                        text = targetName,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        lineHeight = 20.sp,
+                                        color = headlineColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 if (group.calls.size > 1) {
                                     Text(
                                         text = " (${group.calls.size})",
@@ -245,16 +261,16 @@ fun RecentCallRow(
                                 }
 
                                 if (record.isVerified) {
-                                    val verifiedChipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    val carrierChipBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f)
                                     val resolvedCardBg = if (isAmoled) containerColor else compositeOver(containerColor, MaterialTheme.colorScheme.surface)
-                                    val verifiedInk = checkContrast(
-                                        MaterialTheme.colorScheme.primary,
-                                        compositeOver(verifiedChipBg, resolvedCardBg)
+                                    val carrierInk = checkContrast(
+                                        MaterialTheme.colorScheme.onSecondaryContainer,
+                                        compositeOver(carrierChipBg, resolvedCardBg)
                                     )
                                     Surface(
                                         shape = AppShapes.Chip,
-                                        color = verifiedChipBg,
-                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                                        color = carrierChipBg,
+                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
                                         modifier = Modifier.align(Alignment.CenterVertically)
                                     ) {
                                         Row(
@@ -263,17 +279,17 @@ fun RecentCallRow(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Check,
+                                                imageVector = Icons.Default.CellTower,
                                                 contentDescription = null,
-                                                tint = verifiedInk,
+                                                tint = carrierInk,
                                                 modifier = Modifier.size(11.dp)
                                             )
                                             Text(
-                                                text = stringResource(R.string.caller_verified),
+                                                text = stringResource(R.string.caller_source_carrier_id),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = verifiedInk
+                                                color = carrierInk
                                             )
                                         }
                                     }
@@ -298,6 +314,26 @@ fun RecentCallRow(
                     },
                     supportingContent = null,
                     leadingContent = {
+                        val animatedAvatarBg by animateColorAsState(
+                            targetValue = record.avatarBg.copy(alpha = 0.85f),
+                            animationSpec = MotionTokens.colorSpring(),
+                            label = "recent_avatar_bg"
+                        )
+                        val animatedAvatarInk by animateColorAsState(
+                            targetValue = record.avatarTextColor,
+                            animationSpec = MotionTokens.colorSpring(),
+                            label = "recent_avatar_ink"
+                        )
+                        val isSaved = record.name != record.number &&
+                            record.name != "Unknown" &&
+                            record.name.isNotBlank()
+                        val avatarContentState = remember(record.photoUri, isSaved, record.avatarText) {
+                            RecentAvatarContentState(
+                                photoUri = record.photoUri,
+                                isSaved = isSaved,
+                                initials = record.avatarText
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
@@ -306,39 +342,47 @@ fun RecentCallRow(
                                     scaleY = avatarScale
                                 }
                                 .clip(avatarShape)
-                                .background(record.avatarBg.copy(alpha = 0.85f)),
+                                .background(animatedAvatarBg),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (record.photoUri.isNotEmpty()) {
-                                val imageRequest = remember(record.photoUri) {
-                                    ImageRequest.Builder(context)
-                                        .data(record.photoUri)
-                                        .size(128, 128)
-                                        .crossfade(false)
-                                        .build()
-                                }
-                                AsyncImage(
-                                    model = imageRequest,
-                                    contentDescription = record.name,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                val isSaved = record.name != record.number && record.name != "Unknown" && record.name.isNotBlank()
-                                if (isSaved) {
-                                    Text(
-                                        text = record.avatarText,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = record.avatarTextColor,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = record.avatarTextColor,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                            AnimatedContent(
+                                targetState = avatarContentState,
+                                transitionSpec = { MotionTokens.avatarIdentityTransition() },
+                                contentAlignment = Alignment.Center,
+                                label = "recent_avatar_content_crossfade"
+                            ) { state ->
+                                when {
+                                    state.photoUri.isNotEmpty() -> {
+                                        val imageRequest = remember(state.photoUri) {
+                                            ImageRequest.Builder(context)
+                                                .data(state.photoUri)
+                                                .size(128, 128)
+                                                .crossfade(false)
+                                                .build()
+                                        }
+                                        AsyncImage(
+                                            model = imageRequest,
+                                            contentDescription = record.name,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                    state.isSaved -> {
+                                        Text(
+                                            text = state.initials,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = animatedAvatarInk,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    else -> {
+                                        Icon(
+                                            imageVector = Icons.Default.Person,
+                                            contentDescription = null,
+                                            tint = animatedAvatarInk,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

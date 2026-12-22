@@ -34,6 +34,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -43,6 +47,10 @@ import java.util.concurrent.atomic.AtomicReference
 object ContactCache {
     private const val CACHE_FILE_NAME = "contacts_fast_cache.json"
     private const val MAX_PERSISTED_CONTACTS = 300
+    private val BINARY_MAGIC = byteArrayOf('C'.code.toByte(), 'C'.code.toByte(), 'B'.code.toByte(), '1'.code.toByte())
+    private const val BINARY_VERSION = 1
+    private const val MAX_STRING_BYTES = 65_536
+    private const val MAX_CHILD_LIST_COUNT = 256
 
     private val diskLock = Any()
     private val diskExecutor = Executors.newSingleThreadExecutor { runnable ->
@@ -200,14 +208,19 @@ object ContactCache {
             }
             val decrypted = FastCacheCrypto.decrypt(context, rawBytes) ?: return emptyList()
             plainBytes = decrypted
-            val jsonStr = String(decrypted, Charsets.UTF_8)
-            val jsonArray = JSONArray(jsonStr)
-            val list = ArrayList<Contact>(jsonArray.length())
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.optJSONObject(i) ?: continue
-                list.add(jsonToContact(obj))
+            if (hasBinaryHeader(decrypted)) {
+                decodeContactsBinary(decrypted)
+            } else {
+                // Backward-compatible one-time read for legacy encrypted JSON cache
+                val jsonStr = String(decrypted, Charsets.UTF_8)
+                val jsonArray = JSONArray(jsonStr)
+                val list = ArrayList<Contact>(jsonArray.length())
+                for (i in 0 until jsonArray.length()) {
+                    val obj = jsonArray.optJSONObject(i) ?: continue
+                    list.add(jsonToContact(obj))
+                }
+                list
             }
-            list
         } catch (e: Throwable) {
             DebugLog.w("ContactCache", "Failed reading contacts fast disk cache", e)
             emptyList()
@@ -224,11 +237,7 @@ object ContactCache {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs()
             }
-            val jsonArray = JSONArray()
-            for (contact in contacts) {
-                jsonArray.put(contactToJson(contact))
-            }
-            val plainBytes = jsonArray.toString().toByteArray(Charsets.UTF_8)
+            val plainBytes = encodeContactsBinary(contacts)
             val encrypted = try {
                 FastCacheCrypto.encrypt(context, plainBytes)
             } finally {
@@ -251,48 +260,183 @@ object ContactCache {
         }
     }
 
-    private fun contactToJson(c: Contact): JSONObject = JSONObject().apply {
-        put("id", c.id)
-        put("rawContactId", c.rawContactId)
-        put("contactId", c.contactId)
-        put("number", c.number)
-        put("name", c.name)
-        put("label", c.label)
-        put("favorite", c.favorite)
-        put("avatarText", c.avatarText)
-        put("avatarBgValue", c.avatarBgValue)
-        put("avatarTextColorValue", c.avatarTextColorValue)
-        put("t9Mapping", c.t9Mapping)
-        put("email", c.email)
-        put("photoUri", c.photoUri)
-        put("accountName", c.accountName)
-        put("accountType", c.accountType)
-        put("note", c.note)
-        val nums = JSONArray()
-        for (n in c.numbers) {
-            nums.put(JSONObject().apply {
-                put("number", n.number)
-                put("label", n.label)
-                put("isPrimary", n.isPrimary)
-            })
+    private fun hasBinaryHeader(bytes: ByteArray): Boolean {
+        if (bytes.size < BINARY_MAGIC.size) return false
+        for (i in BINARY_MAGIC.indices) {
+            if (bytes[i] != BINARY_MAGIC[i]) return false
         }
-        put("numbers", nums)
-        val ems = JSONArray()
-        for (e in c.emails) {
-            ems.put(JSONObject().apply {
-                put("email", e.email)
-                put("label", e.label)
-            })
+        return true
+    }
+
+    private fun writeString(dos: DataOutputStream, value: String) {
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        dos.writeInt(bytes.size)
+        if (bytes.isNotEmpty()) {
+            dos.write(bytes)
         }
-        put("emails", ems)
-        val adds = JSONArray()
-        for (a in c.addresses) {
-            adds.put(JSONObject().apply {
-                put("address", a.address)
-                put("label", a.label)
-            })
+    }
+
+    private fun readString(dis: DataInputStream): String {
+        val len = dis.readInt()
+        if (len < 0 || len > MAX_STRING_BYTES) {
+            throw IllegalStateException("Invalid cached string length: $len")
         }
-        put("addresses", adds)
+        if (len == 0) return ""
+        val buf = ByteArray(len)
+        dis.readFully(buf)
+        return String(buf, Charsets.UTF_8)
+    }
+
+    private fun encodeContactsBinary(contacts: List<Contact>): ByteArray {
+        val baos = ByteArrayOutputStream(contacts.size * 192 + 16)
+        DataOutputStream(baos).use { dos ->
+            dos.write(BINARY_MAGIC)
+            dos.writeInt(BINARY_VERSION)
+            dos.writeInt(contacts.size)
+            for (c in contacts) {
+                dos.writeLong(c.id)
+                dos.writeLong(c.rawContactId)
+                dos.writeLong(c.contactId)
+                writeString(dos, c.number)
+                writeString(dos, c.name)
+                writeString(dos, c.label)
+                dos.writeBoolean(c.favorite)
+                writeString(dos, c.avatarText)
+                dos.writeLong(c.avatarBgValue)
+                dos.writeLong(c.avatarTextColorValue)
+                writeString(dos, c.t9Mapping)
+                writeString(dos, c.email)
+                writeString(dos, c.photoUri)
+                writeString(dos, c.accountName)
+                writeString(dos, c.accountType)
+                writeString(dos, c.note)
+                writeString(dos, c.normalizedNumber)
+                writeString(dos, c.numberSuffix7)
+                writeString(dos, c.sortKeyFirst)
+                writeString(dos, c.sortKeyLast)
+                dos.writeInt(c.numbers.size)
+                for (n in c.numbers) {
+                    writeString(dos, n.number)
+                    writeString(dos, n.label)
+                    dos.writeBoolean(n.isPrimary)
+                }
+                dos.writeInt(c.emails.size)
+                for (e in c.emails) {
+                    writeString(dos, e.email)
+                    writeString(dos, e.label)
+                }
+                dos.writeInt(c.addresses.size)
+                for (a in c.addresses) {
+                    writeString(dos, a.address)
+                    writeString(dos, a.label)
+                }
+            }
+            dos.flush()
+        }
+        return baos.toByteArray()
+    }
+
+    private fun decodeContactsBinary(bytes: ByteArray): List<Contact> {
+        DataInputStream(ByteArrayInputStream(bytes)).use { dis ->
+            val magic = ByteArray(BINARY_MAGIC.size)
+            dis.readFully(magic)
+            if (!magic.contentEquals(BINARY_MAGIC)) return emptyList()
+            val version = dis.readInt()
+            if (version != BINARY_VERSION) return emptyList()
+            val count = dis.readInt()
+            if (count < 0 || count > MAX_PERSISTED_CONTACTS * 2) return emptyList()
+            val list = ArrayList<Contact>(count)
+            for (i in 0 until count) {
+                val id = dis.readLong()
+                val rawContactId = dis.readLong()
+                val contactId = dis.readLong()
+                val number = readString(dis)
+                val name = readString(dis)
+                val label = readString(dis)
+                val favorite = dis.readBoolean()
+                val avatarText = readString(dis)
+                val avatarBgValue = dis.readLong()
+                val avatarTextColorValue = dis.readLong()
+                val t9Mapping = readString(dis)
+                val email = readString(dis)
+                val photoUri = readString(dis)
+                val accountName = readString(dis)
+                val accountType = readString(dis)
+                val note = readString(dis)
+                val normalizedNumber = readString(dis)
+                val numberSuffix7 = readString(dis)
+                val sortKeyFirst = readString(dis)
+                val sortKeyLast = readString(dis)
+                val numCount = dis.readInt()
+                if (numCount < 0 || numCount > MAX_CHILD_LIST_COUNT) {
+                    throw IllegalStateException("Invalid cached numbers count: $numCount")
+                }
+                val numbers = ArrayList<LabeledNumber>(numCount)
+                for (j in 0 until numCount) {
+                    numbers.add(
+                        LabeledNumber(
+                            number = readString(dis),
+                            label = readString(dis),
+                            isPrimary = dis.readBoolean()
+                        )
+                    )
+                }
+                val emailCount = dis.readInt()
+                if (emailCount < 0 || emailCount > MAX_CHILD_LIST_COUNT) {
+                    throw IllegalStateException("Invalid cached emails count: $emailCount")
+                }
+                val emails = ArrayList<LabeledEmail>(emailCount)
+                for (j in 0 until emailCount) {
+                    emails.add(
+                        LabeledEmail(
+                            email = readString(dis),
+                            label = readString(dis)
+                        )
+                    )
+                }
+                val addrCount = dis.readInt()
+                if (addrCount < 0 || addrCount > MAX_CHILD_LIST_COUNT) {
+                    throw IllegalStateException("Invalid cached addresses count: $addrCount")
+                }
+                val addresses = ArrayList<LabeledAddress>(addrCount)
+                for (j in 0 until addrCount) {
+                    addresses.add(
+                        LabeledAddress(
+                            address = readString(dis),
+                            label = readString(dis)
+                        )
+                    )
+                }
+                list.add(
+                    Contact(
+                        id = id,
+                        rawContactId = rawContactId,
+                        contactId = contactId,
+                        number = number,
+                        name = name,
+                        label = label,
+                        favorite = favorite,
+                        avatarText = avatarText,
+                        avatarBgValue = avatarBgValue,
+                        avatarTextColorValue = avatarTextColorValue,
+                        t9Mapping = t9Mapping,
+                        email = email,
+                        photoUri = photoUri,
+                        accountName = accountName,
+                        accountType = accountType,
+                        numbers = numbers,
+                        emails = emails,
+                        addresses = addresses,
+                        note = note,
+                        normalizedNumber = normalizedNumber,
+                        numberSuffix7 = numberSuffix7,
+                        sortKeyFirst = sortKeyFirst,
+                        sortKeyLast = sortKeyLast
+                    )
+                )
+            }
+            return list
+        }
     }
 
     private fun jsonToContact(json: JSONObject): Contact {

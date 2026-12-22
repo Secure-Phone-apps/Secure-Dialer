@@ -313,18 +313,44 @@ internal object InCallNotificationCoordinator {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val isMuted = CallManager.audioState.value?.isMuted ?: false
-        val isSpeaker = (CallManager.audioState.value?.route ?: CallAudioState.ROUTE_EARPIECE) == CallAudioState.ROUTE_SPEAKER
+        val audioState = CallManager.audioState.value
+        val isMuted = audioState?.isMuted ?: false
+        val currentRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE
+        val supportedMask = audioState?.supportedRouteMask ?: 0
+        val isSpeaker = currentRoute == CallAudioState.ROUTE_SPEAKER
+        val isBluetooth = currentRoute == CallAudioState.ROUTE_BLUETOOTH
         val isConference = CallManager.isConference(call) || CallManager.isConferenceActive.value
 
-        val speakerTitle = if (isSpeaker) service.getString(R.string.notif_action_earpiece) else service.getString(R.string.speaker)
+        val speakerTitle = when {
+            !isSpeaker -> service.getString(R.string.speaker)
+            CallAudioRouteCoordinator.shouldLabelSpeakerOffAsBluetooth(
+                isSpeaker = true,
+                supportedRouteMask = supportedMask,
+                autoRouteEnabled = CallAudioRouteCoordinator.isAutoRouteBluetoothEnabled(service)
+            ) -> service.getString(R.string.bluetooth)
+            else -> service.getString(R.string.notif_action_earpiece)
+        }
         val muteTitle = if (isMuted) service.getString(R.string.notif_action_unmute) else service.getString(R.string.mute)
 
         val contentTitle = if (isConference) service.getString(R.string.call_status_conference) else service.getString(R.string.call_status_ongoing)
-        val contentText = if (isConference) {
+        val baseContentText = if (isConference) {
             service.getString(R.string.notif_conference_active_text, displayName)
         } else {
             service.getString(R.string.notif_call_active_text, displayName)
+        }
+        val contentText = if (isBluetooth) {
+            val activeBtName = CallAudioRouteCoordinator.resolveActiveBluetoothEndpointName(
+                currentEndpointRaw = CallManager.currentCallEndpoint.value,
+                endpointsRaw = CallManager.getAvailableEndpointsSnapshot()
+            )
+            val btRouteText = if (activeBtName != null) {
+                service.getString(R.string.notif_on_bluetooth_device, activeBtName)
+            } else {
+                service.getString(R.string.notif_on_bluetooth)
+            }
+            "$baseContentText • $btRouteText"
+        } else {
+            baseContentText
         }
 
         val builder = NotificationCompat.Builder(service, MyInCallService.CHANNEL_ACTIVE)

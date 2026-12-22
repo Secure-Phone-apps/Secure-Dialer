@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -33,6 +37,9 @@ import java.util.concurrent.atomic.AtomicReference
 object CallLogCache {
     private const val CACHE_FILE_NAME = "call_log_fast_cache.json"
     private const val MAX_PERSISTED_RECORDS = 100
+    private val BINARY_MAGIC = byteArrayOf('C'.code.toByte(), 'L'.code.toByte(), 'B'.code.toByte(), '1'.code.toByte())
+    private const val BINARY_VERSION = 1
+    private const val MAX_STRING_BYTES = 65_536
 
     private val diskLock = Any()
     private val diskExecutor = Executors.newSingleThreadExecutor { runnable ->
@@ -184,14 +191,19 @@ object CallLogCache {
             }
             val decrypted = FastCacheCrypto.decrypt(context, rawBytes) ?: return emptyList()
             plainBytes = decrypted
-            val jsonStr = String(decrypted, Charsets.UTF_8)
-            val jsonArray = JSONArray(jsonStr)
-            val list = ArrayList<CallRecord>(jsonArray.length())
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.optJSONObject(i) ?: continue
-                list.add(jsonToCallRecord(obj))
+            if (hasBinaryHeader(decrypted)) {
+                decodeRecordsBinary(decrypted)
+            } else {
+                // Backward-compatible one-time read for legacy encrypted JSON cache
+                val jsonStr = String(decrypted, Charsets.UTF_8)
+                val jsonArray = JSONArray(jsonStr)
+                val list = ArrayList<CallRecord>(jsonArray.length())
+                for (i in 0 until jsonArray.length()) {
+                    val obj = jsonArray.optJSONObject(i) ?: continue
+                    list.add(jsonToCallRecord(obj))
+                }
+                list
             }
-            list
         } catch (e: Throwable) {
             DebugLog.w("CallLogCache", "Failed reading fast disk cache", e)
             emptyList()
@@ -208,11 +220,7 @@ object CallLogCache {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs()
             }
-            val jsonArray = JSONArray()
-            for (record in records) {
-                jsonArray.put(callRecordToJson(record))
-            }
-            val plainBytes = jsonArray.toString().toByteArray(Charsets.UTF_8)
+            val plainBytes = encodeRecordsBinary(records)
             val encrypted = try {
                 FastCacheCrypto.encrypt(context, plainBytes)
             } finally {
@@ -250,25 +258,119 @@ object CallLogCache {
         }
     }
 
-    private fun callRecordToJson(r: CallRecord): JSONObject = JSONObject().apply {
-        put("id", r.id)
-        put("name", r.name)
-        put("number", r.number)
-        put("label", r.label)
-        put("timestamp", r.timestamp)
-        put("type", r.type.name)
-        put("avatarText", r.avatarText)
-        put("avatarBgValue", r.avatarBgValue)
-        put("avatarTextColorValue", r.avatarTextColorValue)
-        put("duration", r.duration)
-        put("hasVoicemail", r.hasVoicemail)
-        put("photoUri", r.photoUri)
-        put("timestampMs", r.timestampMs)
-        put("isVerified", r.isVerified)
-        put("simSlot", r.simSlot)
-        put("numberPresentation", r.numberPresentation)
-        put("blockReason", r.blockReason)
-        put("callScreeningAppName", r.callScreeningAppName)
+    private fun hasBinaryHeader(bytes: ByteArray): Boolean {
+        if (bytes.size < BINARY_MAGIC.size) return false
+        for (i in BINARY_MAGIC.indices) {
+            if (bytes[i] != BINARY_MAGIC[i]) return false
+        }
+        return true
+    }
+
+    private fun writeString(dos: DataOutputStream, value: String) {
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        dos.writeInt(bytes.size)
+        if (bytes.isNotEmpty()) {
+            dos.write(bytes)
+        }
+    }
+
+    private fun readString(dis: DataInputStream): String {
+        val len = dis.readInt()
+        if (len < 0 || len > MAX_STRING_BYTES) {
+            throw IllegalStateException("Invalid cached string length: $len")
+        }
+        if (len == 0) return ""
+        val buf = ByteArray(len)
+        dis.readFully(buf)
+        return String(buf, Charsets.UTF_8)
+    }
+
+    private fun encodeRecordsBinary(records: List<CallRecord>): ByteArray {
+        val baos = ByteArrayOutputStream(records.size * 128 + 16)
+        DataOutputStream(baos).use { dos ->
+            dos.write(BINARY_MAGIC)
+            dos.writeInt(BINARY_VERSION)
+            dos.writeInt(records.size)
+            for (r in records) {
+                dos.writeInt(r.id)
+                writeString(dos, r.name)
+                writeString(dos, r.number)
+                writeString(dos, r.label)
+                writeString(dos, r.timestamp)
+                writeString(dos, r.type.name)
+                writeString(dos, r.avatarText)
+                dos.writeLong(r.avatarBgValue)
+                dos.writeLong(r.avatarTextColorValue)
+                dos.writeLong(r.duration)
+                dos.writeBoolean(r.hasVoicemail)
+                writeString(dos, r.photoUri)
+                dos.writeLong(r.timestampMs)
+                dos.writeBoolean(r.isVerified)
+                dos.writeInt(r.simSlot)
+                dos.writeInt(r.numberPresentation)
+                dos.writeInt(r.blockReason)
+                writeString(dos, r.callScreeningAppName)
+            }
+            dos.flush()
+        }
+        return baos.toByteArray()
+    }
+
+    private fun decodeRecordsBinary(bytes: ByteArray): List<CallRecord> {
+        DataInputStream(ByteArrayInputStream(bytes)).use { dis ->
+            val magic = ByteArray(BINARY_MAGIC.size)
+            dis.readFully(magic)
+            if (!magic.contentEquals(BINARY_MAGIC)) return emptyList()
+            val version = dis.readInt()
+            if (version != BINARY_VERSION) return emptyList()
+            val count = dis.readInt()
+            if (count < 0 || count > MAX_PERSISTED_RECORDS * 2) return emptyList()
+            val list = ArrayList<CallRecord>(count)
+            for (i in 0 until count) {
+                val id = dis.readInt()
+                val name = readString(dis)
+                val number = readString(dis)
+                val label = readString(dis)
+                val timestamp = readString(dis)
+                val typeName = readString(dis)
+                val callType = CallType.entries.find { it.name == typeName } ?: CallType.INCOMING
+                val avatarText = readString(dis)
+                val avatarBgValue = dis.readLong()
+                val avatarTextColorValue = dis.readLong()
+                val duration = dis.readLong()
+                val hasVoicemail = dis.readBoolean()
+                val photoUri = readString(dis)
+                val timestampMs = dis.readLong()
+                val isVerified = dis.readBoolean()
+                val simSlot = dis.readInt()
+                val numberPresentation = dis.readInt()
+                val blockReason = dis.readInt()
+                val callScreeningAppName = readString(dis)
+                list.add(
+                    CallRecord(
+                        id = id,
+                        name = name,
+                        number = number,
+                        label = label,
+                        timestamp = timestamp,
+                        type = callType,
+                        avatarText = avatarText,
+                        avatarBgValue = avatarBgValue,
+                        avatarTextColorValue = avatarTextColorValue,
+                        duration = duration,
+                        hasVoicemail = hasVoicemail,
+                        photoUri = photoUri,
+                        timestampMs = timestampMs,
+                        isVerified = isVerified,
+                        simSlot = simSlot,
+                        numberPresentation = numberPresentation,
+                        blockReason = blockReason,
+                        callScreeningAppName = callScreeningAppName
+                    )
+                )
+            }
+            return list
+        }
     }
 
     private fun jsonToCallRecord(json: JSONObject): CallRecord {

@@ -52,6 +52,16 @@ enum class FakeCallOverlayAction {
     HANG_UP
 }
 
+/**
+ * Origin of the displayed caller identity, ordered from least to most authoritative
+ * so async lookups can upgrade certainty without downgrading a resolved contact.
+ */
+enum class CallerIdentitySource {
+    UNKNOWN_UNSAVED,
+    CARRIER_ID,
+    SAVED_CONTACT
+}
+
 object CallManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var resolveDetailsJob: Job? = null
@@ -173,8 +183,17 @@ object CallManager {
     private val _callerLabel = MutableStateFlow("")
     val callerLabel: StateFlow<String> = _callerLabel.asStateFlow()
 
+    private val _callerIdentitySource = MutableStateFlow(CallerIdentitySource.UNKNOWN_UNSAVED)
+    val callerIdentitySource: StateFlow<CallerIdentitySource> = _callerIdentitySource.asStateFlow()
+
     fun setCallerName(name: String) {
         if (name.isNotBlank()) _callerName.value = name
+    }
+
+    fun updateCallerIdentitySource(source: CallerIdentitySource, allowDowngrade: Boolean = false) {
+        if (allowDowngrade || source.ordinal > _callerIdentitySource.value.ordinal) {
+            _callerIdentitySource.value = source
+        }
     }
 
     fun setCallerDetails(name: String, photoUri: String = "", label: String = "") {
@@ -370,6 +389,8 @@ object CallManager {
             _isConferenceActive.value = _calls.value.any { it.compatState() != Call.STATE_DISCONNECTED && isConference(it) } || isConference(call)
             _activeStartTimestamp.value = CallManagerHelper.resolveActiveStartTimestamp(call, _activeStartTimestamp.value)
 
+            resolveDetailsJob?.cancel(); resolveDetailsJob = null
+            resolveCnapJob?.cancel(); resolveCnapJob = null
             val ctx = appContext ?: inCallService?.applicationContext
             CallManagerCallbackHelper.applySelectedCallMetadata(
                 call = call, ctx = ctx,
@@ -377,7 +398,8 @@ object CallManager {
                 onCallerPhotoUri = { _callerPhotoUri.value = it }, onCallerLabel = { _callerLabel.value = it },
                 onSimSlotResolved = { _currentSimSlot.value = it }, onCallerCnapName = { _callerCnapName.value = it },
                 onPersistCnap = ::persistCnap, onResolveCnapAsync = ::resolveCnapAsync,
-                onResolveCallerDetailsAsync = ::resolveCallerDetailsAsync
+                onResolveCallerDetailsAsync = ::resolveCallerDetailsAsync,
+                onIdentitySourceResolved = { updateCallerIdentitySource(it, allowDowngrade = true) }
             )
             validateWaitingCallState()
         } else {
@@ -387,6 +409,7 @@ object CallManager {
             _callState.value = Call.STATE_DISCONNECTED
             _callerNumber.value = ""; _callerName.value = ""; _callerCnapName.value = ""
             _callerPhotoUri.value = ""; _callerLabel.value = ""
+            _callerIdentitySource.value = CallerIdentitySource.UNKNOWN_UNSAVED
             _activeStartTimestamp.value = 0L
             synchronized(callsLock) {
                 _isConferenceActive.value = false
@@ -404,7 +427,8 @@ object CallManager {
             scope = scope, ctx = ctx, number = number, cnap = cnap,
             onNameResolved = { _callerName.value = it },
             onPhotoResolved = { _callerPhotoUri.value = it },
-            onLabelResolved = { _callerLabel.value = it }
+            onLabelResolved = { _callerLabel.value = it },
+            onIdentitySourceResolved = { updateCallerIdentitySource(it, allowDowngrade = false) }
         )
     }
 
@@ -484,8 +508,18 @@ object CallManager {
     }
     fun getAvailableEndpointsSnapshot(): List<Any> = cachedEndpoints
 
-    fun routeAudio(targetRoute: Int, isUserAction: Boolean = true) {
-        CallAudioRouteCoordinator.routeAudio(inCallService, targetRoute, cachedEndpoints, isUserAction)
+    fun routeAudio(
+        targetRoute: Int,
+        isUserAction: Boolean = true,
+        preferredBluetoothId: String = ""
+    ) {
+        CallAudioRouteCoordinator.routeAudio(
+            inCallService = inCallService,
+            targetRoute = targetRoute,
+            availableEndpoints = cachedEndpoints,
+            isUserAction = isUserAction,
+            preferredBluetoothId = preferredBluetoothId
+        )
     }
 
     fun routeToEndpoint(endpoint: Any?, fallbackRoute: Int, isUserAction: Boolean = true) {
@@ -497,9 +531,9 @@ object CallManager {
             service != null &&
             endpoint is CallEndpoint
         ) {
-            if (fallbackRoute != CallAudioState.ROUTE_BLUETOOTH) {
+            if (fallbackRoute != CallAudioState.ROUTE_BLUETOOTH && isUserAction) {
                 try {
-                    CallAudioRouteCoordinator.clearStaleBluetoothHal(service)
+                    CallAudioRouteCoordinator.clearStaleBluetoothHal(service, force = true)
                 } catch (_: Exception) {}
             }
             if (CallAudioRouteCoordinator.Api34EndpointBridge.tryRequestSpecificEndpoint(service, endpoint)) {
@@ -574,13 +608,34 @@ object CallManager {
     fun setMuted(muted: Boolean) { inCallService?.setMuted(muted) }
 
     fun setSpeaker(speaker: Boolean) {
-        val defaultRoute = CallAudioRouteCoordinator.resolveDefaultFallbackRoute(_audioState.value?.supportedRouteMask ?: 0)
-        routeAudio(if (speaker) CallAudioState.ROUTE_SPEAKER else defaultRoute, isUserAction = true)
+        val mask = _audioState.value?.supportedRouteMask ?: 0
+        val preferBt = CallAudioRouteCoordinator.isAutoRouteBluetoothEnabled(appContext)
+        val targetRoute = if (speaker) {
+            CallAudioState.ROUTE_SPEAKER
+        } else {
+            CallAudioRouteCoordinator.resolveDefaultNonSpeakerRoute(mask, preferBluetooth = preferBt)
+        }
+        val preferredBtId = if (targetRoute == CallAudioState.ROUTE_BLUETOOTH) {
+            CallAudioRouteCoordinator.getPreferredBluetoothId(appContext)
+        } else {
+            ""
+        }
+        routeAudio(targetRoute, isUserAction = true, preferredBluetoothId = preferredBtId)
     }
 
     fun setBluetooth(bluetooth: Boolean) {
-        val defaultRoute = CallAudioRouteCoordinator.resolveDefaultFallbackRoute(_audioState.value?.supportedRouteMask ?: 0)
-        routeAudio(if (bluetooth) CallAudioState.ROUTE_BLUETOOTH else defaultRoute, isUserAction = true)
+        val mask = _audioState.value?.supportedRouteMask ?: 0
+        val targetRoute = if (bluetooth) {
+            CallAudioState.ROUTE_BLUETOOTH
+        } else {
+            CallAudioRouteCoordinator.resolveDefaultFallbackRoute(mask)
+        }
+        val preferredBtId = if (bluetooth) {
+            CallAudioRouteCoordinator.getPreferredBluetoothId(appContext)
+        } else {
+            ""
+        }
+        routeAudio(targetRoute, isUserAction = true, preferredBluetoothId = preferredBtId)
     }
 
     fun setHold(hold: Boolean) {
@@ -608,9 +663,23 @@ object CallManager {
     fun isEmergencyNumber(number: String, context: Context? = null): Boolean =
         OutgoingCallPlacementCoordinator.isEmergencyNumber(number, context ?: appContext)
 
+    private fun resolveOutgoingIdentitySource(number: String): CallerIdentitySource {
+        if (number.isBlank()) return CallerIdentitySource.UNKNOWN_UNSAVED
+        val cachedContact = ContactCache.getContact(number)
+        if (cachedContact != null && cachedContact.name.isNotBlank()) {
+            return CallerIdentitySource.SAVED_CONTACT
+        }
+        val cachedCnap = ContactCache.getCnapName(number)
+        if (!cachedCnap.isNullOrBlank()) {
+            return CallerIdentitySource.CARRIER_ID
+        }
+        return CallerIdentitySource.UNKNOWN_UNSAVED
+    }
+
     fun prepareOutgoingCall(name: String, number: String) {
         if (name.isNotBlank()) _callerName.value = name
         _callerNumber.value = number
+        _callerIdentitySource.value = resolveOutgoingIdentitySource(number)
         _callState.value = Call.STATE_DIALING
         disconnectCoordinator.onOutgoingCallPlaced()
     }
@@ -622,7 +691,11 @@ object CallManager {
         preResolvedActiveSims: List<SimAccountInfo>? = null
     ) {
         appContext = context.applicationContext
+        val numberChanged = _callerNumber.value != number
         _callerNumber.value = number
+        if (numberChanged || _callerIdentitySource.value == CallerIdentitySource.UNKNOWN_UNSAVED) {
+            _callerIdentitySource.value = resolveOutgoingIdentitySource(number)
+        }
         _callState.value = Call.STATE_DIALING
         disconnectCoordinator.onOutgoingCallPlaced()
         OutgoingCallPlacementCoordinator.placeCall(
