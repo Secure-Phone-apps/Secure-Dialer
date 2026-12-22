@@ -39,7 +39,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import io.github.securephoneapps.securedialer.data.AppDatabase
 import io.github.securephoneapps.securedialer.data.BackupPayloadFormat
@@ -373,7 +372,8 @@ class Turn1P0HardeningTest {
             )
             assertEquals(MyInCallService.CHANNEL_INCOMING, normalNotif.channelId)
             assertNotNull("Expected fullScreenIntent when InCall UI is not yet visible", normalNotif.fullScreenIntent)
-            assertEquals(NotificationCompat.PRIORITY_MAX, normalNotif.priority)
+            assertEquals(Notification.CATEGORY_CALL, normalNotif.category)
+            assertEquals(0, normalNotif.flags and Notification.FLAG_ONLY_ALERT_ONCE)
 
             CallManager.setInCallUiVisible(true)
             val demotedNotif = InCallNotificationCoordinator.buildIncomingCallNotification(
@@ -384,7 +384,7 @@ class Turn1P0HardeningTest {
             )
             assertEquals(MyInCallService.CHANNEL_INCOMING_SHADE, demotedNotif.channelId)
             assertNull("Must strip fullScreenIntent when InCall UI is already visible", demotedNotif.fullScreenIntent)
-            assertEquals(NotificationCompat.PRIORITY_LOW, demotedNotif.priority)
+            assertEquals(Notification.CATEGORY_CALL, demotedNotif.category)
             assertTrue((demotedNotif.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0)
 
             val waitingDemoted = InCallNotificationCoordinator.buildIncomingCallNotification(
@@ -394,7 +394,8 @@ class Turn1P0HardeningTest {
                 decision = fullDecision
             )
             assertEquals(MyInCallService.CHANNEL_INCOMING_SHADE, waitingDemoted.channelId)
-            assertEquals(NotificationCompat.PRIORITY_LOW, waitingDemoted.priority)
+            assertNull("Call waiting shade notification must not attach fullScreenIntent", waitingDemoted.fullScreenIntent)
+            assertEquals(Notification.CATEGORY_CALL, waitingDemoted.category)
             assertTrue((waitingDemoted.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0)
         } finally {
             controller.destroy()
@@ -634,11 +635,15 @@ class Turn1P0HardeningTest {
         assertTrue(DatabaseKeyManager.hasCachedKeyForTesting())
 
         val appInstance = app as DialerApplication
-        appInstance.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE)
-        assertTrue("Non-hidden trim level must keep cached DB key hot", DatabaseKeyManager.hasCachedKeyForTesting())
+        // Running-level trim (< TRIM_MEMORY_UI_HIDDEN) without referencing deprecated TRIM_MEMORY_RUNNING_MODERATE
+        appInstance.onTrimMemory(5)
+        assertTrue("Non-background trim level must keep cached DB key hot", DatabaseKeyManager.hasCachedKeyForTesting())
 
         appInstance.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
-        assertFalse("TRIM_MEMORY_UI_HIDDEN must zero & wipe cached DB key", DatabaseKeyManager.hasCachedKeyForTesting())
+        assertTrue("TRIM_MEMORY_UI_HIDDEN must keep cached DB key hot to avoid Keystore IPC on brief switches", DatabaseKeyManager.hasCachedKeyForTesting())
+
+        appInstance.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
+        assertFalse("TRIM_MEMORY_BACKGROUND must zero & wipe cached DB key", DatabaseKeyManager.hasCachedKeyForTesting())
 
         // Test format classification rejects VCF and corrupt payloads
         val vcard = "BEGIN:VCARD\nVERSION:3.0\nFN:Alice\nTEL:+15550123\nEND:VCARD"

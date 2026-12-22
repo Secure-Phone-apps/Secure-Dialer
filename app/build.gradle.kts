@@ -190,6 +190,10 @@ android {
   }
 }
 
+ksp {
+  arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.absolutePath)
+}
+
 configurations.all {
   resolutionStrategy {
     force("org.bouncycastle:bcprov-jdk18on:1.84")

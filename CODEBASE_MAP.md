@@ -22,8 +22,8 @@
 - `gradle/libs.versions.toml`: Central Version Catalog declaring library dependencies, AndroidX plugins (including `coreSplashscreen = "1.2.0"`), and compiler versions.
   - *Key Symbols:* `[versions]`, `[libraries]`, `[plugins]`, `[bundles]`, `androidx-core-splashscreen`
 
-- `app/build.gradle.kts`: Application module build configuration defining SDK versions, Jetpack Compose compiler, SQLCipher, Room, and signing configs.
-  - *Key Symbols:* `android`, `defaultConfig`, `buildTypes`, `compileOptions`, `composeOptions`, `dependencies`
+- `app/build.gradle.kts`: Application module build configuration defining SDK versions, Jetpack Compose compiler, KSP `room.schemaLocation`, SQLCipher, Room, and signing configs.
+  - *Key Symbols:* `android`, `defaultConfig`, `buildTypes`, `compileOptions`, `composeOptions`, `ksp`, `dependencies`
 
 - `app/src/main/AndroidManifest.xml`: Application manifest declaring Telecom InCallService, CallScreeningService, hardware permissions, and main activities.
   - *Key Symbols:* `<manifest>`, `<uses-permission>`, `MainActivity`, `InCallActivity`, `MyInCallService`, `SecureCallScreeningService`

@@ -76,7 +76,7 @@ fun InCallKeypad(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(if (adaptive.isTightVerticalSpace) 6.dp else 16.dp),
+            .padding(if (adaptive.isTightVerticalSpace) 4.dp else 16.dp),
         shape = MaterialTheme.shapes.large,
         border = if (isAmoled) BorderStroke(1.dp, AmoledOutlineVariant) else null,
         colors = CardDefaults.cardColors(
@@ -87,7 +87,7 @@ fun InCallKeypad(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(
                 horizontal = if (adaptive.isVeryNarrowWidth) 12.dp else 20.dp,
-                vertical = if (adaptive.isTightVerticalSpace) 10.dp else 16.dp
+                vertical = if (adaptive.isTightVerticalSpace) 6.dp else 16.dp
             )
         ) {
             // Header with localized fallback, overflow protection, and 48dp accessible clear button
@@ -95,7 +95,7 @@ fun InCallKeypad(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = if (adaptive.isTightVerticalSpace) 4.dp else 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -138,7 +138,7 @@ fun InCallKeypad(
             }
 
             Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (adaptive.isTightVerticalSpace) 4.dp else 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -167,7 +167,7 @@ fun InCallKeypad(
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (adaptive.isTightVerticalSpace) 6.dp else 12.dp))
+            Spacer(modifier = Modifier.height(if (adaptive.isTightVerticalSpace) 4.dp else 12.dp))
 
             TextButton(
                 onClick = onClose,

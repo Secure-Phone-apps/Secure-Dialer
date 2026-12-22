@@ -101,7 +101,7 @@ fun InCallBottomBar(
                     .fillMaxWidth()
                     .padding(
                         horizontal = if (adaptive.isVeryNarrowWidth) 16.dp else 28.dp,
-                        vertical = if (adaptive.isTightVerticalSpace) 8.dp else 16.dp
+                        vertical = if (adaptive.isTightVerticalSpace) 4.dp else 16.dp
                     ),
                 horizontalArrangement = if (incomingMode) Arrangement.SpaceBetween else Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically

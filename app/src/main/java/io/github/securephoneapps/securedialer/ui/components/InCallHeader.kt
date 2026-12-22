@@ -46,6 +46,7 @@ import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
+import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
 import io.github.securephoneapps.securedialer.ui.theme.SquircleShape
 import io.github.securephoneapps.securedialer.util.LocaleHelper
@@ -61,7 +62,8 @@ fun CallDurationText(
     fallbackFormattedTime: String = "",
     isFake: Boolean = false,
     fakeState: String = "RINGING",
-    fakeActiveStartTimestamp: Long = 0L
+    fakeActiveStartTimestamp: Long = 0L,
+    compact: Boolean = false
 ) {
     if (callState != Call.STATE_ACTIVE && callState != Call.STATE_HOLDING) return
 
@@ -100,7 +102,7 @@ fun CallDurationText(
 
     Text(
         text = formatted,
-        style = MaterialTheme.typography.headlineMedium,
+        style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.SemiBold
     )
@@ -132,9 +134,10 @@ fun InCallHeader(
     val allCalls by CallManager.calls.collectAsStateWithLifecycle()
     val currentCallObj by CallManager.currentCall.collectAsStateWithLifecycle()
     val trackedIdentitySource by CallManager.callerIdentitySource.collectAsStateWithLifecycle()
+    val compactHeader = LocalAdaptiveLayout.current.isTightVerticalSpace
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(top = 8.dp)
+        modifier = Modifier.padding(top = if (compactHeader) 2.dp else 8.dp)
     ) {
         val unknownLabel = stringResource(R.string.unknown)
         val conferenceLabel = stringResource(R.string.call_status_conference)
@@ -246,31 +249,86 @@ fun InCallHeader(
             label = "incall_status_pill_bg"
         )
 
-        Surface(
-            shape = AppShapes.Chip,
-            color = statusPillBg,
-            modifier = Modifier.padding(horizontal = 4.dp)
+        val handlePresentation = remember(currentCallObj, isFake) {
+            if (isFake) null else currentCallObj?.details?.handlePresentation
+        }
+        val isEmergencyCall = remember(contactNumber, context) {
+            contactNumber.isNotBlank() && CallManager.isEmergencyNumber(contactNumber, context)
+        }
+        val showIdentityBadge = shouldShowCallerIdentityBadge(
+            contactNumber = contactNumber,
+            unknownLabel = unknownLabel,
+            isConference = isConference,
+            participantsSize = participants.size,
+            callState = callState,
+            numberPresentation = handlePresentation,
+            isEmergency = isEmergencyCall
+        )
+        val effectiveIdentitySource = remember(
+            callerIdentitySource,
+            trackedIdentitySource,
+            isFake,
+            contactNumber,
+            contacts,
+            context
         ) {
-            AnimatedContent(
-                targetState = displayHeader,
-                transitionSpec = {
-                    MotionTokens.callStatusEnter().togetherWith(MotionTokens.callStatusExit())
-                },
-                label = "incall_status_text_transition"
-            ) { statusLabel ->
-                Text(
-                    text = statusLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = headerColor,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+            when {
+                callerIdentitySource != null -> callerIdentitySource
+                isFake -> {
+                    val isSaved = ContactCache.getContact(contactNumber)?.name?.isNotBlank() == true ||
+                        contacts.any { PhoneFormatHelper.isSameCaller(it.number, contactNumber, context) }
+                    if (isSaved) CallerIdentitySource.SAVED_CONTACT else CallerIdentitySource.UNKNOWN_UNSAVED
+                }
+                trackedIdentitySource != CallerIdentitySource.UNKNOWN_UNSAVED -> trackedIdentitySource
+                ContactCache.getContact(contactNumber)?.name?.isNotBlank() == true -> CallerIdentitySource.SAVED_CONTACT
+                else -> CallerIdentitySource.UNKNOWN_UNSAVED
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        val renderStatusPill: @Composable () -> Unit = {
+            Surface(
+                shape = AppShapes.Chip,
+                color = statusPillBg,
+                modifier = Modifier.padding(horizontal = if (compactHeader) 0.dp else 4.dp)
+            ) {
+                AnimatedContent(
+                    targetState = displayHeader,
+                    transitionSpec = {
+                        MotionTokens.callStatusEnter().togetherWith(MotionTokens.callStatusExit())
+                    },
+                    label = "incall_status_text_transition"
+                ) { statusLabel ->
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = headerColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(
+                            horizontal = if (compactHeader) 8.dp else 10.dp,
+                            vertical = if (compactHeader) 2.dp else 4.dp
+                        )
+                    )
+                }
+            }
+        }
+
+        if (compactHeader && showIdentityBadge) {
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                renderStatusPill()
+                CallerIdentityBadge(source = effectiveIdentitySource, compact = true)
+            }
+        } else {
+            renderStatusPill()
+        }
+
+        Spacer(modifier = Modifier.height(if (compactHeader) 2.dp else 8.dp))
 
         val displayName = if (isConference || participants.size > 1) {
             if (participants.size >= 2) {
@@ -296,7 +354,7 @@ fun InCallHeader(
 
         Text(
             text = displayName,
-            style = MaterialTheme.typography.headlineLarge,
+            style = if (compactHeader) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -304,7 +362,9 @@ fun InCallHeader(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        if (!compactHeader) {
+            Spacer(modifier = Modifier.height(4.dp))
+        }
 
         val displaySubtitle = if (isConference || participants.size > 1) {
             if (participants.size > 2) {
@@ -325,49 +385,14 @@ fun InCallHeader(
         if (displaySubtitle.isNotEmpty()) {
             Text(
                 text = LocaleHelper.formatLtrIsolate(displaySubtitle),
-                style = MaterialTheme.typography.bodyLarge,
+                style = if (compactHeader) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2
             )
         }
 
-        val handlePresentation = remember(currentCallObj, isFake) {
-            if (isFake) null else currentCallObj?.details?.handlePresentation
-        }
-        val isEmergencyCall = remember(contactNumber, context) {
-            contactNumber.isNotBlank() && CallManager.isEmergencyNumber(contactNumber, context)
-        }
-        val showIdentityBadge = shouldShowCallerIdentityBadge(
-            contactNumber = contactNumber,
-            unknownLabel = unknownLabel,
-            isConference = isConference,
-            participantsSize = participants.size,
-            callState = callState,
-            numberPresentation = handlePresentation,
-            isEmergency = isEmergencyCall
-        )
-        if (showIdentityBadge) {
-            val effectiveIdentitySource = remember(
-                callerIdentitySource,
-                trackedIdentitySource,
-                isFake,
-                contactNumber,
-                contacts,
-                context
-            ) {
-                when {
-                    callerIdentitySource != null -> callerIdentitySource
-                    isFake -> {
-                        val isSaved = ContactCache.getContact(contactNumber)?.name?.isNotBlank() == true ||
-                            contacts.any { PhoneFormatHelper.isSameCaller(it.number, contactNumber, context) }
-                        if (isSaved) CallerIdentitySource.SAVED_CONTACT else CallerIdentitySource.UNKNOWN_UNSAVED
-                    }
-                    trackedIdentitySource != CallerIdentitySource.UNKNOWN_UNSAVED -> trackedIdentitySource
-                    ContactCache.getContact(contactNumber)?.name?.isNotBlank() == true -> CallerIdentitySource.SAVED_CONTACT
-                    else -> CallerIdentitySource.UNKNOWN_UNSAVED
-                }
-            }
+        if (showIdentityBadge && !compactHeader) {
             Spacer(modifier = Modifier.height(6.dp))
             CallerIdentityBadge(source = effectiveIdentitySource)
         }
@@ -403,7 +428,7 @@ fun InCallHeader(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(if (compactHeader) 2.dp else 8.dp))
 
         AnimatedVisibility(
             visible = callState == Call.STATE_ACTIVE || callState == Call.STATE_HOLDING,
@@ -416,7 +441,8 @@ fun InCallHeader(
                 fallbackFormattedTime = formattedTime,
                 isFake = isFake,
                 fakeState = fakeState,
-                fakeActiveStartTimestamp = fakeActiveStartTimestamp
+                fakeActiveStartTimestamp = fakeActiveStartTimestamp,
+                compact = compactHeader
             )
         }
 
@@ -605,7 +631,8 @@ internal fun shouldShowCallerIdentityBadge(
 @Composable
 internal fun CallerIdentityBadge(
     source: CallerIdentitySource,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     AnimatedContent(
         targetState = source,
@@ -644,7 +671,7 @@ internal fun CallerIdentityBadge(
             color = containerColor,
             border = BorderStroke(0.5.dp, borderColor),
             modifier = Modifier
-                .padding(horizontal = 4.dp)
+                .padding(horizontal = if (compact) 0.dp else 4.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = label
                 }
@@ -653,7 +680,10 @@ internal fun CallerIdentityBadge(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 7.dp else 9.dp,
+                    vertical = if (compact) 2.dp else 3.dp
+                )
             ) {
                 Icon(
                     imageVector = icon,

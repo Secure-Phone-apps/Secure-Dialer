@@ -217,7 +217,9 @@ object CallAudioRouteCoordinator {
         // Case 1: Unexpected drop off Bluetooth (buds powered off, out of range, SCO failure)
         if (previousRoute == CallAudioState.ROUTE_BLUETOOTH && currentRoute != CallAudioState.ROUTE_BLUETOOTH) {
             // Transient SCO blip / car-stereo renegotiation: do not force Earpiece while BT is still supported
-            if ((supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0) return null
+            // and the current fallback route is actually supported (never trap earpiece-less tablets on ROUTE_EARPIECE).
+            val isCurrentRouteSupported = currentRoute != 0 && (supportedRouteMask and currentRoute) != 0
+            if ((supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0 && isCurrentRouteSupported) return null
             val wiredSupported = (supportedRouteMask and CallAudioState.ROUTE_WIRED_HEADSET) != 0
             if (currentRoute == CallAudioState.ROUTE_WIRED_HEADSET) return null
             if (currentRoute == CallAudioState.ROUTE_SPEAKER && !wiredSupported &&
