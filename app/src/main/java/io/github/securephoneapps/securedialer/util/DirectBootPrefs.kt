@@ -72,22 +72,34 @@ object DirectBootPrefs {
             return deCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
         }
 
-        val dePrefs = try {
-            if (deCtx === appCtx) null else deCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
-        } catch (_: Throwable) {
-            null
-        } ?: return cePrefs
+        val resolveMirrorPrefs: () -> SharedPreferences? = {
+            if (deCtx === appCtx) {
+                null
+            } else {
+                try {
+                    deCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+        }
 
         val syncLock = lockFor(name)
+        val wrapper = DualSyncSharedPreferences(
+            primary = cePrefs,
+            mirrorResolver = resolveMirrorPrefs,
+            syncLock = syncLock
+        )
         if (syncedPrefsNames.add(name)) {
             backgroundMirrorExecutor.execute {
+                val dePrefs = wrapper.getOrResolveMirror() ?: return@execute
                 synchronized(syncLock) {
                     copyMissingOrChangedEntries(source = cePrefs, target = dePrefs)
                 }
             }
         }
 
-        return DualSyncSharedPreferences(primary = cePrefs, mirror = dePrefs, syncLock = syncLock)
+        return wrapper
     }
 
     fun syncAllToDeviceProtectedStorage(context: Context) {
@@ -157,9 +169,19 @@ object DirectBootPrefs {
 
     private class DualSyncSharedPreferences(
         private val primary: SharedPreferences,
-        private val mirror: SharedPreferences,
+        private val mirrorResolver: () -> SharedPreferences?,
         private val syncLock: Any
     ) : SharedPreferences {
+
+        @Volatile
+        private var cachedMirror: SharedPreferences? = null
+
+        fun getOrResolveMirror(): SharedPreferences? {
+            cachedMirror?.let { return it }
+            return synchronized(syncLock) {
+                cachedMirror ?: mirrorResolver()?.also { cachedMirror = it }
+            }
+        }
 
         override fun getAll(): MutableMap<String, *> = primary.all
         override fun getString(key: String?, defValue: String?): String? =
@@ -184,18 +206,18 @@ object DirectBootPrefs {
         }
 
         override fun edit(): SharedPreferences.Editor =
-            DualSyncEditor(primary.edit(), mirror.edit(), syncLock)
+            DualSyncEditor(primary.edit(), getOrResolveMirror()?.edit(), syncLock)
     }
 
     private class DualSyncEditor(
         private val primary: SharedPreferences.Editor,
-        private val mirror: SharedPreferences.Editor,
+        private val mirror: SharedPreferences.Editor?,
         private val syncLock: Any
     ) : SharedPreferences.Editor {
 
         override fun putString(key: String?, value: String?): SharedPreferences.Editor = apply {
             primary.putString(key, value)
-            mirror.putString(key, value)
+            mirror?.putString(key, value)
         }
 
         override fun putStringSet(
@@ -203,44 +225,44 @@ object DirectBootPrefs {
             values: MutableSet<String>?
         ): SharedPreferences.Editor = apply {
             primary.putStringSet(key, values)
-            mirror.putStringSet(key, values)
+            mirror?.putStringSet(key, values)
         }
 
         override fun putInt(key: String?, value: Int): SharedPreferences.Editor = apply {
             primary.putInt(key, value)
-            mirror.putInt(key, value)
+            mirror?.putInt(key, value)
         }
 
         override fun putLong(key: String?, value: Long): SharedPreferences.Editor = apply {
             primary.putLong(key, value)
-            mirror.putLong(key, value)
+            mirror?.putLong(key, value)
         }
 
         override fun putFloat(key: String?, value: Float): SharedPreferences.Editor = apply {
             primary.putFloat(key, value)
-            mirror.putFloat(key, value)
+            mirror?.putFloat(key, value)
         }
 
         override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor = apply {
             primary.putBoolean(key, value)
-            mirror.putBoolean(key, value)
+            mirror?.putBoolean(key, value)
         }
 
         override fun remove(key: String?): SharedPreferences.Editor = apply {
             primary.remove(key)
-            mirror.remove(key)
+            mirror?.remove(key)
         }
 
         override fun clear(): SharedPreferences.Editor = apply {
             primary.clear()
-            mirror.clear()
+            mirror?.clear()
         }
 
         override fun commit(): Boolean {
             return synchronized(syncLock) {
                 val ok = primary.commit()
                 try {
-                    if (!mirror.commit()) {
+                    if (mirror != null && !mirror.commit()) {
                         DebugLog.w(TAG, "DualSyncEditor mirror commit returned false")
                     }
                 } catch (t: Throwable) {
@@ -254,7 +276,7 @@ object DirectBootPrefs {
             synchronized(syncLock) {
                 primary.apply()
                 try {
-                    mirror.apply()
+                    mirror?.apply()
                 } catch (t: Throwable) {
                     DebugLog.w(TAG, "DualSyncEditor mirror apply failed", t)
                 }

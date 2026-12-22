@@ -26,6 +26,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -108,7 +109,13 @@ class MainActivity : BaseDialerActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashStartUptimeMs = SystemClock.uptimeMillis()
+        val androidxSplash = installSplashScreen()
+        androidxSplash.setKeepOnScreenCondition {
+            !AppDatabase.isRobolectricEnvironment() &&
+                !CallLogCache.diskLoadFinishedFlow.value &&
+                (SystemClock.uptimeMillis() - splashStartUptimeMs) < 100L
+        }
         super.onCreate(savedInstanceState)
         CallManager.appContext = applicationContext
 

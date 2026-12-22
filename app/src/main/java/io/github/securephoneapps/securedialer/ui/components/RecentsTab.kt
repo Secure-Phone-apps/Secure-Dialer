@@ -292,6 +292,11 @@ fun RecentsTabContent(
 
                     val isListCurrentlyEmpty = (callHistoryPaged?.itemCount ?: 0) == 0 && callRecords.isEmpty()
                     val showInitialSkeleton = isListCurrentlyEmpty && !isInitialLoadComplete && hasPermission
+                    var isFirstFrameSettled by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        withFrameNanos { }
+                        isFirstFrameSettled = true
+                    }
 
                     LazyColumn(
                         state = listState,
@@ -310,7 +315,7 @@ fun RecentsTabContent(
                             item(key = "recents_summary_dashboard", contentType = "summary_dashboard") {
                                 CallLogSummaryDashboard(
                                     callRecords = callRecords,
-                                    viewModel = viewModel,
+                                    viewModel = if (isFirstFrameSettled) viewModel else null,
                                     modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                                 )
                             }

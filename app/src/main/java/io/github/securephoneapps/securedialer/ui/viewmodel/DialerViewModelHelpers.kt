@@ -136,6 +136,7 @@ internal object DialerViewModelHelpers {
                 }
             }
             vm.hydrateSettingsFromRoom()
+            kotlinx.coroutines.delay(300L)
             DialerPreferenceActionHelper.ensureDefaultQuickResponses(repository)
         }
     }

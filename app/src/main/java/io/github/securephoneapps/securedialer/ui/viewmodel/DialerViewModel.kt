@@ -227,25 +227,33 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         DialerPreferenceActionHelper.persistContactNameFormat(repository, prefs, viewModelScope, format)
     }
 
-    val contactsPaged: Flow<PagingData<Contact>> = DialerViewModelHelpers.createContactsPagedFlow(
-        repository, viewModelScope, _searchQueryFlow, _selectedAccountFilterFlow, _contactNameFormatFlow
-    )
+    val contactsPaged: Flow<PagingData<Contact>> by lazy {
+        DialerViewModelHelpers.createContactsPagedFlow(
+            repository, viewModelScope, _searchQueryFlow, _selectedAccountFilterFlow, _contactNameFormatFlow
+        )
+    }
     val callHistoryPaged: Flow<PagingData<CallRecord>> = DialerViewModelHelpers.createCallHistoryPagedFlow(
         repository, viewModelScope, _searchQueryFlow, _recentsFilterFlow
     )
-    val favoriteContacts: StateFlow<List<Contact>> =
+    val favoriteContacts: StateFlow<List<Contact>> by lazy {
         DialerViewModelHelpers.createFavoriteContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
-    val allContactsFlow: StateFlow<List<Contact>> =
+    }
+    val allContactsFlow: StateFlow<List<Contact>> by lazy {
         DialerViewModelHelpers.createAllContactsFlow(repository, viewModelScope, _contactNameFormatFlow)
-    val contactIndexEntriesFlow: StateFlow<List<ContactIndexEntry>> =
+    }
+    val contactIndexEntriesFlow: StateFlow<List<ContactIndexEntry>> by lazy {
         DialerViewModelHelpers.createContactIndexEntriesFlow(repository, viewModelScope, _selectedAccountFilterFlow, _contactNameFormatFlow)
-    val privateContactsCountFlow: StateFlow<Int> =
+    }
+    val privateContactsCountFlow: StateFlow<Int> by lazy {
         repository.getPrivateContactsCountFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    }
     val allCallHistoryFlow: StateFlow<List<CallRecord>> =
         repository.getAllCallHistoryFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.getInitialCallRecords())
-    val dialpadMatches: StateFlow<List<DialpadMatch>> = DialerViewModelHelpers.createDialpadMatchesFlow(
-        viewModelScope, allContactsFlow, allCallHistoryFlow, _dialpadInputFlow, _contactNameFormatFlow
-    )
+    val dialpadMatches: StateFlow<List<DialpadMatch>> by lazy {
+        DialerViewModelHelpers.createDialpadMatchesFlow(
+            viewModelScope, allContactsFlow, allCallHistoryFlow, _dialpadInputFlow, _contactNameFormatFlow
+        )
+    }
 
     suspend fun loadContactsByIds(ids: Collection<Long>): List<Contact> =
         repository.getContactsByIds(ids)
@@ -376,11 +384,21 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
 
     val blockedNumbersFlow: StateFlow<List<BlockedNumber>> = repository.getBlockedNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     // Kept Lazily because MainScreen.initiateCall reads speedDialFlow.value synchronously outside Dialpad composition.
-    val speedDialFlow: StateFlow<List<SpeedDial>> = repository.getSpeedDial().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-    val quickResponsesFlow: StateFlow<List<QuickResponse>> = repository.getQuickResponses().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val notesFlow: StateFlow<List<CallNote>> = repository.getAllCallNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val spamFlow: StateFlow<List<SpamNumber>> = repository.getAllSpamNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val remindersFlow: StateFlow<List<CallReminder>> = repository.getAllReminders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val speedDialFlow: StateFlow<List<SpeedDial>> by lazy {
+        repository.getSpeedDial().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    }
+    val quickResponsesFlow: StateFlow<List<QuickResponse>> by lazy {
+        repository.getQuickResponses().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+    val notesFlow: StateFlow<List<CallNote>> by lazy {
+        repository.getAllCallNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+    val spamFlow: StateFlow<List<SpamNumber>> by lazy {
+        repository.getAllSpamNumbers().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+    val remindersFlow: StateFlow<List<CallReminder>> by lazy {
+        repository.getAllReminders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
     init {
         DialerViewModelHelpers.initializeViewModel(this, repository, prefs, customSimLabels, viewModelScope)

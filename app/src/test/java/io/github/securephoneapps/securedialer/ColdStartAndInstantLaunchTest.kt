@@ -96,6 +96,8 @@ class ColdStartAndInstantLaunchTest {
         )
         assertTrue(activity.theme.resolveAttribute(android.R.attr.windowSplashScreenAnimatedIcon, tv, true))
         assertEquals(R.drawable.ic_launcher_foreground, tv.resourceId)
+        assertTrue(activity.theme.resolveAttribute(android.R.attr.windowSplashScreenIconBackgroundColor, tv, true))
+        assertEquals(R.color.splash_icon_bg, tv.resourceId)
     }
 
     @Test

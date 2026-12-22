@@ -45,9 +45,7 @@ class DialerApplication : Application() {
                     warmKey?.fill(0)
                 }
             }
-            launch(Dispatchers.IO) {
-                CallLogCache.init(this@DialerApplication)
-            }
+            CallLogCache.init(this@DialerApplication)
             launch(Dispatchers.IO) {
                 ContactCache.init(this@DialerApplication)
                 DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
