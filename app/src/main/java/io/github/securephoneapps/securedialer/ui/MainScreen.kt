@@ -55,7 +55,8 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     viewModel: DialerViewModel,
     onShowRestrictedSettings: () -> Unit,
-    isDefaultDialer: Boolean
+    isDefaultDialer: Boolean,
+    onMeaningfulContentReady: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -213,6 +214,13 @@ fun MainScreen(
         val currentSlotKey = tabSlots.getOrElse(selectedTab) { "RECENTS" }
 
         val isFakeCallActive = viewModel.isFakeCallActive.value
+        val isStartupCallUiActive = isCallActive || isFakeCallActive
+        LaunchedEffect(isStartupCallUiActive) {
+            if (isStartupCallUiActive) {
+                withFrameNanos { }
+                onMeaningfulContentReady("active_call_ui")
+            }
+        }
         val isRecentsVisible = currentSlotKey == "RECENTS" &&
             !isSettingsVisible &&
             !isCallActive &&
@@ -445,6 +453,7 @@ fun MainScreen(
                             editContactLabel = it.label
                             isEditContactDialogVisible = true
                         },
+                        onMeaningfulContentReady = onMeaningfulContentReady,
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     )
 

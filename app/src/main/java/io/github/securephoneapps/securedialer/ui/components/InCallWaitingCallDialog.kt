@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,6 +49,7 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
@@ -260,7 +260,7 @@ fun InCallWaitingCallDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.VolumeDown,
+                        imageVector = AppTelephonyIcons.VolumeDown,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                         modifier = Modifier.size(14.dp)

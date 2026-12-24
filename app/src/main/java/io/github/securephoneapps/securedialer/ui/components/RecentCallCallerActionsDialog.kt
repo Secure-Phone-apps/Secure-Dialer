@@ -21,11 +21,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -46,6 +43,8 @@ import io.github.securephoneapps.securedialer.formatContactName
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledNumber
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHighest
@@ -172,7 +171,7 @@ internal fun RecentCallCallerActionsDialog(
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Message,
+                                        imageVector = AppIcons.Message,
                                         contentDescription = stringResource(R.string.send_sms),
                                         tint = MaterialTheme.colorScheme.secondary,
                                         modifier = Modifier.size(18.dp)
@@ -186,7 +185,7 @@ internal fun RecentCallCallerActionsDialog(
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.ContentCopy,
+                                        imageVector = AppTelephonyIcons.ContentCopy,
                                         contentDescription = stringResource(R.string.action_copy_number),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
@@ -307,7 +306,7 @@ internal fun RecentCallCallerActionsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                            Icon(AppIcons.Message, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                             Text(
                                 text = stringResource(R.string.send_sms),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -336,7 +335,7 @@ internal fun RecentCallCallerActionsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(AppTelephonyIcons.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 text = stringResource(R.string.action_copy_number),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -377,7 +376,7 @@ internal fun RecentCallCallerActionsDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
-                                imageVector = if (isSavedContact) Icons.Default.Edit else Icons.Default.PersonAdd,
+                                imageVector = if (isSavedContact) Icons.Default.Edit else AppIcons.PersonAdd,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.tertiary
                             )

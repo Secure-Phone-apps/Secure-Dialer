@@ -501,6 +501,9 @@ interface DialerDao {
     @Query("SELECT COUNT(*) FROM call_history")
     suspend fun getCallLogCount(): Int
 
+    @Query("SELECT COUNT(*) FROM call_history WHERE id > 0")
+    suspend fun getSystemCallLogCount(): Int
+
     @Query("SELECT MAX(id) FROM call_history")
     suspend fun getMaxCallLogId(): Int?
 

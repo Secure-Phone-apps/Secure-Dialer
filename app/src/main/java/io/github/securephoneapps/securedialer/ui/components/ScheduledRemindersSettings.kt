@@ -32,12 +32,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.NotificationAdd
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -192,7 +190,7 @@ fun ScheduledRemindersSettings(
                 if (activeReminders.isEmpty()) {
                     item(key = "active_empty") {
                         SettingsEmptyState(
-                            icon = Icons.Default.NotificationAdd,
+                            icon = AppTelephonyIcons.NotificationAdd,
                             title = stringResource(R.string.no_active_reminders_title),
                             description = stringResource(R.string.no_active_reminders_desc),
                             tintColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -238,7 +236,7 @@ fun ScheduledRemindersSettings(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            imageVector = Icons.Default.Alarm,
+                                            imageVector = AppTelephonyIcons.Alarm,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
@@ -253,7 +251,7 @@ fun ScheduledRemindersSettings(
                                     Toast.makeText(context, context.getString(R.string.toast_reminder_cancelled), Toast.LENGTH_SHORT).show()
                                 }) {
                                     Icon(
-                                        imageVector = Icons.Default.Cancel,
+                                        imageVector = AppTelephonyIcons.Cancel,
                                         contentDescription = stringResource(R.string.btn_cancel),
                                         tint = MaterialTheme.colorScheme.error
                                     )

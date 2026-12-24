@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.DialpadMatch
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import io.github.securephoneapps.securedialer.ui.theme.*
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.DebugLog
@@ -248,7 +248,7 @@ fun DialpadTabContent(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.ContentPaste,
+                                imageVector = AppSettingsIcons.ContentPaste,
                                 contentDescription = stringResource(R.string.dialpad_paste),
                                 modifier = Modifier.size(22.dp)
                             )
@@ -339,7 +339,7 @@ fun DialpadTabContent(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Backspace,
+                                        imageVector = AppIcons.Backspace,
                                         contentDescription = stringResource(R.string.dialpad_clear),
                                         modifier = Modifier.size(24.dp)
                                     )

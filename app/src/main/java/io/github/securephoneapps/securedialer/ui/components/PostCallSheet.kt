@@ -22,9 +22,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -49,6 +48,7 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.PostCallData
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutline
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -254,7 +254,7 @@ fun PostCallSheet(
                     val waChipBg = getWhatsAppAccentColor().copy(alpha = 0.20f)
                     val waChipFg = checkContrast(getWhatsAppAccentColor(), compositeOver(waChipBg, resolvedCardBg))
                     PostCallActionChip(
-                        icon = Icons.AutoMirrored.Filled.Chat,
+                        icon = AppIcons.Chat,
                         label = stringResource(R.string.whatsapp_standard),
                         containerColor = waChipBg,
                         contentColor = waChipFg,
@@ -286,7 +286,7 @@ fun PostCallSheet(
                     val smsChipBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
                     val smsChipFg = checkContrast(MaterialTheme.colorScheme.onSecondaryContainer, compositeOver(smsChipBg, resolvedCardBg))
                     PostCallActionChip(
-                        icon = Icons.AutoMirrored.Filled.Message,
+                        icon = AppIcons.Message,
                         label = stringResource(R.string.post_call_sms_chip),
                         containerColor = smsChipBg,
                         contentColor = smsChipFg,
@@ -310,7 +310,7 @@ fun PostCallSheet(
                         val saveChipBg = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
                         val saveChipFg = checkContrast(MaterialTheme.colorScheme.onTertiaryContainer, compositeOver(saveChipBg, resolvedCardBg))
                         PostCallActionChip(
-                            icon = Icons.Default.PersonAdd,
+                            icon = AppIcons.PersonAdd,
                             label = stringResource(R.string.btn_save),
                             containerColor = saveChipBg,
                             contentColor = saveChipFg,

@@ -19,8 +19,7 @@ package io.github.securephoneapps.securedialer.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SimCard
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,7 +65,7 @@ fun SettingsPreferredSimRow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.SimCard,
+                    imageVector = AppTelephonyIcons.SimCard,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(20.dp)

@@ -28,9 +28,7 @@ import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Cancel
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -296,7 +294,7 @@ fun FakeCallSettings(
                 shape = SquircleShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Icon(Icons.Default.AccessTime, contentDescription = null)
+                Icon(AppTelephonyIcons.AccessTime, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 val btnText = if (repeatCount > 1) {
                     pluralStringResource(R.plurals.schedule_sequential_calls, repeatCount, repeatCount)
@@ -319,7 +317,7 @@ fun FakeCallSettings(
                     modifier = Modifier.fillMaxWidth(),
                     shape = SquircleShape(14.dp)
                 ) {
-                    Icon(Icons.Default.Cancel, contentDescription = null)
+                    Icon(AppTelephonyIcons.Cancel, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.btn_cancel_scheduled_escape_calls), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

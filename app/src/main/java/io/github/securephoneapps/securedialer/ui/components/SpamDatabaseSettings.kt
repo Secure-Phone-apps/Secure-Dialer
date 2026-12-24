@@ -27,7 +27,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -142,7 +145,7 @@ fun SpamDatabaseSettings(
                                     .heightIn(min = 48.dp),
                                 shape = MaterialTheme.shapes.small
                             ) {
-                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(AppSettingsIcons.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.btn_export_csv))
                             }
@@ -157,7 +160,7 @@ fun SpamDatabaseSettings(
                                     .heightIn(min = 48.dp),
                                 shape = MaterialTheme.shapes.small
                             ) {
-                                Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(AppSettingsIcons.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.btn_import_csv))
                             }
@@ -224,7 +227,7 @@ fun SpamDatabaseSettings(
                 if (spamList.isEmpty()) {
                     item(key = "empty_state") {
                         SettingsEmptyState(
-                            icon = Icons.Default.VerifiedUser,
+                            icon = AppIcons.VerifiedUser,
                             title = stringResource(R.string.blocklist_empty_title),
                             description = stringResource(R.string.blocklist_empty_desc),
                             tintColor = MaterialTheme.colorScheme.primary
@@ -252,7 +255,7 @@ fun SpamDatabaseSettings(
                                 },
                                 shape = AppShapes.Button
                             ) {
-                                Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(AppSettingsIcons.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.btn_clear_all))
                             }
@@ -274,7 +277,7 @@ fun SpamDatabaseSettings(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            imageVector = Icons.Default.Block,
+                                            imageVector = AppIcons.Block,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(18.dp)

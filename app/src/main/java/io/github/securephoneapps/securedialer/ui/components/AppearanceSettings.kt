@@ -30,9 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import io.github.securephoneapps.securedialer.model.ThemeMode
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -162,9 +161,9 @@ fun AppearanceSettings(
                         ) {
                             Icon(
                                 imageVector = when (currentThemeMode) {
-                                    ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
-                                    ThemeMode.LIGHT -> Icons.Default.LightMode
-                                    ThemeMode.DARK -> Icons.Default.DarkMode
+                                    ThemeMode.SYSTEM -> AppSettingsIcons.BrightnessAuto
+                                    ThemeMode.LIGHT -> AppSettingsIcons.LightMode
+                                    ThemeMode.DARK -> AppSettingsIcons.DarkMode
                                 },
                                 contentDescription = stringResource(R.string.settings_theme_mode),
                                 tint = MaterialTheme.colorScheme.primary,
@@ -207,9 +206,9 @@ fun AppearanceSettings(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val options = listOf(
-                            Triple(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_mode_system), Icons.Default.BrightnessAuto),
-                            Triple(ThemeMode.LIGHT, stringResource(R.string.settings_theme_mode_light), Icons.Default.LightMode),
-                            Triple(ThemeMode.DARK, stringResource(R.string.settings_theme_mode_dark), Icons.Default.DarkMode)
+                            Triple(ThemeMode.SYSTEM, stringResource(R.string.settings_theme_mode_system), AppSettingsIcons.BrightnessAuto),
+                            Triple(ThemeMode.LIGHT, stringResource(R.string.settings_theme_mode_light), AppSettingsIcons.LightMode),
+                            Triple(ThemeMode.DARK, stringResource(R.string.settings_theme_mode_dark), AppSettingsIcons.DarkMode)
                         )
 
                         options.forEach { (mode, label, icon) ->
@@ -275,7 +274,7 @@ fun AppearanceSettings(
                     },
                     checked = isAmoledMode,
                     onCheckedChange = { checked -> viewModel.updateAmoledMode(checked) },
-                    icon = Icons.Default.Contrast,
+                    icon = AppSettingsIcons.Contrast,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary
                 )
@@ -302,7 +301,7 @@ fun AppearanceSettings(
                     },
                     checked = useDynamicColor && isDynamicSupported,
                     onCheckedChange = { if (isDynamicSupported) viewModel.updateUseDynamicColor(it) },
-                    icon = Icons.Default.Palette,
+                    icon = AppSettingsIcons.Palette,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary,
                     enabled = isDynamicSupported
@@ -346,7 +345,7 @@ fun AppearanceSettings(
                     subtitle = stringResource(R.string.settings_m3_expressive_sub),
                     checked = isM3Expressive,
                     onCheckedChange = { viewModel.updateM3Expressive(it) },
-                    icon = Icons.Default.AutoAwesome,
+                    icon = AppSettingsIcons.AutoAwesome,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary
                 )
@@ -367,7 +366,7 @@ fun AppearanceSettings(
                 SettingsRowNav(
                     title = stringResource(R.string.settings_app_language),
                     subtitle = currentLangDesc,
-                    icon = Icons.Default.Language,
+                    icon = AppSettingsIcons.Language,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary,
                     onClick = {
@@ -403,7 +402,7 @@ fun AppearanceSettings(
                         subtitle = stringResource(R.string.settings_dynamic_island_sub),
                         checked = isDynamicIslandEnabled,
                         onCheckedChange = { viewModel.updateDynamicIslandEnabled(it) },
-                        icon = Icons.Default.CropPortrait,
+                        icon = AppSettingsIcons.CropPortrait,
                         iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                         iconTint = MaterialTheme.colorScheme.primary
                     )
@@ -419,7 +418,7 @@ fun AppearanceSettings(
                             subtitle = stringResource(R.string.settings_dynamic_island_speaker_only_sub),
                             checked = isDynamicIslandSpeakerOnly,
                             onCheckedChange = { viewModel.updateDynamicIslandSpeakerOnly(it) },
-                            icon = Icons.AutoMirrored.Filled.VolumeUp,
+                            icon = AppTelephonyIcons.VolumeUp,
                             iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                             iconTint = MaterialTheme.colorScheme.secondary
                         )

@@ -1,0 +1,55 @@
+# Startup Profile for AGP 9.1 / R8 DEX Layout Optimization
+# Packs only hot cold-start classes into primary classes.dex:
+#   DialerApplication -> MainActivity -> Splash dismissal -> DialerViewModel -> Recents tab first frame
+
+# App Entry & Core Infrastructure
+Lio/github/securephoneapps/securedialer/DialerApplication;
+Lio/github/securephoneapps/securedialer/BaseDialerActivity;
+Lio/github/securephoneapps/securedialer/MainActivity;
+Lio/github/securephoneapps/securedialer/MainActivity$Companion;
+Lio/github/securephoneapps/securedialer/MainActivityIntentHelper;
+Lio/github/securephoneapps/securedialer/CallLogCache;
+Lio/github/securephoneapps/securedialer/util/StartupTracer;
+Lio/github/securephoneapps/securedialer/util/DirectBootPrefs;
+Lio/github/securephoneapps/securedialer/util/LocaleHelper;
+Lio/github/securephoneapps/securedialer/util/DateTimeFormatHelper;
+Lio/github/securephoneapps/securedialer/data/AppDatabase;
+Lio/github/securephoneapps/securedialer/data/AppDatabase$Companion;
+Lio/github/securephoneapps/securedialer/data/DatabaseKeyManager;
+Lio/github/securephoneapps/securedialer/data/FastCacheCrypto;
+Lio/github/securephoneapps/securedialer/model/CallRecord;
+Lio/github/securephoneapps/securedialer/model/CallType;
+Lio/github/securephoneapps/securedialer/model/ThemeMode;
+
+# ViewModel & Frame-1 UI
+Lio/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel;
+Lio/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModelHelpers;
+Lio/github/securephoneapps/securedialer/ui/MainScreenKt;
+Lio/github/securephoneapps/securedialer/ui/MainScreenTabsAndChromeKt;
+Lio/github/securephoneapps/securedialer/ui/MainScreenEffectsKt;
+Lio/github/securephoneapps/securedialer/ui/icons/AppIcons;
+Lio/github/securephoneapps/securedialer/ui/components/CommonComponentsKt;
+Lio/github/securephoneapps/securedialer/ui/components/RecentsTabKt;
+Lio/github/securephoneapps/securedialer/ui/components/RecentsGroupingEngineKt;
+Lio/github/securephoneapps/securedialer/ui/components/RecentsSkeletonKt;
+Lio/github/securephoneapps/securedialer/ui/components/RecentCallRowKt;
+Lio/github/securephoneapps/securedialer/ui/theme/ThemeKt;
+Lio/github/securephoneapps/securedialer/ui/theme/ColorKt;
+Lio/github/securephoneapps/securedialer/ui/theme/AppShapes;
+Lio/github/securephoneapps/securedialer/ui/theme/TypeKt;
+
+# Hot Startup Methods (S = Startup flag)
+HSPLio/github/securephoneapps/securedialer/DialerApplication;->**(**)**
+HSPLio/github/securephoneapps/securedialer/BaseDialerActivity;->**(**)**
+HSPLio/github/securephoneapps/securedialer/MainActivity;->**(**)**
+HSPLio/github/securephoneapps/securedialer/CallLogCache;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/DirectBootPrefs;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/LocaleHelper;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/MainScreenKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/MainScreenTabsAndChromeKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/RecentsTabKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/RecentsGroupingEngineKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/RecentCallRowKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/icons/AppIcons;->**(**)**
+HSPLandroidx/core/splashscreen/**;->**(**)**

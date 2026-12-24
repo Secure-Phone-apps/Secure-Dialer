@@ -32,6 +32,7 @@ import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.MultiSimManager
 import io.github.securephoneapps.securedialer.util.SimCallTracker
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -57,6 +58,44 @@ private fun ContentResolver.queryFirstSupported(
         }
     }
     return null
+}
+
+internal fun querySystemCallLogBounded(
+    contentResolver: ContentResolver,
+    projections: List<Array<String>>,
+    limit: Int,
+    sortOrder: String = "${CallLog.Calls.DATE} DESC"
+): Cursor? {
+    val safeLimit = limit.coerceAtLeast(1)
+    val limitedUri = CallLog.Calls.CONTENT_URI.buildUpon()
+        .appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, safeLimit.toString())
+        .build()
+
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        contentResolver.queryFirstSupported(
+            uri = limitedUri,
+            projections = projections,
+            sortOrder = sortOrder
+        ) ?: contentResolver.queryFirstSupported(
+            uri = CallLog.Calls.CONTENT_URI,
+            projections = projections,
+            sortOrder = sortOrder
+        )
+    } else {
+        contentResolver.queryFirstSupported(
+            uri = limitedUri,
+            projections = projections,
+            sortOrder = sortOrder
+        ) ?: contentResolver.queryFirstSupported(
+            uri = CallLog.Calls.CONTENT_URI,
+            projections = projections,
+            sortOrder = "$sortOrder LIMIT $safeLimit"
+        ) ?: contentResolver.queryFirstSupported(
+            uri = CallLog.Calls.CONTENT_URI,
+            projections = projections,
+            sortOrder = sortOrder
+        )
+    }
 }
 
 internal fun mapSystemCallType(systemType: Int): CallType {
@@ -215,7 +254,9 @@ suspend fun DialerRepository.fastFetchRecentCallLogs(limit: Int = 50): List<Call
 }
 
 suspend fun DialerRepository.fetchSystemCallLogs(maxLogs: Int = MAX_SYNCED_CALL_LOGS): List<CallRecord> = withContext(Dispatchers.IO) {
+    val traceStartMs = StartupTracer.beginFetchSystemCallLogs()
     val logs = mutableListOf<CallRecord>()
+    try {
 
     val subIdToSlotMap = mutableMapOf<String, Int>()
     try {
@@ -290,36 +331,12 @@ suspend fun DialerRepository.fetchSystemCallLogs(maxLogs: Int = MAX_SYNCED_CALL_
         add(minimalFallbackProjection)
     }
 
-    val safeLimit = maxLogs.coerceAtLeast(1)
-    val limitedUri = CallLog.Calls.CONTENT_URI.buildUpon()
-        .appendQueryParameter(CallLog.Calls.LIMIT_PARAM_KEY, safeLimit.toString())
-        .build()
-
-    val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        context.contentResolver.queryFirstSupported(
-            uri = limitedUri,
-            projections = projections,
-            sortOrder = "${CallLog.Calls.DATE} DESC"
-        ) ?: context.contentResolver.queryFirstSupported(
-            uri = CallLog.Calls.CONTENT_URI,
-            projections = projections,
-            sortOrder = "${CallLog.Calls.DATE} DESC"
-        )
-    } else {
-        context.contentResolver.queryFirstSupported(
-            uri = limitedUri,
-            projections = projections,
-            sortOrder = "${CallLog.Calls.DATE} DESC"
-        ) ?: context.contentResolver.queryFirstSupported(
-            uri = CallLog.Calls.CONTENT_URI,
-            projections = projections,
-            sortOrder = "${CallLog.Calls.DATE} DESC LIMIT $safeLimit"
-        ) ?: context.contentResolver.queryFirstSupported(
-            uri = CallLog.Calls.CONTENT_URI,
-            projections = projections,
-            sortOrder = "${CallLog.Calls.DATE} DESC"
-        )
-    }
+    val cursor = querySystemCallLogBounded(
+        contentResolver = context.contentResolver,
+        projections = projections,
+        limit = maxLogs,
+        sortOrder = "${CallLog.Calls.DATE} DESC"
+    )
 
     try {
         cursor?.use { c ->
@@ -412,4 +429,7 @@ suspend fun DialerRepository.fetchSystemCallLogs(maxLogs: Int = MAX_SYNCED_CALL_
         }
     } catch (_: Exception) {}
     logs
+    } finally {
+        StartupTracer.endFetchSystemCallLogs(traceStartMs, maxLogs, logs.size)
+    }
 }

@@ -32,13 +32,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SettingsBackupRestore
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -413,7 +409,7 @@ private fun RingtoneSlotRow(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = if (isSilent) Icons.Default.NotificationsOff else Icons.Default.MusicNote,
+                imageVector = if (isSilent) AppSettingsIcons.NotificationsOff else AppSettingsIcons.MusicNote,
                 contentDescription = null,
                 tint = if (isSilent) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
@@ -489,28 +485,28 @@ private fun RingtoneSelectionDialog(
                 RingtoneOptionRow(
                     title = stringResource(R.string.ringtone_option_follow_system),
                     subtitle = stringResource(R.string.ringtone_option_follow_system_sub, systemDefaultName),
-                    icon = Icons.Default.SettingsBackupRestore,
+                    icon = AppSettingsIcons.SettingsBackupRestore,
                     tag = "ringtone_option_follow_system",
                     onClick = onFollowSystem
                 )
                 RingtoneOptionRow(
                     title = stringResource(R.string.ringtone_option_choose_system),
                     subtitle = stringResource(R.string.ringtone_option_choose_system_sub),
-                    icon = Icons.Default.LibraryMusic,
+                    icon = AppSettingsIcons.LibraryMusic,
                     tag = "ringtone_option_choose_system",
                     onClick = onChooseSystem
                 )
                 RingtoneOptionRow(
                     title = stringResource(R.string.ringtone_option_choose_file),
                     subtitle = stringResource(R.string.ringtone_option_choose_file_sub),
-                    icon = Icons.Default.AudioFile,
+                    icon = AppSettingsIcons.AudioFile,
                     tag = "ringtone_option_choose_file",
                     onClick = onChooseFile
                 )
                 RingtoneOptionRow(
                     title = stringResource(R.string.ringtone_option_silent),
                     subtitle = stringResource(R.string.ringtone_option_silent_sub),
-                    icon = Icons.Default.NotificationsOff,
+                    icon = AppSettingsIcons.NotificationsOff,
                     tag = "ringtone_option_silent",
                     onClick = onSelectSilent
                 )

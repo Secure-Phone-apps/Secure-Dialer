@@ -1,37 +1,52 @@
-# Human-Readable Baseline Profile for Secure-Dialer Cold Startup & Smooth 120Hz UI
+# Human-Readable Baseline Profile for Secure-Dialer Cold Startup & Smooth 120Hz Recents Scroll
+# Target CUJ: Launch MainActivity -> Splash dismissal -> Recents tab rendered with Call Log rows -> light scroll
 
-# App Entry, Lifecycle & Caching
+# 1. App Entry, Lifecycle & Startup Observability
 HSPLio/github/securephoneapps/securedialer/DialerApplication;->**(**)**
 HSPLio/github/securephoneapps/securedialer/BaseDialerActivity;->**(**)**
 HSPLio/github/securephoneapps/securedialer/MainActivity;->**(**)**
 HSPLio/github/securephoneapps/securedialer/MainActivity$Companion;->**(**)**
+HSPLio/github/securephoneapps/securedialer/MainActivityIntentHelper;->**(**)**
 HSPLio/github/securephoneapps/securedialer/CallLogCache;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ContactCache;->**(**)**
 HSPLio/github/securephoneapps/securedialer/DialerRepository;->**(**)**
 HSPLio/github/securephoneapps/securedialer/DialerSyncCoordinator;->**(**)**
 HSPLio/github/securephoneapps/securedialer/DialerSystemCallLogSync;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/StartupTracer;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/DirectBootPrefs;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/LocaleHelper;->**(**)**
+HSPLio/github/securephoneapps/securedialer/util/DateTimeFormatHelper;->**(**)**
 
-# Data, Keystore, SQLCipher & Room
+# 2. Data, Keystore, SQLCipher & Room
 HSPLio/github/securephoneapps/securedialer/data/AppDatabase;->**(**)**
 HSPLio/github/securephoneapps/securedialer/data/AppDatabase$Companion;->**(**)**
+HSPLio/github/securephoneapps/securedialer/data/AppDatabase_Impl;->**(**)**
 HSPLio/github/securephoneapps/securedialer/data/DatabaseKeyManager;->**(**)**
 HSPLio/github/securephoneapps/securedialer/data/FastCacheCrypto;->**(**)**
 HSPLio/github/securephoneapps/securedialer/data/SqlCipherIntegrityHelper;->**(**)**
 HSPLio/github/securephoneapps/securedialer/data/DialerDao_Impl;->**(**)**
-HSPLio/github/securephoneapps/securedialer/util/DirectBootPrefs;->**(**)**
-HSPLio/github/securephoneapps/securedialer/util/LocaleHelper;->**(**)**
+HSPLio/github/securephoneapps/securedialer/model/CallRecord;->**(**)**
+HSPLio/github/securephoneapps/securedialer/model/CallType;->**(**)**
+HSPLio/github/securephoneapps/securedialer/model/ThemeMode;->**(**)**
+HSPLnet/zetetic/database/sqlcipher/SupportOpenHelperFactory;->**(**)**
+HSPLnet/zetetic/database/sqlcipher/SQLiteDatabase;->**(**)**
+HSPLnet/zetetic/database/sqlcipher/SQLiteConnection;->**(**)**
 
-# ViewModels & Coordinators
+# 3. ViewModels & Startup Coordinators
 HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModel;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerViewModelHelpers;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerContactsCoordinator;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerSettingsCoordinator;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/viewmodel/DialerSettingsHydrator;->**(**)**
 
-# Startup UI & 120Hz List Rendering
+# 4. Startup UI, Local Icons & 120Hz Recents Scroll Rendering
 HSPLio/github/securephoneapps/securedialer/ui/MainScreen**;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/MainScreenTabsAndChromeKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/MainScreenEffectsKt;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/icons/AppIcons;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/CommonComponentsKt;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/components/RecentsTab**;->**(**)**
+HSPLio/github/securephoneapps/securedialer/ui/components/RecentsGroupingEngineKt;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/components/RecentsSkeletonKt;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/components/RecentCallRow**;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/components/ContactsTab**;->**(**)**
@@ -39,8 +54,9 @@ HSPLio/github/securephoneapps/securedialer/ui/components/ContactRow**;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/components/SquircleControlsKt;->**(**)**
 HSPLio/github/securephoneapps/securedialer/ui/theme/**;->**(**)**
 
-# Jetpack Compose, Paging 3, Room & SplashScreen Runtime
+# 5. Jetpack Compose, Paging 3, Room, SplashScreen & ProfileInstaller Runtime
 HSPLandroidx/core/splashscreen/**;->**(**)**
+HSPLandroidx/profileinstaller/**;->**(**)**
 HSPLandroidx/compose/runtime/**;->**(**)**
 HSPLandroidx/compose/foundation/lazy/**;->**(**)**
 HSPLandroidx/compose/foundation/pager/**;->**(**)**

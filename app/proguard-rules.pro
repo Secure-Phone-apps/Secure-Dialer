@@ -26,29 +26,37 @@
 # =========================================================
 # 2. DATABASE & SQLCIPHER ENCRYPTION (Critical for Vault)
 # =========================================================
--keep class **_Impl { *; }
--keep class **.*_Impl { *; }
--keep class * extends androidx.room.RoomDatabase { *; }
+-keep class io.github.securephoneapps.securedialer.data.*_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase {
+    public <init>();
+}
 -keep @androidx.room.Dao interface * { *; }
 -keep @androidx.room.Entity class * { *; }
 -keep class io.github.securephoneapps.securedialer.data.Converters { *; }
 -keepclassmembers class * {
     @androidx.room.TypeConverter *;
 }
--keepclassmembers class * extends androidx.room.RoomDatabase {
-    public <init>();
+-keep class * extends androidx.room.migration.Migration {
+    public <init>(...);
+    public void migrate(androidx.sqlite.db.SupportSQLiteDatabase);
 }
--keep class * extends androidx.room.migration.Migration { *; }
--keep class androidx.room.paging.** { *; }
--keep class androidx.sqlite.db.** { *; }
 -dontwarn androidx.room.**
 -dontwarn androidx.sqlite.**
 
 # SQLCipher Hardware Crypto Bindings (sqlcipher-android 4.20.0)
--keep class net.zetetic.database.sqlcipher.SupportOpenHelperFactory { *; }
+-keep class net.zetetic.database.sqlcipher.SupportOpenHelperFactory {
+    public <init>(...);
+    public <methods>;
+}
 -keep class net.zetetic.database.sqlcipher.SQLiteDatabaseHook { *; }
--keep class net.zetetic.database.sqlcipher.SQLiteOpenHelper { *; }
--keep class * extends net.zetetic.database.sqlcipher.SQLiteOpenHelper { *; }
+-keep class net.zetetic.database.sqlcipher.SQLiteOpenHelper {
+    public <init>(...);
+    public <methods>;
+}
+-keep class * extends net.zetetic.database.sqlcipher.SQLiteOpenHelper {
+    public <init>(...);
+    public <methods>;
+}
 -keep class net.zetetic.database.sqlcipher.SQLiteDatabase {
     public <methods>;
     native <methods>;
@@ -62,10 +70,9 @@
 -dontwarn net.zetetic.database.**
 
 # =========================================================
-# 3. EXTERNAL LIBRARIES (Coil - AAR ships consumer rules)
+# 3. EXTERNAL LIBRARIES (AARs ship consumer R8 rules)
 # =========================================================
 -dontwarn coil.**
--keepclassmembers class * implements coil.request.Request { *; }
 
 # =========================================================
 # 4. ENUMS & TYPE CONVERTERS (Prevents SQLite parsing crashes)
@@ -75,26 +82,52 @@
     public static ** valueOf(java.lang.String);
     public **[] $VALUES;
 }
--keep class **.CallType { *; }
+-keep class io.github.securephoneapps.securedialer.model.CallType { *; }
 
 # =========================================================
-# 5. ANDROID SYSTEM COMPONENTS (Telephony & Broadcasts)
+# 5. ANDROID SYSTEM COMPONENTS (Telephony, Broadcasts & Profiles)
 # =========================================================
--keep public class * extends android.app.Application
--keep public class * extends android.app.Service
--keep public class * extends android.app.Activity
--keep public class * extends android.content.BroadcastReceiver
--keep public class * extends android.content.ContentProvider
--keep public class * extends android.telecom.InCallService { *; }
--keep public class * extends android.telecom.CallScreeningService { *; }
--keep public class * extends android.telecom.ConnectionService { *; }
--keep class * extends android.telecom.Call$Callback { *; }
--keep class * implements android.os.OutcomeReceiver { *; }
+-keep public class * extends android.app.Application {
+    public <init>();
+}
+-keep public class * extends android.app.Service {
+    public <init>();
+}
+-keep public class * extends android.app.Activity {
+    public <init>();
+}
+-keep public class * extends android.content.BroadcastReceiver {
+    public <init>();
+}
+-keep public class * extends android.content.ContentProvider {
+    public <init>();
+}
+-keep public class * extends android.telecom.InCallService {
+    public <init>();
+    public <methods>;
+}
+-keep public class * extends android.telecom.CallScreeningService {
+    public <init>();
+    public <methods>;
+}
+-keep public class * extends android.telecom.ConnectionService {
+    public <init>();
+    public <methods>;
+}
+-keep class * extends android.telecom.Call$Callback {
+    public <methods>;
+}
+-keep class * implements android.os.OutcomeReceiver {
+    public <methods>;
+}
+-keep class androidx.profileinstaller.ProfileInstallReceiver {
+    public <init>();
+}
 -dontwarn android.telecom.CallEndpoint
 -dontwarn android.telecom.CallEndpointException
 
 # =========================================================
-# 6. KOTLIN COROUTINES & FLOW
+# 6. KOTLIN COROUTINES & FLOW (Core consumer rules handle rest)
 # =========================================================
 -keepclassmembers class kotlinx.coroutines.android.HandlerDispatcher {
     <init>(...);
@@ -105,13 +138,12 @@
 -dontwarn kotlinx.coroutines.**
 
 # =========================================================
-# 7. JETPACK COMPOSE & UI
+# 7. JETPACK COMPOSE, PAGING & SPLASHSCREEN (Consumer rules ship in AARs)
 # =========================================================
--keepclassmembers class androidx.compose.runtime.Recomposer { *; }
--keep class androidx.paging.** { *; }
 -dontwarn androidx.compose.**
 -dontwarn androidx.paging.**
 -dontwarn androidx.navigation.**
+-dontwarn androidx.core.splashscreen.**
 
 # =========================================================
 # 8. PARCELABLE & SERIALIZABLE (State Restoration)
@@ -129,10 +161,11 @@
 }
 
 # =========================================================
-# 9. VIEWMODELS
+# 9. VIEWMODELS (Keep constructors only so R8 can shrink/inline methods)
 # =========================================================
--keep class * extends androidx.lifecycle.ViewModel { *; }
--keep class * extends androidx.lifecycle.AndroidViewModel { *; }
 -keepclassmembers class * extends androidx.lifecycle.ViewModel {
-    <init>(...);
+    public <init>(...);
+}
+-keepclassmembers class * extends androidx.lifecycle.AndroidViewModel {
+    public <init>(android.app.Application);
 }

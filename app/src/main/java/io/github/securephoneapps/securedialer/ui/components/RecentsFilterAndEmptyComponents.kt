@@ -14,14 +14,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallMissed
-import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PhoneDisabled
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceVariant
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
@@ -101,7 +95,7 @@ internal fun RecentsDetailsPlaceholder(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.History,
+                imageVector = AppIcons.History,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(56.dp)
@@ -244,12 +238,12 @@ internal fun RecentsFilterAndClearBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val filterOptions = listOf(
-                    RecentsFilterItem(stringResource(R.string.filter_all), RecentsFilter.ALL, Icons.Default.History, MaterialTheme.colorScheme.primary),
-                    RecentsFilterItem(stringResource(R.string.filter_missed), RecentsFilter.MISSED, Icons.AutoMirrored.Filled.CallMissed, getMissedCallColor()),
-                    RecentsFilterItem(stringResource(R.string.filter_dialed), RecentsFilter.DIALED, Icons.AutoMirrored.Filled.CallMade, getDialedCallColor()),
-                    RecentsFilterItem(stringResource(R.string.filter_received), RecentsFilter.RECEIVED, Icons.AutoMirrored.Filled.CallReceived, getReceivedCallColor()),
-                    RecentsFilterItem(stringResource(R.string.filter_blocked), RecentsFilter.BLOCKED, Icons.Default.Block, getBlockedCallColor()),
-                    RecentsFilterItem(stringResource(R.string.filter_rejected), RecentsFilter.REJECTED, Icons.Default.PhoneDisabled, getRejectedCallColor())
+                    RecentsFilterItem(stringResource(R.string.filter_all), RecentsFilter.ALL, AppIcons.History, MaterialTheme.colorScheme.primary),
+                    RecentsFilterItem(stringResource(R.string.filter_missed), RecentsFilter.MISSED, AppIcons.CallMissed, getMissedCallColor()),
+                    RecentsFilterItem(stringResource(R.string.filter_dialed), RecentsFilter.DIALED, AppIcons.CallMade, getDialedCallColor()),
+                    RecentsFilterItem(stringResource(R.string.filter_received), RecentsFilter.RECEIVED, AppIcons.CallReceived, getReceivedCallColor()),
+                    RecentsFilterItem(stringResource(R.string.filter_blocked), RecentsFilter.BLOCKED, AppIcons.Block, getBlockedCallColor()),
+                    RecentsFilterItem(stringResource(R.string.filter_rejected), RecentsFilter.REJECTED, AppIcons.PhoneDisabled, getRejectedCallColor())
                 )
 
                 filterOptions.forEach { item ->
@@ -332,7 +326,7 @@ internal fun RecentsFilterAndClearBar(
                     .testTag("clear_call_log_button")
             ) {
                 Icon(
-                    imageVector = Icons.Default.DeleteSweep,
+                    imageVector = AppSettingsIcons.DeleteSweep,
                     contentDescription = stringResource(R.string.btn_clear_all),
                     modifier = Modifier.size(20.dp)
                 )

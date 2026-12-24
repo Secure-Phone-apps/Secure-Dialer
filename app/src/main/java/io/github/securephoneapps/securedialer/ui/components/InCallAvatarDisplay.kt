@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +50,7 @@ import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
@@ -164,7 +164,7 @@ fun InCallAvatarDisplay(
             Box(contentAlignment = Alignment.Center) {
             if (isMultiParty) {
                 Icon(
-                    imageVector = Icons.Default.Groups,
+                    imageVector = AppTelephonyIcons.Groups,
                     contentDescription = null,
                     tint = textColor,
                     modifier = Modifier.size(if (avatarSize < 90.dp) 36.dp else 48.dp)

@@ -23,7 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Voicemail
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -205,7 +205,7 @@ fun SpeedDialSettings(
                             }
                         }
                         Icon(
-                            imageVector = Icons.Default.Voicemail,
+                            imageVector = AppIcons.Voicemail,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(22.dp)

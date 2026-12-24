@@ -15,13 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOnSurfaceVariant
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHighest
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
@@ -92,7 +88,7 @@ internal fun RecentCallRowExpandedActions(
             val renderExpandedActions: @Composable () -> Unit = {
                 if (hasValidNumber) {
                     DetailActionItem(
-                        icon = Icons.AutoMirrored.Filled.Chat,
+                        icon = AppIcons.Chat,
                         label = stringResource(R.string.label_whatsapp),
                         containerColor = io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor().copy(alpha = 0.20f),
                         contentColor = io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor(),
@@ -103,7 +99,7 @@ internal fun RecentCallRowExpandedActions(
                     )
 
                     DetailActionItem(
-                        icon = Icons.AutoMirrored.Filled.Message,
+                        icon = AppIcons.Message,
                         label = stringResource(R.string.send_sms),
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -111,7 +107,7 @@ internal fun RecentCallRowExpandedActions(
                     )
 
                     DetailActionItem(
-                        icon = Icons.Default.Block,
+                        icon = AppIcons.Block,
                         label = if (isBlocked) stringResource(R.string.unblock) else stringResource(R.string.block),
                         containerColor = if (isBlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
                         contentColor = if (isBlocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.error,
@@ -138,7 +134,7 @@ internal fun RecentCallRowExpandedActions(
                 }
 
                 DetailActionItem(
-                    icon = Icons.Default.History,
+                    icon = AppIcons.History,
                     label = stringResource(R.string.history),
                     containerColor = if (isAmoled) AmoledSurfaceContainerHighest else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     contentColor = if (isAmoled) AmoledOnSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -150,7 +146,7 @@ internal fun RecentCallRowExpandedActions(
 
                 if (hasValidNumber) {
                     DetailActionItem(
-                        icon = if (isContact) Icons.Default.Edit else Icons.Default.PersonAdd,
+                        icon = if (isContact) Icons.Default.Edit else AppIcons.PersonAdd,
                         label = if (isContact) stringResource(R.string.btn_edit) else stringResource(R.string.action_add_contact),
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,

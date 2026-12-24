@@ -28,13 +28,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.PhoneCallback
-import androidx.compose.material.icons.automirrored.filled.PhoneForwarded
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Search
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -154,75 +157,74 @@ fun GeneralSettings(
 
     val settingsIndex = remember(context, activeLocaleKey) {
         listOf(
-            // 1. APPEARANCE
-            SettingsSearchItem(context.getString(R.string.search_item_appearance), context.getString(R.string.search_item_appearance), context.getString(R.string.search_desc_appearance), catAppearance, 1, Icons.Default.Palette),
-            SettingsSearchItem(context.getString(R.string.search_item_dark_mode), context.getString(R.string.search_item_dark_mode), context.getString(R.string.search_desc_dark_mode), catAppearance, 1, Icons.Default.DarkMode),
-            SettingsSearchItem(context.getString(R.string.search_item_true_black_oled), context.getString(R.string.search_item_true_black_oled), context.getString(R.string.search_desc_true_black_oled), catAppearance, 1, Icons.Default.Contrast),
-            SettingsSearchItem(context.getString(R.string.search_item_expressive_m3), context.getString(R.string.search_item_expressive_m3), context.getString(R.string.search_desc_expressive_m3), catAppearance, 1, Icons.Default.Style),
-            SettingsSearchItem(context.getString(R.string.search_item_dynamic_colors), context.getString(R.string.search_item_dynamic_colors), context.getString(R.string.search_desc_dynamic_colors), catAppearance, 1, Icons.Default.ColorLens),
-            SettingsSearchItem(context.getString(R.string.search_item_accent_palette), context.getString(R.string.search_item_accent_palette), context.getString(R.string.search_desc_accent_palette), catAppearance, 1, Icons.Default.Brush),
-            SettingsSearchItem(context.getString(R.string.settings_app_language), context.getString(R.string.settings_app_language), context.getString(R.string.settings_app_language_sub), catAppearance, 1, Icons.Default.Language),
+            SettingsSearchItem(context.getString(R.string.search_item_appearance), context.getString(R.string.search_item_appearance), context.getString(R.string.search_desc_appearance), catAppearance, 1, AppSettingsIcons.Palette),
+            SettingsSearchItem(context.getString(R.string.search_item_dark_mode), context.getString(R.string.search_item_dark_mode), context.getString(R.string.search_desc_dark_mode), catAppearance, 1, AppSettingsIcons.DarkMode),
+            SettingsSearchItem(context.getString(R.string.search_item_true_black_oled), context.getString(R.string.search_item_true_black_oled), context.getString(R.string.search_desc_true_black_oled), catAppearance, 1, AppSettingsIcons.Contrast),
+            SettingsSearchItem(context.getString(R.string.search_item_expressive_m3), context.getString(R.string.search_item_expressive_m3), context.getString(R.string.search_desc_expressive_m3), catAppearance, 1, AppSettingsIcons.Style),
+            SettingsSearchItem(context.getString(R.string.search_item_dynamic_colors), context.getString(R.string.search_item_dynamic_colors), context.getString(R.string.search_desc_dynamic_colors), catAppearance, 1, AppSettingsIcons.ColorLens),
+            SettingsSearchItem(context.getString(R.string.search_item_accent_palette), context.getString(R.string.search_item_accent_palette), context.getString(R.string.search_desc_accent_palette), catAppearance, 1, AppSettingsIcons.Brush),
+            SettingsSearchItem(context.getString(R.string.settings_app_language), context.getString(R.string.settings_app_language), context.getString(R.string.settings_app_language_sub), catAppearance, 1, AppSettingsIcons.Language),
 
             // 2. SOUND & GESTURES
-            SettingsSearchItem(context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_desc_sound_gestures), catSoundGestures, 2, Icons.AutoMirrored.Filled.VolumeUp),
-            SettingsSearchItem(context.getString(R.string.search_item_ringtones), context.getString(R.string.search_item_ringtones), context.getString(R.string.search_desc_ringtones), catSoundGestures, 2, Icons.Default.MusicNote),
-            SettingsSearchItem(context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_desc_incoming_screen_on), catSoundGestures, 2, Icons.Default.PhoneInTalk),
-            SettingsSearchItem(context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_desc_incoming_screen_off), catSoundGestures, 2, Icons.Default.Fullscreen),
-            SettingsSearchItem(context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_desc_keypad_tones), catSoundGestures, 2, Icons.Default.Dialpad),
-            SettingsSearchItem(context.getString(R.string.search_item_call_vibration), context.getString(R.string.search_item_call_vibration), context.getString(R.string.search_desc_call_vibration), catSoundGestures, 2, Icons.Default.Vibration),
-            SettingsSearchItem(context.getString(R.string.settings_auto_route_bluetooth), context.getString(R.string.settings_auto_route_bluetooth), context.getString(R.string.settings_auto_route_bluetooth_sub), catSoundGestures, 2, Icons.Default.Bluetooth),
+            SettingsSearchItem(context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_item_sound_gestures), context.getString(R.string.search_desc_sound_gestures), catSoundGestures, 2, AppTelephonyIcons.VolumeUp),
+            SettingsSearchItem(context.getString(R.string.search_item_ringtones), context.getString(R.string.search_item_ringtones), context.getString(R.string.search_desc_ringtones), catSoundGestures, 2, AppSettingsIcons.MusicNote),
+            SettingsSearchItem(context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_item_incoming_screen_on), context.getString(R.string.search_desc_incoming_screen_on), catSoundGestures, 2, AppTelephonyIcons.PhoneInTalk),
+            SettingsSearchItem(context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_item_incoming_screen_off), context.getString(R.string.search_desc_incoming_screen_off), catSoundGestures, 2, AppSettingsIcons.Fullscreen),
+            SettingsSearchItem(context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_item_keypad_tones), context.getString(R.string.search_desc_keypad_tones), catSoundGestures, 2, AppIcons.Dialpad),
+            SettingsSearchItem(context.getString(R.string.search_item_call_vibration), context.getString(R.string.search_item_call_vibration), context.getString(R.string.search_desc_call_vibration), catSoundGestures, 2, AppSettingsIcons.Vibration),
+            SettingsSearchItem(context.getString(R.string.settings_auto_route_bluetooth), context.getString(R.string.settings_auto_route_bluetooth), context.getString(R.string.settings_auto_route_bluetooth_sub), catSoundGestures, 2, AppTelephonyIcons.Bluetooth),
             SettingsSearchItem(context.getString(R.string.search_item_startup_tab), context.getString(R.string.search_item_startup_tab), context.getString(R.string.search_desc_startup_tab), catSoundGestures, 2, Icons.Default.Home),
-            SettingsSearchItem(context.getString(R.string.search_item_swipe_actions), context.getString(R.string.search_item_swipe_actions), context.getString(R.string.search_desc_swipe_actions), catSoundGestures, 2, Icons.Default.Gesture),
-            SettingsSearchItem(context.getString(R.string.search_item_call_log_summary), context.getString(R.string.search_item_call_log_summary), context.getString(R.string.search_desc_call_log_summary), catSoundGestures, 2, Icons.Default.BarChart),
+            SettingsSearchItem(context.getString(R.string.search_item_swipe_actions), context.getString(R.string.search_item_swipe_actions), context.getString(R.string.search_desc_swipe_actions), catSoundGestures, 2, AppSettingsIcons.Gesture),
+            SettingsSearchItem(context.getString(R.string.search_item_call_log_summary), context.getString(R.string.search_item_call_log_summary), context.getString(R.string.search_desc_call_log_summary), catSoundGestures, 2, AppTelephonyIcons.BarChart),
 
             // 3. SIM & CALLING
-            SettingsSearchItem(context.getString(R.string.search_item_sim_calling), context.getString(R.string.search_item_sim_calling), context.getString(R.string.search_desc_sim_calling), catSimCalling, 3, Icons.Default.SimCard),
-            SettingsSearchItem(context.getString(R.string.search_item_preferred_sim), context.getString(R.string.search_item_preferred_sim), context.getString(R.string.search_desc_preferred_sim), catSimCalling, 3, Icons.Default.SimCard),
-            SettingsSearchItem(context.getString(R.string.search_item_call_waiting), context.getString(R.string.search_item_call_waiting), context.getString(R.string.search_desc_call_waiting), catSimCalling, 3, Icons.AutoMirrored.Filled.PhoneCallback),
-            SettingsSearchItem(context.getString(R.string.search_item_call_forwarding), context.getString(R.string.search_item_call_forwarding), context.getString(R.string.search_desc_call_forwarding), catSimCalling, 3, Icons.AutoMirrored.Filled.PhoneForwarded),
-            SettingsSearchItem(context.getString(R.string.search_item_voicemail_setup), context.getString(R.string.search_item_voicemail_setup), context.getString(R.string.search_desc_voicemail_setup), catSimCalling, 3, Icons.Default.Voicemail),
-            SettingsSearchItem(context.getString(R.string.search_item_hide_caller_id), context.getString(R.string.search_item_hide_caller_id), context.getString(R.string.search_desc_hide_caller_id), catSimCalling, 3, Icons.Default.VisibilityOff),
-            SettingsSearchItem(context.getString(R.string.search_item_clir_prefix), context.getString(R.string.search_item_clir_prefix), context.getString(R.string.search_desc_clir_prefix), catSimCalling, 3, Icons.Default.Pin),
-            SettingsSearchItem(context.getString(R.string.search_item_carrier_hardware_clir), context.getString(R.string.search_item_carrier_hardware_clir), context.getString(R.string.search_desc_carrier_hardware_clir), catSimCalling, 3, Icons.Default.SimCard),
-            SettingsSearchItem(context.getString(R.string.search_item_battery_survivability), context.getString(R.string.search_item_battery_survivability), context.getString(R.string.search_desc_battery_survivability), catSimCalling, 9, Icons.Default.BatteryChargingFull),
-            SettingsSearchItem(context.getString(R.string.search_item_disable_battery_warning), context.getString(R.string.search_item_disable_battery_warning), context.getString(R.string.search_desc_disable_battery_warning), catSimCalling, 9, Icons.Default.NotificationsPaused),
+            SettingsSearchItem(context.getString(R.string.search_item_sim_calling), context.getString(R.string.search_item_sim_calling), context.getString(R.string.search_desc_sim_calling), catSimCalling, 3, AppTelephonyIcons.SimCard),
+            SettingsSearchItem(context.getString(R.string.search_item_preferred_sim), context.getString(R.string.search_item_preferred_sim), context.getString(R.string.search_desc_preferred_sim), catSimCalling, 3, AppTelephonyIcons.SimCard),
+            SettingsSearchItem(context.getString(R.string.search_item_call_waiting), context.getString(R.string.search_item_call_waiting), context.getString(R.string.search_desc_call_waiting), catSimCalling, 3, AppTelephonyIcons.PhoneCallback),
+            SettingsSearchItem(context.getString(R.string.search_item_call_forwarding), context.getString(R.string.search_item_call_forwarding), context.getString(R.string.search_desc_call_forwarding), catSimCalling, 3, AppTelephonyIcons.PhoneForwarded),
+            SettingsSearchItem(context.getString(R.string.search_item_voicemail_setup), context.getString(R.string.search_item_voicemail_setup), context.getString(R.string.search_desc_voicemail_setup), catSimCalling, 3, AppIcons.Voicemail),
+            SettingsSearchItem(context.getString(R.string.search_item_hide_caller_id), context.getString(R.string.search_item_hide_caller_id), context.getString(R.string.search_desc_hide_caller_id), catSimCalling, 3, AppSettingsIcons.VisibilityOff),
+            SettingsSearchItem(context.getString(R.string.search_item_clir_prefix), context.getString(R.string.search_item_clir_prefix), context.getString(R.string.search_desc_clir_prefix), catSimCalling, 3, AppSettingsIcons.Pin),
+            SettingsSearchItem(context.getString(R.string.search_item_carrier_hardware_clir), context.getString(R.string.search_item_carrier_hardware_clir), context.getString(R.string.search_desc_carrier_hardware_clir), catSimCalling, 3, AppTelephonyIcons.SimCard),
+            SettingsSearchItem(context.getString(R.string.search_item_battery_survivability), context.getString(R.string.search_item_battery_survivability), context.getString(R.string.search_desc_battery_survivability), catSimCalling, 9, AppSettingsIcons.BatteryChargingFull),
+            SettingsSearchItem(context.getString(R.string.search_item_disable_battery_warning), context.getString(R.string.search_item_disable_battery_warning), context.getString(R.string.search_desc_disable_battery_warning), catSimCalling, 9, AppSettingsIcons.NotificationsPaused),
 
             // 4. SPEED DIAL & QUICK REPLY
-            SettingsSearchItem(context.getString(R.string.search_item_speed_dial_quick_reply), context.getString(R.string.search_item_speed_dial_quick_reply), context.getString(R.string.search_desc_speed_dial_quick_reply), catSpeedDialReply, 4, Icons.Default.TouchApp),
-            SettingsSearchItem(context.getString(R.string.search_item_speed_dial_shortcuts), context.getString(R.string.search_item_speed_dial_shortcuts), context.getString(R.string.search_desc_speed_dial_shortcuts), catSpeedDialReply, 4, Icons.Default.Speed),
-            SettingsSearchItem(context.getString(R.string.search_item_quick_decline_replies), context.getString(R.string.search_item_quick_decline_replies), context.getString(R.string.search_desc_quick_decline_replies), catSpeedDialReply, 4, Icons.Default.Sms),
+            SettingsSearchItem(context.getString(R.string.search_item_speed_dial_quick_reply), context.getString(R.string.search_item_speed_dial_quick_reply), context.getString(R.string.search_desc_speed_dial_quick_reply), catSpeedDialReply, 4, AppSettingsIcons.TouchApp),
+            SettingsSearchItem(context.getString(R.string.search_item_speed_dial_shortcuts), context.getString(R.string.search_item_speed_dial_shortcuts), context.getString(R.string.search_desc_speed_dial_shortcuts), catSpeedDialReply, 4, AppSettingsIcons.Speed),
+            SettingsSearchItem(context.getString(R.string.search_item_quick_decline_replies), context.getString(R.string.search_item_quick_decline_replies), context.getString(R.string.search_desc_quick_decline_replies), catSpeedDialReply, 4, AppTelephonyIcons.Sms),
 
             // 5. SPAM & CALL BLOCK
-            SettingsSearchItem(context.getString(R.string.search_item_spam_call_block), context.getString(R.string.search_item_spam_call_block), context.getString(R.string.search_desc_spam_call_block), catSpamBlock, 5, Icons.Default.Shield),
-            SettingsSearchItem(context.getString(R.string.search_item_blocked_numbers), context.getString(R.string.search_item_blocked_numbers), context.getString(R.string.search_desc_blocked_numbers), catSpamBlock, 5, Icons.Default.Block),
-            SettingsSearchItem(context.getString(R.string.search_item_offline_spam_db), context.getString(R.string.search_item_offline_spam_db), context.getString(R.string.search_desc_offline_spam_db), catSpamBlock, 5, Icons.Default.Security),
-            SettingsSearchItem(context.getString(R.string.search_item_block_unknown_private), context.getString(R.string.search_item_block_unknown_private), context.getString(R.string.search_desc_block_unknown_private), catSpamBlock, 5, Icons.Default.PhonelinkErase),
+            SettingsSearchItem(context.getString(R.string.search_item_spam_call_block), context.getString(R.string.search_item_spam_call_block), context.getString(R.string.search_desc_spam_call_block), catSpamBlock, 5, AppIcons.Shield),
+            SettingsSearchItem(context.getString(R.string.search_item_blocked_numbers), context.getString(R.string.search_item_blocked_numbers), context.getString(R.string.search_desc_blocked_numbers), catSpamBlock, 5, AppIcons.Block),
+            SettingsSearchItem(context.getString(R.string.search_item_offline_spam_db), context.getString(R.string.search_item_offline_spam_db), context.getString(R.string.search_desc_offline_spam_db), catSpamBlock, 5, AppSettingsIcons.Security),
+            SettingsSearchItem(context.getString(R.string.search_item_block_unknown_private), context.getString(R.string.search_item_block_unknown_private), context.getString(R.string.search_desc_block_unknown_private), catSpamBlock, 5, AppSettingsIcons.PhonelinkErase),
 
             // 6. CONTACTS & DATA
-            SettingsSearchItem(context.getString(R.string.search_item_contacts_data), context.getString(R.string.search_item_contacts_data), context.getString(R.string.search_desc_contacts_data), catContactsData, 6, Icons.Default.Contacts),
-            SettingsSearchItem(context.getString(R.string.search_item_name_format_sort), context.getString(R.string.search_item_name_format_sort), context.getString(R.string.search_desc_name_format_sort), catContactsData, 6, Icons.Default.SortByAlpha),
-            SettingsSearchItem(context.getString(R.string.search_item_account_filters), context.getString(R.string.search_item_account_filters), context.getString(R.string.search_desc_account_filters), catContactsData, 6, Icons.Default.FilterList),
+            SettingsSearchItem(context.getString(R.string.search_item_contacts_data), context.getString(R.string.search_item_contacts_data), context.getString(R.string.search_desc_contacts_data), catContactsData, 6, AppIcons.Contacts),
+            SettingsSearchItem(context.getString(R.string.search_item_name_format_sort), context.getString(R.string.search_item_name_format_sort), context.getString(R.string.search_desc_name_format_sort), catContactsData, 6, AppIcons.SortByAlpha),
+            SettingsSearchItem(context.getString(R.string.search_item_account_filters), context.getString(R.string.search_item_account_filters), context.getString(R.string.search_desc_account_filters), catContactsData, 6, AppSettingsIcons.FilterList),
             SettingsSearchItem(context.getString(R.string.search_item_default_save_account), context.getString(R.string.search_item_default_save_account), context.getString(R.string.search_desc_default_save_account), catContactsData, 6, Icons.Default.AccountBox),
-            SettingsSearchItem(context.getString(R.string.search_item_export_vcard), context.getString(R.string.search_item_export_vcard), context.getString(R.string.search_desc_export_vcard), catContactsData, 6, Icons.Default.Upload),
-            SettingsSearchItem(context.getString(R.string.search_item_import_contacts), context.getString(R.string.search_item_import_contacts), context.getString(R.string.search_desc_import_contacts), catContactsData, 6, Icons.Default.Download),
-            SettingsSearchItem(context.getString(R.string.search_item_db_backup_restore), context.getString(R.string.search_item_db_backup_restore), context.getString(R.string.search_desc_db_backup_restore), catContactsData, 6, Icons.Default.Backup),
+            SettingsSearchItem(context.getString(R.string.search_item_export_vcard), context.getString(R.string.search_item_export_vcard), context.getString(R.string.search_desc_export_vcard), catContactsData, 6, AppSettingsIcons.Upload),
+            SettingsSearchItem(context.getString(R.string.search_item_import_contacts), context.getString(R.string.search_item_import_contacts), context.getString(R.string.search_desc_import_contacts), catContactsData, 6, AppSettingsIcons.Download),
+            SettingsSearchItem(context.getString(R.string.search_item_db_backup_restore), context.getString(R.string.search_item_db_backup_restore), context.getString(R.string.search_desc_db_backup_restore), catContactsData, 6, AppSettingsIcons.Backup),
 
             // 7. ADVANCED TOOLS
-            SettingsSearchItem(context.getString(R.string.search_item_advanced_tools), context.getString(R.string.search_item_advanced_tools), context.getString(R.string.search_desc_advanced_tools), catAdvancedTools, 7, Icons.Default.AutoAwesome),
-            SettingsSearchItem(context.getString(R.string.search_item_callback_reminders), context.getString(R.string.search_item_callback_reminders), context.getString(R.string.search_desc_callback_reminders), catAdvancedTools, 7, Icons.Default.Schedule),
-            SettingsSearchItem(context.getString(R.string.search_item_call_notes_memos), context.getString(R.string.search_item_call_notes_memos), context.getString(R.string.search_desc_call_notes_memos), catAdvancedTools, 7, Icons.Default.NoteAlt),
-            SettingsSearchItem(context.getString(R.string.search_item_fake_call_simulator), context.getString(R.string.search_item_fake_call_simulator), context.getString(R.string.search_desc_fake_call_simulator), catAdvancedTools, 7, Icons.Default.PhoneInTalk),
-            SettingsSearchItem(context.getString(R.string.search_item_post_call_actions), context.getString(R.string.search_item_post_call_actions), context.getString(R.string.search_desc_post_call_actions), catAdvancedTools, 7, Icons.Default.CallEnd),
-            SettingsSearchItem(context.getString(R.string.search_item_auto_dismiss_countdown), context.getString(R.string.search_item_auto_dismiss_countdown), context.getString(R.string.search_desc_auto_dismiss_countdown), catAdvancedTools, 7, Icons.Default.Timer),
-            SettingsSearchItem(context.getString(R.string.search_item_default_whatsapp), context.getString(R.string.search_item_default_whatsapp), context.getString(R.string.search_desc_default_whatsapp), catAdvancedTools, 7, Icons.AutoMirrored.Filled.Chat),
+            SettingsSearchItem(context.getString(R.string.search_item_advanced_tools), context.getString(R.string.search_item_advanced_tools), context.getString(R.string.search_desc_advanced_tools), catAdvancedTools, 7, AppSettingsIcons.AutoAwesome),
+            SettingsSearchItem(context.getString(R.string.search_item_callback_reminders), context.getString(R.string.search_item_callback_reminders), context.getString(R.string.search_desc_callback_reminders), catAdvancedTools, 7, AppTelephonyIcons.Schedule),
+            SettingsSearchItem(context.getString(R.string.search_item_call_notes_memos), context.getString(R.string.search_item_call_notes_memos), context.getString(R.string.search_desc_call_notes_memos), catAdvancedTools, 7, AppTelephonyIcons.NoteAlt),
+            SettingsSearchItem(context.getString(R.string.search_item_fake_call_simulator), context.getString(R.string.search_item_fake_call_simulator), context.getString(R.string.search_desc_fake_call_simulator), catAdvancedTools, 7, AppTelephonyIcons.PhoneInTalk),
+            SettingsSearchItem(context.getString(R.string.search_item_post_call_actions), context.getString(R.string.search_item_post_call_actions), context.getString(R.string.search_desc_post_call_actions), catAdvancedTools, 7, AppTelephonyIcons.CallEnd),
+            SettingsSearchItem(context.getString(R.string.search_item_auto_dismiss_countdown), context.getString(R.string.search_item_auto_dismiss_countdown), context.getString(R.string.search_desc_auto_dismiss_countdown), catAdvancedTools, 7, AppTelephonyIcons.Timer),
+            SettingsSearchItem(context.getString(R.string.search_item_default_whatsapp), context.getString(R.string.search_item_default_whatsapp), context.getString(R.string.search_desc_default_whatsapp), catAdvancedTools, 7, AppIcons.Chat),
 
             // 8. PRIVACY & ABOUT
             SettingsSearchItem(context.getString(R.string.search_item_privacy_security), context.getString(R.string.search_item_privacy_security), context.getString(R.string.search_desc_privacy_security), catPrivacyAbout, 8, Icons.Default.Lock),
-            SettingsSearchItem(context.getString(R.string.search_item_biometric_app_lock), context.getString(R.string.search_item_biometric_app_lock), context.getString(R.string.search_desc_biometric_app_lock), catPrivacyAbout, 8, Icons.Default.Fingerprint),
-            SettingsSearchItem(context.getString(R.string.search_item_require_unlock_answer), context.getString(R.string.search_item_require_unlock_answer), context.getString(R.string.search_desc_require_unlock_answer), catPrivacyAbout, 8, Icons.Default.LockPerson),
-            SettingsSearchItem(context.getString(R.string.search_item_pocket_protection), context.getString(R.string.search_item_pocket_protection), context.getString(R.string.search_desc_pocket_protection), catPrivacyAbout, 8, Icons.Default.PhonelinkLock),
+            SettingsSearchItem(context.getString(R.string.search_item_biometric_app_lock), context.getString(R.string.search_item_biometric_app_lock), context.getString(R.string.search_desc_biometric_app_lock), catPrivacyAbout, 8, AppSettingsIcons.Fingerprint),
+            SettingsSearchItem(context.getString(R.string.search_item_require_unlock_answer), context.getString(R.string.search_item_require_unlock_answer), context.getString(R.string.search_desc_require_unlock_answer), catPrivacyAbout, 8, AppIcons.LockPerson),
+            SettingsSearchItem(context.getString(R.string.search_item_pocket_protection), context.getString(R.string.search_item_pocket_protection), context.getString(R.string.search_desc_pocket_protection), catPrivacyAbout, 8, AppSettingsIcons.PhonelinkLock),
             SettingsSearchItem(context.getString(R.string.search_item_app_version_specs), context.getString(R.string.search_item_app_version_specs), context.getString(R.string.search_desc_app_version_specs), catPrivacyAbout, 8, Icons.Default.Info),
-            SettingsSearchItem(context.getString(R.string.search_item_help_support), context.getString(R.string.search_item_help_support), context.getString(R.string.search_desc_help_support), catPrivacyAbout, 8, Icons.AutoMirrored.Filled.Help)
+            SettingsSearchItem(context.getString(R.string.search_item_help_support), context.getString(R.string.search_item_help_support), context.getString(R.string.search_desc_help_support), catPrivacyAbout, 8, AppSettingsIcons.Help)
         )
     }
 
@@ -284,7 +286,7 @@ fun GeneralSettings(
                         contentAlignment = Alignment.Center
                     ) {
                         SettingsEmptyState(
-                            icon = Icons.Default.SearchOff,
+                            icon = AppIcons.SearchOff,
                             title = stringResource(R.string.no_matching_settings),
                             description = stringResource(R.string.no_matching_settings_desc),
                             tintColor = MaterialTheme.colorScheme.primary
@@ -376,7 +378,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_appearance_color),
                         subtitle = stringResource(R.string.cat_appearance_color_sub),
                         onClick = { onNavigateToTab(1, null) },
-                        icon = Icons.Default.Palette,
+                        icon = AppSettingsIcons.Palette,
                         iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                         iconTint = MaterialTheme.colorScheme.primary
                     )
@@ -396,7 +398,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_sound_gestures),
                         subtitle = stringResource(R.string.cat_sound_gestures_sub),
                         onClick = { onNavigateToTab(2, null) },
-                        icon = Icons.AutoMirrored.Filled.VolumeUp,
+                        icon = AppTelephonyIcons.VolumeUp,
                         iconBgColor = MaterialTheme.colorScheme.secondaryContainer,
                         iconTint = MaterialTheme.colorScheme.secondary
                     )
@@ -416,7 +418,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_calling_accounts),
                         subtitle = stringResource(R.string.cat_calling_accounts_sub),
                         onClick = { onNavigateToTab(3, null) },
-                        icon = Icons.Default.SimCard,
+                        icon = AppTelephonyIcons.SimCard,
                         iconBgColor = MaterialTheme.colorScheme.tertiaryContainer,
                         iconTint = MaterialTheme.colorScheme.tertiary
                     )
@@ -436,7 +438,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_speed_dial_quick_responses),
                         subtitle = stringResource(R.string.cat_speed_dial_quick_responses_sub),
                         onClick = { onNavigateToTab(4, null) },
-                        icon = Icons.Default.TouchApp,
+                        icon = AppSettingsIcons.TouchApp,
                         iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                         iconTint = MaterialTheme.colorScheme.primary
                     )
@@ -456,7 +458,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_call_blocking),
                         subtitle = stringResource(R.string.cat_call_blocking_sub),
                         onClick = { onNavigateToTab(5, null) },
-                        icon = Icons.Default.Shield,
+                        icon = AppIcons.Shield,
                         iconBgColor = MaterialTheme.colorScheme.errorContainer,
                         iconTint = MaterialTheme.colorScheme.error
                     )
@@ -476,7 +478,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_contacts_data),
                         subtitle = stringResource(R.string.cat_contacts_data_sub),
                         onClick = { onNavigateToTab(6, null) },
-                        icon = Icons.Default.Contacts,
+                        icon = AppIcons.Contacts,
                         iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
                         iconTint = MaterialTheme.colorScheme.secondary
                     )
@@ -496,7 +498,7 @@ fun GeneralSettings(
                         title = stringResource(R.string.cat_advanced_features),
                         subtitle = stringResource(R.string.cat_advanced_features_sub),
                         onClick = { onNavigateToTab(7, null) },
-                        icon = Icons.Default.AutoAwesome,
+                        icon = AppSettingsIcons.AutoAwesome,
                         iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
                         iconTint = MaterialTheme.colorScheme.primary
                     )

@@ -8,6 +8,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import java.security.InvalidKeyException
 import java.security.KeyStore
 import java.security.ProviderException
@@ -55,50 +56,60 @@ object DatabaseKeyManager {
     @SuppressLint("ApplySharedPref")
     @Synchronized
     fun getDatabaseKey(context: Context): ByteArray {
-        // 1. Fast-path: return cached key if already unlocked in memory
-        cachedKey?.let {
-            return it.copyOf()
-        }
+        val traceStartMs = StartupTracer.beginDatabaseKeyGet()
+        var cacheHit = false
+        var retried = false
+        var outcome = "error"
+        try {
+            // 1. Fast-path: return cached key if already unlocked in memory
+            cachedKey?.let {
+                cacheHit = true
+                outcome = "cached"
+                return it.copyOf()
+            }
 
-        // 2. Direct Boot safe context: ensures accessibility across reboots/incoming calls
-        val directBootContext = context.createDeviceProtectedStorageContext()
+            // 2. Direct Boot safe context: ensures accessibility across reboots/incoming calls
+            val directBootContext = context.createDeviceProtectedStorageContext()
 
-        val prefs = directBootContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val encryptedKeyBase64 = prefs.getString(ENCRYPTED_DB_KEY, null)
-        val ivBase64 = prefs.getString(GCM_IV, null)
+            val prefs = directBootContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val encryptedKeyBase64 = prefs.getString(ENCRYPTED_DB_KEY, null)
+            val ivBase64 = prefs.getString(GCM_IV, null)
 
-        val keyStore = try {
-            KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        } catch (e: Exception) {
-            throw TransientKeystoreException(
-                "Android Keystore temporarily unavailable (${e.javaClass.simpleName})",
-                e
-            )
-        }
+            val keyStore = try {
+                KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            } catch (e: Exception) {
+                outcome = "keystore_init_error"
+                throw TransientKeystoreException(
+                    "Android Keystore temporarily unavailable (${e.javaClass.simpleName})",
+                    e
+                )
+            }
 
-        // 3. Decrypt existing key (with bounded retries on transient Keystore IPC hiccups)
-        if (encryptedKeyBase64 != null && ivBase64 != null) {
-            var lastError: Exception? = null
-            var keyPresent = false
+            // 3. Decrypt existing key (with bounded retries on transient Keystore IPC hiccups)
+            if (encryptedKeyBase64 != null && ivBase64 != null) {
+                var lastError: Exception? = null
+                var keyPresent = false
 
-            for (attempt in 0 until 3) {
-                try {
-                    val encryptedKey = Base64.decode(encryptedKeyBase64, Base64.NO_WRAP)
-                    val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
-                    if (attempt > 0) {
-                        keyStore.load(null)
-                    }
-                    keyPresent = keyStore.containsAlias(KEY_ALIAS)
-                    val secretKey = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-                    if (secretKey != null) {
-                        keyPresent = true
-                        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                        val spec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
-                        cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
-                        val decrypted = cipher.doFinal(encryptedKey)
+                for (attempt in 0 until 3) {
+                    if (attempt > 0) retried = true
+                    try {
+                        val encryptedKey = Base64.decode(encryptedKeyBase64, Base64.NO_WRAP)
+                        val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
+                        if (attempt > 0) {
+                            keyStore.load(null)
+                        }
+                        keyPresent = keyStore.containsAlias(KEY_ALIAS)
+                        val secretKey = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+                        if (secretKey != null) {
+                            keyPresent = true
+                            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                            val spec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
+                            cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
+                            val decrypted = cipher.doFinal(encryptedKey)
 
-                        cachedKey = decrypted.copyOf()
-                        return decrypted.copyOf()
+                            cachedKey = decrypted.copyOf()
+                            outcome = "decrypted"
+                            return decrypted.copyOf()
                     } else {
                         lastError = IllegalStateException(
                             "Keystore entry missing for $KEY_ALIAS (containsAlias=$keyPresent)"
@@ -130,6 +141,7 @@ object DatabaseKeyManager {
             if (err == null || !isPermanentKeyInvalidation(err, keyPresent)) {
                 // Transient failure (TEE busy, lock transition, Direct Boot not yet ready, transient alias miss):
                 // DO NOT delete wrapped key or reset master key! Preserve stored key for recovery.
+                outcome = "transient_decrypt_error"
                 throw TransientKeystoreException(
                     "Android Keystore temporarily unavailable (${err?.javaClass?.simpleName ?: "Unknown"})",
                     err
@@ -160,6 +172,7 @@ object DatabaseKeyManager {
 
         var lastGenError: Exception? = null
         for (attempt in 0 until 2) {
+            if (attempt > 0) retried = true
             try {
                 val secretKey = getOrCreateMasterKey(keyStore)
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -173,6 +186,7 @@ object DatabaseKeyManager {
                 }
 
                 cachedKey = rawDbKey.copyOf()
+                outcome = "generated"
                 return rawDbKey.copyOf()
             } catch (e: Exception) {
                 lastGenError = e
@@ -191,7 +205,11 @@ object DatabaseKeyManager {
             }
         }
         Arrays.fill(rawDbKey, 0.toByte())
+        outcome = "keygen_error"
         throw TransientKeystoreException("Hardware-backed master key generation failed.", lastGenError)
+        } finally {
+            StartupTracer.endDatabaseKeyGet(traceStartMs, cacheHit, retried, outcome)
+        }
     }
 
     private fun getOrCreateMasterKey(keyStore: KeyStore): SecretKey {

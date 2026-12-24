@@ -17,9 +17,11 @@ import io.github.securephoneapps.securedialer.data.DatabaseKeyManager
 import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.ReminderScheduler
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -30,30 +32,57 @@ class DialerApplication : Application() {
     }
 
     override fun onCreate() {
+        val onCreateStartMs = StartupTracer.onAppCreateStart()
+        try {
         super.onCreate()
-        // Ultra-fast non-blocking cold startup:
-        // Resolve the Android Keystore DB key ONCE before fanning out CallLogCache, ContactCache,
-        // and AppDatabase warm-up to eliminate 3-way @Synchronized lock contention on startup.
+        // Structured cold-start DAG:
+        // 1. Load native SQLCipher `.so` and unwrap Android Keystore DB key concurrently on Dispatchers.IO.
+        // 2. Once key is cached, fan out CallLogCache.init() and AppDatabase warm-up concurrently.
+        // 3. Wait for CallLogCache emission before warming ContactCache and DirectBootPrefs mirroring
+        //    so secondary caches never compete for locks, CPU, or disk bandwidth with Frame 1 Recents.
         applicationScope.launch(Dispatchers.IO) {
-            if (!AppDatabase.isRobolectricEnvironment() && DirectBootPrefs.isUserUnlocked(this@DialerApplication)) {
-                var warmKey: ByteArray? = null
-                try {
-                    warmKey = DatabaseKeyManager.getDatabaseKey(this@DialerApplication)
-                } catch (e: Throwable) {
-                    DebugLog.w("DialerApplication", "Keystore key warm-up deferred", e)
-                } finally {
-                    warmKey?.fill(0)
+            val sqlCipherPreload = async {
+                AppDatabase.preloadNativeSqlCipher()
+            }
+            val keyReady = async {
+                if (!AppDatabase.isRobolectricEnvironment() && DirectBootPrefs.isUserUnlocked(this@DialerApplication)) {
+                    var warmKey: ByteArray? = null
+                    try {
+                        warmKey = DatabaseKeyManager.getDatabaseKey(this@DialerApplication)
+                    } catch (e: Throwable) {
+                        DebugLog.w("DialerApplication", "Keystore key warm-up deferred", e)
+                    } finally {
+                        warmKey?.fill(0)
+                    }
                 }
             }
-            CallLogCache.init(this@DialerApplication)
-            launch(Dispatchers.IO) {
-                ContactCache.init(this@DialerApplication)
-                DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
+            keyReady.await()
+
+            val callLogReady = async {
+                CallLogCache.init(this@DialerApplication)
             }
-            AppDatabase.warmUpAsync(this@DialerApplication)
+            launch {
+                sqlCipherPreload.await()
+                AppDatabase.warmUpAsync(this@DialerApplication)
+            }
+
+            callLogReady.await()
+            ContactCache.init(this@DialerApplication)
+            DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
         }
 
-        io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager.startCallMonitoring(this)
+        val hasActiveCallAtCreate = CallManager.currentCall.value != null ||
+            CallManager.calls.value.isNotEmpty() ||
+            CallManager.fakeCallOverlayState.value.isActive
+        if (hasActiveCallAtCreate) {
+            io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager.startCallMonitoring(this)
+        } else {
+            applicationScope.launch(Dispatchers.Default) {
+                io.github.securephoneapps.securedialer.util.DynamicIslandOverlayManager.startCallMonitoring(
+                    this@DialerApplication
+                )
+            }
+        }
 
         if (!DirectBootPrefs.isUserUnlocked(this)) {
             try {
@@ -69,16 +98,28 @@ class DialerApplication : Application() {
                                     DebugLog.w("DialerApplication", "Failed to unregister ACTION_USER_UNLOCKED receiver", e)
                                 }
                             }
-                            DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication)
+                            DirectBootPrefs.syncAllToDeviceProtectedStorage(this@DialerApplication, force = true)
                             AppDatabase.retryOpenOnTransientRecoveryIfUnlocked(this@DialerApplication, force = true)
                             val repo = DialerRepository.getInstance(this@DialerApplication)
                             applicationScope.launch {
+                                launch {
+                                    try {
+                                        repo.syncCallLogs(force = false)
+                                    } catch (e: Throwable) {
+                                        DebugLog.w("DialerApplication", "Failed post-unlock call log sync", e)
+                                    }
+                                }
+                                launch {
+                                    try {
+                                        repo.syncContacts(force = false)
+                                    } catch (e: Throwable) {
+                                        DebugLog.w("DialerApplication", "Failed post-unlock contacts sync", e)
+                                    }
+                                }
                                 try {
-                                    repo.syncContacts(force = false)
-                                    repo.syncCallLogs(force = false)
                                     ReminderScheduler.rescheduleAllPending(this@DialerApplication)
                                 } catch (e: Throwable) {
-                                    DebugLog.w("DialerApplication", "Failed post-unlock sync or reminder scheduling", e)
+                                    DebugLog.w("DialerApplication", "Failed post-unlock reminder scheduling", e)
                                 }
                             }
                         }
@@ -93,6 +134,9 @@ class DialerApplication : Application() {
             } catch (e: Throwable) {
                 DebugLog.w("DialerApplication", "Failed registering ACTION_USER_UNLOCKED receiver", e)
             }
+        }
+        } finally {
+            StartupTracer.onAppCreateEnd(onCreateStartMs)
         }
     }
 

@@ -29,8 +29,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
@@ -218,7 +217,7 @@ fun SimSelectDialog(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.SimCard,
+                                        imageVector = AppTelephonyIcons.SimCard,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp),
                                         tint = if (index == 0) {

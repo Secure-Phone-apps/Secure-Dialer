@@ -20,12 +20,9 @@ package io.github.securephoneapps.securedialer.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PhonePaused
-import androidx.compose.material.icons.filled.SettingsPhone
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -136,7 +133,7 @@ fun CallingAccountsSettings(
                     title = stringResource(R.string.settings_carrier_call_settings),
                     subtitle = stringResource(R.string.settings_carrier_call_settings_sub),
                     onClick = { openSystemPhoneAccountSettings(context) },
-                    icon = Icons.Default.SettingsPhone,
+                    icon = AppSettingsIcons.SettingsPhone,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.primary
                 )
@@ -158,7 +155,7 @@ fun CallingAccountsSettings(
                     subtitle = stringResource(R.string.settings_call_waiting_sub),
                     checked = callWaitingEnabled,
                     onCheckedChange = { viewModel.updateCallWaitingEnabled(it) },
-                    icon = Icons.Default.PhonePaused,
+                    icon = AppTelephonyIcons.PhonePaused,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -209,7 +206,7 @@ fun CallingAccountsSettings(
                             title = stringResource(R.string.settings_sim_ringtones_nav),
                             subtitle = stringResource(R.string.settings_sim_ringtones_nav_sub),
                             onClick = onOpenRingtoneSettings,
-                            icon = Icons.Default.MusicNote,
+                            icon = AppSettingsIcons.MusicNote,
                             iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                             iconTint = MaterialTheme.colorScheme.secondary
                         )
@@ -223,7 +220,7 @@ fun CallingAccountsSettings(
                         subtitle = stringResource(R.string.settings_flash_alerts_sub),
                         checked = flashAlertsEnabled,
                         onCheckedChange = { viewModel.updateFlashAlertsEnabled(it) },
-                        icon = Icons.Default.FlashlightOn,
+                        icon = AppTelephonyIcons.FlashlightOn,
                         iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                         iconTint = MaterialTheme.colorScheme.primary
                     )
@@ -254,7 +251,7 @@ fun CallingAccountsSettings(
                         stringResource(R.string.settings_oem_background_restricted, oemName)
                     },
                     onClick = { onOpenBatteryGuide() },
-                    icon = Icons.Default.BatteryChargingFull,
+                    icon = AppSettingsIcons.BatteryChargingFull,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )

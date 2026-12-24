@@ -11,8 +11,6 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -28,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledNumber
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.WhatsAppBrandGreen
 import io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor
@@ -50,8 +49,8 @@ internal fun ContactNumberPickerDialog(
             Icon(
                 imageVector = when (currentAction) {
                     NumberPickerAction.CALL -> Icons.Default.Call
-                    NumberPickerAction.MESSAGE -> Icons.AutoMirrored.Filled.Message
-                    NumberPickerAction.WHATSAPP -> Icons.AutoMirrored.Filled.Chat
+                    NumberPickerAction.MESSAGE -> AppIcons.Message
+                    NumberPickerAction.WHATSAPP -> AppIcons.Chat
                 },
                 contentDescription = null,
                 tint = when (currentAction) {
@@ -137,8 +136,8 @@ internal fun ContactNumberPickerDialog(
                                     Icon(
                                         imageVector = when (currentAction) {
                                             NumberPickerAction.CALL -> Icons.Default.Call
-                                            NumberPickerAction.MESSAGE -> Icons.AutoMirrored.Filled.Message
-                                            NumberPickerAction.WHATSAPP -> Icons.AutoMirrored.Filled.Chat
+                                            NumberPickerAction.MESSAGE -> AppIcons.Message
+                                            NumberPickerAction.WHATSAPP -> AppIcons.Chat
                                         },
                                         contentDescription = null,
                                         tint = when (currentAction) {

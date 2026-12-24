@@ -24,8 +24,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Edit
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -237,7 +237,7 @@ fun ThemeColorPicker(
         AlertDialog(
             onDismissRequest = { showCustomHexDialog = false },
             shape = AppShapes.Dialog,
-            icon = { Icon(Icons.Default.ColorLens, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(AppSettingsIcons.ColorLens, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.theme_custom_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
             text = {
                 Column {

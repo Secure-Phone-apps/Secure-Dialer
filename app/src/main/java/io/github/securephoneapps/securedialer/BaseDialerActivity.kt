@@ -29,7 +29,12 @@ abstract class BaseDialerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val initialLocale = LocaleHelper.getActiveLocale(this)
+        val configLocales = resources.configuration.locales
+        val initialLocale = if (!configLocales.isEmpty) {
+            configLocales.get(0)
+        } else {
+            LocaleHelper.getActiveLocale(this)
+        }
         activeLocaleTag = initialLocale.toLanguageTag()
         activeLayoutDirection = if (LocaleHelper.isRtlLocale(initialLocale)) {
             View.LAYOUT_DIRECTION_RTL

@@ -24,7 +24,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
@@ -84,7 +87,7 @@ internal fun CallHistoryNotesSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Description,
+                    imageVector = AppSettingsIcons.Description,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(16.dp)
@@ -153,7 +156,7 @@ internal fun CallHistoryNotesSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Description,
+                    imageVector = AppSettingsIcons.Description,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
@@ -279,7 +282,7 @@ internal fun CallHistoryReminderCardSection(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Alarm,
+                        imageVector = AppTelephonyIcons.Alarm,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -298,7 +301,7 @@ internal fun CallHistoryReminderCardSection(
                 )
             }
             Icon(
-                imageVector = Icons.Default.Schedule,
+                imageVector = AppTelephonyIcons.Schedule,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )

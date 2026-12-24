@@ -32,11 +32,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.Info
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -184,7 +182,7 @@ internal fun FakeCallTimingSelectionCard(
                     },
                     label = { Text(stringResource(R.string.fake_call_mode_timer), maxLines = 1) },
                     leadingIcon = {
-                        Icon(Icons.Default.HourglassBottom, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(AppTelephonyIcons.HourglassBottom, contentDescription = null, modifier = Modifier.size(16.dp))
                     },
                     modifier = Modifier.weight(1f),
                     shape = AppShapes.Chip
@@ -198,7 +196,7 @@ internal fun FakeCallTimingSelectionCard(
                     },
                     label = { Text(stringResource(R.string.fake_call_mode_datetime), maxLines = 1) },
                     leadingIcon = {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(AppTelephonyIcons.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
                     },
                     modifier = Modifier.weight(1f),
                     shape = AppShapes.Chip
@@ -328,7 +326,7 @@ internal fun FakeCallTimingSelectionCard(
                         modifier = Modifier.weight(1f),
                         shape = SquircleShape(12.dp)
                     ) {
-                        Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppTelephonyIcons.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(DateTimeFormatHelper.formatTimeOnly(context, targetCalendar.timeInMillis), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

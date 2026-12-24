@@ -25,11 +25,9 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.ScreenLockPortrait
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -163,7 +161,7 @@ fun PrivacySecurityAboutSettings(
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         viewModel.updateRequireUnlockToAnswerEnabled(it)
                     },
-                    icon = Icons.Default.ScreenLockPortrait,
+                    icon = AppSettingsIcons.ScreenLockPortrait,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -189,7 +187,7 @@ fun PrivacySecurityAboutSettings(
                         RichHapticEngine.performHaptic(context, RichHapticEngine.HapticStyle.KEY_TICK)
                         viewModel.updatePocketProtectionEnabled(it)
                     },
-                    icon = Icons.Default.ScreenLockPortrait,
+                    icon = AppSettingsIcons.ScreenLockPortrait,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -238,7 +236,7 @@ fun PrivacySecurityAboutSettings(
                     title = stringResource(R.string.settings_privacy),
                     subtitle = stringResource(R.string.settings_privacy_sub),
                     onClick = onShowPrivacy,
-                    icon = Icons.Default.PrivacyTip,
+                    icon = AppSettingsIcons.PrivacyTip,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -275,7 +273,7 @@ fun PrivacySecurityAboutSettings(
                             context.startActivity(intent)
                         } catch (_: Exception) {}
                     },
-                    icon = Icons.Default.Code,
+                    icon = AppSettingsIcons.Code,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary
                 )

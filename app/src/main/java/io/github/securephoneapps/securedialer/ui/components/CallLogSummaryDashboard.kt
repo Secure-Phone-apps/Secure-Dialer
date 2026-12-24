@@ -27,10 +27,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallMissed
-import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,6 +50,8 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallDashboardStats
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainer
@@ -235,7 +236,7 @@ fun CallLogSummaryDashboard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Default.History,
+                        imageVector = AppIcons.History,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
@@ -344,7 +345,7 @@ fun CallLogSummaryDashboard(
                         SummaryBox(
                             value = missedCallsCount.toString(),
                             label = stringResource(R.string.filter_missed),
-                            icon = Icons.AutoMirrored.Filled.CallMissed,
+                            icon = AppIcons.CallMissed,
                             iconColor = getMissedCallColor(),
                             modifier = Modifier.weight(1f)
                         )
@@ -352,7 +353,7 @@ fun CallLogSummaryDashboard(
                         SummaryBox(
                             value = outgoingCallsCount.toString(),
                             label = stringResource(R.string.filter_dialed),
-                            icon = Icons.AutoMirrored.Filled.CallMade,
+                            icon = AppIcons.CallMade,
                             iconColor = getDialedCallColor(),
                             modifier = Modifier.weight(1f)
                         )
@@ -360,7 +361,7 @@ fun CallLogSummaryDashboard(
                         SummaryBox(
                             value = receivedCallsCount.toString(),
                             label = stringResource(R.string.filter_received),
-                            icon = Icons.AutoMirrored.Filled.CallReceived,
+                            icon = AppIcons.CallReceived,
                             iconColor = getReceivedCallColor(),
                             modifier = Modifier.weight(1f)
                         )
@@ -379,7 +380,7 @@ fun CallLogSummaryDashboard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Block,
+                                    imageVector = AppIcons.Block,
                                     contentDescription = null,
                                     tint = getBlockedCallColor(),
                                     modifier = Modifier.size(14.dp)
@@ -414,7 +415,7 @@ fun CallLogSummaryDashboard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.PhoneDisabled,
+                                    imageVector = AppIcons.PhoneDisabled,
                                     contentDescription = null,
                                     tint = getRejectedCallColor(),
                                     modifier = Modifier.size(14.dp)
@@ -453,7 +454,7 @@ fun CallLogSummaryDashboard(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Schedule,
+                                    imageVector = AppTelephonyIcons.Schedule,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(14.dp)

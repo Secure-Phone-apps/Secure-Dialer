@@ -15,10 +15,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -50,6 +46,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceElevated
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
@@ -124,7 +122,7 @@ internal fun DialpadUnsavedNumberActions(
     dialKeyColor: Color,
     tagPrefix: String,
     useFlowChips: Boolean,
-    whatsAppIcon: ImageVector = Icons.AutoMirrored.Filled.Chat,
+    whatsAppIcon: ImageVector = AppIcons.Chat,
     horizontalPadding: androidx.compose.ui.unit.Dp,
     viewModel: DialerViewModel?,
     modifier: Modifier = Modifier
@@ -134,7 +132,7 @@ internal fun DialpadUnsavedNumberActions(
 
     val createChip: @Composable (Modifier) -> Unit = { chipModifier ->
         DialpadActionChip(
-            icon = Icons.Default.PersonAdd,
+            icon = AppIcons.PersonAdd,
             iconTint = MaterialTheme.colorScheme.primary,
             label = stringResource(R.string.dialpad_create_contact),
             containerColor = dialKeyColor,
@@ -152,7 +150,7 @@ internal fun DialpadUnsavedNumberActions(
 
     val addExistingChip: @Composable (Modifier) -> Unit = { chipModifier ->
         DialpadActionChip(
-            icon = Icons.Default.GroupAdd,
+            icon = AppTelephonyIcons.GroupAdd,
             iconTint = MaterialTheme.colorScheme.secondary,
             label = stringResource(R.string.dialpad_add_to_existing),
             containerColor = dialKeyColor,

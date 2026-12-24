@@ -31,7 +31,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.*
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 
@@ -201,7 +201,7 @@ private fun HangUpActionCallButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Default.CallEnd,
+                imageVector = AppTelephonyIcons.CallEnd,
                 contentDescription = stringResource(labelResId),
                 modifier = Modifier.size(30.dp)
             )

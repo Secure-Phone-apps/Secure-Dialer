@@ -20,9 +20,7 @@ package io.github.securephoneapps.securedialer.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Quickreply
-import androidx.compose.material.icons.filled.TouchApp
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,7 +71,7 @@ fun SpeedDialAndQuickResponsesSettings(
             ExpandableSettingsCard(
                 title = speedDialTitle,
                 subtitle = stringResource(R.string.settings_speed_dial_sub),
-                icon = Icons.Default.TouchApp,
+                icon = AppSettingsIcons.TouchApp,
                 iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 cardBgColor = Color.Transparent,
@@ -97,7 +95,7 @@ fun SpeedDialAndQuickResponsesSettings(
             ExpandableSettingsCard(
                 title = quickReplyTitle,
                 subtitle = stringResource(R.string.quick_decline_messages),
-                icon = Icons.Default.Quickreply,
+                icon = AppSettingsIcons.Quickreply,
                 iconBgColor = MaterialTheme.colorScheme.secondaryContainer,
                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                 cardBgColor = Color.Transparent,

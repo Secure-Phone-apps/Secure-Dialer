@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +35,7 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.ContactAccount
 import io.github.securephoneapps.securedialer.model.PRIVATE_VAULT_ACCOUNT_NAME
 import io.github.securephoneapps.securedialer.model.PRIVATE_VAULT_ACCOUNT_TYPE
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 
 internal fun resolveDefaultContactSaveAccount(
@@ -121,7 +121,7 @@ internal fun AddContactAccountSelectorCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
-                        imageVector = if (isPrivateVaultSelected) Icons.Default.Lock else Icons.Outlined.AccountCircle,
+                        imageVector = if (isPrivateVaultSelected) Icons.Default.Lock else AppIcons.AccountCircleOutlined,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
@@ -160,7 +160,7 @@ internal fun AddContactAccountSelectorCard(
                 DropdownMenuItem(
                     leadingIcon = {
                         Icon(
-                            imageVector = if (isVault) Icons.Default.Lock else Icons.Outlined.AccountCircle,
+                            imageVector = if (isVault) Icons.Default.Lock else AppIcons.AccountCircleOutlined,
                             contentDescription = null,
                             tint = if (isVault) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)

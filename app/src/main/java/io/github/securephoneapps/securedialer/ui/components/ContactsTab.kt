@@ -71,7 +71,9 @@ fun ContactsTabContent(
     onRequestPermission: () -> Unit = {},
     onEditContact: (Contact) -> Unit = {},
     onDeleteContact: (Contact) -> Unit = {},
-    fallbackContacts: List<Contact> = emptyList()
+    fallbackContacts: List<Contact> = emptyList(),
+    isTabActive: Boolean = false,
+    onMeaningfulContentReady: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -491,6 +493,21 @@ fun ContactsTabContent(
                 showOnlyFavorites -> filteredFavorites.size
                 useSnapshotFallback -> filteredFallbackContacts.size
                 else -> contactsPaged.itemCount
+            }
+
+            val contactsReadyReason = when {
+                !isTabActive || isLoading -> null
+                listItemsCount > 0 && useSnapshotFallback -> "contacts_cache_snapshot"
+                listItemsCount > 0 -> "contacts_paging_page1"
+                !hasPermission && privateContactsCount == 0 -> "contacts_permission_prompt"
+                isRefreshNotLoading || showOnlyFavorites -> "contacts_empty_state"
+                else -> null
+            }
+            LaunchedEffect(contactsReadyReason) {
+                if (contactsReadyReason != null) {
+                    withFrameNanos { }
+                    onMeaningfulContentReady(contactsReadyReason)
+                }
             }
 
             if (listItemsCount == 0 && (hasPermission || privateContactsCount > 0) && (showOnlyFavorites || isRefreshNotLoading)) {

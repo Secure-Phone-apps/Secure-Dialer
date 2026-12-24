@@ -22,8 +22,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -139,7 +141,7 @@ fun BatterySurvivabilitySettings(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.BatteryChargingFull,
+                                    imageVector = AppSettingsIcons.BatteryChargingFull,
                                     contentDescription = null,
                                     tint = if (isBatteryUnrestricted) {
                                         MaterialTheme.colorScheme.primary
@@ -245,7 +247,7 @@ fun BatterySurvivabilitySettings(
                             viewModel.setBatteryWarningEnabled(enabled)
                             checkNowMs = System.currentTimeMillis()
                         },
-                        icon = Icons.Default.NotificationsPaused,
+                        icon = AppSettingsIcons.NotificationsPaused,
                         iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                         iconTint = MaterialTheme.colorScheme.primary
                     )
@@ -374,14 +376,14 @@ fun BatterySurvivabilitySettings(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     BatteryExplanationItem(
-                        icon = Icons.Default.VerifiedUser,
+                        icon = AppIcons.VerifiedUser,
                         title = stringResource(R.string.battery_why_aosp_title),
                         body = stringResource(R.string.battery_why_aosp_desc),
                         tint = MaterialTheme.colorScheme.primary
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                     BatteryExplanationItem(
-                        icon = Icons.Default.PhoneAndroid,
+                        icon = AppSettingsIcons.PhoneAndroid,
                         title = stringResource(R.string.battery_why_oem_title),
                         body = stringResource(R.string.battery_why_oem_desc),
                         tint = MaterialTheme.colorScheme.secondary
@@ -442,7 +444,7 @@ fun BatterySurvivabilitySettings(
                         shape = SquircleShape(14.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            imageVector = AppSettingsIcons.OpenInNew,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )

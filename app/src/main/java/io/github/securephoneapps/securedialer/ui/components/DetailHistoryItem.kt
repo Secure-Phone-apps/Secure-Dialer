@@ -22,13 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import android.provider.CallLog
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallMissed
-import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PhoneDisabled
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -44,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainer
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -61,11 +57,11 @@ import io.github.securephoneapps.securedialer.util.RichHapticEngine
 fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
     val context = LocalContext.current
     val (icon, color) = when (record.type) {
-        CallType.MISSED -> Icons.AutoMirrored.Filled.CallMissed to getMissedCallColor()
-        CallType.OUTGOING -> Icons.AutoMirrored.Filled.CallMade to getDialedCallColor()
-        CallType.INCOMING -> Icons.AutoMirrored.Filled.CallReceived to getReceivedCallColor()
-        CallType.REJECTED -> Icons.Default.PhoneDisabled to getBlockedCallColor()
-        CallType.BLOCKED -> Icons.Default.Block to getBlockedCallColor()
+        CallType.MISSED -> AppIcons.CallMissed to getMissedCallColor()
+        CallType.OUTGOING -> AppIcons.CallMade to getDialedCallColor()
+        CallType.INCOMING -> AppIcons.CallReceived to getReceivedCallColor()
+        CallType.REJECTED -> AppIcons.PhoneDisabled to getBlockedCallColor()
+        CallType.BLOCKED -> AppIcons.Block to getBlockedCallColor()
     }
 
     val isAmoled = LocalAmoledMode.current
@@ -183,7 +179,7 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.CellTower,
+                                    imageVector = AppTelephonyIcons.CellTower,
                                     contentDescription = null,
                                     tint = carrierInk,
                                     modifier = Modifier.size(9.dp)

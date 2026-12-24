@@ -24,8 +24,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import io.github.securephoneapps.securedialer.ContactNameFormat
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -191,7 +191,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.settings_contacts_to_display),
                     subtitle = filterSub,
                     onClick = { showContactsToDisplayDialog = true },
-                    icon = Icons.Default.FilterList,
+                    icon = AppSettingsIcons.FilterList,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.primary
                 )
@@ -219,7 +219,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.settings_default_account_for_new),
                     subtitle = defaultAccSub,
                     onClick = { showDefaultAccountDialog = true },
-                    icon = Icons.Default.PersonAdd,
+                    icon = AppIcons.PersonAdd,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -248,7 +248,7 @@ fun ContactsAndDataSettings(
                     title = stringResource(R.string.settings_name_format_title),
                     subtitle = formatSub,
                     onClick = { showNameFormatDialog = true },
-                    icon = Icons.Default.SortByAlpha,
+                    icon = AppIcons.SortByAlpha,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary
                 )
@@ -279,7 +279,7 @@ fun ContactsAndDataSettings(
                         exportPasswordInput = ""
                         showExportPasswordDialog = true
                     },
-                    icon = Icons.Default.CloudDownload,
+                    icon = AppSettingsIcons.CloudDownload,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.primary
                 )
@@ -302,7 +302,7 @@ fun ContactsAndDataSettings(
                     onClick = {
                         openBackupFileLauncher.launchWithReLockBypass(arrayOf("application/json", "text/plain", "*/*"))
                     },
-                    icon = Icons.Default.Restore,
+                    icon = AppSettingsIcons.Restore,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -332,7 +332,7 @@ fun ContactsAndDataSettings(
                     onClick = {
                         saveVcfLauncher.launchWithReLockBypass("contacts_${getFreshTimestamp()}.vcf")
                     },
-                    icon = Icons.Default.Contacts,
+                    icon = AppIcons.Contacts,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary
                 )
@@ -355,7 +355,7 @@ fun ContactsAndDataSettings(
                     onClick = {
                         openVcfLauncher.launchWithReLockBypass(arrayOf("text/x-vcard", "text/vcard", "text/plain", "*/*"))
                     },
-                    icon = Icons.Default.UploadFile,
+                    icon = AppSettingsIcons.UploadFile,
                     iconBgColor = MaterialTheme.colorScheme.surfaceVariant,
                     iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                 )

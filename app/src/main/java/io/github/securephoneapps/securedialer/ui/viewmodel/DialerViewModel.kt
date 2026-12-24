@@ -46,6 +46,7 @@ import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.IncomingCallDisplayMode
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
 import io.github.securephoneapps.securedialer.util.RingtoneResolver
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -68,11 +69,16 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         const val ONE_WEEK_MS = 7L * 24L * 60L * 60L * 1000L
     }
 
-    private val repository = DialerRepository.getInstance(application)
-    private val prefs = DirectBootPrefs.getPrefs(repository.context, "dialer_prefs")
+    private val vmConstructStartMs: Long = StartupTracer.onViewModelCreateStart()
 
-    private fun boolPref(key: String, default: Boolean) = mutableStateOf(prefs.getBoolean(key, default))
-    private fun strPref(key: String, default: String) = mutableStateOf(prefs.getString(key, default) ?: default)
+    private val repository = DialerRepository.getInstance(application)
+    private val readPrefs = DirectBootPrefs.getReadOnlyPrefs(repository.context, "dialer_prefs")
+    private val prefs: android.content.SharedPreferences by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        DirectBootPrefs.getPrefs(repository.context, "dialer_prefs")
+    }
+
+    private fun boolPref(key: String, default: Boolean) = mutableStateOf(readPrefs.getBoolean(key, default))
+    private fun strPref(key: String, default: String) = mutableStateOf(readPrefs.getString(key, default) ?: default)
 
     val customSimLabels = mutableStateMapOf<Int, String>()
     fun updateSimCustomLabel(subscriptionId: Int, label: String) =
@@ -81,7 +87,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var pendingSettingsTab = mutableIntStateOf(0)
     var pendingSettingsHighlight = mutableStateOf<String?>(null)
     var batteryWarningMode = strPref(PREF_BATTERY_WARNING_MODE, BATTERY_WARNING_ENABLED)
-    var batteryWarningSnoozeUntilMs = mutableLongStateOf(prefs.getLong(PREF_BATTERY_WARNING_SNOOZE_UNTIL, 0L))
+    var batteryWarningSnoozeUntilMs = mutableLongStateOf(readPrefs.getLong(PREF_BATTERY_WARNING_SNOOZE_UNTIL, 0L))
 
     fun openSettingsToTab(tab: Int, highlightTitle: String? = null) {
         pendingSettingsHighlight.value = highlightTitle
@@ -131,18 +137,24 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
         }
     )
 
-    private val settingsCoordinator = DialerSettingsCoordinator(repository, prefs, viewModelScope)
+    private val settingsCoordinator by lazy(LazyThreadSafetyMode.NONE) {
+        DialerSettingsCoordinator(repository, prefs, viewModelScope)
+    }
 
     var searchQuery = mutableStateOf("")
     private val _searchQueryFlow = MutableStateFlow("")
     var recentsFilter = mutableStateOf(RecentsFilter.ALL)
     private val _recentsFilterFlow = MutableStateFlow(RecentsFilter.ALL)
-    private val initialAccountFilter = prefs.getString("selected_account_filter", "") ?: ""
-    var selectedAccountFilter = mutableStateOf(initialAccountFilter)
-    private val _selectedAccountFilterFlow = MutableStateFlow(initialAccountFilter)
+    var selectedAccountFilter = mutableStateOf("")
+    private val _selectedAccountFilterFlow = MutableStateFlow("")
     var availableAccounts = mutableStateListOf<ContactAccount>()
-    var defaultContactAccountName = strPref("default_contact_account_name", "")
-    var defaultContactAccountType = strPref("default_contact_account_type", "")
+    var defaultContactAccountName = mutableStateOf("")
+    var defaultContactAccountType = mutableStateOf("")
+
+    internal fun applyHydratedAccountFilter(accountFilter: String) {
+        selectedAccountFilter.value = accountFilter
+        _selectedAccountFilterFlow.value = accountFilter
+    }
 
     private val contactsCoordinator = DialerContactsCoordinator(
         repository = repository,
@@ -217,7 +229,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun openEditContactForCallRecord(number: String, fallbackName: String = "", matchedContactHint: Contact? = null) =
         DialerDialpadDialogCoordinator.openEditContactForCallRecord(this, repository, viewModelScope, number, fallbackName, matchedContactHint)
 
-    val contactNameFormat = mutableStateOf(DialerViewModelHelpers.initialContactNameFormat(prefs))
+    val contactNameFormat = mutableStateOf(DialerViewModelHelpers.initialContactNameFormat(readPrefs))
     private val _contactNameFormatFlow = MutableStateFlow(contactNameFormat.value)
 
     fun setContactNameFormat(format: ContactNameFormat) {
@@ -277,11 +289,11 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     var themeMode: MutableState<ThemeMode> = run {
-        val savedModeStr = prefs.getString("theme_mode", null)
+        val savedModeStr = readPrefs.getString("theme_mode", null)
         val initialMode = if (savedModeStr != null) {
             ThemeMode.fromString(savedModeStr)
-        } else if (prefs.contains("is_dark_theme")) {
-            if (prefs.getBoolean("is_dark_theme", true)) ThemeMode.DARK else ThemeMode.LIGHT
+        } else if (readPrefs.contains("is_dark_theme")) {
+            if (readPrefs.getBoolean("is_dark_theme", true)) ThemeMode.DARK else ThemeMode.LIGHT
         } else {
             ThemeMode.SYSTEM
         }
@@ -300,31 +312,40 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var avatarShapeType = strPref("avatar_shape_type", "squircle")
     var themeColor = strPref("theme_color", "expressive_lime")
     var useDynamicColor = boolPref("use_dynamic_color", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    var callWaitingEnabled = boolPref("call_waiting_enabled", true)
-    var isDynamicIslandEnabled = boolPref("is_dynamic_island_enabled", true)
-    var isDynamicIslandSpeakerOnly = boolPref("is_dynamic_island_speaker_only", false)
     var isBiometricLockEnabled = boolPref("is_biometric_lock_enabled", false)
-    var isRequireUnlockToAnswerEnabled = boolPref(LockScreenCallPolicy.PREF_REQUIRE_UNLOCK_TO_ANSWER, false)
-    var incomingCallScreenOnMode = mutableStateOf(LockScreenCallPolicy.getIncomingDisplayModeScreenOn(getApplication()).key)
-    var incomingCallScreenOffMode = mutableStateOf(LockScreenCallPolicy.getIncomingDisplayModeScreenOff(getApplication()).key)
-    var isPocketProtectionEnabled = boolPref("is_pocket_protection_enabled", false)
     var defaultStartupTabKey = strPref("default_startup_tab_key", "RECENTS")
-    var selectedTab = mutableIntStateOf(DialerViewModelHelpers.initialSelectedTabIndex(prefs))
-    var flashAlertsEnabled = boolPref("flash_alerts_enabled", false)
-    var isCallbackRemindersEnabled = boolPref("is_callback_reminders_enabled", true)
-    var isCallNotesEnabled = boolPref("is_call_notes_enabled", true)
-    var isFakeCallSimulatorEnabled = boolPref("is_fake_call_simulator_enabled", true)
-    var isPostCallActionsEnabled = boolPref("is_post_call_actions_enabled", true)
-    var postCallDismissDurationSeconds = mutableIntStateOf(prefs.getInt("post_call_dismiss_duration_seconds", 5))
-    var preferredWhatsAppPackage = strPref("preferred_whatsapp_package", "ASK")
-    var dashboardMode = strPref("dashboard_mode", "FULL")
-    var isCallLogDashboardEnabled = boolPref("is_call_log_dashboard_enabled", true)
-    var isCallLogFiltersEnabled = boolPref("is_call_log_filters_enabled", true)
     var tabSlotLeft = strPref("tab_slot_left", "RECENTS")
     var tabSlotMiddle = strPref("tab_slot_middle", "CONTACTS")
     var tabSlotRight = strPref("tab_slot_right", "DIALPAD")
+    var selectedTab = mutableIntStateOf(
+        DialerViewModelHelpers.initialSelectedTabIndex(
+            tabLeft = tabSlotLeft.value,
+            tabMiddle = tabSlotMiddle.value,
+            tabRight = tabSlotRight.value,
+            startupKey = defaultStartupTabKey.value
+        )
+    )
+    var dashboardMode = strPref("dashboard_mode", "FULL")
+    var isCallLogDashboardEnabled = boolPref("is_call_log_dashboard_enabled", true)
+    var isCallLogFiltersEnabled = boolPref("is_call_log_filters_enabled", true)
     var isRowSwipeEnabled = boolPref("is_row_swipe_enabled", true)
-    var lastDialedNumber = strPref("last_dialed_number", "")
+
+    // Secondary & settings-only preferences deferred off Main-thread Frame-1 construction
+    var callWaitingEnabled = mutableStateOf(true)
+    var isDynamicIslandEnabled = mutableStateOf(true)
+    var isDynamicIslandSpeakerOnly = mutableStateOf(false)
+    var isRequireUnlockToAnswerEnabled = mutableStateOf(false)
+    var incomingCallScreenOnMode = mutableStateOf(IncomingCallDisplayMode.NOTIFICATION.key)
+    var incomingCallScreenOffMode = mutableStateOf(IncomingCallDisplayMode.FULL_SCREEN.key)
+    var isPocketProtectionEnabled = mutableStateOf(false)
+    var flashAlertsEnabled = mutableStateOf(false)
+    var isCallbackRemindersEnabled = mutableStateOf(true)
+    var isCallNotesEnabled = mutableStateOf(true)
+    var isFakeCallSimulatorEnabled = mutableStateOf(true)
+    var isPostCallActionsEnabled = mutableStateOf(true)
+    var postCallDismissDurationSeconds = mutableIntStateOf(5)
+    var preferredWhatsAppPackage = mutableStateOf("ASK")
+    var lastDialedNumber = mutableStateOf("")
 
     var isCallActive = mutableStateOf(false)
     var isCallMinimized = mutableStateOf(false)
@@ -332,6 +353,39 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     var callingContactName = mutableStateOf("")
     var callingContactNumber = mutableStateOf("")
     var isDefaultDialer = mutableStateOf(false)
+    var canUseFullScreenIntent = mutableStateOf(true)
+    var canDrawOverlays = mutableStateOf(true)
+    var isIgnoringBatteryOptimizations = mutableStateOf(true)
+    var systemPermissionsEvaluated = mutableStateOf(false)
+
+    fun refreshSystemPermissionStatuses(context: Context = getApplication()) {
+        val appCtx = context.applicationContext ?: context
+        if (io.github.securephoneapps.securedialer.data.AppDatabase.isRobolectricEnvironment()) {
+            refreshSystemPermissionStatusesSync(appCtx)
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val defaultDialer = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isDefaultDialer(appCtx)
+            val fullScreen = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.canUseFullScreenIntent(appCtx)
+            val overlay = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.canDrawOverlays(appCtx)
+            val batteryIgnored = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isIgnoringBatteryOptimizations(appCtx)
+            withContext(Dispatchers.Main.immediate) {
+                isDefaultDialer.value = defaultDialer
+                canUseFullScreenIntent.value = fullScreen
+                canDrawOverlays.value = overlay
+                isIgnoringBatteryOptimizations.value = batteryIgnored
+                systemPermissionsEvaluated.value = true
+            }
+        }
+    }
+
+    internal fun refreshSystemPermissionStatusesSync(context: Context) {
+        isDefaultDialer.value = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isDefaultDialer(context)
+        canUseFullScreenIntent.value = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.canUseFullScreenIntent(context)
+        canDrawOverlays.value = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.canDrawOverlays(context)
+        isIgnoringBatteryOptimizations.value = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context)
+        systemPermissionsEvaluated.value = true
+    }
 
     private val simulationCoordinator = DialerSimulationCoordinator(viewModelScope, callingContactName, callingContactNumber)
     val isFakeCallActive get() = simulationCoordinator.isFakeCallActive
@@ -348,18 +402,18 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     val simulatedHeldCallName get() = simulationCoordinator.simulatedHeldCallName
     val simulatedHeldCallNumber get() = simulationCoordinator.simulatedHeldCallNumber
 
-    var dialpadTonesEnabled = boolPref("dialpad_tones_enabled", true)
-    var vibrateOnClickEnabled = boolPref("vibrate_on_click_enabled", true)
-    var flipToSilenceEnabled = boolPref("flip_to_silence_enabled", false)
-    var autoRouteBluetoothEnabled = boolPref(CallAudioRouteCoordinator.PREF_AUTO_ROUTE_BLUETOOTH, true)
-    var sim1RingtoneUri = strPref(RingtoneResolver.PREF_SIM1_RINGTONE_URI, "")
-    var sim2RingtoneUri = strPref(RingtoneResolver.PREF_SIM2_RINGTONE_URI, "")
-    var sim1RingtoneTitle = strPref(RingtoneResolver.PREF_SIM1_RINGTONE_TITLE, "")
-    var sim2RingtoneTitle = strPref(RingtoneResolver.PREF_SIM2_RINGTONE_TITLE, "")
-    var isHideCallerIdEnabled = boolPref("is_hide_caller_id_enabled", false)
-    var isBlockUnknownPrivateEnabled = boolPref(BlockedNumberContractManager.PREF_BLOCK_UNKNOWN_PRIVATE, false)
-    var clirPrefix = strPref("clir_prefix", "#31#")
-    var preferredSim = strPref("preferred_sim", "Ask")
+    var dialpadTonesEnabled = mutableStateOf(true)
+    var vibrateOnClickEnabled = mutableStateOf(true)
+    var flipToSilenceEnabled = mutableStateOf(false)
+    var autoRouteBluetoothEnabled = mutableStateOf(true)
+    var sim1RingtoneUri = mutableStateOf("")
+    var sim2RingtoneUri = mutableStateOf("")
+    var sim1RingtoneTitle = mutableStateOf("")
+    var sim2RingtoneTitle = mutableStateOf("")
+    var isHideCallerIdEnabled = mutableStateOf(false)
+    var isBlockUnknownPrivateEnabled = mutableStateOf(false)
+    var clirPrefix = mutableStateOf("#31#")
+    var preferredSim = mutableStateOf("Ask")
     var voicemailNumber = mutableStateOf("")
 
     private val initialCallLogPerm = ContextCompat.checkSelfPermission(
@@ -401,31 +455,35 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     init {
-        DialerViewModelHelpers.initializeViewModel(this, repository, prefs, customSimLabels, viewModelScope)
-        viewModelScope.launch {
-            allCallHistoryFlow.collect { records ->
-                if (records.isNotEmpty() || CallLogCache.diskLoadFinishedFlow.value) {
-                    isCallLogInitialLoadComplete.value = true
-                }
-            }
-        }
-        if (CallLogCache.getSnapshot().isEmpty()) {
-            viewModelScope.launch(Dispatchers.IO) {
-                try {
-                    CallLogCache.awaitDiskLoad(getApplication())
-                    if (CallLogCache.getSnapshot().isEmpty() && initialCallLogPerm) {
-                        repository.fastFetchRecentCallLogs(limit = 50)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    DebugLog.w(TAG, "Initial call log preload failed", e)
-                } finally {
-                    withContext(Dispatchers.Main.immediate) {
+        try {
+            DialerViewModelHelpers.initializeViewModel(this, repository, readPrefs, customSimLabels, viewModelScope)
+            viewModelScope.launch {
+                allCallHistoryFlow.collect { records ->
+                    if (records.isNotEmpty() || CallLogCache.diskLoadFinishedFlow.value) {
                         isCallLogInitialLoadComplete.value = true
                     }
                 }
             }
+            if (CallLogCache.getSnapshot().isEmpty()) {
+                viewModelScope.launch(Dispatchers.IO) {
+                    try {
+                        CallLogCache.awaitDiskLoad(getApplication())
+                        if (CallLogCache.getSnapshot().isEmpty() && initialCallLogPerm) {
+                            repository.fastFetchRecentCallLogs(limit = 50)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        DebugLog.w(TAG, "Initial call log preload failed", e)
+                    } finally {
+                        withContext(Dispatchers.Main.immediate) {
+                            isCallLogInitialLoadComplete.value = true
+                        }
+                    }
+                }
+            }
+        } finally {
+            StartupTracer.onViewModelCreateEnd(vmConstructStartMs)
         }
     }
 
@@ -723,6 +781,7 @@ class DialerViewModel(application: Application) : AndroidViewModel(application) 
     fun startDataSyncAndObservation() = contactsCoordinator.startDataSyncAndObservation()
     fun refreshAvailableAccounts() = contactsCoordinator.refreshAvailableAccounts()
     fun syncData(force: Boolean = true) = contactsCoordinator.syncData(force)
+    fun syncContacts(force: Boolean = false) = contactsCoordinator.syncContacts(force)
     fun syncCallLogs(force: Boolean = true) = contactsCoordinator.syncCallLogs(force)
 
     fun addContact(name: String, number: String, label: String, email: String = "", accountName: String = "", accountType: String = "") =

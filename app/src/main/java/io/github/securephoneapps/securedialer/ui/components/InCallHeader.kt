@@ -16,11 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CellTower
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +41,8 @@ import io.github.securephoneapps.securedialer.CallerIdentitySource
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 import io.github.securephoneapps.securedialer.ui.theme.MotionTokens
@@ -194,7 +192,7 @@ fun InCallHeader(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Groups,
+                            imageVector = AppTelephonyIcons.Groups,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(18.dp)
@@ -488,7 +486,7 @@ fun InCallHeader(
                             modifier = infoMod
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Pause,
+                                imageVector = AppTelephonyIcons.Pause,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -651,14 +649,14 @@ internal fun CallerIdentityBadge(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
             CallerIdentitySource.CARRIER_ID -> IdentityBadgeStyle(
-                icon = Icons.Default.CellTower,
+                icon = AppTelephonyIcons.CellTower,
                 labelRes = R.string.caller_source_carrier_id,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
                 borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f),
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
             CallerIdentitySource.UNKNOWN_UNSAVED -> IdentityBadgeStyle(
-                icon = Icons.Default.PersonOutline,
+                icon = AppIcons.PersonOutline,
                 labelRes = R.string.caller_source_not_in_contacts,
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
                 borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),

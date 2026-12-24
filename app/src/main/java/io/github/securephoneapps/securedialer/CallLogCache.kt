@@ -6,11 +6,17 @@
 package io.github.securephoneapps.securedialer
 
 import android.content.Context
+import android.os.Looper
 import androidx.annotation.VisibleForTesting
 import io.github.securephoneapps.securedialer.data.FastCacheCrypto
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
+import io.github.securephoneapps.securedialer.ui.components.CallDateSection
+import io.github.securephoneapps.securedialer.ui.components.RecentsFilter
+import io.github.securephoneapps.securedialer.ui.components.getTodayAndYesterdayStartMs
+import io.github.securephoneapps.securedialer.ui.components.groupCallRecordsByDate
 import io.github.securephoneapps.securedialer.util.DebugLog
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,14 +30,24 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+
+data class CachedDateSections(
+    val todayStartMs: Long = 0L,
+    val sections: List<CallDateSection> = emptyList(),
+    val sourceCount: Int = 0,
+    val firstId: Int? = null,
+    val firstTs: Long? = null,
+    val lastId: Int? = null
+)
 
 /**
  * Ultra-fast zero-latency in-memory and direct-boot persistent cache for CallRecord recents.
  *
  * Solves the 1-3 second blank/empty recents flash on cold start by:
  * 1. Priming the top recent calls synchronously from a lightweight direct-boot file (< 2ms)
- * 2. Providing immediate non-empty StateFlow initialValues before Room/SQLCipher finishes PBKDF2/schema warmup
+ * 2. Precomputing grouped date sections on Dispatchers.IO so Frame 1 never runs grouping on Main
  * 3. Prepending incoming/outgoing/missed calls immediately upon disconnect
  */
 object CallLogCache {
@@ -45,10 +61,17 @@ object CallLogCache {
     private val diskExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "CallLogCache-IO").apply { isDaemon = true }
     }
+    private val groupingExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "CallLogCache-Group").apply { isDaemon = true }
+    }
     private val pendingSaveFuture = AtomicReference<Future<*>?>(null)
     private val initialized = AtomicBoolean(false)
+    private val sectionsPublishSeq = AtomicLong(0L)
     private val _snapshotFlow = MutableStateFlow<List<CallRecord>>(emptyList())
     val snapshotFlow: StateFlow<List<CallRecord>> = _snapshotFlow.asStateFlow()
+
+    private val _defaultDateSectionsFlow = MutableStateFlow(CachedDateSections())
+    val defaultDateSectionsFlow: StateFlow<CachedDateSections> = _defaultDateSectionsFlow.asStateFlow()
 
     private val _diskLoadFinishedFlow = MutableStateFlow(false)
     val diskLoadFinishedFlow: StateFlow<Boolean> = _diskLoadFinishedFlow.asStateFlow()
@@ -61,16 +84,25 @@ object CallLogCache {
 
     fun init(context: Context) {
         if (initialized.compareAndSet(false, true)) {
+            val startMs = StartupTracer.beginCallLogCacheInit()
+            var recordCount = 0
+            var formatPath = "none"
             try {
                 awaitPendingDiskWrites()
-                val loaded = loadFromDisk(context.applicationContext ?: context)
+                val (loaded, path) = loadFromDiskWithStats(context.applicationContext ?: context)
+                recordCount = loaded.size
+                formatPath = path
                 if (loaded.isNotEmpty() && _snapshotFlow.value.isEmpty()) {
+                    val precomputed = buildCachedDateSections(loaded)
+                    sectionsPublishSeq.incrementAndGet()
+                    _defaultDateSectionsFlow.value = precomputed
                     _snapshotFlow.value = loaded
                 }
             } finally {
                 isDiskLoaded = true
                 _diskLoadFinishedFlow.value = true
                 diskLoadDeferred.complete(Unit)
+                StartupTracer.endCallLogCacheInit(startMs, recordCount, formatPath)
             }
         }
     }
@@ -88,7 +120,77 @@ object CallLogCache {
 
     fun getSnapshot(): List<CallRecord> = _snapshotFlow.value
 
+    fun getCachedDefaultSectionsIfMatching(
+        records: List<CallRecord>,
+        todayStartMs: Long
+    ): List<CallDateSection>? {
+        if (records.isEmpty()) return emptyList()
+        val cached = _defaultDateSectionsFlow.value
+        if (cached.sourceCount != records.size || cached.todayStartMs != todayStartMs) {
+            return null
+        }
+        val first = records.firstOrNull()
+        val last = records.lastOrNull()
+        if (first?.id != cached.firstId ||
+            first?.timestampMs != cached.firstTs ||
+            last?.id != cached.lastId
+        ) {
+            return null
+        }
+        return cached.sections
+    }
+
+    private fun isMainThread(): Boolean = try {
+        Looper.myLooper() == Looper.getMainLooper()
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun buildCachedDateSections(records: List<CallRecord>): CachedDateSections {
+        if (records.isEmpty()) return CachedDateSections()
+        val (todayStartMs, _) = getTodayAndYesterdayStartMs()
+        val sections = groupCallRecordsByDate(
+            callRecords = records,
+            filter = RecentsFilter.ALL,
+            query = "",
+            nowMs = todayStartMs
+        )
+        val first = records.firstOrNull()
+        val last = records.lastOrNull()
+        return CachedDateSections(
+            todayStartMs = todayStartMs,
+            sections = sections,
+            sourceCount = records.size,
+            firstId = first?.id,
+            firstTs = first?.timestampMs,
+            lastId = last?.id
+        )
+    }
+
+    private fun publishDefaultDateSections(records: List<CallRecord>) {
+        val seq = sectionsPublishSeq.incrementAndGet()
+        if (records.isEmpty()) {
+            _defaultDateSectionsFlow.value = CachedDateSections()
+            return
+        }
+        if (!isMainThread() || records.size <= 120) {
+            val computed = buildCachedDateSections(records)
+            if (sectionsPublishSeq.get() == seq) {
+                _defaultDateSectionsFlow.value = computed
+            }
+        } else {
+            groupingExecutor.execute {
+                val computed = buildCachedDateSections(records)
+                if (sectionsPublishSeq.get() == seq) {
+                    _defaultDateSectionsFlow.value = computed
+                }
+            }
+        }
+    }
+
     fun clear(context: Context? = null) {
+        sectionsPublishSeq.incrementAndGet()
+        _defaultDateSectionsFlow.value = CachedDateSections()
         _snapshotFlow.value = emptyList()
         isDiskLoaded = true
         _diskLoadFinishedFlow.value = true
@@ -103,6 +205,7 @@ object CallLogCache {
             clear(context)
             return
         }
+        publishDefaultDateSections(records)
         _snapshotFlow.value = records
         isDiskLoaded = true
         _diskLoadFinishedFlow.value = true
@@ -120,6 +223,7 @@ object CallLogCache {
             add(record)
             addAll(filtered)
         }
+        publishDefaultDateSections(updated)
         _snapshotFlow.value = updated
         isDiskLoaded = true
         _diskLoadFinishedFlow.value = true
@@ -133,6 +237,7 @@ object CallLogCache {
     fun removeRecord(recordId: Int, context: Context? = null) {
         val current = _snapshotFlow.value
         val updated = current.filterNot { it.id == recordId }
+        publishDefaultDateSections(updated)
         _snapshotFlow.value = updated
         if (context != null) {
             val toSave = if (updated.size > MAX_PERSISTED_RECORDS) updated.take(MAX_PERSISTED_RECORDS) else updated
@@ -177,9 +282,9 @@ object CallLogCache {
         return File(dir, CACHE_FILE_NAME)
     }
 
-    private fun loadFromDisk(context: Context): List<CallRecord> {
+    private fun loadFromDiskWithStats(context: Context): Pair<List<CallRecord>, String> {
         val file = getCacheFile(context)
-        if (!file.exists() || file.length() == 0L) return emptyList()
+        if (!file.exists() || file.length() == 0L) return emptyList<CallRecord>() to "empty"
 
         var plainBytes: ByteArray? = null
         return try {
@@ -187,12 +292,13 @@ object CallLogCache {
             if (!FastCacheCrypto.isEncryptedEnvelope(rawBytes)) {
                 // Purge legacy plaintext cache file immediately; Room will repopulate encrypted
                 runCatching { file.delete() }
-                return emptyList()
+                return emptyList<CallRecord>() to "purged_plaintext"
             }
-            val decrypted = FastCacheCrypto.decrypt(context, rawBytes) ?: return emptyList()
+            val decrypted = FastCacheCrypto.decrypt(context, rawBytes)
+                ?: return emptyList<CallRecord>() to "decrypt_null"
             plainBytes = decrypted
             if (hasBinaryHeader(decrypted)) {
-                decodeRecordsBinary(decrypted)
+                decodeRecordsBinary(decrypted) to "CLB1"
             } else {
                 // Backward-compatible one-time read for legacy encrypted JSON cache
                 val jsonStr = String(decrypted, Charsets.UTF_8)
@@ -202,11 +308,11 @@ object CallLogCache {
                     val obj = jsonArray.optJSONObject(i) ?: continue
                     list.add(jsonToCallRecord(obj))
                 }
-                list
+                list to "JSON_LEGACY"
             }
         } catch (e: Throwable) {
             DebugLog.w("CallLogCache", "Failed reading fast disk cache", e)
-            emptyList()
+            emptyList<CallRecord>() to "error"
         } finally {
             plainBytes?.fill(0)
         }
@@ -410,6 +516,8 @@ object CallLogCache {
     @VisibleForTesting
     fun resetForTesting() {
         awaitPendingDiskWrites()
+        sectionsPublishSeq.incrementAndGet()
+        _defaultDateSectionsFlow.value = CachedDateSections()
         _snapshotFlow.value = emptyList()
         isDiskLoaded = false
         _diskLoadFinishedFlow.value = false

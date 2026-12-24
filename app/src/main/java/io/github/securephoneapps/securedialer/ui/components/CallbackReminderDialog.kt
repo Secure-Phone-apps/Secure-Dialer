@@ -21,8 +21,6 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.CallRecord
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
@@ -70,7 +69,7 @@ fun CallbackReminderDialog(
         shape = SquircleShape(24.dp),
         icon = {
             Icon(
-                imageVector = Icons.Default.NotificationsActive,
+                imageVector = AppSettingsIcons.NotificationsActive,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )

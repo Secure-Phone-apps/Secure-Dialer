@@ -20,8 +20,7 @@ package io.github.securephoneapps.securedialer.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhoneInTalk
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -80,7 +79,7 @@ fun DefaultDialerWarningCard(
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                     Icon(
-                        imageVector = Icons.Default.PhoneInTalk,
+                        imageVector = AppTelephonyIcons.PhoneInTalk,
                         contentDescription = stringResource(R.string.warning),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)

@@ -24,9 +24,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -47,6 +47,7 @@ import coil.request.ImageRequest
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.DynamicIslandCoral
 import io.github.securephoneapps.securedialer.ui.theme.DynamicIslandCyan
@@ -245,7 +246,7 @@ fun DynamicIslandExpandedCard(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.OpenInFull,
+                            imageVector = AppTelephonyIcons.OpenInFull,
                             contentDescription = stringResource(R.string.desc_expand_full_screen),
                             tint = Color.White.copy(alpha = 0.8f),
                             modifier = Modifier.size(20.dp)
@@ -297,7 +298,7 @@ fun DynamicIslandExpandedCard(
                 ) {
                     // 1. Mute Action Button
                     DynamicIslandActionButton(
-                        icon = if (isMuted) Icons.Default.MicOff else Icons.Default.Mic,
+                        icon = if (isMuted) AppTelephonyIcons.MicOff else AppTelephonyIcons.Mic,
                         label = stringResource(R.string.mute),
                         isActive = isMuted,
                         activeColor = DynamicIslandCoral,
@@ -309,7 +310,7 @@ fun DynamicIslandExpandedCard(
 
                     // 2. Speaker Action Button
                     DynamicIslandActionButton(
-                        icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeDown,
+                        icon = if (isSpeakerOn) AppTelephonyIcons.VolumeUp else AppTelephonyIcons.VolumeDown,
                         label = stringResource(R.string.speaker),
                         isActive = isSpeakerOn,
                         activeColor = DynamicIslandCyan,
@@ -337,7 +338,7 @@ fun DynamicIslandExpandedCard(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CallEnd,
+                                imageVector = AppTelephonyIcons.CallEnd,
                                 contentDescription = stringResource(R.string.call_status_ended),
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)

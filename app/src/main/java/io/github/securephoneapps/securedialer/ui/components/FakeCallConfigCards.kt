@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PhoneCallback
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -116,7 +114,7 @@ fun FakeCallVoiceOptionsCard(
                         modifier = Modifier.weight(1f),
                         shape = SquircleShape(12.dp)
                     ) {
-                        Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(AppSettingsIcons.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = customAudioName ?: stringResource(R.string.fake_call_voice_choose_file),
@@ -134,7 +132,7 @@ fun FakeCallVoiceOptionsCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = SquircleShape(12.dp)
                 ) {
-                    val icon = if (isVoicePreviewPlaying) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp
+                    val icon = if (isVoicePreviewPlaying) AppTelephonyIcons.Stop else AppTelephonyIcons.VolumeUp
                     Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     val text = if (isVoicePreviewPlaying) {
@@ -270,7 +268,7 @@ fun FakeCallWaitingTestingCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.PhoneCallback,
+                    imageVector = AppTelephonyIcons.PhoneCallback,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)

@@ -23,9 +23,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.ContactCache
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.DialpadMatch
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutline
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
@@ -181,7 +179,7 @@ fun DialpadOverlay(
                             dialKeyColor = dialKeyColor,
                             tagPrefix = "overlay",
                             useFlowChips = adaptive.isVeryNarrowWidth || fontScale >= 1.3f,
-                            whatsAppIcon = Icons.AutoMirrored.Filled.Chat,
+                            whatsAppIcon = AppIcons.Chat,
                             horizontalPadding = 4.dp,
                             viewModel = viewModel
                         )
@@ -295,7 +293,7 @@ fun DialpadOverlay(
                                     .testTag("dialpad_overlay_backspace_button"),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = stringResource(R.string.dialpad_clear), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(AppIcons.Backspace, contentDescription = stringResource(R.string.dialpad_clear), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

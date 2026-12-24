@@ -5,6 +5,7 @@
 
 package io.github.securephoneapps.securedialer.ui.viewmodel
 
+import android.os.SystemClock
 import io.github.securephoneapps.securedialer.DialerRepository
 import io.github.securephoneapps.securedialer.fetchAvailableAccounts
 import io.github.securephoneapps.securedialer.model.CallRecord
@@ -25,7 +26,48 @@ class DialerContactsCoordinator(
     private val defaultAccountName: () -> String,
     private val defaultAccountType: () -> String
 ) {
+    companion object {
+        private const val SYNC_COALESCE_WINDOW_MS = 1_500L
+    }
+
     private var isObserving = false
+    private val syncCoalesceLock = Any()
+    private var lastNonForcedCallLogSyncMs: Long = Long.MIN_VALUE
+    private var lastNonForcedContactsSyncMs: Long = Long.MIN_VALUE
+
+    private fun shouldDispatchCallLogSync(force: Boolean): Boolean {
+        if (force) return true
+        val nowMs = try {
+            SystemClock.elapsedRealtime()
+        } catch (_: Throwable) {
+            return true
+        }
+        synchronized(syncCoalesceLock) {
+            val prev = lastNonForcedCallLogSyncMs
+            if (prev != Long.MIN_VALUE && (nowMs - prev) in 0L until SYNC_COALESCE_WINDOW_MS) {
+                return false
+            }
+            lastNonForcedCallLogSyncMs = nowMs
+            return true
+        }
+    }
+
+    private fun shouldDispatchContactsSync(force: Boolean): Boolean {
+        if (force) return true
+        val nowMs = try {
+            SystemClock.elapsedRealtime()
+        } catch (_: Throwable) {
+            return true
+        }
+        synchronized(syncCoalesceLock) {
+            val prev = lastNonForcedContactsSyncMs
+            if (prev != Long.MIN_VALUE && (nowMs - prev) in 0L until SYNC_COALESCE_WINDOW_MS) {
+                return false
+            }
+            lastNonForcedContactsSyncMs = nowMs
+            return true
+        }
+    }
 
     fun startDataSyncAndObservation() {
         if (isObserving) return
@@ -47,6 +89,10 @@ class DialerContactsCoordinator(
 
     fun stopObserving() {
         isObserving = false
+        synchronized(syncCoalesceLock) {
+            lastNonForcedCallLogSyncMs = Long.MIN_VALUE
+            lastNonForcedContactsSyncMs = Long.MIN_VALUE
+        }
         repository.stopObservingChanges()
     }
 
@@ -63,17 +109,12 @@ class DialerContactsCoordinator(
     }
 
     fun syncData(force: Boolean = true) {
-        scope.launch(Dispatchers.IO) {
-            try {
-                repository.syncContacts(force)
-            } catch (_: Exception) {}
-            try {
-                repository.syncCallLogs(force)
-            } catch (_: Exception) {}
-        }
+        syncCallLogs(force)
+        syncContacts(force)
     }
 
     fun syncContacts(force: Boolean = false) {
+        if (!shouldDispatchContactsSync(force)) return
         scope.launch(Dispatchers.IO) {
             try {
                 repository.syncContacts(force)
@@ -82,6 +123,7 @@ class DialerContactsCoordinator(
     }
 
     fun syncCallLogs(force: Boolean = false) {
+        if (!shouldDispatchCallLogSync(force)) return
         scope.launch(Dispatchers.IO) {
             try {
                 repository.syncCallLogs(force)

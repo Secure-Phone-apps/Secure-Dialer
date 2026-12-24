@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 
@@ -296,7 +296,7 @@ internal fun AddContactNoteInputRow(
         colors = expressiveFieldColors,
         leadingIcon = {
             Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = AppSettingsIcons.Description,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )

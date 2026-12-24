@@ -19,9 +19,7 @@ package io.github.securephoneapps.securedialer.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMerge
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +27,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAdaptiveLayout
 
@@ -74,7 +74,7 @@ fun InCallControlGrid(
             verticalAlignment = Alignment.CenterVertically
         ) {
             InCallButton(
-                icon = Icons.Default.Dialpad,
+                icon = AppIcons.Dialpad,
                 label = stringResource(R.string.keypad),
                 isActive = isInCallDialpadOpen,
                 onClick = onToggleDialpad,
@@ -82,7 +82,7 @@ fun InCallControlGrid(
                 modifier = Modifier.weight(1f).height(buttonHeight)
             )
             InCallButton(
-                icon = if (isMuted) Icons.Default.MicOff else Icons.Default.Mic,
+                icon = if (isMuted) AppTelephonyIcons.MicOff else AppTelephonyIcons.Mic,
                 label = stringResource(R.string.mute),
                 isActive = isMuted,
                 onClick = onToggleMute,
@@ -90,7 +90,7 @@ fun InCallControlGrid(
                 modifier = Modifier.weight(1f).height(buttonHeight)
             )
             InCallButton(
-                icon = Icons.AutoMirrored.Filled.VolumeUp,
+                icon = AppTelephonyIcons.VolumeUp,
                 label = stringResource(R.string.speaker),
                 isActive = isSpeakerOn,
                 onClick = onToggleSpeaker,
@@ -106,7 +106,7 @@ fun InCallControlGrid(
             verticalAlignment = Alignment.CenterVertically
         ) {
             InCallButton(
-                icon = Icons.Default.Pause,
+                icon = AppTelephonyIcons.Pause,
                 label = stringResource(R.string.hold),
                 isActive = isOnHold,
                 onClick = onToggleHold,
@@ -114,7 +114,7 @@ fun InCallControlGrid(
                 modifier = Modifier.weight(1f).height(buttonHeight)
             )
             InCallButton(
-                icon = Icons.Default.Bluetooth,
+                icon = AppTelephonyIcons.Bluetooth,
                 label = bluetoothLabel?.takeIf { it.isNotBlank() } ?: stringResource(R.string.bluetooth),
                 isActive = isBluetoothOn,
                 onClick = onToggleBluetooth,
@@ -126,7 +126,7 @@ fun InCallControlGrid(
             )
             if (canMerge && onMergeCalls != null) {
                 InCallButton(
-                    icon = Icons.AutoMirrored.Filled.CallMerge,
+                    icon = AppTelephonyIcons.CallMerge,
                     label = stringResource(R.string.btn_add_merge),
                     isActive = true,
                     onClick = onMergeCalls,
@@ -135,7 +135,7 @@ fun InCallControlGrid(
                 )
             } else {
                 InCallButton(
-                    icon = Icons.Default.GroupAdd,
+                    icon = AppTelephonyIcons.GroupAdd,
                     label = stringResource(R.string.add_call),
                     isActive = isAddCallDialogOpen,
                     onClick = onOpenAddCallDialog,
@@ -154,7 +154,7 @@ fun InCallControlGrid(
             ) {
                 Spacer(modifier = Modifier.weight(1f))
                 InCallButton(
-                    icon = Icons.Default.EditNote,
+                    icon = AppTelephonyIcons.EditNote,
                     label = stringResource(R.string.call_note),
                     isActive = isNoteDialogOpen,
                     onClick = onOpenNoteDialog,

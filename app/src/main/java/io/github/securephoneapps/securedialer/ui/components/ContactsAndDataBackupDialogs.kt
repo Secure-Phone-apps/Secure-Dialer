@@ -8,10 +8,10 @@ package io.github.securephoneapps.securedialer.ui.components
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -164,7 +164,7 @@ internal fun VcfImportDestinationDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Default.UploadFile,
+                imageVector = AppSettingsIcons.UploadFile,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -260,7 +260,7 @@ internal fun VcfImportDestinationDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Contacts,
+                            imageVector = AppIcons.Contacts,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )

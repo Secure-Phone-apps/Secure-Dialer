@@ -23,10 +23,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.VerifiedUser
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -106,7 +103,7 @@ fun CallBlockingSettings(
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.VerifiedUser,
+                            imageVector = AppIcons.VerifiedUser,
                             contentDescription = null,
                             tint = if (isScreeningGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                         )
@@ -200,7 +197,7 @@ fun CallBlockingSettings(
             ExpandableSettingsCard(
                 title = stringResource(R.string.settings_blocked_numbers),
                 subtitle = stringResource(R.string.settings_blocked_numbers_sub),
-                icon = Icons.Default.Block,
+                icon = AppIcons.Block,
                 iconBgColor = MaterialTheme.colorScheme.errorContainer,
                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
                 cardBgColor = Color.Transparent,
@@ -224,7 +221,7 @@ fun CallBlockingSettings(
             ExpandableSettingsCard(
                 title = stringResource(R.string.settings_spam_protection),
                 subtitle = stringResource(R.string.local_offline_protection),
-                icon = Icons.Default.Shield,
+                icon = AppIcons.Shield,
                 iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 cardBgColor = Color.Transparent,

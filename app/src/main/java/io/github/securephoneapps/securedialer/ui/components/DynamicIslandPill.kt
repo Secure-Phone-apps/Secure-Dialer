@@ -31,8 +31,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,6 +56,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.DynamicIslandAvatarSurface
 import io.github.securephoneapps.securedialer.ui.theme.DynamicIslandCoral
@@ -396,10 +397,10 @@ fun DynamicIslandPill(
                                     ) {
                                         Icon(
                                             imageVector = when {
-                                                isConference -> Icons.Default.Groups
+                                                isConference -> AppTelephonyIcons.Groups
                                                 isRinging -> Icons.Default.Call
-                                                isSpeakerOn -> Icons.AutoMirrored.Filled.VolumeUp
-                                                isMuted -> Icons.Default.MicOff
+                                                isSpeakerOn -> AppTelephonyIcons.VolumeUp
+                                                isMuted -> AppTelephonyIcons.MicOff
                                                 else -> Icons.Default.Call
                                             },
                                             contentDescription = null,
@@ -429,7 +430,7 @@ fun DynamicIslandPill(
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     DynamicIslandPillQuickButton(
-                                        icon = Icons.Default.CallEnd,
+                                        icon = AppTelephonyIcons.CallEnd,
                                         contentDescription = stringResource(R.string.btn_decline),
                                         containerColor = DynamicIslandDeclineRed,
                                         iconTint = Color.White,

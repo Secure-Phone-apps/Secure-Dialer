@@ -26,10 +26,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallMissed
-import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,6 +51,8 @@ import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledNumber
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.*
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
@@ -186,11 +186,11 @@ fun RecentCallRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 val (icon, iconColor) = when (record.type) {
-                                    CallType.MISSED -> Icons.AutoMirrored.Filled.CallMissed to getMissedCallColor()
-                                    CallType.OUTGOING -> Icons.AutoMirrored.Filled.CallMade to getDialedCallColor()
-                                    CallType.INCOMING -> Icons.AutoMirrored.Filled.CallReceived to getReceivedCallColor()
-                                    CallType.REJECTED -> Icons.Default.PhoneDisabled to getRejectedCallColor()
-                                    CallType.BLOCKED -> Icons.Default.Block to getBlockedCallColor()
+                                    CallType.MISSED -> AppIcons.CallMissed to getMissedCallColor()
+                                    CallType.OUTGOING -> AppIcons.CallMade to getDialedCallColor()
+                                    CallType.INCOMING -> AppIcons.CallReceived to getReceivedCallColor()
+                                    CallType.REJECTED -> AppIcons.PhoneDisabled to getRejectedCallColor()
+                                    CallType.BLOCKED -> AppIcons.Block to getBlockedCallColor()
                                 }
                                 Icon(
                                     imageVector = icon,
@@ -279,7 +279,7 @@ fun RecentCallRow(
                                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.CellTower,
+                                                imageVector = AppTelephonyIcons.CellTower,
                                                 contentDescription = null,
                                                 tint = carrierInk,
                                                 modifier = Modifier.size(11.dp)

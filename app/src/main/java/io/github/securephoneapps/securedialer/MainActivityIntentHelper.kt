@@ -23,6 +23,38 @@ import io.github.securephoneapps.securedialer.util.compatState
  */
 internal object MainActivityIntentHelper {
 
+    fun requiresImmediateIntentHandling(intent: Intent?): Boolean {
+        if (CallManager.currentCall.value != null || CallManager.calls.value.isNotEmpty()) {
+            return true
+        }
+        if (intent == null) return false
+        if (intent.getBooleanExtra("TRIGGER_FAKE_CALL", false) ||
+            intent.getBooleanExtra("RESUME_FAKE_CALL", false) ||
+            intent.getBooleanExtra("ANSWER_ON_LAUNCH", false) ||
+            intent.getBooleanExtra("SHOW_CALL_LOG", false) ||
+            intent.getBooleanExtra("MISSED_CALL", false)
+        ) {
+            return true
+        }
+        val action = intent.action
+        if (action == MyInCallService.ACTION_ANSWER ||
+            action == "io.github.securephoneapps.securedialer.dialer.ACTION_MISSED_CALLS" ||
+            action == TelecomManager.ACTION_SHOW_MISSED_CALLS_NOTIFICATION ||
+            action == Intent.ACTION_CALL ||
+            action == Intent.ACTION_DIAL
+        ) {
+            return true
+        }
+        if (action == Intent.ACTION_VIEW) {
+            val data = intent.data
+            return intent.type == CallLog.Calls.CONTENT_TYPE ||
+                intent.type == CallLog.Calls.CONTENT_ITEM_TYPE ||
+                data?.scheme == "tel" ||
+                data?.toString()?.startsWith(CallLog.Calls.CONTENT_URI.toString()) == true
+        }
+        return false
+    }
+
     fun handleIntent(
         activity: Activity,
         intent: Intent?,

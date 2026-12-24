@@ -55,6 +55,25 @@ object DirectBootPrefs {
         }
     }
 
+    /**
+     * Lightweight read-only SharedPreferences accessor for pre-Frame-1 Main Thread reads
+     * (e.g., locale lookup in attachBaseContext and theme/biometric checks in onCreate).
+     * Never allocates DualSync wrappers or schedules background mirroring work.
+     */
+    fun getReadOnlyPrefs(context: Context, name: String = "dialer_prefs"): SharedPreferences {
+        val appCtx = context.applicationContext ?: context
+        if (!isUserUnlocked(appCtx)) {
+            return getDeviceProtectedContext(appCtx).getSharedPreferences(name, Context.MODE_PRIVATE)
+        }
+        return try {
+            appCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
+        } catch (_: IllegalStateException) {
+            getDeviceProtectedContext(appCtx).getSharedPreferences(name, Context.MODE_PRIVATE)
+        } catch (_: SecurityException) {
+            getDeviceProtectedContext(appCtx).getSharedPreferences(name, Context.MODE_PRIVATE)
+        }
+    }
+
     fun getPrefs(context: Context, name: String = "dialer_prefs"): SharedPreferences {
         val appCtx = context.applicationContext ?: context
         val deCtx = getDeviceProtectedContext(appCtx)
@@ -102,7 +121,8 @@ object DirectBootPrefs {
         return wrapper
     }
 
-    fun syncAllToDeviceProtectedStorage(context: Context) {
+    @JvmOverloads
+    fun syncAllToDeviceProtectedStorage(context: Context, force: Boolean = false) {
         val appCtx = context.applicationContext ?: context
         if (!isUserUnlocked(appCtx)) return
         val deCtx = getDeviceProtectedContext(appCtx)
@@ -110,6 +130,7 @@ object DirectBootPrefs {
 
         val knownFiles = listOf("dialer_prefs", "secure_dialer_prefs", "secure_dialer_locale")
         for (name in knownFiles) {
+            if (!force && syncedPrefsNames.contains(name)) continue
             try {
                 val cePrefs = appCtx.getSharedPreferences(name, Context.MODE_PRIVATE)
                 val dePrefs = deCtx.getSharedPreferences(name, Context.MODE_PRIVATE)

@@ -25,10 +25,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +45,7 @@ import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
 import io.github.securephoneapps.securedialer.model.getInitials
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
@@ -131,7 +128,7 @@ fun ConferenceParticipantManagementSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Groups,
+                        imageVector = AppTelephonyIcons.Groups,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -235,7 +232,7 @@ fun ConferenceParticipantManagementSheet(
                                         .testTag("participant_split_$number")
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.UnfoldLess,
+                                        imageVector = AppTelephonyIcons.UnfoldLess,
                                         contentDescription = stringResource(R.string.desc_split_call),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
@@ -260,7 +257,7 @@ fun ConferenceParticipantManagementSheet(
                                         .testTag("participant_drop_$number")
                                  ) {
                                     Icon(
-                                        imageVector = Icons.Default.CallEnd,
+                                        imageVector = AppTelephonyIcons.CallEnd,
                                         contentDescription = stringResource(R.string.desc_drop_participant),
                                         tint = getDeclineRedColor(),
                                         modifier = Modifier.size(20.dp)

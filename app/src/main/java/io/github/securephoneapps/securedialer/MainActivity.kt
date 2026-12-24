@@ -22,6 +22,7 @@ import android.app.KeyguardManager
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -37,6 +38,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -51,19 +53,25 @@ import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.BiometricReLockGuard
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import io.github.securephoneapps.securedialer.util.VaultBiometricAuthHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : BaseDialerActivity() {
 
     companion object {
+        private const val PREF_APPLIED_APP_NIGHT_MODE = "applied_app_night_mode"
+
         @Volatile
         private var lastAppliedNightMode: Int? = null
 
         /**
          * Syncs the user's in-app [ThemeMode] with Android 12+ per-app night mode so the OS
          * starting window always matches the chosen theme instead of flashing white.
+         * Persists the last applied mode in [DirectBootPrefs] so cold starts never repeat
+         * unnecessary [UiModeManager] Binder IPC when the mode has not changed.
          */
         fun applyAppNightMode(context: Context, mode: ThemeMode) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -73,15 +81,20 @@ class MainActivity : BaseDialerActivity() {
                 ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
             }
             if (lastAppliedNightMode == targetMode) return
+            val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
+            if (prefs.getInt(PREF_APPLIED_APP_NIGHT_MODE, Int.MIN_VALUE) == targetMode) {
+                lastAppliedNightMode = targetMode
+                return
+            }
             try {
                 val uiModeManager = context.getSystemService(UiModeManager::class.java) ?: return
                 uiModeManager.setApplicationNightMode(targetMode)
                 lastAppliedNightMode = targetMode
+                prefs.edit { putInt(PREF_APPLIED_APP_NIGHT_MODE, targetMode) }
             } catch (_: Throwable) {}
         }
 
-        private fun readSavedThemeMode(context: Context): ThemeMode {
-            val prefs = DirectBootPrefs.getPrefs(context, "dialer_prefs")
+        private fun readSavedThemeMode(prefs: SharedPreferences): ThemeMode {
             val savedModeStr = prefs.getString("theme_mode", null)
             return when {
                 savedModeStr != null -> ThemeMode.fromString(savedModeStr)
@@ -96,10 +109,36 @@ class MainActivity : BaseDialerActivity() {
     private val viewModel: DialerViewModel by viewModels()
     private val isAppAuthenticated = mutableStateOf(false)
     private val systemNightModeState = mutableStateOf<Boolean?>(null)
+    private var lastAppliedEdgeToEdgeDark: Boolean? = null
     private var isAuthenticating = false
     private var suppressAutoAuthUntilStop = false
     private var isAppStopped = false
     private var isLaunchedForCall = false
+    private var hasCompletedInitialResume = false
+    private val fullDrawnReported = AtomicBoolean(false)
+
+    private fun applyEdgeToEdge(isDark: Boolean) {
+        if (lastAppliedEdgeToEdgeDark == isDark) return
+        lastAppliedEdgeToEdgeDark = isDark
+        val barStyle = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(
+            statusBarStyle = barStyle,
+            navigationBarStyle = barStyle
+        )
+    }
+
+    private fun reportMeaningfulContentDrawn(reason: String) {
+        if (fullDrawnReported.compareAndSet(false, true)) {
+            try {
+                reportFullyDrawn()
+            } catch (_: Throwable) {}
+            StartupTracer.markFullyDrawn(reason)
+        }
+    }
 
     private fun readIsNightMode(config: Configuration): Boolean? =
         when (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
@@ -109,26 +148,41 @@ class MainActivity : BaseDialerActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val onCreateStartMs = StartupTracer.onMainActivityCreateStart(hasSavedState = savedInstanceState != null)
+        try {
         val splashStartUptimeMs = SystemClock.uptimeMillis()
         val androidxSplash = installSplashScreen()
+        StartupTracer.markSplashKeepStart()
         androidxSplash.setKeepOnScreenCondition {
-            !AppDatabase.isRobolectricEnvironment() &&
-                !CallLogCache.diskLoadFinishedFlow.value &&
-                (SystemClock.uptimeMillis() - splashStartUptimeMs) < 100L
+            val cacheReady = CallLogCache.diskLoadFinishedFlow.value
+            val elapsedUptime = SystemClock.uptimeMillis() - splashStartUptimeMs
+            val isRobo = AppDatabase.isRobolectricEnvironment()
+            val keep = !isRobo && !cacheReady && elapsedUptime < 100L
+            if (!keep) {
+                StartupTracer.markSplashKeepReleased(
+                    cacheReady = cacheReady,
+                    timedOut = !isRobo && !cacheReady && elapsedUptime >= 100L
+                )
+            }
+            keep
+        }
+        androidxSplash.setOnExitAnimationListener { splashScreenViewProvider ->
+            try {
+                splashScreenViewProvider.remove()
+            } catch (_: Throwable) {}
         }
         super.onCreate(savedInstanceState)
         CallManager.appContext = applicationContext
 
-        // Lightweight pre-Frame-1 preference reads (avoids constructing DialerViewModel early)
-        val savedThemeMode = readSavedThemeMode(this)
-        applyAppNightMode(this, savedThemeMode)
+        // Lightweight read-only pre-Frame-1 preference reads (no DualSync mirroring or ViewModel creation)
+        val dialerPrefs = DirectBootPrefs.getReadOnlyPrefs(this, "dialer_prefs")
+        val savedThemeMode = readSavedThemeMode(dialerPrefs)
         val initialNightMode = readIsNightMode(resources.configuration)
         if (initialNightMode != null) {
             systemNightModeState.value = initialNightMode
         }
 
-        val isBiometricEnabled = DirectBootPrefs.getPrefs(this, "dialer_prefs")
-            .getBoolean("is_biometric_lock_enabled", false)
+        val isBiometricEnabled = dialerPrefs.getBoolean("is_biometric_lock_enabled", false)
         // FIXED: Do not restore authentication across process recreation if biometric lock is enabled
         if (savedInstanceState != null && !isBiometricEnabled) {
             isAppAuthenticated.value = savedInstanceState.getBoolean("is_authenticated", false)
@@ -136,35 +190,36 @@ class MainActivity : BaseDialerActivity() {
             isAppAuthenticated.value = !isBiometricEnabled
         }
 
-        enableEdgeToEdge()
-
-        // NATIVE ANDROID 12+ INSTANT SPLASH DISMISSAL:
-        // By default on API 31+, Android WindowManager and OEM ROMs (MIUI, One UI, ColorOS)
-        // hold the logo splash screen for 1-3 seconds. Setting an exit animation listener
-        // and calling remove() immediately dismisses the splash screen on first frame draw.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreen.setOnExitAnimationListener { splashScreenView ->
-                try {
-                    splashScreenView.remove()
-                } catch (_: Throwable) {}
-            }
+        val initialEffectiveDark = when (savedThemeMode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> initialNightMode ?: false
         }
+        applyEdgeToEdge(initialEffectiveDark)
 
-        if (intent?.getBooleanExtra("TRIGGER_FAKE_CALL", false) == true) {
+        val launchIntent = intent
+        if (launchIntent?.getBooleanExtra("TRIGGER_FAKE_CALL", false) == true) {
             setLockScreenVisibility(true)
         }
 
-        try {
-            handleIntent(intent)
-        } catch (_: Exception) {}
+        val handledIntentInOnCreate = MainActivityIntentHelper.requiresImmediateIntentHandling(launchIntent)
+        if (handledIntentInOnCreate) {
+            try {
+                handleIntent(launchIntent)
+            } catch (_: Exception) {}
+        }
 
         setContent {
             val context = LocalContext.current
             LaunchedEffect(Unit) {
                 withFrameNanos { }
-                try {
-                    reportFullyDrawn()
-                } catch (_: Throwable) {}
+                StartupTracer.markComposeFrame1Committed()
+                if (!handledIntentInOnCreate) {
+                    try {
+                        handleIntent(launchIntent)
+                    } catch (_: Exception) {}
+                }
+                applyAppNightMode(applicationContext, savedThemeMode)
                 initialNightMode?.let { isNight ->
                     viewModel.syncSystemNightMode(isNight)
                 }
@@ -233,15 +288,7 @@ class MainActivity : BaseDialerActivity() {
                 ThemeMode.SYSTEM -> systemNightOverride ?: isSystemInDarkTheme()
             }
             LaunchedEffect(effectiveDark) {
-                val barStyle = if (effectiveDark) {
-                    SystemBarStyle.dark(Color.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                }
-                enableEdgeToEdge(
-                    statusBarStyle = barStyle,
-                    navigationBarStyle = barStyle
-                )
+                applyEdgeToEdge(effectiveDark)
             }
 
             val currentThemeColor by viewModel.themeColor
@@ -280,9 +327,14 @@ class MainActivity : BaseDialerActivity() {
                     MainScreen(
                         viewModel = viewModel,
                         onShowRestrictedSettings = { showRestrictedSettingsDialog = true },
-                        isDefaultDialer = viewModel.isDefaultDialer.value
+                        isDefaultDialer = viewModel.isDefaultDialer.value,
+                        onMeaningfulContentReady = ::reportMeaningfulContentDrawn
                     )
                 } else {
+                    LaunchedEffect(Unit) {
+                        withFrameNanos { }
+                        reportMeaningfulContentDrawn("biometric_lock_screen")
+                    }
                     MainActivityBiometricLockScreen(
                         onUnlockClick = {
                             suppressAutoAuthUntilStop = false
@@ -292,6 +344,9 @@ class MainActivity : BaseDialerActivity() {
                     )
                 }
             }
+        }
+        } finally {
+            StartupTracer.onMainActivityCreateEnd(onCreateStartMs)
         }
     }
 
@@ -339,8 +394,25 @@ class MainActivity : BaseDialerActivity() {
         CallManager.setAppInForeground(true)
         BiometricReLockGuard.onActivityResume()
         updateDefaultDialerStatus(this)
-        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CALL_LOG) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            viewModel.syncData(force = false)
+        if (hasCompletedInitialResume) {
+            if (isAppAuthenticated.value) {
+                val hasCallLogPerm = ContextCompat.checkSelfPermission(
+                    this, android.Manifest.permission.READ_CALL_LOG
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val hasContactsPerm = ContextCompat.checkSelfPermission(
+                    this, android.Manifest.permission.READ_CONTACTS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (hasCallLogPerm && hasContactsPerm) {
+                    viewModel.syncData(force = false)
+                } else if (hasCallLogPerm) {
+                    viewModel.syncCallLogs(force = false)
+                } else if (hasContactsPerm) {
+                    viewModel.syncContacts(force = false)
+                }
+            }
+        } else {
+            // Cold-start sync & ContentObserver registration are owned by MainScreenLifecycleEffects.
+            hasCompletedInitialResume = true
         }
         if (AppDatabase.integrityStatus.value is DatabaseIntegrityStatus.TransientKeystoreError ||
             AppDatabase.integrityStatus.value is DatabaseIntegrityStatus.NativeCryptoLoadError
@@ -442,7 +514,19 @@ class MainActivity : BaseDialerActivity() {
     }
 
     private fun updateDefaultDialerStatus(context: Context) {
-        viewModel.isDefaultDialer.value = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isDefaultDialer(context)
+        if (AppDatabase.isRobolectricEnvironment()) {
+            viewModel.isDefaultDialer.value = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isDefaultDialer(context)
+            return
+        }
+        val appCtx = context.applicationContext ?: context
+        lifecycleScope.launch(Dispatchers.IO) {
+            val isDefault = io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper.isDefaultDialer(appCtx)
+            kotlinx.coroutines.withContext(Dispatchers.Main.immediate) {
+                if (!isDestroyed && !isFinishing) {
+                    viewModel.isDefaultDialer.value = isDefault
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -452,18 +536,23 @@ class MainActivity : BaseDialerActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        MainActivityIntentHelper.handleIntent(
-            activity = this,
-            intent = intent,
-            viewModel = viewModel,
-            onFakeCallLaunched = {
-                isAppAuthenticated.value = true
-                setLockScreenVisibility(true)
-            },
-            onLaunchedForCall = {
-                isLaunchedForCall = true
-            }
-        )
+        val intentStartMs = StartupTracer.beginHandleIntent()
+        try {
+            MainActivityIntentHelper.handleIntent(
+                activity = this,
+                intent = intent,
+                viewModel = viewModel,
+                onFakeCallLaunched = {
+                    isAppAuthenticated.value = true
+                    setLockScreenVisibility(true)
+                },
+                onLaunchedForCall = {
+                    isLaunchedForCall = true
+                }
+            )
+        } finally {
+            StartupTracer.endHandleIntent(intentStartMs, intent?.action)
+        }
     }
 
     @SuppressLint("RestrictedApi")

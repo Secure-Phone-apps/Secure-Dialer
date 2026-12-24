@@ -24,11 +24,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.PhoneInTalk
-import androidx.compose.material.icons.filled.PictureInPicture
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,6 +48,9 @@ import io.github.securephoneapps.securedialer.ui.theme.LocalM3Expressive
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.CallScreenPermissionHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -61,16 +62,16 @@ fun CallSystemPermissionsCard(
 ) {
     val context = LocalContext.current
     val adaptive = LocalAdaptiveLayout.current
+    val coroutineScope = rememberCoroutineScope()
     val isDefaultDialer by viewModel.isDefaultDialer
     val isDynamicIslandEnabled by viewModel.isDynamicIslandEnabled
     val batteryWarningMode by viewModel.batteryWarningMode
     val batterySnoozeUntil by viewModel.batteryWarningSnoozeUntilMs
 
-    var canFullScreen by remember { mutableStateOf(CallScreenPermissionHelper.canUseFullScreenIntent(context)) }
-    var canOverlay by remember { mutableStateOf(CallScreenPermissionHelper.canDrawOverlays(context)) }
-    var isBatteryOptimizationIgnored by remember {
-        mutableStateOf(CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context))
-    }
+    val canFullScreen by viewModel.canUseFullScreenIntent
+    val canOverlay by viewModel.canDrawOverlays
+    val isBatteryOptimizationIgnored by viewModel.isIgnoringBatteryOptimizations
+    val permissionsEvaluated by viewModel.systemPermissionsEvaluated
     var checkNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showInternalDefaultDialerGuide by remember { mutableStateOf(false) }
 
@@ -82,26 +83,32 @@ fun CallSystemPermissionsCard(
         }
     }
 
+    LaunchedEffect(viewModel, context) {
+        viewModel.refreshSystemPermissionStatuses(context)
+        checkNowMs = System.currentTimeMillis()
+    }
+
     // Native Activity Result Launcher guarantees system role prompt opens & updates state immediately
     val defaultDialerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { _ ->
-        val updatedDefault = CallScreenPermissionHelper.isDefaultDialer(context)
-        viewModel.isDefaultDialer.value = updatedDefault
-        if (!updatedDefault) {
-            openGuide()
+        coroutineScope.launch {
+            val updatedDefault = withContext(Dispatchers.IO) {
+                CallScreenPermissionHelper.isDefaultDialer(context)
+            }
+            viewModel.isDefaultDialer.value = updatedDefault
+            if (!updatedDefault) {
+                openGuide()
+            }
         }
     }
 
-    // Re-check permissions when returning from system settings
+    // Re-check permissions asynchronously when returning from system settings
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, viewModel, context) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                viewModel.isDefaultDialer.value = CallScreenPermissionHelper.isDefaultDialer(context)
-                canFullScreen = CallScreenPermissionHelper.canUseFullScreenIntent(context)
-                canOverlay = CallScreenPermissionHelper.canDrawOverlays(context)
-                isBatteryOptimizationIgnored = CallScreenPermissionHelper.isIgnoringBatteryOptimizations(context)
+                viewModel.refreshSystemPermissionStatuses(context)
                 checkNowMs = System.currentTimeMillis()
             }
         }
@@ -111,6 +118,10 @@ fun CallSystemPermissionsCard(
 
     val isBatteryWarningAllowed = remember(batteryWarningMode, batterySnoozeUntil, checkNowMs) {
         viewModel.shouldShowBatteryWarning(checkNowMs)
+    }
+
+    if (!permissionsEvaluated) {
+        return
     }
 
     val needsDefaultDialer = !isDefaultDialer
@@ -213,10 +224,10 @@ fun CallSystemPermissionsCard(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             imageVector = when {
-                                needsDefaultDialer -> Icons.Default.PhoneInTalk
-                                isShowingBatteryBanner -> Icons.Default.BatteryChargingFull
-                                needsFullScreen -> Icons.Default.LockOpen
-                                else -> Icons.Default.PictureInPicture
+                                needsDefaultDialer -> AppTelephonyIcons.PhoneInTalk
+                                isShowingBatteryBanner -> AppSettingsIcons.BatteryChargingFull
+                                needsFullScreen -> AppSettingsIcons.LockOpen
+                                else -> AppTelephonyIcons.PictureInPicture
                             },
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,

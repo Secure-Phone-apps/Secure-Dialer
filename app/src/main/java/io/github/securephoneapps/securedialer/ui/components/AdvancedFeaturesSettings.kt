@@ -20,13 +20,10 @@ package io.github.securephoneapps.securedialer.ui.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PhoneCallback
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.automirrored.filled.Chat
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -87,7 +84,7 @@ fun AdvancedFeaturesSettings(
             ExpandableSettingsCard(
                 title = stringResource(R.string.settings_callback_reminders),
                 subtitle = stringResource(R.string.settings_callback_reminders_sub),
-                icon = Icons.Default.NotificationsActive,
+                icon = AppSettingsIcons.NotificationsActive,
                 iconBgColor = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 cardBgColor = Color.Transparent,
@@ -117,7 +114,7 @@ fun AdvancedFeaturesSettings(
             ExpandableSettingsCard(
                 title = stringResource(R.string.settings_all_call_notes),
                 subtitle = stringResource(R.string.settings_all_call_notes_sub),
-                icon = Icons.Default.Description,
+                icon = AppSettingsIcons.Description,
                 iconBgColor = MaterialTheme.colorScheme.secondaryContainer,
                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                 cardBgColor = Color.Transparent,
@@ -146,7 +143,7 @@ fun AdvancedFeaturesSettings(
             ExpandableSettingsCard(
                 title = stringResource(R.string.settings_fake_call_sim),
                 subtitle = stringResource(R.string.settings_fake_call_sim_sub),
-                icon = Icons.AutoMirrored.Filled.PhoneCallback,
+                icon = AppTelephonyIcons.PhoneCallback,
                 iconBgColor = MaterialTheme.colorScheme.tertiaryContainer,
                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                 cardBgColor = Color.Transparent,
@@ -179,7 +176,7 @@ fun AdvancedFeaturesSettings(
                     subtitle = stringResource(R.string.settings_post_call_actions_sub),
                     checked = isPostCallActionsEnabled,
                     onCheckedChange = { viewModel.updatePostCallActionsEnabled(it) },
-                    icon = Icons.Default.CallEnd,
+                    icon = AppTelephonyIcons.CallEnd,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.primary
                 )
@@ -281,7 +278,7 @@ fun AdvancedFeaturesSettings(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                        imageVector = AppIcons.Chat,
                         contentDescription = stringResource(R.string.label_whatsapp),
                         tint = io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor(),
                         modifier = Modifier.size(24.dp)

@@ -16,9 +16,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +43,9 @@ import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.LabeledAddress
 import io.github.securephoneapps.securedialer.model.LabeledEmail
 import io.github.securephoneapps.securedialer.model.LabeledNumber
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.WhatsAppBrandGreen
 import io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor
@@ -171,7 +177,7 @@ internal fun ContactRowExpandedDetails(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                            imageVector = AppIcons.Chat,
                             contentDescription = stringResource(R.string.label_whatsapp),
                             tint = getWhatsAppAccentColor(),
                             modifier = Modifier.size(18.dp)
@@ -192,7 +198,7 @@ internal fun ContactRowExpandedDetails(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ContentCopy,
+                            imageVector = AppTelephonyIcons.ContentCopy,
                             contentDescription = stringResource(R.string.dialpad_copy),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
@@ -315,7 +321,7 @@ internal fun ContactRowExpandedDetails(
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        imageVector = AppSettingsIcons.Description,
                         contentDescription = stringResource(R.string.label_notes),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp).padding(top = 2.dp)
@@ -344,7 +350,7 @@ internal fun ContactRowExpandedDetails(
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ContentCopy,
+                        imageVector = AppTelephonyIcons.ContentCopy,
                         contentDescription = stringResource(R.string.dialpad_copy),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
@@ -380,7 +386,7 @@ internal fun ContactRowExpandedDetails(
                 )
 
                 DetailActionItem(
-                    icon = Icons.AutoMirrored.Filled.Chat,
+                    icon = AppIcons.Chat,
                     label = stringResource(R.string.label_whatsapp),
                     containerColor = WhatsAppBrandGreen.copy(alpha = 0.20f),
                     contentColor = getWhatsAppAccentColor(),
@@ -397,7 +403,7 @@ internal fun ContactRowExpandedDetails(
                 )
 
                 DetailActionItem(
-                    icon = Icons.AutoMirrored.Filled.Message,
+                    icon = AppIcons.Message,
                     label = stringResource(R.string.action_message),
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -476,7 +482,7 @@ internal fun ContactRowExpandedDetails(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Icon(
-                imageVector = if (contact.isPrivateVault) Icons.Default.PhoneAndroid else Icons.Default.Lock,
+                imageVector = if (contact.isPrivateVault) AppSettingsIcons.PhoneAndroid else Icons.Default.Lock,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )

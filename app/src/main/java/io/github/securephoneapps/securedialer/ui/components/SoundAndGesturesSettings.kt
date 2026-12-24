@@ -22,15 +22,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PhoneInTalk
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.Vibration
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +120,7 @@ fun SoundAndGesturesSettings(
                 IncomingDisplayModeSelectorCard(
                     title = stringResource(R.string.settings_incoming_screen_on_title),
                     subtitle = stringResource(R.string.settings_incoming_screen_on_sub),
-                    icon = Icons.Default.PhoneInTalk,
+                    icon = AppTelephonyIcons.PhoneInTalk,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                     iconTint = MaterialTheme.colorScheme.primary,
                     options = listOf(
@@ -136,7 +131,7 @@ fun SoundAndGesturesSettings(
                         ),
                         IncomingCallDisplayMode.FULL_SCREEN to Triple(
                             stringResource(R.string.incoming_display_mode_full_screen),
-                            Icons.Default.Fullscreen,
+                            AppSettingsIcons.Fullscreen,
                             "incoming_screen_on_fullscreen"
                         )
                     ),
@@ -170,7 +165,7 @@ fun SoundAndGesturesSettings(
                     options = listOf(
                         IncomingCallDisplayMode.FULL_SCREEN to Triple(
                             stringResource(R.string.incoming_display_mode_full_screen),
-                            Icons.Default.Fullscreen,
+                            AppSettingsIcons.Fullscreen,
                             "incoming_screen_off_fullscreen"
                         ),
                         IncomingCallDisplayMode.NOTIFICATION to Triple(
@@ -305,7 +300,7 @@ fun SoundAndGesturesSettings(
                     subtitle = stringResource(R.string.settings_dialpad_tones_sub),
                     checked = dialpadTonesEnabled,
                     onCheckedChange = { viewModel.updateDialpadTonesEnabled(it) },
-                    icon = Icons.AutoMirrored.Filled.VolumeUp,
+                    icon = AppTelephonyIcons.VolumeUp,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -328,7 +323,7 @@ fun SoundAndGesturesSettings(
                     subtitle = stringResource(R.string.settings_vibrate_sub),
                     checked = vibrateOnClickEnabled,
                     onCheckedChange = { viewModel.updateVibrateOnClickEnabled(it) },
-                    icon = Icons.Default.Vibration,
+                    icon = AppSettingsIcons.Vibration,
                     iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.tertiary
                 )
@@ -350,7 +345,7 @@ fun SoundAndGesturesSettings(
                     subtitle = stringResource(R.string.settings_flip_to_silence_sub),
                     checked = flipToSilenceEnabled,
                     onCheckedChange = { viewModel.updateFlipToSilenceEnabled(it) },
-                    icon = Icons.Default.ScreenRotation,
+                    icon = AppSettingsIcons.ScreenRotation,
                     iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.primary
                 )
@@ -373,7 +368,7 @@ fun SoundAndGesturesSettings(
                     subtitle = stringResource(R.string.settings_auto_route_bluetooth_sub),
                     checked = autoRouteBluetoothEnabled,
                     onCheckedChange = { viewModel.updateAutoRouteBluetoothEnabled(it) },
-                    icon = Icons.Default.Bluetooth,
+                    icon = AppTelephonyIcons.Bluetooth,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -396,7 +391,7 @@ fun SoundAndGesturesSettings(
                     subtitle = stringResource(R.string.action_swipe_message),
                     checked = isRowSwipeEnabled,
                     onCheckedChange = { viewModel.updateRowSwipeEnabled(it) },
-                    icon = Icons.Default.Gesture,
+                    icon = AppSettingsIcons.Gesture,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )

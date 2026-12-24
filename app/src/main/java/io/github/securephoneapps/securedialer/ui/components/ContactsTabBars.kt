@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.model.Contact
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.SquircleShape
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
@@ -250,7 +250,7 @@ internal fun ContactsFilterActionBar(
                 .testTag("favorites_toggle_fab")
         ) {
             Icon(
-                imageVector = if (showOnlyFavorites) Icons.Default.Star else Icons.Default.StarBorder,
+                imageVector = if (showOnlyFavorites) Icons.Default.Star else AppIcons.StarBorder,
                 contentDescription = stringResource(R.string.tab_favorites),
                 modifier = Modifier.size(18.dp)
             )
@@ -276,7 +276,7 @@ internal fun ContactsFilterActionBar(
                     .testTag("multi_select_toggle_btn")
             ) {
                 Icon(
-                    imageVector = Icons.Default.Checklist,
+                    imageVector = AppSettingsIcons.Checklist,
                     contentDescription = stringResource(R.string.action_select_contacts),
                     modifier = Modifier.size(18.dp)
                 )

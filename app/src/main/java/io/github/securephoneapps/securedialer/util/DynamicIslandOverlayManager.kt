@@ -79,7 +79,8 @@ object DynamicIslandOverlayManager {
             overlayCallbackContextRef = value?.let(::WeakReference)
         }
     private var monitorJob: Job? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val monitorLock = Any()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     internal fun computeTopSafeInsetPx(
         context: Context,
@@ -263,66 +264,81 @@ object DynamicIslandOverlayManager {
     }
 
     fun startCallMonitoring(context: Context) {
-        monitorJob?.cancel()
-        monitorJob = scope.launch {
-            combine(
+        val appContext = context.applicationContext ?: context
+        synchronized(monitorLock) {
+            monitorJob?.cancel()
+            monitorJob = scope.launch {
                 combine(
-                    CallManager.currentCall,
-                    CallManager.callState,
-                    CallManager.isAppInForeground,
-                    CallManager.isInAppPillVisible,
-                    CallManager.audioState
-                ) { call, state, inForeground, inAppPillVisible, audio ->
-                    RealOverlaySnapshot(call, state, inForeground, inAppPillVisible, audio?.route)
-                },
-                CallManager.fakeCallOverlayState
-            ) { real, fake ->
-                MonitorState(
-                    call = real.call,
-                    callState = real.callState,
-                    inForeground = real.inForeground,
-                    inAppPillVisible = real.inAppPillVisible,
-                    audioRoute = real.audioRoute,
-                    fakeCall = fake
-                )
-            }.collectLatest { state ->
-                val appContext = context.applicationContext ?: context
-                val isSupported = isDeviceOverlaySupported(appContext)
-                val prefs = DirectBootPrefs.getPrefs(appContext, "dialer_prefs")
-                val isEnabled = prefs.getBoolean("is_dynamic_island_enabled", true)
-                val speakerOnly = prefs.getBoolean("is_dynamic_island_speaker_only", false)
+                    combine(
+                        CallManager.currentCall,
+                        CallManager.callState,
+                        CallManager.isAppInForeground,
+                        CallManager.isInAppPillVisible,
+                        CallManager.audioState
+                    ) { call, state, inForeground, inAppPillVisible, audio ->
+                        RealOverlaySnapshot(call, state, inForeground, inAppPillVisible, audio?.route)
+                    },
+                    CallManager.fakeCallOverlayState
+                ) { real, fake ->
+                    MonitorState(
+                        call = real.call,
+                        callState = real.callState,
+                        inForeground = real.inForeground,
+                        inAppPillVisible = real.inAppPillVisible,
+                        audioRoute = real.audioRoute,
+                        fakeCall = fake
+                    )
+                }.collectLatest { state ->
+                    if (state.call == null && !state.fakeCall.isActive) {
+                        if (overlayComposeView != null) {
+                            withContext(Dispatchers.Main.immediate) {
+                                hideOverlay(appContext)
+                            }
+                        }
+                        return@collectLatest
+                    }
 
-                // PRIVACY FIX: Do not float caller PII over a locked device keyguard
-                val km = appContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-                val isLocked = km?.isKeyguardLocked == true
+                    val isSupported = isDeviceOverlaySupported(appContext)
+                    val prefs = DirectBootPrefs.getReadOnlyPrefs(appContext, "dialer_prefs")
+                    val isEnabled = prefs.getBoolean("is_dynamic_island_enabled", true)
+                    val speakerOnly = prefs.getBoolean("is_dynamic_island_speaker_only", false)
 
-                val shouldShow = shouldShowOverlayWindow(
-                    isRealCallActive = state.call != null,
-                    realCallState = state.callState,
-                    isFakeCallActive = state.fakeCall.isActive,
-                    fakeCallState = state.fakeCall.fakeState,
-                    inForeground = state.inForeground,
-                    inAppPillVisible = state.inAppPillVisible,
-                    isEnabled = isEnabled,
-                    speakerOnly = speakerOnly,
-                    audioRoute = state.audioRoute,
-                    canDraw = canDrawOverlay(appContext),
-                    isKeyguardLocked = isLocked,
-                    isDeviceSupported = isSupported
-                )
+                    // PRIVACY FIX: Do not float caller PII over a locked device keyguard
+                    val km = appContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                    val isLocked = km?.isKeyguardLocked == true
 
-                if (shouldShow) {
-                    showOverlay(appContext)
-                } else {
-                    hideOverlay(appContext)
+                    val shouldShow = shouldShowOverlayWindow(
+                        isRealCallActive = state.call != null,
+                        realCallState = state.callState,
+                        isFakeCallActive = state.fakeCall.isActive,
+                        fakeCallState = state.fakeCall.fakeState,
+                        inForeground = state.inForeground,
+                        inAppPillVisible = state.inAppPillVisible,
+                        isEnabled = isEnabled,
+                        speakerOnly = speakerOnly,
+                        audioRoute = state.audioRoute,
+                        canDraw = canDrawOverlay(appContext),
+                        isKeyguardLocked = isLocked,
+                        isDeviceSupported = isSupported
+                    )
+
+                    withContext(Dispatchers.Main.immediate) {
+                        if (shouldShow) {
+                            showOverlay(appContext)
+                        } else if (overlayComposeView != null) {
+                            hideOverlay(appContext)
+                        }
+                    }
                 }
             }
         }
     }
 
     fun stopCallMonitoring() {
-        monitorJob?.cancel()
-        monitorJob = null
+        synchronized(monitorLock) {
+            monitorJob?.cancel()
+            monitorJob = null
+        }
         hideOverlay()
     }
 

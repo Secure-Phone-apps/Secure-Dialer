@@ -8,9 +8,6 @@ package io.github.securephoneapps.securedialer.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledChipBorder
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
@@ -51,7 +50,7 @@ fun WhatsAppAccountChooserDialog(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                        imageVector = AppIcons.Chat,
                         contentDescription = null,
                         tint = getWhatsAppAccentColor(),
                         modifier = Modifier.size(24.dp)
@@ -115,7 +114,7 @@ fun WhatsAppAccountChooserDialog(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = if (isBusiness) Icons.Default.BusinessCenter else Icons.AutoMirrored.Filled.Chat,
+                                        imageVector = if (isBusiness) AppTelephonyIcons.BusinessCenter else AppIcons.Chat,
                                         contentDescription = null,
                                         tint = iconTint,
                                         modifier = Modifier.size(20.dp)

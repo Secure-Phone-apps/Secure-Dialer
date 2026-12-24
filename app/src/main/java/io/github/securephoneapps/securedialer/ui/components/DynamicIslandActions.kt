@@ -31,12 +31,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.securephoneapps.securedialer.CallManager
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.DynamicIslandActionSurface
 import io.github.securephoneapps.securedialer.ui.theme.DynamicIslandCyan
@@ -148,9 +144,9 @@ internal fun DynamicIslandMinimizedDot(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = when {
-                        isConference -> Icons.Default.Groups
-                        isSpeakerOn -> Icons.AutoMirrored.Filled.VolumeUp
-                        isMuted -> Icons.Default.MicOff
+                        isConference -> AppTelephonyIcons.Groups
+                        isSpeakerOn -> AppTelephonyIcons.VolumeUp
+                        isMuted -> AppTelephonyIcons.MicOff
                         else -> Icons.Default.Call
                     },
                     contentDescription = stringResource(R.string.desc_restore_call_pill),
@@ -250,7 +246,7 @@ internal fun DynamicIslandRingingControlsRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         DynamicIslandRingingCircleButton(
-            icon = Icons.Default.CallEnd,
+            icon = AppTelephonyIcons.CallEnd,
             label = stringResource(R.string.btn_decline),
             containerColor = DynamicIslandDeclineRed,
             borderColor = Color.White.copy(alpha = 0.25f),
@@ -262,7 +258,7 @@ internal fun DynamicIslandRingingControlsRow(
         )
 
         DynamicIslandRingingCircleButton(
-            icon = Icons.Default.OpenInFull,
+            icon = AppTelephonyIcons.OpenInFull,
             label = stringResource(R.string.dynamic_island_full_screen),
             containerColor = Color.White.copy(alpha = 0.16f),
             borderColor = Color.White.copy(alpha = 0.24f),

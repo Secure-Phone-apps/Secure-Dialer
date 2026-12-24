@@ -114,6 +114,11 @@
         android:theme="@style/Theme.SecureDialer"
         tools:ignore="UnusedAttribute">
 
+        <!-- Enable non-debuggable CPU/Trace profiling for Macrobenchmark & Perfetto -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

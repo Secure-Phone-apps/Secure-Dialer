@@ -18,8 +18,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +38,8 @@ import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.securephoneapps.securedialer.R
 import io.github.securephoneapps.securedialer.CallManager
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledCardBorderSubtle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledDragHandle
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHigh
@@ -222,7 +225,7 @@ fun BluetoothDevicePickerSheet(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Bluetooth,
+                                imageVector = AppTelephonyIcons.Bluetooth,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(22.dp)
@@ -310,10 +313,10 @@ fun BluetoothDevicePickerSheet(
                             ) {
                                 Icon(
                                     imageVector = when {
-                                        device.type == CallAudioState.ROUTE_SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
-                                        device.type == CallAudioState.ROUTE_WIRED_HEADSET -> Icons.Default.Headphones
-                                        device.isBluetooth -> Icons.Default.BluetoothConnected
-                                        else -> Icons.Default.PhoneInTalk
+                                        device.type == CallAudioState.ROUTE_SPEAKER -> AppTelephonyIcons.VolumeUp
+                                        device.type == CallAudioState.ROUTE_WIRED_HEADSET -> AppTelephonyIcons.Headphones
+                                        device.isBluetooth -> AppTelephonyIcons.BluetoothConnected
+                                        else -> AppTelephonyIcons.PhoneInTalk
                                     },
                                     contentDescription = null,
                                     tint = if (device.isCurrent) activeAccentInk else MaterialTheme.colorScheme.onSurfaceVariant
@@ -347,7 +350,7 @@ fun BluetoothDevicePickerSheet(
                                         .testTag("audio_device_preferred_${device.id}")
                                 ) {
                                     Icon(
-                                        imageVector = if (isPreferred) Icons.Default.Star else Icons.Default.StarBorder,
+                                        imageVector = if (isPreferred) Icons.Default.Star else AppIcons.StarBorder,
                                         contentDescription = stringResource(R.string.set_as_preferred),
                                         tint = if (isPreferred) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )

@@ -111,21 +111,24 @@ internal fun MainScreenTabContentPager(
     onInitiateCall: (name: String, number: String, label: String, simChoice: String?) -> Unit,
     onAddContactClick: () -> Unit,
     onEditContact: (Contact) -> Unit,
+    onMeaningfulContentReady: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier) {
         val currentSlot = tabSlots.getOrElse(pagerState.currentPage) { "RECENTS" }
-        val isLowRamDevice = remember(context) {
-            try {
-                (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-            } catch (_: Exception) {
-                false
-            }
-        }
+        var isLowRamDevice by remember { mutableStateOf(false) }
         var precomposeAdjacentPages by remember { mutableStateOf(false) }
-        LaunchedEffect(isLowRamDevice) {
-            if (!isLowRamDevice) {
-                withFrameNanos { }
+        LaunchedEffect(context) {
+            withFrameNanos { }
+            val lowRam = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            isLowRamDevice = lowRam
+            if (!lowRam) {
                 // Let Recents settle completely before pre-composing adjacent tabs
                 delay(250L)
                 precomposeAdjacentPages = true
@@ -151,7 +154,8 @@ internal fun MainScreenTabContentPager(
                         isLoading = isLoadingPermissions,
                         onRequestPermission = onRequestPermission,
                         isTabActive = (currentSlotKey == "RECENTS" && currentPagerSlot == "RECENTS"),
-                        isInitialLoadComplete = viewModel.isCallLogInitialLoadComplete.value
+                        isInitialLoadComplete = viewModel.isCallLogInitialLoadComplete.value,
+                        onMeaningfulContentReady = onMeaningfulContentReady
                     )
                 }
                 "CONTACTS" -> {
@@ -178,7 +182,9 @@ internal fun MainScreenTabContentPager(
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
-                        }
+                        },
+                        isTabActive = (currentSlotKey == "CONTACTS" && currentPagerSlot == "CONTACTS"),
+                        onMeaningfulContentReady = onMeaningfulContentReady
                     )
                 }
                 "DIALPAD" -> {
@@ -191,6 +197,14 @@ internal fun MainScreenTabContentPager(
                     val unknownLabel = stringResource(R.string.unknown)
                     val speedDialLabel = stringResource(R.string.speed_dial)
                     val mobileLabel = stringResource(R.string.label_mobile)
+
+                    val isDialpadTabActive = currentSlotKey == "DIALPAD" && currentPagerSlot == "DIALPAD"
+                    LaunchedEffect(isDialpadTabActive) {
+                        if (isDialpadTabActive) {
+                            withFrameNanos { }
+                            onMeaningfulContentReady("dialpad_ready")
+                        }
+                    }
 
                     DialpadTabContent(
                         inputValue = dialpadInput,

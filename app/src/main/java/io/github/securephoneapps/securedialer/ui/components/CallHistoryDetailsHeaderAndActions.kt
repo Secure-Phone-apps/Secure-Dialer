@@ -29,9 +29,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,6 +54,8 @@ import io.github.securephoneapps.securedialer.formatContactName
 import io.github.securephoneapps.securedialer.model.CallRecord
 import io.github.securephoneapps.securedialer.model.Contact
 import io.github.securephoneapps.securedialer.model.getAvatarShape
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 import io.github.securephoneapps.securedialer.ui.theme.WhatsAppBrandGreen
 import io.github.securephoneapps.securedialer.ui.theme.getWhatsAppAccentColor
@@ -115,7 +118,7 @@ internal fun CallHistoryDetailsTopBar(
                             Toast.makeText(context, context.getString(R.string.toast_number_copied), Toast.LENGTH_SHORT).show()
                         },
                         leadingIcon = {
-                            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null)
+                            Icon(imageVector = AppTelephonyIcons.ContentCopy, contentDescription = null)
                         }
                     )
                     DropdownMenuItem(
@@ -140,7 +143,7 @@ internal fun CallHistoryDetailsTopBar(
                             onToggleBlock()
                         },
                         leadingIcon = {
-                            Icon(imageVector = Icons.Default.Block, contentDescription = null)
+                            Icon(imageVector = AppIcons.Block, contentDescription = null)
                         }
                     )
                 }
@@ -287,7 +290,7 @@ internal fun CallHistoryQuickActionsRow(
             )
 
             DetailActionItem(
-                icon = Icons.AutoMirrored.Filled.Chat,
+                icon = AppIcons.Chat,
                 label = stringResource(R.string.label_whatsapp),
                 containerColor = WhatsAppBrandGreen.copy(alpha = 0.20f),
                 contentColor = getWhatsAppAccentColor(),
@@ -298,7 +301,7 @@ internal fun CallHistoryQuickActionsRow(
             )
 
             DetailActionItem(
-                icon = Icons.AutoMirrored.Filled.Message,
+                icon = AppIcons.Message,
                 label = stringResource(R.string.action_message),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -316,7 +319,7 @@ internal fun CallHistoryQuickActionsRow(
             )
 
             DetailActionItem(
-                icon = Icons.Default.Block,
+                icon = AppIcons.Block,
                 label = if (isBlocked) stringResource(R.string.unblock) else stringResource(R.string.block),
                 containerColor = if (isBlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
                 contentColor = if (isBlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
@@ -331,7 +334,7 @@ internal fun CallHistoryQuickActionsRow(
             )
 
             DetailActionItem(
-                icon = if (isContact) Icons.Default.Person else Icons.Default.PersonAdd,
+                icon = if (isContact) Icons.Default.Person else AppIcons.PersonAdd,
                 label = if (isContact) stringResource(R.string.btn_edit) else stringResource(R.string.action_add_contact),
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,

@@ -26,6 +26,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.room.*
 import androidx.room.migration.Migration
 import io.github.securephoneapps.securedialer.model.*
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -210,6 +211,10 @@ abstract class AppDatabase : RoomDatabase() {
                         INSTANCE = it
                         _readyDatabase.value = it
                         bumpGeneration()
+                        StartupTracer.markAppDatabaseFirstOpenReady(
+                            integrityStatus = _integrityStatus.value.javaClass.simpleName,
+                            validateCipherBeforeOpen = validateCipherBeforeOpen
+                        )
                     }
                 }
             }
@@ -291,6 +296,39 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         @Volatile
+        private var nativeSqlCipherLoaded = false
+
+        @Volatile
+        private var nativeSqlCipherFailureMessage: String? = null
+
+        private val nativeLoadLock = Any()
+
+        /**
+         * Loads `libsqlcipher.so` at most once across concurrent startup tasks so [DialerApplication]
+         * can overlap native `.so` loading with Android Keystore IPC without duplicating work.
+         */
+        fun preloadNativeSqlCipher(): Boolean {
+            if (isRobolectricEnvironment() || nativeSqlCipherLoaded) return true
+            synchronized(nativeLoadLock) {
+                if (nativeSqlCipherLoaded) return true
+                val sqlLoadStart = StartupTracer.beginSqlCipherLoad()
+                var sqlLoadOk = false
+                return try {
+                    System.loadLibrary("sqlcipher")
+                    sqlLoadOk = true
+                    nativeSqlCipherLoaded = true
+                    nativeSqlCipherFailureMessage = null
+                    true
+                } catch (e: UnsatisfiedLinkError) {
+                    nativeSqlCipherFailureMessage = e.message ?: "Native SQLCipher library failed to load"
+                    false
+                } finally {
+                    StartupTracer.endSqlCipherLoad(sqlLoadStart, sqlLoadOk)
+                }
+            }
+        }
+
+        @Volatile
         private var warmUpStarted = false
         private val warmUpLock = Any()
         @Volatile
@@ -314,13 +352,7 @@ abstract class AppDatabase : RoomDatabase() {
             val appContext = context.applicationContext ?: context
             dbScope.launch {
                 try {
-                    if (!isRobolectricEnvironment()) {
-                        try {
-                            System.loadLibrary("sqlcipher")
-                        } catch (_: UnsatisfiedLinkError) {
-                            // buildDatabase will report NativeCryptoLoadError if missing
-                        }
-                    }
+                    preloadNativeSqlCipher()
                     // Build without redundant pre-open canOpenDatabase() so SQLCipher runs PBKDF2 only ONCE.
                     // buildDatabase validates the opened database before INSTANCE is published.
                     getDatabaseInternal(appContext, validateCipherBeforeOpen = false)
@@ -358,6 +390,10 @@ abstract class AppDatabase : RoomDatabase() {
                 warmUpStarted = false
                 warmUpCompleted = CompletableDeferred<Unit>().apply { complete(Unit) }
             }
+            synchronized(nativeLoadLock) {
+                nativeSqlCipherLoaded = false
+                nativeSqlCipherFailureMessage = null
+            }
         }
 
         private fun openEncryptedRoomDatabase(appContext: Context, dbKey: ByteArray): AppDatabase {
@@ -388,6 +424,8 @@ abstract class AppDatabase : RoomDatabase() {
             appContext: Context,
             validateCipherBeforeOpen: Boolean = true
         ): AppDatabase {
+            StartupTracer.beginSection("Startup:AppDatabase.buildDatabase")
+            try {
             if (isRobolectricEnvironment()) {
                 _integrityStatus.value = DatabaseIntegrityStatus.RobolectricTestFallback("Robolectric JVM test runtime")
                 return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
@@ -400,11 +438,9 @@ abstract class AppDatabase : RoomDatabase() {
                 return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java).build()
             }
 
-            try {
-                System.loadLibrary("sqlcipher")
-            } catch (e: UnsatisfiedLinkError) {
+            if (!preloadNativeSqlCipher()) {
                 _integrityStatus.value = DatabaseIntegrityStatus.NativeCryptoLoadError(
-                    e.message ?: "Native SQLCipher library failed to load"
+                    nativeSqlCipherFailureMessage ?: "Native SQLCipher library failed to load"
                 )
                 return Room.inMemoryDatabaseBuilder(appContext, AppDatabase::class.java)
                     .build()
@@ -471,6 +507,9 @@ abstract class AppDatabase : RoomDatabase() {
             } finally {
                 Arrays.fill(rawKeyBytes, 0.toByte())
                 Arrays.fill(dbKey, 0.toByte())
+            }
+            } finally {
+                StartupTracer.endSectionOnly()
             }
         }
 

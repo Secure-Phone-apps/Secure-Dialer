@@ -113,7 +113,7 @@ object LocaleHelper {
                     if (osTag.isNotEmpty()) {
                         return osTag
                     }
-                    val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
+                    val prefs = DirectBootPrefs.getReadOnlyPrefs(context, PREFS_NAME)
                     val wasLmSynced = prefs.getBoolean(KEY_LM_SYNCED, false)
                     if (!wasLmSynced) {
                         val prefsTag = prefs.getString(KEY_LANG, null)
@@ -127,7 +127,7 @@ object LocaleHelper {
             } catch (_: Throwable) {}
         }
 
-        val prefs = DirectBootPrefs.getPrefs(context, PREFS_NAME)
+        val prefs = DirectBootPrefs.getReadOnlyPrefs(context, PREFS_NAME)
         val prefsTagRaw = prefs.getString(KEY_LANG, null)
         return prefsTagRaw?.let { normalizeToSupportedTag(it) } ?: ""
     }

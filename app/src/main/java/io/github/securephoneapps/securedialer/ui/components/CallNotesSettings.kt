@@ -27,9 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -125,7 +125,7 @@ fun CallNotesSettings(
                             contentAlignment = Alignment.Center
                         ) {
                             SettingsEmptyState(
-                                icon = Icons.Default.Description,
+                                icon = AppSettingsIcons.Description,
                                 title = stringResource(R.string.no_notes_title),
                                 description = stringResource(R.string.no_notes_desc),
                                 tintColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)

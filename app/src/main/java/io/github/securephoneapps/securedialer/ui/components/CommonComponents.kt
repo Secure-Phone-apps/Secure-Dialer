@@ -31,7 +31,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.securephoneapps.securedialer.R
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
 import io.github.securephoneapps.securedialer.ui.theme.AmoledOutlineVariant
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainer
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceElevated
@@ -218,8 +222,8 @@ private data class NavTabMeta(val labelRes: Int, val icon: ImageVector)
 
 private fun resolveNavTabMeta(slotKey: String): NavTabMeta = when (slotKey) {
     "CONTACTS" -> NavTabMeta(R.string.tab_contacts, Icons.Default.Person)
-    "DIALPAD" -> NavTabMeta(R.string.tab_dialpad, Icons.Default.Dialpad)
-    else -> NavTabMeta(R.string.tab_recents, Icons.Default.History)
+    "DIALPAD" -> NavTabMeta(R.string.tab_dialpad, AppIcons.Dialpad)
+    else -> NavTabMeta(R.string.tab_recents, AppIcons.History)
 }
 
 @Composable

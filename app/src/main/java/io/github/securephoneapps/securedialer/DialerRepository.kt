@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
@@ -279,7 +280,7 @@ class DialerRepository private constructor(rawContext: Context) {
                 }
                 send(records)
             }
-    }
+    }.flowOn(Dispatchers.IO)
 
     // --- Sync Logic ---
 

@@ -40,13 +40,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VerifiedUser
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -214,7 +213,7 @@ fun DefaultDialerGuideDialog(
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
-                                imageVector = Icons.Default.PhoneInTalk,
+                                imageVector = AppTelephonyIcons.PhoneInTalk,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(22.dp)
@@ -265,7 +264,7 @@ fun DefaultDialerGuideDialog(
                         cardBorder = cardBorder,
                         title = stringResource(R.string.default_dialer_step1_title),
                         description = stringResource(R.string.default_dialer_step1_desc),
-                        titleIcon = Icons.Default.AdminPanelSettings
+                        titleIcon = AppSettingsIcons.AdminPanelSettings
                     ) {
                         OutlinedButton(
                             onClick = {
@@ -364,7 +363,7 @@ fun DefaultDialerGuideDialog(
                     cardBorder = cardBorder,
                     title = stringResource(R.string.default_dialer_step3_title),
                     description = stringResource(R.string.default_dialer_step3_desc),
-                    titleIcon = if (isCallScreeningHeld) Icons.Default.CheckCircle else Icons.Default.VerifiedUser
+                    titleIcon = if (isCallScreeningHeld) Icons.Default.CheckCircle else AppIcons.VerifiedUser
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -409,7 +408,7 @@ fun DefaultDialerGuideDialog(
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.NotificationsActive,
+                                    imageVector = AppSettingsIcons.NotificationsActive,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )

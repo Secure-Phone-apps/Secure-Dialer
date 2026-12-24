@@ -27,7 +27,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Phone
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -158,7 +162,7 @@ fun BlockListSettings(
                                 .height(48.dp),
                             shape = MaterialTheme.shapes.small
                         ) {
-                            Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Block, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.block_this_number), fontWeight = FontWeight.SemiBold)
                         }
@@ -179,7 +183,7 @@ fun BlockListSettings(
                                     .heightIn(min = 48.dp),
                                 shape = MaterialTheme.shapes.small
                             ) {
-                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(AppSettingsIcons.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.btn_export_blocklist),
@@ -199,7 +203,7 @@ fun BlockListSettings(
                                     .heightIn(min = 48.dp),
                                 shape = MaterialTheme.shapes.small
                             ) {
-                                Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(AppSettingsIcons.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     stringResource(R.string.btn_import_blocklist),
@@ -225,7 +229,7 @@ fun BlockListSettings(
                 if (blockedNumbersEntities.isEmpty()) {
                     item(key = "empty_state") {
                         SettingsEmptyState(
-                            icon = Icons.Default.Block,
+                            icon = AppIcons.Block,
                             title = stringResource(R.string.no_blocked_numbers_title),
                             description = stringResource(R.string.no_blocked_numbers_desc),
                             tintColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)

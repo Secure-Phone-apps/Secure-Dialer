@@ -23,12 +23,14 @@ import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.DirectBootPrefs
 import io.github.securephoneapps.securedialer.util.SimCallTracker
+import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 
 internal object DialerSyncCoordinator {
 
+    private const val METADATA_SAMPLE_LIMIT = 10
     private val contactsMutex = Mutex()
     private val callLogMutex = Mutex()
 
@@ -181,34 +183,52 @@ internal object DialerSyncCoordinator {
         force: Boolean
     ) = callLogMutex.withLock {
         try {
+            val metaCheckStartMs = StartupTracer.beginSyncCallLogsMetadataCheck()
             val prefs = DirectBootPrefs.getPrefs(context)
-            var systemCount = 0
+            var hasValidCursor = false
+            var sampledCount = 0
             var systemMaxId = 0
             val sigBuilder = StringBuilder()
-            context.contentResolver.query(
-                CallLog.Calls.CONTENT_URI,
-                arrayOf(CallLog.Calls._ID, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION),
-                null, null, "${CallLog.Calls.DATE} DESC"
+            val metadataProjection = listOf(
+                arrayOf(CallLog.Calls._ID, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION)
+            )
+            querySystemCallLogBounded(
+                contentResolver = context.contentResolver,
+                projections = metadataProjection,
+                limit = METADATA_SAMPLE_LIMIT,
+                sortOrder = "${CallLog.Calls.DATE} DESC"
             )?.use { cursor ->
-                systemCount = cursor.count
+                hasValidCursor = true
                 val idCol = cursor.getColumnIndex(CallLog.Calls._ID)
                 val typeCol = cursor.getColumnIndex(CallLog.Calls.TYPE)
                 val dateCol = cursor.getColumnIndex(CallLog.Calls.DATE)
                 val durCol = cursor.getColumnIndex(CallLog.Calls.DURATION)
-                var sampled = 0
-                while (cursor.moveToNext() && sampled < 10) {
+                while (cursor.moveToNext() && sampledCount < METADATA_SAMPLE_LIMIT) {
                     val rowId = if (idCol != -1) cursor.getInt(idCol) else 0
                     val rowType = if (typeCol != -1) cursor.getInt(typeCol) else 0
                     val rowDate = if (dateCol != -1) cursor.getLong(dateCol) else 0L
                     val rowDur = if (durCol != -1) cursor.getLong(durCol) else 0L
                     if (rowId > systemMaxId) systemMaxId = rowId
                     sigBuilder.append(rowId).append(':').append(rowType).append(':').append(rowDate).append(':').append(rowDur).append(';')
-                    sampled++
+                    sampledCount++
                 }
             }
 
+            if (!hasValidCursor) {
+                val localCount = dao.getCallLogCount()
+                StartupTracer.endSyncCallLogsMetadataCheck(
+                    startMs = metaCheckStartMs,
+                    skipped = true,
+                    systemCount = -1,
+                    localCount = localCount
+                )
+                return
+            }
+
+            val exactCountKnown = sampledCount < METADATA_SAMPLE_LIMIT
             val systemSignature = sigBuilder.toString()
             val localCount = dao.getCallLogCount()
+            val localSystemCount = if (exactCountKnown) dao.getSystemCallLogCount() else localCount
             val lastSyncedMaxId = prefs.getInt("last_synced_call_log_max_id", -1)
             val lastSyncedCount = prefs.getInt("last_synced_call_log_count", -1)
             val lastSyncedSignature = prefs.getString("last_synced_call_log_signature", "") ?: ""
@@ -216,14 +236,23 @@ internal object DialerSyncCoordinator {
             val lastSyncedLang = prefs.getString("last_synced_locale_lang", "")
             val localeChanged = currentLang != lastSyncedLang
 
-            if (!force &&
-                localCount > 0 &&
-                localCount == systemCount &&
+            val shouldSkip = !force &&
+                !localeChanged &&
                 systemMaxId == lastSyncedMaxId &&
-                systemCount == lastSyncedCount &&
                 systemSignature == lastSyncedSignature &&
-                !localeChanged
-            ) {
+                if (exactCountKnown) {
+                    localSystemCount == sampledCount && sampledCount == lastSyncedCount
+                } else {
+                    localCount > 0 && lastSyncedCount >= METADATA_SAMPLE_LIMIT
+                }
+            val reportedSystemCount = if (exactCountKnown) sampledCount else lastSyncedCount.coerceAtLeast(sampledCount)
+            StartupTracer.endSyncCallLogsMetadataCheck(
+                startMs = metaCheckStartMs,
+                skipped = shouldSkip,
+                systemCount = reportedSystemCount,
+                localCount = localCount
+            )
+            if (shouldSkip) {
                 return
             }
 
@@ -271,7 +300,7 @@ internal object DialerSyncCoordinator {
                 }
                 if (changedOrNewLogs.isNotEmpty()) {
                     dao.insertCallLogs(changedOrNewLogs)
-                } else if (mergedSystemLogs.isEmpty() && systemCount == 0 && lastSyncedCount > 0) {
+                } else if (mergedSystemLogs.isEmpty() && sampledCount == 0 && lastSyncedCount > 0) {
                     dao.clearSystemCallLogs()
                 }
             }
@@ -288,9 +317,10 @@ internal object DialerSyncCoordinator {
             }
             CallLogCache.update(updatedFullLogs, context)
 
+            val persistedCount = if (exactCountKnown) sampledCount else mergedSystemLogs.size
             prefs.edit {
                 putInt("last_synced_call_log_max_id", systemMaxId)
-                putInt("last_synced_call_log_count", systemCount)
+                putInt("last_synced_call_log_count", persistedCount)
                 putString("last_synced_call_log_signature", systemSignature)
                 putString("last_synced_locale_lang", currentLang)
             }

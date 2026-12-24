@@ -28,12 +28,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Pin
-import androidx.compose.material.icons.filled.SimCard
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Voicemail
-import androidx.compose.material.icons.filled.WarningAmber
+import io.github.securephoneapps.securedialer.ui.icons.AppIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppSettingsIcons
+import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -62,7 +59,7 @@ internal fun VoicemailCallingAccountsRow(
         title = stringResource(R.string.settings_voicemail_num),
         subtitle = if (voicemailNum.isNotBlank()) voicemailNum else stringResource(R.string.settings_voicemail_num_sub),
         onClick = { showVoicemailDialog = true },
-        icon = Icons.Default.Voicemail,
+        icon = AppIcons.Voicemail,
         iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
         iconTint = MaterialTheme.colorScheme.tertiary
     )
@@ -170,7 +167,7 @@ internal fun CallerIdClirCard(
                 subtitle = stringResource(R.string.settings_hide_caller_id_sub),
                 checked = hideCallerIdEnabled,
                 onCheckedChange = { viewModel.updateHideCallerIdEnabled(it) },
-                icon = if (hideCallerIdEnabled) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                icon = if (hideCallerIdEnabled) AppSettingsIcons.VisibilityOff else AppSettingsIcons.Visibility,
                 iconBgColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                 iconTint = MaterialTheme.colorScheme.tertiary
             )
@@ -185,7 +182,7 @@ internal fun CallerIdClirCard(
                     title = stringResource(R.string.settings_clir_prefix),
                     subtitle = stringResource(R.string.settings_clir_prefix_sub, clirPrefix),
                     onClick = { showPrefixDialog = true },
-                    icon = Icons.Default.Pin,
+                    icon = AppSettingsIcons.Pin,
                     iconBgColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                     iconTint = MaterialTheme.colorScheme.secondary
                 )
@@ -203,7 +200,7 @@ internal fun CallerIdClirCard(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.WarningAmber,
+                            imageVector = AppIcons.WarningAmber,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier
@@ -237,7 +234,7 @@ internal fun CallerIdClirCard(
                 title = stringResource(R.string.settings_system_sim_caller_id),
                 subtitle = stringResource(R.string.settings_system_sim_caller_id_sub),
                 onClick = { openSystemCallerIdSettings(context) },
-                icon = Icons.Default.SimCard,
+                icon = AppTelephonyIcons.SimCard,
                 iconBgColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                 iconTint = MaterialTheme.colorScheme.primary
             )
