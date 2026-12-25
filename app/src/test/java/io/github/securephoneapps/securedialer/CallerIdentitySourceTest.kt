@@ -286,7 +286,20 @@ class CallerIdentitySourceTest {
 
     @Test
     fun isSavedCallLogEntry_distinguishesSavedContactsFromCarrierIdAndEchoedNumbers() {
-        val saved = CallRecord(id = 1, name = "Mom", number = "+919876543210", label = "Mobile", timestamp = "", type = CallType.INCOMING, avatarText = "M", avatarBgValue = 0L, avatarTextColorValue = 0L, isVerified = false)
+        val saved = CallRecord(
+            id = 1,
+            name = "Mom",
+            number = "+919876543210",
+            label = "Mobile",
+            timestamp = "",
+            type = CallType.INCOMING,
+            avatarText = "M",
+            avatarBgValue = 0L,
+            avatarTextColorValue = 0L,
+            duration = 0L,
+            hasVoicemail = false,
+            isVerified = false
+        )
         val carrierId = saved.copy(id = 2, name = "Acme Corp", isVerified = true)
         val echoedTenDigit = saved.copy(id = 3, name = "9876543210", isVerified = false)
         val unknown = saved.copy(id = 4, name = "Unknown", number = "")
