@@ -31,6 +31,7 @@ import io.github.securephoneapps.securedialer.model.getInitials
 import io.github.securephoneapps.securedialer.ui.theme.AvatarPalette
 import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.MultiSimManager
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.SimCallTracker
 import io.github.securephoneapps.securedialer.util.StartupTracer
 import kotlinx.coroutines.Dispatchers
@@ -129,10 +130,12 @@ internal fun resolveCallLogIdentity(
     unknownLabel: String
 ): ResolvedCallLogIdentity {
     val contactName = matchingContactName?.takeIf { it.isNotBlank() }
-    val cnapName = matchingCnapName?.takeIf { it.isNotBlank() }
+    val cnapName = matchingCnapName?.takeIf {
+        it.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(it, rawNumber)
+    }
     val hasUsableCachedName = cachedName.isNotBlank() &&
-        !cachedName.equals(rawNumber, ignoreCase = true) &&
-        !isUnknownNum
+        !isUnknownNum &&
+        !PhoneFormatHelper.isSameCallerNumberText(cachedName, rawNumber)
     val cachedMatchesCnap = hasUsableCachedName &&
         cnapName != null &&
         cachedName.trim().equals(cnapName.trim(), ignoreCase = true)
@@ -409,7 +412,7 @@ suspend fun DialerRepository.fetchSystemCallLogs(maxLogs: Int = MAX_SYNCED_CALL_
                         name = name,
                         number = finalNum,
                         label = contactLabel,
-                        timestamp = DateTimeFormatHelper.formatShortDateTime(context, dateVal),
+                        timestamp = DateTimeFormatHelper.formatCallLogDateTime(context, dateVal),
                         type = type,
                         avatarText = getInitials(name),
                         avatarBgValue = pair.first.value.toLong(),

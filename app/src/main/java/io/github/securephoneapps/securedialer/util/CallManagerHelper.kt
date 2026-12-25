@@ -155,7 +155,12 @@ internal object CallManagerHelper {
 
     fun resolveImmediateCallerSnapshot(call: Call, ctx: Context?): ImmediateCallerSnapshot {
         val number = call.details?.handle?.schemeSpecificPart ?: ""
-        val cnap = call.details?.callerDisplayName ?: ""
+        val rawCnap = call.details?.callerDisplayName ?: ""
+        val cnap = if (rawCnap.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(rawCnap, number, ctx)) {
+            rawCnap
+        } else {
+            ""
+        }
 
         val cachedContact = if (number.isNotEmpty()) ContactCache.getContact(number) else null
         val cachedCnap = if (cachedContact == null && cnap.isBlank() && number.isNotEmpty()) {

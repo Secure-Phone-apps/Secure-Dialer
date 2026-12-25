@@ -82,6 +82,12 @@ object DateTimeFormatHelper {
         return getThreadFormatter(locale, skeleton).format(Date(timeMs))
     }
 
+    fun formatCallLogDateTime(context: Context, timeMs: Long): String {
+        val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
+        val skeleton = if (DateFormat.is24HourFormat(context)) "MMM d, yy, HH:mm" else "MMM d, yy, h:mm a"
+        return getThreadFormatter(locale, skeleton).format(Date(timeMs))
+    }
+
     fun formatFullDateTime(context: Context, timeMs: Long): String {
         val locale = io.github.securephoneapps.securedialer.ui.components.getCurrentLocale(context)
         val skeleton = if (DateFormat.is24HourFormat(context)) "MMM d, yyyy, HH:mm" else "MMM d, yyyy, h:mm a"

@@ -18,6 +18,7 @@
 package io.github.securephoneapps.securedialer.ui.components
 
 import android.provider.CallLog
+import android.text.format.DateFormat
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -56,7 +57,9 @@ import io.github.securephoneapps.securedialer.ui.icons.AppTelephonyIcons
 import io.github.securephoneapps.securedialer.ui.theme.*
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
 import io.github.securephoneapps.securedialer.util.BlockedNumberContractManager
+import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.LocaleHelper
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.ui.theme.AppShapes
 
@@ -113,6 +116,23 @@ fun RecentCallRow(
 
     val isRowSwipeEnabled by viewModel.isRowSwipeEnabled
     var showCallerActionsDialog by remember { mutableStateOf(false) }
+
+    val isNameSameAsNumber = remember(record.name, record.number, context) {
+        PhoneFormatHelper.isSameCallerNumberText(record.name, record.number, context)
+    }
+    val showCarrierIdBadge = record.isVerified && !isNameSameAsNumber
+    val isSavedContact = remember(record.name, record.number, record.isVerified, record.numberPresentation, context) {
+        isSavedCallLogEntry(record, context)
+    }
+    val is24Hour = DateFormat.is24HourFormat(context)
+    val currentLocaleTag = remember(context) { getCurrentLocale(context).toLanguageTag() }
+    val displayTimestamp = remember(record.timestampMs, record.timestamp, is24Hour, currentLocaleTag, context) {
+        if (record.timestampMs > 0L) {
+            DateTimeFormatHelper.formatCallLogDateTime(context, record.timestampMs)
+        } else {
+            record.timestamp
+        }
+    }
 
     val rowCardContent = @Composable {
         Card(
@@ -260,7 +280,7 @@ fun RecentCallRow(
                                     }
                                 }
 
-                                if (record.isVerified) {
+                                if (showCarrierIdBadge) {
                                     val carrierChipBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f)
                                     val resolvedCardBg = if (isAmoled) containerColor else compositeOver(containerColor, MaterialTheme.colorScheme.surface)
                                     val carrierInk = checkContrast(
@@ -293,16 +313,51 @@ fun RecentCallRow(
                                             )
                                         }
                                     }
+                                } else if (isSavedContact) {
+                                    val contactChipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                                    val resolvedCardBg = if (isAmoled) containerColor else compositeOver(containerColor, MaterialTheme.colorScheme.surface)
+                                    val contactInk = checkContrast(
+                                        MaterialTheme.colorScheme.onPrimaryContainer,
+                                        compositeOver(contactChipBg, resolvedCardBg)
+                                    )
+                                    Surface(
+                                        shape = AppShapes.Chip,
+                                        color = contactChipBg,
+                                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                        modifier = Modifier
+                                            .align(Alignment.CenterVertically)
+                                            .testTag("recent_call_contact_badge_${record.id}")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Person,
+                                                contentDescription = null,
+                                                tint = contactInk,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.caller_source_contact),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = contactInk
+                                            )
+                                        }
+                                    }
                                 }
 
                                 val formattedNum = LocaleHelper.formatLtrIsolate(record.number)
                                 val extraInfo = when {
-                                    record.isVerified && record.number.isNotBlank() -> "$formattedNum • "
+                                    showCarrierIdBadge && record.number.isNotBlank() -> "$formattedNum • "
                                     record.label.isNotBlank() && !record.label.equals("Mobile", ignoreCase = true) -> "${localizeContactLabel(record.label)} • "
                                     else -> ""
                                 }
                                 Text(
-                                    text = "$extraInfo${record.timestamp}",
+                                    text = "$extraInfo$displayTimestamp",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -324,13 +379,10 @@ fun RecentCallRow(
                             animationSpec = MotionTokens.colorSpring(),
                             label = "recent_avatar_ink"
                         )
-                        val isSaved = record.name != record.number &&
-                            record.name != "Unknown" &&
-                            record.name.isNotBlank()
-                        val avatarContentState = remember(record.photoUri, isSaved, record.avatarText) {
+                        val avatarContentState = remember(record.photoUri, isSavedContact, record.avatarText) {
                             RecentAvatarContentState(
                                 photoUri = record.photoUri,
-                                isSaved = isSaved,
+                                isSaved = isSavedContact,
                                 initials = record.avatarText
                             )
                         }

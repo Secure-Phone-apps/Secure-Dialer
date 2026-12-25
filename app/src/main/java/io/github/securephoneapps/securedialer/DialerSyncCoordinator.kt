@@ -396,7 +396,7 @@ internal object DialerSyncCoordinator {
                 name = name,
                 number = number,
                 label = "Mobile",
-                timestamp = DateTimeFormatHelper.formatShortDateTime(context, timestampMs),
+                timestamp = DateTimeFormatHelper.formatCallLogDateTime(context, timestampMs),
                 type = type,
                 avatarText = getInitials(name),
                 avatarBgValue = pair.first.value.toLong(),

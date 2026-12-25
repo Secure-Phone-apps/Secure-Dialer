@@ -272,8 +272,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/CallScreenPermissionHelper.kt`: Helper validating Default Dialer status, Call Screening permissions, and detecting OEM manufacturer families.
   - *Key Symbols:* `CallScreenPermissionHelper`, `findActivity`, `detectOemFamily`, `getOemDisplayName`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/DateTimeFormatHelper.kt`: Thread-safe localized date and relative time formatting engine utilizing ThreadLocal formatter caches.
-  - *Key Symbols:* `DateTimeFormatHelper`, `getCachedPattern`, `getThreadFormatter`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/DateTimeFormatHelper.kt`: Thread-safe localized date and relative time formatting engine utilizing ThreadLocal formatter caches, including 2-digit year (`yy`) call log formatting (`formatCallLogDateTime`).
+  - *Key Symbols:* `DateTimeFormatHelper`, `getCachedPattern`, `getThreadFormatter`, `formatShortDateTime`, `formatCallLogDateTime`, `formatFullDateTime`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/DebugLog.kt`: Sanitized logging utility redacting phone numbers and sensitive PII to prevent data leaks in system logs.
   - *Key Symbols:* `DebugLog`, `isLoggingEnabled`, `sanitizeMessage`, `formatSafeMessage`
@@ -332,8 +332,8 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/OutgoingCallPlacementCoordinator.kt`: Validates dial strings, checks emergency numbers, applies CLIR prefix codes, and initiates native TelecomManager calls.
   - *Key Symbols:* `OutgoingCallPlacementCoordinator`, `formatOutgoingNumberWithClir`, `isEmergencyNumber`, `placeCall`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/util/PhoneFormatHelper.kt`: Phone number formatting engine supporting E.164 normalization, country codes, and Compose visual transformations.
-  - *Key Symbols:* `PhoneFormatHelper`, `getCountryIso`, `formatDisplayNumber`, `createVisualTransformation`
+- `app/src/main/java/io/github/securephoneapps/securedialer/util/PhoneFormatHelper.kt`: Phone number formatting engine supporting E.164 normalization, country codes, duplicate number-text detection (`isSameCallerNumberText`), and Compose visual transformations.
+  - *Key Symbols:* `PhoneFormatHelper`, `getCountryIso`, `formatDisplayNumber`, `createVisualTransformation`, `isSameCaller`, `isSameCallerNumberText`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/util/ReminderAlarmReceiver.kt`: BroadcastReceiver posting notification alerts when scheduled callback reminders expire.
   - *Key Symbols:* `ReminderAlarmReceiver`, `onReceive`
@@ -472,7 +472,7 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/DetailActionItem.kt`: Rounded squircle action button used on call detail and contact profile screens for Call, SMS, and WhatsApp.
   - *Key Symbols:* `DetailActionItem`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/DetailHistoryItem.kt`: Single call history log row displaying call type icon, Carrier ID badge for CNAP callers, formatted timestamp, duration, and SIM slot badge.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/DetailHistoryItem.kt`: Single call history log row displaying call type icon, guarded Carrier ID / Contact / Unknown badges, dynamic `yy` timestamp from `timestampMs`, duration, and SIM slot badge.
   - *Key Symbols:* `DetailHistoryItem`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/Dialpad.kt`: Full-screen dialpad tab composable featuring number input display, T9 numeric keys, and instant contact matches.
@@ -574,11 +574,11 @@
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallCallerActionsDialog.kt`: Context menu dialog for a recent call item offering Call, Message, Copy, Edit, and Block Number options.
   - *Key Symbols:* `RecentCallCallerActionsDialog`, `openSmsComposer`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRow.kt`: Single call log item row composable showing animated caller name/avatar transitions, call type badge, Carrier ID badge for CNAP callers, timestamp, and duration.
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRow.kt`: Single call log item row composable showing animated caller name/avatar transitions, call type badge, guarded Carrier ID / saved Contact chips, duplicate-number suppression, dynamic `yy` timestamp from `timestampMs`, and duration.
   - *Key Symbols:* `RecentCallRow`, `RecentAvatarContentState`
 
-- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRowExpandedActions.kt`: Expandable drawer beneath a recent call row offering direct Call, Message, Call History, and live contact-aware Edit/Add Contact actions.
-  - *Key Symbols:* `RecentCallRowExpandedActions`, `isSavedCallRecordContact`
+- `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRowExpandedActions.kt`: Expandable drawer beneath a recent call row offering direct Call, Message, Call History, and live contact-aware Edit/Add Contact actions with prefix-safe duplicate-number detection.
+  - *Key Symbols:* `RecentCallRowExpandedActions`, `isSavedCallLogEntry`, `isSavedCallRecordContact`
 
 - `app/src/main/java/io/github/securephoneapps/securedialer/ui/components/RecentCallRowSwipeWrapper.kt`: Swipeable row container enabling swipe-to-call and swipe-to-SMS gestures on recent call log entries.
   - *Key Symbols:* `RecentCallRowSwipeWrapper`, `RecentActionItem`

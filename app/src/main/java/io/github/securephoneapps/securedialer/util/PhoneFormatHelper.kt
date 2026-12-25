@@ -187,6 +187,38 @@ object PhoneFormatHelper {
     }
 
     /**
+     * Returns true when [candidate] is purely phone-number text (no letters, allowing optional
+     * leading `tel:`/`TEL:` prefix, punctuation, whitespace, or bidi isolate marks) representing
+     * the same caller number as [number] (e.g., `"9876543210"` vs `"+919876543210"`).
+     *
+     * Safely returns false for alphanumeric names such as `"Bank 1800-555-0199"`.
+     */
+    fun isSameCallerNumberText(
+        candidate: String?,
+        number: String?,
+        context: Context? = null
+    ): Boolean {
+        if (candidate.isNullOrBlank() || number.isNullOrBlank()) return false
+        val stripped = candidate.trim()
+            .removePrefix("tel:")
+            .removePrefix("TEL:")
+            .substringBefore('?')
+            .substringBefore(';')
+            .trim()
+        if (stripped.isEmpty()) return false
+        var hasDigit = false
+        for (ch in stripped) {
+            if (ch.isDigit()) {
+                hasDigit = true
+            } else if (!ch.isWhitespace() && ch !in "+-()./\u200E\u200F\u2066\u2067\u2068\u2069") {
+                return false
+            }
+        }
+        if (!hasDigit) return false
+        return isSameCaller(stripped, number, context)
+    }
+
+    /**
      * Checks if a Call represents the same caller as another Call or reference number/callerName.
      */
     fun isSameCallOrCaller(

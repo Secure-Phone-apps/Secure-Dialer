@@ -399,13 +399,18 @@ internal object InCallNotificationCoordinator {
 
 
     fun resolveCallerDisplayName(context: Context, call: Call, number: String): String {
-        val cnapName = call.details?.callerDisplayName
+        val rawCnap = call.details?.callerDisplayName
         if (number.isBlank()) {
-            return cnapName?.takeIf { it.isNotBlank() } ?: context.getString(R.string.unknown)
+            return rawCnap?.takeIf { it.isNotBlank() } ?: context.getString(R.string.unknown)
+        }
+        val cnapName = rawCnap?.takeIf {
+            it.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(it, number, context)
         }
         val contactName = getContactNameFromNumber(context, number)
         val savedCnap = if (contactName == null && cnapName.isNullOrBlank()) {
-            getSavedCnapNameSync(number)
+            getSavedCnapNameSync(number)?.takeIf {
+                !PhoneFormatHelper.isSameCallerNumberText(it, number, context)
+            }
         } else null
 
         return when {
@@ -420,7 +425,10 @@ internal object InCallNotificationCoordinator {
         val number = call.details?.handle?.schemeSpecificPart ?: return
         val cnapName = call.details?.callerDisplayName ?: return
         val digits = number.filter { it.isDigit() }
-        if (cnapName.isNotBlank() && digits.isNotEmpty()) {
+        if (cnapName.isNotBlank() &&
+            digits.isNotEmpty() &&
+            !PhoneFormatHelper.isSameCallerNumberText(cnapName, number, context)
+        ) {
             ContactCache.putCnapName(number, cnapName)
             serviceScope.launch {
                 try {

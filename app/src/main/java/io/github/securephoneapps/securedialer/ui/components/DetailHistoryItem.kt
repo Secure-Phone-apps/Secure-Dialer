@@ -21,8 +21,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import android.provider.CallLog
+import android.text.format.DateFormat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -50,7 +52,9 @@ import io.github.securephoneapps.securedialer.ui.theme.getBlockedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getDialedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getMissedCallColor
 import io.github.securephoneapps.securedialer.ui.theme.getReceivedCallColor
+import io.github.securephoneapps.securedialer.util.DateTimeFormatHelper
 import io.github.securephoneapps.securedialer.util.MultiSimManager
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 
 @Composable
@@ -116,8 +120,17 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                     .weight(1f)
                     .padding(vertical = 10.dp)
             ) {
+                val is24Hour = DateFormat.is24HourFormat(context)
+                val currentLocaleTag = remember(context) { getCurrentLocale(context).toLanguageTag() }
+                val displayTimestamp = remember(record.timestampMs, record.timestamp, is24Hour, currentLocaleTag, context) {
+                    if (record.timestampMs > 0L) {
+                        DateTimeFormatHelper.formatCallLogDateTime(context, record.timestampMs)
+                    } else {
+                        record.timestamp
+                    }
+                }
                 Text(
-                    text = record.timestamp,
+                    text = displayTimestamp,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -161,7 +174,14 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                         }
                     }
 
-                    if (record.isVerified) {
+                    val isNameSameAsNumber = remember(record.name, record.number, context) {
+                        PhoneFormatHelper.isSameCallerNumberText(record.name, record.number, context)
+                    }
+                    val showCarrierIdBadge = record.isVerified && !isNameSameAsNumber
+                    val isSavedContact = remember(record.name, record.number, record.isVerified, record.numberPresentation, context) {
+                        isSavedCallLogEntry(record, context)
+                    }
+                    if (showCarrierIdBadge) {
                         val carrierChipBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f)
                         val resolvedCardBg = if (isAmoled) cardContainerColor else compositeOver(cardContainerColor, MaterialTheme.colorScheme.surface)
                         val carrierInk = checkContrast(
@@ -193,8 +213,40 @@ fun DetailHistoryItem(record: CallRecord, onDeleteClick: () -> Unit) {
                                 )
                             }
                         }
+                    } else if (isSavedContact) {
+                        val contactChipBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                        val resolvedCardBg = if (isAmoled) cardContainerColor else compositeOver(cardContainerColor, MaterialTheme.colorScheme.surface)
+                        val contactInk = checkContrast(
+                            MaterialTheme.colorScheme.onPrimaryContainer,
+                            compositeOver(contactChipBg, resolvedCardBg)
+                        )
+                        Surface(
+                            shape = AppShapes.Small,
+                            color = contactChipBg,
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = null,
+                                    tint = contactInk,
+                                    modifier = Modifier.size(9.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.caller_source_contact),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = contactInk
+                                )
+                            }
+                        }
                     } else {
-                        val isUnsavedWithoutCnap = record.name == record.number || record.name == "Unknown" || record.name.isBlank() || record.name in listOf("-1", "-2", "-3")
+                        val isUnsavedWithoutCnap = isNameSameAsNumber || record.name == "Unknown" || record.name.isBlank() || record.name in listOf("-1", "-2", "-3")
                         if (isUnsavedWithoutCnap) {
                             val badgeLabel = if (record.numberPresentation == CallLog.Calls.PRESENTATION_RESTRICTED) {
                                 stringResource(R.string.private_number)

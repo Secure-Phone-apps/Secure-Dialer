@@ -119,6 +119,30 @@ class Batch5LocalizationExtractionAndDateFormatTest {
     }
 
     @Test
+    fun formatCallLogDateTimeIncludesTwoDigitYearAndRespectsClockFormat() {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val enCtx = localizedContext(base, "en-US")
+
+        val cal = Calendar.getInstance(Locale.US).apply {
+            set(2026, Calendar.MAY, 15, 17, 5, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val testTimeMs = cal.timeInMillis
+
+        Settings.System.putString(enCtx.contentResolver, Settings.System.TIME_12_24, "24")
+        val formatted24 = DateTimeFormatHelper.formatCallLogDateTime(enCtx, testTimeMs)
+        assertTrue("Expected 2-digit year '26' in '$formatted24'", formatted24.contains("26"))
+        assertTrue("Expected 24-hour '17:05' pattern in '$formatted24'", formatted24.contains("17"))
+        assertFalse("Did not expect AM/PM marker in 24-hour '$formatted24'", formatted24.contains("PM", ignoreCase = true))
+
+        Settings.System.putString(enCtx.contentResolver, Settings.System.TIME_12_24, "12")
+        val formatted12 = DateTimeFormatHelper.formatCallLogDateTime(enCtx, testTimeMs)
+        assertTrue("Expected 2-digit year '26' in '$formatted12'", formatted12.contains("26"))
+        assertTrue("Expected 12-hour '5:05' pattern in '$formatted12'", formatted12.contains("5:05"))
+        assertTrue("Expected PM marker in 12-hour '$formatted12'", formatted12.contains("PM", ignoreCase = true))
+    }
+
+    @Test
     fun missedCallNotificationChannelUsesLocalizedStrings() {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val esCtx = localizedContext(base, "es")

@@ -7,8 +7,12 @@ package io.github.securephoneapps.securedialer
 
 import android.telecom.Call
 import android.telecom.TelecomManager
+import io.github.securephoneapps.securedialer.model.CallRecord
+import io.github.securephoneapps.securedialer.model.CallType
 import io.github.securephoneapps.securedialer.ui.components.isHiddenOrUnknownCallerNumber
+import io.github.securephoneapps.securedialer.ui.components.isSavedCallLogEntry
 import io.github.securephoneapps.securedialer.ui.components.shouldShowCallerIdentityBadge
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -238,5 +242,58 @@ class CallerIdentitySourceTest {
         assertFalse(unsaved.isSavedContact)
         assertFalse(unsaved.isVerified)
         assertEquals("+15550199", unsaved.name)
+    }
+
+    @Test
+    fun isSameCallerNumberText_catchesPrefixedDuplicatesAndKeepsAlphanumericNames() {
+        assertTrue(PhoneFormatHelper.isSameCallerNumberText("9876543210", "+919876543210"))
+        assertTrue(PhoneFormatHelper.isSameCallerNumberText("09876543210", "+91 98765-43210"))
+        assertTrue(PhoneFormatHelper.isSameCallerNumberText("\u2066+91 9876543210\u2069", "9876543210"))
+        assertTrue(PhoneFormatHelper.isSameCallerNumberText("tel:9876543210", "+919876543210"))
+        assertFalse(PhoneFormatHelper.isSameCallerNumberText("Bank 1800-555-0199", "18005550199"))
+        assertFalse(PhoneFormatHelper.isSameCallerNumberText("Alice", "+919876543210"))
+        assertFalse(PhoneFormatHelper.isSameCallerNumberText("9876543210", "+919999999999"))
+    }
+
+    @Test
+    fun resolveCallLogIdentity_rejectsTenDigitCnapAndCachedNameMatchingPrefixedNumber() {
+        val result = resolveCallLogIdentity(
+            rawNumber = "+919876543210",
+            cachedName = "9876543210",
+            isUnknownNum = false,
+            matchingContactName = null,
+            matchingCnapName = "9876543210",
+            isContactCacheWarmed = false,
+            unknownLabel = "Unknown"
+        )
+        assertFalse(result.isSavedContact)
+        assertFalse(result.isVerified)
+        assertEquals("+919876543210", result.name)
+
+        val alphaCnap = resolveCallLogIdentity(
+            rawNumber = "+9118005550199",
+            cachedName = "",
+            isUnknownNum = false,
+            matchingContactName = null,
+            matchingCnapName = "Bank 1800-555-0199",
+            isContactCacheWarmed = true,
+            unknownLabel = "Unknown"
+        )
+        assertFalse(alphaCnap.isSavedContact)
+        assertTrue(alphaCnap.isVerified)
+        assertEquals("Bank 1800-555-0199", alphaCnap.name)
+    }
+
+    @Test
+    fun isSavedCallLogEntry_distinguishesSavedContactsFromCarrierIdAndEchoedNumbers() {
+        val saved = CallRecord(id = 1, name = "Mom", number = "+919876543210", label = "Mobile", timestamp = "", type = CallType.INCOMING, avatarText = "M", avatarBgValue = 0L, avatarTextColorValue = 0L, isVerified = false)
+        val carrierId = saved.copy(id = 2, name = "Acme Corp", isVerified = true)
+        val echoedTenDigit = saved.copy(id = 3, name = "9876543210", isVerified = false)
+        val unknown = saved.copy(id = 4, name = "Unknown", number = "")
+
+        assertTrue(isSavedCallLogEntry(saved))
+        assertFalse(isSavedCallLogEntry(carrierId))
+        assertFalse(isSavedCallLogEntry(echoedTenDigit))
+        assertFalse(isSavedCallLogEntry(unknown))
     }
 }

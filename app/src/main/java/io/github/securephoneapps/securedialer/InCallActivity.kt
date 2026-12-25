@@ -35,6 +35,7 @@ import io.github.securephoneapps.securedialer.ui.components.ActiveCallScreen
 import io.github.securephoneapps.securedialer.ui.theme.MyApplicationTheme
 import io.github.securephoneapps.securedialer.util.DebugLog
 import io.github.securephoneapps.securedialer.util.LockScreenCallPolicy
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.compatState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
@@ -172,7 +173,7 @@ class InCallActivity : BaseDialerActivity() {
                     trimmedNumber.equals("Restricted", ignoreCase = true)
                 val trimmedName = callerName.trim()
                 val isUnknownOrPrivateName = trimmedName.isEmpty() ||
-                    trimmedName == callerNumber ||
+                    PhoneFormatHelper.isSameCallerNumberText(trimmedName, callerNumber, applicationContext) ||
                     trimmedName.equals("Unknown", ignoreCase = true) ||
                     trimmedName.equals("Private", ignoreCase = true) ||
                     trimmedName.equals("Private Number", ignoreCase = true) ||
@@ -186,23 +187,28 @@ class InCallActivity : BaseDialerActivity() {
                 } else {
                     resolvedName = ""
                     val contactMatch = getContactNameFromNumberAsync(applicationContext, callerNumber)
-                    val dbCnap = if (contactMatch.isNullOrBlank() && callerCnapName.isBlank()) {
-                        getSavedCnapName(applicationContext, callerNumber)
+                    val usableLiveCnap = callerCnapName.takeIf {
+                        it.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(it, callerNumber, applicationContext)
+                    }
+                    val dbCnap = if (contactMatch.isNullOrBlank() && usableLiveCnap == null) {
+                        getSavedCnapName(applicationContext, callerNumber)?.takeIf {
+                            !PhoneFormatHelper.isSameCallerNumberText(it, callerNumber, applicationContext)
+                        }
                     } else null
                     val resolvedSource = when {
                         !contactMatch.isNullOrBlank() -> CallerIdentitySource.SAVED_CONTACT
-                        callerCnapName.isNotBlank() -> CallerIdentitySource.CARRIER_ID
+                        usableLiveCnap != null -> CallerIdentitySource.CARRIER_ID
                         !dbCnap.isNullOrBlank() -> CallerIdentitySource.CARRIER_ID
                         else -> CallerIdentitySource.UNKNOWN_UNSAVED
                     }
                     resolvedName = when {
                         !contactMatch.isNullOrBlank() -> contactMatch
-                        callerCnapName.isNotBlank() -> callerCnapName
+                        usableLiveCnap != null -> usableLiveCnap
                         !dbCnap.isNullOrBlank() -> dbCnap
                         else -> callerNumber
                     }
                     CallManager.updateCallerIdentitySource(resolvedSource, allowDowngrade = false)
-                    if (resolvedName.isNotBlank() && resolvedName != callerNumber) {
+                    if (resolvedName.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(resolvedName, callerNumber, applicationContext)) {
                         CallManager.setCallerName(resolvedName)
                     }
                 }

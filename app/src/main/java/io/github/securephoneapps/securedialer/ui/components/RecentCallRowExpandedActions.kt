@@ -6,6 +6,7 @@
 package io.github.securephoneapps.securedialer.ui.components
 
 import android.content.Context
+import android.provider.CallLog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -34,22 +35,45 @@ import io.github.securephoneapps.securedialer.ui.theme.AmoledOnSurfaceVariant
 import io.github.securephoneapps.securedialer.ui.theme.AmoledSurfaceContainerHighest
 import io.github.securephoneapps.securedialer.ui.theme.LocalAmoledMode
 import io.github.securephoneapps.securedialer.ui.viewmodel.DialerViewModel
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.RichHapticEngine
 import io.github.securephoneapps.securedialer.util.WhatsAppHelper
+
+internal fun isSavedCallLogEntry(
+    record: CallRecord,
+    context: Context? = null
+): Boolean {
+    if (record.number.isBlank() || record.isVerified) return false
+    if (record.numberPresentation == CallLog.Calls.PRESENTATION_RESTRICTED ||
+        record.numberPresentation == CallLog.Calls.PRESENTATION_UNKNOWN ||
+        record.numberPresentation == CallLog.Calls.PRESENTATION_PAYPHONE
+    ) {
+        return false
+    }
+    val trimmedName = record.name.trim()
+    if (trimmedName.isBlank() ||
+        trimmedName.equals("Unknown", ignoreCase = true) ||
+        trimmedName in listOf("-1", "-2", "-3")
+    ) {
+        return false
+    }
+    return !PhoneFormatHelper.isSameCallerNumberText(trimmedName, record.number, context)
+}
 
 internal fun isSavedCallRecordContact(
     number: String,
     record: CallRecord,
-    matchedContact: Contact?
+    matchedContact: Contact?,
+    context: Context? = null
 ): Boolean {
     if (number.isBlank()) return false
     if (matchedContact != null) return true
     if (record.isVerified) return false
-    return record.name != number &&
-        record.name != record.number &&
-        record.name.isNotBlank() &&
+    return record.name.isNotBlank() &&
         record.name != "Unknown" &&
-        record.name !in listOf("-1", "-2", "-3")
+        record.name !in listOf("-1", "-2", "-3") &&
+        !PhoneFormatHelper.isSameCallerNumberText(record.name, number, context) &&
+        !PhoneFormatHelper.isSameCallerNumberText(record.name, record.number, context)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

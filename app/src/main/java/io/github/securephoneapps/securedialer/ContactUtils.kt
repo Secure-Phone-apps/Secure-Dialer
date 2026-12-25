@@ -30,6 +30,7 @@ import io.github.securephoneapps.securedialer.model.LabeledAddress
 import io.github.securephoneapps.securedialer.model.LabeledEmail
 import io.github.securephoneapps.securedialer.model.LabeledNumber
 import io.github.securephoneapps.securedialer.util.DebugLog
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -161,11 +162,13 @@ object ContactCache {
                 val cleanKey = setting.key.substring(prefix.length).filter { it.isDigit() }
                 if (cleanKey.isNotEmpty()) {
                     val name = setting.value
-                    newCnap[cleanKey] = name
-                    val len = cleanKey.length
-                    for (i in 7..10) {
-                        if (len >= i) {
-                            newCnapSuffixes[i]?.put(cleanKey.takeLast(i), name)
+                    if (name.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(name, cleanKey)) {
+                        newCnap[cleanKey] = name
+                        val len = cleanKey.length
+                        for (i in 7..10) {
+                            if (len >= i) {
+                                newCnapSuffixes[i]?.put(cleanKey.takeLast(i), name)
+                            }
                         }
                     }
                 }
@@ -537,11 +540,13 @@ object ContactCache {
                 val cleanKey = setting.key.substring(prefix.length).filter { it.isDigit() }
                 if (cleanKey.isNotEmpty()) {
                     val name = setting.value
-                    newCnap[cleanKey] = name
-                    val len = cleanKey.length
-                    for (i in 7..10) {
-                        if (len >= i) {
-                            newCnapSuffixes[i]?.put(cleanKey.takeLast(i), name)
+                    if (name.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(name, cleanKey)) {
+                        newCnap[cleanKey] = name
+                        val len = cleanKey.length
+                        for (i in 7..10) {
+                            if (len >= i) {
+                                newCnapSuffixes[i]?.put(cleanKey.takeLast(i), name)
+                            }
                         }
                     }
                 }
@@ -554,7 +559,7 @@ object ContactCache {
     @Synchronized
     fun putCnapName(number: String, cnapName: String) {
         val clean = number.filter { it.isDigit() }
-        if (clean.isEmpty() || cnapName.isBlank()) return
+        if (clean.isEmpty() || cnapName.isBlank() || PhoneFormatHelper.isSameCallerNumberText(cnapName, number)) return
 
         val current = snapshot
         val newCnap = HashMap(current.cnapMap).apply { put(clean, cnapName) }
@@ -591,11 +596,13 @@ object ContactCache {
         if (clean.isEmpty()) return null
         val current = snapshot
 
-        current.cnapMap[clean]?.let { return it }
+        current.cnapMap[clean]?.takeUnless { PhoneFormatHelper.isSameCallerNumberText(it, number) }?.let { return it }
         val len = clean.length
         for (i in 10 downTo 7) {
             if (len >= i) {
-                current.cnapSuffixMaps[i]?.get(clean.takeLast(i))?.let { return it }
+                current.cnapSuffixMaps[i]?.get(clean.takeLast(i))
+                    ?.takeUnless { PhoneFormatHelper.isSameCallerNumberText(it, number) }
+                    ?.let { return it }
             }
         }
         return null

@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.telecom.Call
 import io.github.securephoneapps.securedialer.util.CallManagerHelper
 import io.github.securephoneapps.securedialer.util.OutgoingCallDisconnectCoordinator
+import io.github.securephoneapps.securedialer.util.PhoneFormatHelper
 import io.github.securephoneapps.securedialer.util.PlatformTelecomCallHandle
 import io.github.securephoneapps.securedialer.util.compatState
 
@@ -131,7 +132,12 @@ internal object CallManagerCallbackHelper {
         onIdentitySourceResolved(snapshot.identitySource)
         snapshot.resolvedSimSlot?.let(onSimSlotResolved)
 
-        val cnap = call.details?.callerDisplayName ?: ""
+        val rawCnap = call.details?.callerDisplayName ?: ""
+        val cnap = if (rawCnap.isNotBlank() && !PhoneFormatHelper.isSameCallerNumberText(rawCnap, snapshot.number, ctx)) {
+            rawCnap
+        } else {
+            ""
+        }
         if (cnap.isNotBlank() && snapshot.number.isNotEmpty()) {
             ContactCache.putCnapName(snapshot.number, cnap)
             onCallerCnapName(cnap)
