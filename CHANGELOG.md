@@ -7,6 +7,7 @@ All notable changes, fixes, and release milestones for Secure Dialer are documen
 ### F-Droid & Packaging Hygiene
 - **Package & Namespace Alignment**: Refactored the internal Android `namespace`, Kotlin source packages, ProGuard keep rules, and internal intent action prefixes from legacy template names to `io.github.securephoneapps.securedialer` to match `applicationId` and eliminate F-Droid scanner legacy namespace label warnings.
 - **Upgrade & Vault Compatibility**: Preserved all Room SQLCipher database names, Android KeyStore master key aliases (`DialerDbMasterKey`), and `DirectBootPrefs` storage keys for seamless in-place upgrades from `v2.0.0`.
+- **Real-Device Universal APK**: Switched to a single real-device Universal APK (`arm64-v8a` + `armeabi-v7a`, emulator `x86`/`x86_64` ABIs removed) for smaller downloads and cleaner Obtainium/F-Droid installs.
 
 ## [2.0.0] - 2026-12-08
 

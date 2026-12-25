@@ -271,7 +271,7 @@
                         <div class="text-xs text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider">SQLCipher DB</div>
                     </div>
                     <div>
-                        <div class="font-display font-extrabold text-2xl text-emerald-700 dark:text-emerald-400">11</div>
+                        <div class="font-display font-extrabold text-2xl text-emerald-700 dark:text-emerald-400">12</div>
                         <div class="text-xs text-slate-600 dark:text-slate-300 font-semibold uppercase tracking-wider">Languages</div>
                     </div>
                     <div>
@@ -1029,9 +1029,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
                         </svg>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">11 Offline Community Localizations</h3>
+                    <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">12 Offline Community Localizations</h3>
                     <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        Complete parity across English, Polish, German, Spanish, French, Hindi, Japanese, Portuguese, Arabic, Chinese, and Turkish with Android 13+ Per-App Language Picker and full RTL layout support.
+                        Complete parity across English, Arabic, German, Spanish, French, Hindi, Japanese, Polish, Portuguese, Russian, Turkish, and Chinese with Android 13+ Per-App Language Picker and full RTL layout support.
                     </p>
                 </div>
             </div>
@@ -2028,6 +2028,7 @@ gradle :app:assembleDebug
                         <ul class="list-disc pl-5 text-xs text-slate-600 dark:text-slate-400 space-y-1 leading-relaxed">
                             <li><strong>Package &amp; Namespace Alignment:</strong> Aligned the internal Android namespace, Kotlin packages, ProGuard rules, and internal intent prefixes with <code>io.github.securephoneapps.securedialer</code> for clean F-Droid scanner compliance.</li>
                             <li><strong>Full Upgrade Compatibility:</strong> Preserved all Room SQLCipher database names, Android KeyStore master key aliases, and <code>DirectBootPrefs</code> keys for seamless upgrades from <code>v2.0.0</code>.</li>
+                            <li><strong>Real-Device Universal APK:</strong> Switched to a single real-device Universal APK (<code>arm64-v8a</code> + <code>armeabi-v7a</code>, emulator ABIs removed) for smaller downloads and cleaner Obtainium/F-Droid installs.</li>
                         </ul>
                     </div>
 
@@ -2303,34 +2304,16 @@ free programs, and that you know you can do these things.</pre>
 
         const apkDetails = {
             'universal': {
-                fileName: 'secure-dialer-v2.0.1-universal.apk',
-                size: 'Universal',
+                fileName: 'secure-dialer-2.0.1.apk',
+                size: '~11 MB',
                 hash: 'Fetched automatically from checksums.txt on GitHub Releases',
-                desc: 'Includes all CPU architectures. Works on any device.'
+                desc: 'Universal APK for all real Android phones (arm64-v8a + armeabi-v7a, Android 9–16+).'
             },
-            'arm64': {
-                fileName: 'secure-dialer-v2.0.1-arm64-v8a.apk',
-                size: '64-bit ARM',
+            'apks': {
+                fileName: 'secure-dialer-2.0.1.apks',
+                size: 'Bundle',
                 hash: 'Fetched automatically from checksums.txt on GitHub Releases',
-                desc: 'For modern 64-bit phones (e.g., Pixel, Samsung S-series, newer devices).'
-            },
-            'arm32': {
-                fileName: 'secure-dialer-v2.0.1-armeabi-v7a.apk',
-                size: '32-bit ARM',
-                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
-                desc: 'For older 32-bit Android phones and legacy devices.'
-            },
-            'x86_64': {
-                fileName: 'secure-dialer-v2.0.1-x86_64.apk',
-                size: '64-bit x86',
-                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
-                desc: 'For 64-bit Android emulators running on modern computer hardware.'
-            },
-            'x86': {
-                fileName: 'secure-dialer-v2.0.1-x86.apk',
-                size: '32-bit x86',
-                hash: 'Fetched automatically from checksums.txt on GitHub Releases',
-                desc: 'For older 32-bit computer-based Android emulators.'
+                desc: 'Signed split bundle archive (arm64-v8a + armeabi-v7a) for Accrescent.'
             }
         };
 
@@ -2338,7 +2321,7 @@ free programs, and that you know you can do these things.</pre>
             if (!text || typeof text !== 'string') return {};
             const result = {};
             const lines = text.split(/\r?\n/);
-            
+
             for (const line of lines) {
                 const trimmed = line.trim();
                 if (!trimmed) continue;
@@ -2349,17 +2332,10 @@ free programs, and that you know you can do these things.</pre>
                 const hash = hashMatch[1].toLowerCase();
                 const lowerLine = trimmed.toLowerCase();
 
-                // Map to corresponding build architecture
-                if (lowerLine.includes('universal')) {
+                if (lowerLine.includes('.apks')) {
+                    result['apks'] = hash;
+                } else if (lowerLine.includes('.apk')) {
                     result['universal'] = hash;
-                } else if (lowerLine.includes('arm64-v8a') || lowerLine.includes('arm64') || lowerLine.includes('v8a')) {
-                    result['arm64'] = hash;
-                } else if (lowerLine.includes('armeabi-v7a') || lowerLine.includes('armeabi') || lowerLine.includes('arm32') || lowerLine.includes('v7a')) {
-                    result['arm32'] = hash;
-                } else if (lowerLine.includes('x86_64') || lowerLine.includes('x86-64')) {
-                    result['x86_64'] = hash;
-                } else if (lowerLine.includes('x86') && !lowerLine.includes('x86_64') && !lowerLine.includes('x86-64')) {
-                    result['x86'] = hash;
                 }
             }
             return result;
@@ -2401,30 +2377,44 @@ free programs, and that you know you can do these things.</pre>
                     el.innerText = cleanVer;
                 });
 
-                // Match APK assets to architectures
+                // Default filenames aligned to release tag before matching real assets
+                apkDetails['universal'].fileName = 'secure-dialer-' + cleanVer + '.apk';
+                apkDetails['apks'].fileName = 'secure-dialer-' + cleanVer + '.apks';
+
+                // Match Universal .apk and Accrescent .apks assets
                 if (data.assets && Array.isArray(data.assets)) {
-                    data.assets.forEach(asset => {
-                        const name = asset.name.toLowerCase();
-                        let typeKey = null;
+                    const expectedApk = ('secure-dialer-' + cleanVer + '.apk').toLowerCase();
+                    const apkAssets = data.assets.filter(a => a && a.name && a.name.toLowerCase().endsWith('.apk'));
+                    const chosenApk =
+                        apkAssets.find(a => a.name.toLowerCase() === expectedApk) ||
+                        apkAssets.find(a => a.name.toLowerCase().includes('universal')) ||
+                        apkAssets[0] ||
+                        null;
 
-                        if (name.includes('universal')) typeKey = 'universal';
-                        else if (name.includes('arm64-v8a') || name.includes('arm64')) typeKey = 'arm64';
-                        else if (name.includes('armeabi-v7a') || name.includes('arm32') || name.includes('v7a')) typeKey = 'arm32';
-                        else if (name.includes('x86_64')) typeKey = 'x86_64';
-                        else if (name.includes('x86')) typeKey = 'x86';
-
-                        if (typeKey && apkDetails[typeKey]) {
-                            apkDetails[typeKey].fileName = asset.name;
-                            apkDetails[typeKey].downloadUrl = asset.browser_download_url;
-                            if (asset.size) {
-                                apkDetails[typeKey].size = (asset.size / (1024 * 1024)).toFixed(1) + ' MB';
-                                const cardSizeEl = document.getElementById('card-size-' + typeKey);
-                                if (cardSizeEl) {
-                                    cardSizeEl.innerText = '~' + apkDetails[typeKey].size;
-                                }
+                    if (chosenApk) {
+                        apkDetails['universal'].fileName = chosenApk.name;
+                        apkDetails['universal'].downloadUrl = chosenApk.browser_download_url;
+                        if (chosenApk.size) {
+                            apkDetails['universal'].size = (chosenApk.size / (1024 * 1024)).toFixed(1) + ' MB';
+                            const cardSizeEl = document.getElementById('card-size-universal');
+                            if (cardSizeEl) {
+                                cardSizeEl.innerText = '~' + apkDetails['universal'].size;
                             }
                         }
-                    });
+                    }
+
+                    const apksAsset = data.assets.find(a => a && a.name && a.name.toLowerCase().endsWith('.apks'));
+                    if (apksAsset) {
+                        apkDetails['apks'].fileName = apksAsset.name;
+                        apkDetails['apks'].downloadUrl = apksAsset.browser_download_url;
+                        if (apksAsset.size) {
+                            apkDetails['apks'].size = (apksAsset.size / (1024 * 1024)).toFixed(1) + ' MB';
+                            const cardSizeEl = document.getElementById('card-size-apks');
+                            if (cardSizeEl) {
+                                cardSizeEl.innerText = '~' + apkDetails['apks'].size;
+                            }
+                        }
+                    }
                 }
 
                 // Check release notes body for checksums
@@ -2643,7 +2633,7 @@ free programs, and that you know you can do these things.</pre>
                     </div>
                     <div>
                         <h3 class="font-display font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white">Download Secure Dialer <span class="app-version-tag"></span></h3>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">Choose the optimal build package or universal binary below</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Download the real-device Universal APK or Accrescent split bundle archive</p>
                     </div>
                 </div>
                 <!-- Close Button -->
@@ -2656,78 +2646,36 @@ free programs, and that you know you can do these things.</pre>
             
             <!-- Body (Split Content) -->
             <div class="p-6 sm:p-8 overflow-y-auto flex-1 grid grid-cols-1 md:grid-cols-12 gap-8 max-h-[75vh]">
-                <!-- Left Section: Option Choices (5 options) -->
+                <!-- Left Section: Option Choices (2 options) -->
                 <div class="md:col-span-6 space-y-4">
-                    <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Select Build Architecture</h4>
+                    <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Select Release Package</h4>
                     
                     <div class="space-y-3">
-                        <!-- Universal option -->
+                        <!-- Universal APK option -->
                         <div id="card-universal" onclick="selectApkType('universal')" class="apk-card p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-4">
                             <div class="space-y-1">
                                 <div class="flex items-center gap-2">
-                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">Universal Build</span>
-                                    <span class="px-2 py-0.5 text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold rounded">All CPUs</span>
-                                </div>
-                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">Compatible with all physical devices and emulators. (Larger file)</p>
-                            </div>
-                            <div class="text-right flex-shrink-0">
-                                <span id="card-size-universal" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">~15.8 MB</span>
-                            </div>
-                        </div>
-
-                        <!-- ARM64-v8a option -->
-                        <div id="card-arm64" onclick="selectApkType('arm64')" class="apk-card p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-4">
-                            <div class="space-y-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">ARM64-v8a</span>
+                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">Universal APK</span>
                                     <span class="px-2 py-0.5 text-[9px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold rounded">Recommended</span>
                                 </div>
-                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">For modern 64-bit phones (Pixel, Galaxy, modern devices).</p>
+                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">For all real Android phones (<code>arm64-v8a</code> + <code>armeabi-v7a</code>, Android 9–16+, no emulator bloat).</p>
                             </div>
                             <div class="text-right flex-shrink-0">
-                                <span id="card-size-arm64" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">~6.4 MB</span>
+                                <span id="card-size-universal" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">~11 MB</span>
                             </div>
                         </div>
 
-                        <!-- ARMeabi-v7a option -->
-                        <div id="card-arm32" onclick="selectApkType('arm32')" class="apk-card p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-4">
+                        <!-- Accrescent .apks bundle option -->
+                        <div id="card-apks" onclick="selectApkType('apks')" class="apk-card p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-4">
                             <div class="space-y-1">
                                 <div class="flex items-center gap-2">
-                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">ARMeabi-v7a</span>
-                                    <span class="px-2 py-0.5 text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold rounded">32-bit CPU</span>
+                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">Accrescent Bundle (.apks)</span>
+                                    <span class="px-2 py-0.5 text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold rounded">Split Archive</span>
                                 </div>
-                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">For older 32-bit Android phones and legacy devices.</p>
+                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">Signed split bundle archive (<code>arm64-v8a</code> + <code>armeabi-v7a</code>) for Accrescent.</p>
                             </div>
                             <div class="text-right flex-shrink-0">
-                                <span id="card-size-arm32" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">~5.1 MB</span>
-                            </div>
-                        </div>
-
-                        <!-- x86_64 option -->
-                        <div id="card-x86_64" onclick="selectApkType('x86_64')" class="apk-card p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-4">
-                            <div class="space-y-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">x86_64</span>
-                                    <span class="px-2 py-0.5 text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold rounded">PC Emulator</span>
-                                </div>
-                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">For 64-bit Android Virtual Devices (AVD) running on computers.</p>
-                            </div>
-                            <div class="text-right flex-shrink-0">
-                                <span id="card-size-x86_64" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">~6.8 MB</span>
-                            </div>
-                        </div>
-
-                        <!-- x86 option -->
-                        <div id="card-x86" onclick="selectApkType('x86')" class="apk-card p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center justify-between gap-4">
-                            <div class="space-y-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">x86</span>
-                                    <span class="px-2 py-0.5 text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold rounded">32-bit PC</span>
-                                </div>
-                                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">For legacy 32-bit computer-based emulator environments.</p>
-                            </div>
-                            <div class="text-right flex-shrink-0">
-                                <span id="card-size-x86" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">~6.3 MB</span>
+                                <span id="card-size-apks" class="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">Bundle</span>
                             </div>
                         </div>
                     </div>
@@ -2743,11 +2691,11 @@ free programs, and that you know you can do these things.</pre>
                             <div class="flex items-start justify-between gap-4">
                                 <div class="space-y-0.5">
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Selected Package File</p>
-                                    <p id="active-download-name" class="font-display font-bold text-base text-slate-900 dark:text-white">secure-dialer-v2.0.1-universal.apk</p>
+                                    <p id="active-download-name" class="font-display font-bold text-base text-slate-900 dark:text-white">secure-dialer-2.0.1.apk</p>
                                 </div>
                                 <div class="text-right space-y-0.5">
                                     <p class="text-xs text-slate-500 dark:text-slate-400">Size</p>
-                                    <p id="active-download-size" class="font-mono font-bold text-base text-emerald-600 dark:text-emerald-400">Universal</p>
+                                    <p id="active-download-size" class="font-mono font-bold text-base text-emerald-600 dark:text-emerald-400">~11 MB</p>
                                 </div>
                             </div>
                             
@@ -2815,7 +2763,7 @@ free programs, and that you know you can do these things.</pre>
                                 </div>
                                 <div class="flex gap-3">
                                     <span class="flex-shrink-0 w-5.5 h-5.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold">2</span>
-                                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><span class="font-bold text-slate-800 dark:text-slate-200">Launch APK:</span> Open your "Downloads" list and click <code class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[10px]" id="active-download-filename-step">secure-dialer-v2.0.1-universal.apk</code>.</p>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"><span class="font-bold text-slate-800 dark:text-slate-200">Launch APK:</span> Open your "Downloads" list and click <code class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[10px]" id="active-download-filename-step">secure-dialer-2.0.1.apk</code>.</p>
                                 </div>
                                 <div class="flex gap-3">
                                     <span class="flex-shrink-0 w-5.5 h-5.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold">3</span>

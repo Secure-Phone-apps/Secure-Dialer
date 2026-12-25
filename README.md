@@ -226,18 +226,15 @@ If you use [Obtainium](https://github.com/ImranR98/Obtainium), you can receive a
 ### Option 2: Direct APK Download from GitHub Releases
 Download signed release APKs directly from our **[GitHub Releases Page](https://github.com/Secure-Phone-apps/Secure-Dialer/releases)**:
 
-| APK File Name | Target Architecture | Which Devices Use This? |
+| Release Asset | Architectures | Recommended For |
 | :--- | :--- | :--- |
-| **`secure-dialer-v2.0.1-arm64-v8a.apk`** | 64-bit ARM (`arm64-v8a`) | **Recommended for 95%+ of modern smartphones** (Pixel, Samsung, OnePlus, Xiaomi). |
-| **`secure-dialer-v2.0.1-armeabi-v7a.apk`** | 32-bit ARM (`armeabi-v7a`) | Older 32-bit Android phones and legacy entry-level hardware. |
-| **`secure-dialer-v2.0.1-x86_64.apk`** | 64-bit x86 (`x86_64`) | 64-bit Android Emulators, ChromeOS devices, and Android-x86 PC setups. |
-| **`secure-dialer-v2.0.1-x86.apk`** | 32-bit x86 (`x86`) | Legacy 32-bit x86 tablets and emulators. |
-| **`secure-dialer-v2.0.1-universal.apk`** | All Architectures (Fat APK) | Universal build compatible with any supported Android device. |
+| **`secure-dialer-2.0.1.apk`** | `arm64-v8a` + `armeabi-v7a` | **Universal APK for all real Android phones** (Android 9–16+, no emulator bloat). |
+| **`secure-dialer-2.0.1.apks`** | `arm64-v8a` + `armeabi-v7a` | Signed split bundle archive for **Accrescent**. |
 
 #### Verify Package Integrity & Signing Certificate (SHA-256)
 To verify that your downloaded APK matches the official build byte-for-byte:
 ```bash
-sha256sum secure-dialer-v2.0.1-arm64-v8a.apk
+sha256sum secure-dialer-2.0.1.apk
 ```
 Compare the APK hash against `checksums.txt` and verify the developer signing key against `signing-certificate-sha256.txt` on the release page (or using **[AppVerifier](https://github.com/soupslurpr/AppVerifier)** / **Settings → About** in-app).
 

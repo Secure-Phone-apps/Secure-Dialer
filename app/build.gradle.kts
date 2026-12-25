@@ -60,21 +60,9 @@ android {
     versionName = "2.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-  }
 
-  val isDebugBuild = gradle.startParameter.taskNames.any {
-    it.contains("Debug", ignoreCase = true) || it.contains("test", ignoreCase = true)
-  }
-  val isBundleBuild = gradle.startParameter.taskNames.any {
-    it.contains("bundle", ignoreCase = true)
-  }
-
-  splits {
-    abi {
-      isEnable = !isDebugBuild && !isBundleBuild
-      reset()
-      include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-      isUniversalApk = true
+    ndk {
+      abiFilters += listOf("arm64-v8a", "armeabi-v7a")
     }
   }
 

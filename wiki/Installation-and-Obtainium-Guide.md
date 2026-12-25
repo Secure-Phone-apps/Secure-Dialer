@@ -29,15 +29,12 @@ Hey everyone! Here is a simple guide on how to install **Secure Dialer**, set up
 
 You can also download signed APK files directly from our **[GitHub Releases Page](https://github.com/Secure-Phone-apps/Secure-Dialer/releases)**.
 
-### Which APK file should you choose?
+### Which file should you download?
 
-| APK File Name | Which Phones Is It For? |
+| Release Asset | Which Phones / Store Is It For? |
 | :--- | :--- |
-| **`secure-dialer-v2.0.1-arm64-v8a.apk`** | **Most modern Android phones** (Google Pixel, Samsung Galaxy, OnePlus, Xiaomi, Motorola from the last 6+ years). **Download this one if you are unsure!** |
-| **`secure-dialer-v2.0.1-armeabi-v7a.apk`** | **Older 32-bit Android phones** and entry-level budget phones. |
-| **`secure-dialer-v2.0.1-x86_64.apk`** | **64-bit Emulators**, ChromeOS, or Android-x86 PC setups. |
-| **`secure-dialer-v2.0.1-x86.apk`** | **Legacy 32-bit x86** emulators and tablets. |
-| **`secure-dialer-v2.0.1-universal.apk`** | **Universal build** that runs on all Android devices. |
+| **`secure-dialer-2.0.1.apk`** | **Universal APK for all real Android phones** (`arm64-v8a` + `armeabi-v7a`, Android 9–16+, no emulator bloat). **Download this one for direct install or Obtainium!** |
+| **`secure-dialer-2.0.1.apks`** | **Signed split bundle archive** (`arm64-v8a` + `armeabi-v7a`) for **Accrescent**. |
 
 ---
 
@@ -47,11 +44,11 @@ If you want to verify that your downloaded APK is genuine and untampered, check 
 
 * **Linux / Mac Terminal:**
   ```bash
-  sha256sum secure-dialer-v2.0.1-arm64-v8a.apk
+  sha256sum secure-dialer-2.0.1.apk
   ```
 * **Windows PowerShell:**
   ```powershell
-  Get-FileHash .\secure-dialer-v2.0.1-arm64-v8a.apk -Algorithm SHA256
+  Get-FileHash .\secure-dialer-2.0.1.apk -Algorithm SHA256
   ```
 
 ---

@@ -84,7 +84,7 @@ jobs:
             --key-pass="pass:$KEY_PASSWORD"
           echo "Successfully generated secure-dialer-${VERSION}.apks"
 
-      - name: Rename APKs with Architecture Tags
+      - name: Stage Universal Release APK
         env:
           INPUT_TAG: ${{ github.event.inputs.release_version }}
         run: |
@@ -92,31 +92,20 @@ jobs:
           TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
           if [ -z "$TAG" ]; then TAG="v2.0.1"; fi
           VERSION="${TAG#v}"
-          
-          for apk in $(find app/build/outputs/apk/release -name "*.apk"); do
-            if [ -f "$apk" ]; then
-              filename=$(basename "$apk")
-              if echo "$filename" | grep -q "arm64-v8a"; then
-                cp "$apk" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}-arm64-v8a.apk"
-              elif echo "$filename" | grep -q "armeabi-v7a"; then
-                cp "$apk" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}-armeabi-v7a.apk"
-              elif echo "$filename" | grep -q "x86_64"; then
-                cp "$apk" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}-x86_64.apk"
-              elif echo "$filename" | grep -q "x86"; then
-                cp "$apk" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}-x86.apk"
-              elif echo "$filename" | grep -q "universal"; then
-                cp "$apk" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}-universal.apk"
-              else
-                cp "$apk" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}.apk"
-              fi
-            fi
-          done
+
+          APK_SOURCE=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          if [ -z "$APK_SOURCE" ]; then
+            echo "ERROR: No release APK found in app/build/outputs/apk/release"
+            exit 1
+          fi
+          cp "$APK_SOURCE" "app/build/outputs/apk/release/combined/secure-dialer-${VERSION}.apk"
+          echo "Staged secure-dialer-${VERSION}.apk"
 
       - name: Generate SHA-256 Checksums & Signing Certificate Fingerprint
         run: |
           cd app/build/outputs/apk/release/combined
           sha256sum *.apk *.apks > checksums.txt 2>/dev/null || sha256sum *.apk > checksums.txt
-          SAMPLE_APK=$(ls *-arm64-v8a.apk *.apk 2>/dev/null | head -n 1)
+          SAMPLE_APK=$(ls *.apk 2>/dev/null | head -n 1)
           if [ -n "$SAMPLE_APK" ]; then
             keytool -printcert -jarfile "$SAMPLE_APK" > signing-certificate-sha256.txt
           fi
