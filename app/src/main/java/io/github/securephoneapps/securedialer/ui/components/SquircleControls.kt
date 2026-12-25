@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 MovStore
+ * Copyright (C) 2026 Secure-Phone-apps
  * Pure Squircle Interactive Controls — Toggles, Radio Options, Checkboxes,
  * Icon Buttons, and Navigation Highlights.
  */

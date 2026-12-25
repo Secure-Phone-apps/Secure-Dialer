@@ -1,4 +1,4 @@
-# Copyright (C) 2026 MovStore
+# Copyright (C) 2026 Secure-Phone-apps
 # Security, Shrinking, and Reflection Rules for Secure-Dialer
 
 # =========================================================

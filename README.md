@@ -9,7 +9,7 @@
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-2.0-8A2BE2?style=flat&logo=kotlin&logoColor=white" alt="Kotlin 2.0" /></a>
   <a href="https://developer.android.com/develop/ui/compose"><img src="https://img.shields.io/badge/Compose-M3-4285F4?style=flat&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer"><img src="https://img.shields.io/badge/Permissions-0_Internet%20%7C%20100%25%20Offline-10B981?style=flat&logo=android&logoColor=white" alt="0 Internet Permissions" /></a>
-  <a href="https://github.com/Secure-Phone-apps/Secure-Dialer"><img src="https://img.shields.io/badge/Locales-11_Languages-6366F1?style=flat&logo=translate&logoColor=white" alt="11 Languages Supported" /></a>
+  <a href="https://github.com/Secure-Phone-apps/Secure-Dialer"><img src="https://img.shields.io/badge/Locales-12_Languages-6366F1?style=flat&logo=translate&logoColor=white" alt="12 Languages Supported" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-A3E635?style=flat&logo=opensourceinitiative&logoColor=white" alt="Open Source FOSS GPLv3" /></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FSecure-Phone-apps%2FSecure-Dialer"><img src="https://img.shields.io/badge/Obtainium-Add_App-00BCD4?style=flat&logo=android&logoColor=white" alt="Install via Obtainium" /></a>
   <a href="https://github.com/Secure-Phone-apps/Secure-Dialer/discussions"><img src="https://img.shields.io/badge/Community-Discussions-1F6FEB?style=flat&logo=github&logoColor=white" alt="GitHub Discussions" /></a>
@@ -228,16 +228,16 @@ Download signed release APKs directly from our **[GitHub Releases Page](https://
 
 | APK File Name | Target Architecture | Which Devices Use This? |
 | :--- | :--- | :--- |
-| **`secure-dialer-v2.0.0-arm64-v8a.apk`** | 64-bit ARM (`arm64-v8a`) | **Recommended for 95%+ of modern smartphones** (Pixel, Samsung, OnePlus, Xiaomi). |
-| **`secure-dialer-v2.0.0-armeabi-v7a.apk`** | 32-bit ARM (`armeabi-v7a`) | Older 32-bit Android phones and legacy entry-level hardware. |
-| **`secure-dialer-v2.0.0-x86_64.apk`** | 64-bit x86 (`x86_64`) | 64-bit Android Emulators, ChromeOS devices, and Android-x86 PC setups. |
-| **`secure-dialer-v2.0.0-x86.apk`** | 32-bit x86 (`x86`) | Legacy 32-bit x86 tablets and emulators. |
-| **`secure-dialer-v2.0.0-universal.apk`** | All Architectures (Fat APK) | Universal build compatible with any supported Android device. |
+| **`secure-dialer-v2.0.1-arm64-v8a.apk`** | 64-bit ARM (`arm64-v8a`) | **Recommended for 95%+ of modern smartphones** (Pixel, Samsung, OnePlus, Xiaomi). |
+| **`secure-dialer-v2.0.1-armeabi-v7a.apk`** | 32-bit ARM (`armeabi-v7a`) | Older 32-bit Android phones and legacy entry-level hardware. |
+| **`secure-dialer-v2.0.1-x86_64.apk`** | 64-bit x86 (`x86_64`) | 64-bit Android Emulators, ChromeOS devices, and Android-x86 PC setups. |
+| **`secure-dialer-v2.0.1-x86.apk`** | 32-bit x86 (`x86`) | Legacy 32-bit x86 tablets and emulators. |
+| **`secure-dialer-v2.0.1-universal.apk`** | All Architectures (Fat APK) | Universal build compatible with any supported Android device. |
 
 #### Verify Package Integrity & Signing Certificate (SHA-256)
 To verify that your downloaded APK matches the official build byte-for-byte:
 ```bash
-sha256sum secure-dialer-v2.0.0-arm64-v8a.apk
+sha256sum secure-dialer-v2.0.1-arm64-v8a.apk
 ```
 Compare the APK hash against `checksums.txt` and verify the developer signing key against `signing-certificate-sha256.txt` on the release page (or using **[AppVerifier](https://github.com/soupslurpr/AppVerifier)** / **Settings → About** in-app).
 
@@ -246,7 +246,7 @@ Compare the APK hash against `checksums.txt` and verify the developer signing ke
 <a id="translations"></a>
 ## <img src="https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/translate/materialsymbolsoutlined/translate_24px.svg" width="22" height="22" alt="" valign="middle" /> Community Translations
 
-Secure Dialer currently supports 11 languages: **English, Polish, German, Spanish, French, Hindi, Japanese, Portuguese, Arabic, Chinese, and Turkish**.
+Secure Dialer currently supports 12 languages: **English, Arabic, German, Spanish, French, Hindi, Japanese, Polish, Portuguese, Russian, Turkish, and Chinese**.
 
 We welcome community contributions to bring Secure Dialer to more languages and keep existing translations accurate!
 * No coding experience required.
@@ -266,10 +266,10 @@ git clone https://github.com/Secure-Phone-apps/Secure-Dialer.git
 cd Secure-Dialer
 
 # 2. Run the complete automated test suite
-gradle :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
 
 # 3. Compile the debug APK
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
 Compiled APK output path: `app/build/outputs/apk/debug/`

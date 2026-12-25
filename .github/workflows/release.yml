@@ -58,7 +58,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-        run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleRelease :app:bundleRelease
+        run: ./gradlew --init-script .github/central-mirror.gradle -PrequireReleaseSigning=true :app:assembleRelease :app:bundleRelease
 
       - name: Generate Signed .apks Archive for Accrescent via Bundletool
         env:

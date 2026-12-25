@@ -918,7 +918,7 @@ def run():
         lines = []
         lines.append('<?xml version="1.0" encoding="utf-8"?>')
         lines.append('<!--')
-        lines.append('  ~ Copyright (C) 2026 MovStore')
+        lines.append('  ~ Copyright (C) 2026 Secure-Phone-apps')
         lines.append('  ~')
         lines.append('  ~ This program is free software: you can redistribute it and/or modify')
         lines.append('  ~ it under the terms of the GNU General Public License as published by')

@@ -47,6 +47,9 @@ jobs:
       - name: Build Debug APK, Run Unit Tests & Lint
         run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon
 
+      - name: Verify Unsigned Release Build (F-Droid Path)
+        run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleRelease --no-daemon
+
       - name: Verify 16 KB ELF Page Alignment
         run: |
           echo "Inspecting compiled .so libraries for 16 KB page alignment compatibility (Android 15-17)..."

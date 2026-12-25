@@ -22,8 +22,8 @@
 - `gradle/libs.versions.toml`: Central Version Catalog declaring library dependencies, AndroidX plugins (`coreSplashscreen = "1.2.0"`, `profileinstaller = "1.4.1"`), and compiler versions (with `material-icons-extended` removed in favor of local `ui/icons/` registries).
   - *Key Symbols:* `[versions]`, `[libraries]`, `[plugins]`, `[bundles]`, `androidx-core-splashscreen`, `androidx-profileinstaller`, `androidx-compose-material-icons-core`
 
-- `app/build.gradle.kts`: Application module build configuration defining SDK versions, Jetpack Compose compiler, KSP `room.schemaLocation`, SQLCipher, Room, `androidx-profileinstaller`, hardened R8/resource shrinking release config, and signing configs.
-  - *Key Symbols:* `android`, `defaultConfig`, `buildTypes`, `compileOptions`, `composeOptions`, `ksp`, `dependencies`
+- `app/build.gradle.kts`: Application module build configuration defining SDK versions, Jetpack Compose compiler, KSP `room.schemaLocation`, SQLCipher, Room, `androidx-profileinstaller`, hardened R8/resource shrinking release config, optional release signing (enforced with `-PrequireReleaseSigning=true`, unsigned fallback for F-Droid), and non-CI `copyDebugApkToBuildOutputs` helper hooked to `assembleDebug`.
+  - *Key Symbols:* `android`, `defaultConfig`, `hasReleaseSigning`, `requireReleaseSigning`, `signingConfigs`, `buildTypes`, `copyDebugApkToBuildOutputs`, `compileOptions`, `composeOptions`, `ksp`, `dependencies`
 
 - `app/src/main/AndroidManifest.xml`: Application manifest declaring `<profileable android:shell="true">` for Perfetto/Macrobenchmark tracing, Telecom InCallService, CallScreeningService, hardware permissions, and main activities.
   - *Key Symbols:* `<manifest>`, `<profileable>`, `<uses-permission>`, `MainActivity`, `InCallActivity`, `MyInCallService`, `SecureCallScreeningService`

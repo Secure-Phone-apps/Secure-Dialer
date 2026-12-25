@@ -16,7 +16,7 @@
 <li><b>Offline Call Screening:</b> Local CallScreeningService blocklists (&lt; 5ms) plus Block Unknown &amp; Private Calls.</li>
 <li><b>InCallService &amp; Display Modes:</b> Conference call merging, Bluetooth/speaker routing, active vs. screen-off Incoming Call Display modes, and a minimized Dynamic Island floating pill.</li>
 <li><b>Fake Call &amp; Voice Simulator:</b> Discreet scheduled calls via AlarmManager with offline TTS voice scripts or local audio playback.</li>
-<li><b>Post-Call Actions &amp; Analytics:</b> Quick notes, exact callback reminders, offline call log analytics, AMOLED True Black theme, Custom HEX Accent Seed, Pocket Guard, and 11-language localization.</li>
+<li><b>Post-Call Actions &amp; Analytics:</b> Quick notes, exact callback reminders, offline call log analytics, AMOLED True Black theme, Custom HEX Accent Seed, Pocket Guard, and 12-language localization.</li>
 </ul>
 
 <p>Licensed under GNU GPL-3.0-or-later.</p>

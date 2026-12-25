@@ -11,8 +11,8 @@ body:
     id: app-version
     attributes:
       label: Secure Dialer Version
-      description: What version of Secure Dialer are you using? (e.g. v2.0.0)
-      placeholder: "e.g., v2.0.0"
+      description: What version of Secure Dialer are you using? (e.g. v2.0.1)
+      placeholder: "e.g., v2.0.1"
     validations:
       required: true
   - type: dropdown

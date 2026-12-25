@@ -1,0 +1,4 @@
+v2.0.1:
+- Внутренний namespace Android и пакеты Kotlin приведены к io.github.securephoneapps.securedialer
+- Обновлены правила ProGuard и внутренние Intent-действия для чистой проверки F-Droid
+- Сохранена полная совместимость обновления для зашифрованного хранилища и ключей

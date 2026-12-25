@@ -22,3 +22,7 @@ debug.keystore
 **/.aistudio/
 **/aistudio/
 public/
+
+# Local build outputs & APK artifacts
+.build-outputs/
+*.apk

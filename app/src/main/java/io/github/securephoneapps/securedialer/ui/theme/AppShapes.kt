@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 MovStore
+ * Copyright (C) 2026 Secure-Phone-apps
  * Unified Design Token Engine - Strict Superellipse Squircle Shape Governance
  */
 

@@ -78,34 +78,44 @@ android {
     }
   }
 
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      val keystoreFile = file(keystorePath)
-      val pass = System.getenv("KEYSTORE_PASSWORD")
-      val alias = System.getenv("KEY_ALIAS")
-      val keyPass = System.getenv("KEY_PASSWORD")
+  val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+  val keystoreFile = file(keystorePath)
+  val pass = System.getenv("KEYSTORE_PASSWORD")
+  val alias = System.getenv("KEY_ALIAS")
+  val keyPass = System.getenv("KEY_PASSWORD")
+  val hasReleaseSigning =
+    keystoreFile.exists() && !pass.isNullOrEmpty() && !alias.isNullOrEmpty() && !keyPass.isNullOrEmpty()
+  val requireReleaseSigning =
+    providers.gradleProperty("requireReleaseSigning").orNull?.toBoolean() == true
+  val isReleaseTask = gradle.startParameter.taskNames.any { taskName ->
+    taskName.contains("Release", ignoreCase = true) ||
+      taskName.equals("build", ignoreCase = true) ||
+      taskName.endsWith(":build", ignoreCase = true) ||
+      taskName.equals("assemble", ignoreCase = true) ||
+      taskName.endsWith(":assemble", ignoreCase = true) ||
+      taskName.equals("bundle", ignoreCase = true) ||
+      taskName.endsWith(":bundle", ignoreCase = true)
+  }
 
-      if (keystoreFile.exists() && !pass.isNullOrEmpty() && !alias.isNullOrEmpty() && !keyPass.isNullOrEmpty()) {
+  if (!hasReleaseSigning) {
+    if (requireReleaseSigning) {
+      throw org.gradle.api.GradleException(
+        "Release signing credentials missing: provide KEYSTORE_PATH (or my-upload-key.jks), KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
+      )
+    } else if (isReleaseTask) {
+      logger.warn(
+        "Release signing credentials missing; configuring unsigned release build. Pass -PrequireReleaseSigning=true to require signing."
+      )
+    }
+  }
+
+  signingConfigs {
+    if (hasReleaseSigning) {
+      create("release") {
         storeFile = keystoreFile
         storePassword = pass
         keyAlias = alias
         keyPassword = keyPass
-      } else {
-        val isReleaseTask = gradle.startParameter.taskNames.any { taskName ->
-          taskName.contains("Release", ignoreCase = true) ||
-            taskName.equals("build", ignoreCase = true) ||
-            taskName.endsWith(":build", ignoreCase = true) ||
-            taskName.equals("assemble", ignoreCase = true) ||
-            taskName.endsWith(":assemble", ignoreCase = true) ||
-            taskName.equals("bundle", ignoreCase = true) ||
-            taskName.endsWith(":bundle", ignoreCase = true)
-        }
-        if (isReleaseTask) {
-          throw org.gradle.api.GradleException(
-            "Release signing credentials missing: provide KEYSTORE_PATH (or my-upload-key.jks), KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
-          )
-        }
       }
     }
     create("debugConfig") {
@@ -125,7 +135,7 @@ android {
         include = false
       }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
+      signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
     }
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -187,6 +197,22 @@ android {
         "META-INF/versions/*/previous-compilation-data.bin"
       )
     }
+  }
+}
+
+val isRunningInCi = providers.environmentVariable("CI").map {
+  it.equals("true", ignoreCase = true) || it == "1"
+}.orElse(false).get()
+
+val copyDebugApkToBuildOutputs = tasks.register<Copy>("copyDebugApkToBuildOutputs") {
+  from(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
+  into(rootProject.layout.projectDirectory.dir(".build-outputs"))
+  mustRunAfter("packageDebug")
+}
+
+if (!isRunningInCi) {
+  tasks.matching { it.name == "assembleDebug" }.configureEach {
+    finalizedBy(copyDebugApkToBuildOutputs)
   }
 }
 

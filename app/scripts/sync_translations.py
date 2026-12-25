@@ -213,7 +213,7 @@ def sync_locale(target_file, lang_code, master_structure, master_kv):
     lines = [
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
         "<!--",
-        "  ~ Copyright (C) 2026 MovStore",
+        "  ~ Copyright (C) 2026 Secure-Phone-apps",
         "  ~ SPDX-License-Identifier: GPL-3.0-or-later",
         "  -->",
         "<resources>"
