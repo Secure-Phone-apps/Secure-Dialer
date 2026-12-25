@@ -47,6 +47,12 @@ jobs:
       - name: Build Debug APK, Run Unit Tests & Lint
         run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon
 
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/**/*.apk
+
       - name: Verify Unsigned Release Build (F-Droid Path)
         run: ./gradlew --init-script .github/central-mirror.gradle :app:assembleRelease --no-daemon
 
@@ -69,9 +75,3 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/lint-results-debug.html
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v6
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/**/*.apk

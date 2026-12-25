@@ -52,8 +52,8 @@
 - `app/src/main/baseline-prof.txt`: Curated ART Baseline Profile targeting cold-start CUJ (`DialerApplication` → `MainActivity` → Splash dismissal → `DialerViewModel` → Recents tab rendered with Call Log rows → scroll), covering caches, Room/SQLCipher, `AppIcons`, Compose/Paging 3, SplashScreen, and ProfileInstaller.
   - *Key Symbols:* Baseline profile `HSPL` rules for `io.github.securephoneapps.securedialer` and AndroidX runtime packages
 
-- `app/src/main/baselineProfiles/startup-prof.txt`: Focused Startup Profile consumed natively by AGP 9.1 / R8 DEX layout optimization to pack hot cold-start classes and methods into primary `classes.dex`.
-  - *Key Symbols:* Startup class list and `HSPL` rules for `DialerApplication`, `MainActivity`, `CallLogCache`, `AppDatabase`, `DialerViewModel`, `MainScreen`, `RecentsTab`, `AppIcons`, and SplashScreen
+- `app/src/main/baselineProfiles/startup-prof.txt`: Focused Startup Profile consumed natively by AGP 9.1 / R8 DEX layout optimization to pack hot cold-start classes into primary `classes.dex` (concrete class descriptors only; `HSPL` wildcard rules remain in `baseline-prof.txt`).
+  - *Key Symbols:* Startup class list for `DialerApplication`, `MainActivity`, `CallLogCache`, `AppDatabase`, `DialerViewModel`, `MainScreenKt`, `RecentsTabKt`, `AppIcons`, and theme classes
 
 ## Application Core & Telephony Lifecycle (`root`)
 
